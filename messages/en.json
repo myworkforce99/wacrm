@@ -43,7 +43,8 @@
     "menuProfile": "Profile",
     "menuSettings": "Settings",
     "menuSignOut": "Sign out",
-    "properties": "Properties"
+    "properties": "Properties",
+    "integrations": "Integrations"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -64,7 +65,8 @@
     "menuSettings": "Settings",
     "menuSignOut": "Sign out",
     "visits": "Site Visits",
-    "properties": "Properties"
+    "properties": "Properties",
+    "searchPlaceholder": "Search leads, properties..."
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -87,7 +89,16 @@
       "newTodayVsYesterday": "new today vs yesterday",
       "vsYesterday": "vs yesterday",
       "openDeals": "{count} open {count, plural, =1 {deal} other {deals}}",
-      "noChange": "No change {suffix}"
+      "noChange": "No change {suffix}",
+      "greeting": "Good morning",
+      "greetingEvening": "Good evening",
+      "hotLeadsNotice": "{count} hot leads need your attention",
+      "recentLeads": "Recent Leads",
+      "viewAll": "View all",
+      "todayVisits": "Today's Visits",
+      "todayTasks": "Today's Tasks",
+      "addLead": "+ Add Lead",
+      "pendingCount": "{count} pending"
     },
     "quickActions": {
       "newContact": "New Contact",
@@ -329,6 +340,7 @@
       "subtitle": "Manage your contact list. {count} total contacts.",
       "subtitleZero": "Manage your contact list.",
       "customFieldsBtn": "Custom fields",
+      "exportBtn": "Export CSV",
       "selectAllOnPage": "Select all contacts on this page",
       "importBtn": "Import",
       "addContactBtn": "Add Contact",
@@ -473,7 +485,9 @@
       "toastCustomFieldsSaved": "Custom fields saved",
       "toastCustomFieldsFailed": "Failed to save custom fields",
       "toastTemplateSent": "Template \"{name}\" sent",
-      "toastTemplateFailed": "Failed to send template: {reason}"
+      "toastTemplateFailed": "Failed to send template: {reason}",
+      "assignmentHistoryTitle": "Assignment History",
+      "noAssignmentHistory": "No assignment history found."
     },
     "importModal": {
       "title": "Import Contacts",
@@ -542,6 +556,16 @@
       "toastRenameFailed": "Could not rename field.",
       "toastDeleteFailed": "Could not delete field.",
       "toastDeleted": "Deleted \"{name}\"."
+    },
+    "bulkReassign": {
+      "title": "Reassign Leads",
+      "description": "Reassign {count, plural, one {# lead} other {# leads}} to a different agent. This also updates their WhatsApp conversation assignments.",
+      "selectAgent": "Select Agent",
+      "placeholder": "-- Choose an agent --",
+      "cancel": "Cancel",
+      "save": "Reassign",
+      "success": "{count, plural, one {# lead reassigned} other {# leads reassigned}} successfully.",
+      "error": "Failed to reassign leads. Please try again."
     }
   },
   "Pipelines": {
@@ -1105,6 +1129,7 @@
       "deleteConfirm": "Delete \"{name}\"? Any active runs will end immediately.",
       "deleteSuccess": "Flow deleted.",
       "deleteError": "Couldn't delete flow.",
+      "updateError": "Couldn't update flow.",
       "emptyTitle": "No flows yet",
       "emptyDesc": "Build your first conversation — a welcome menu, an order lookup, an FAQ bot. Customers tap buttons; the bot routes them to the right answer (or the right agent).",
       "createFirst": "Create your first flow",
@@ -1284,6 +1309,14 @@
         "end": {
           "label": "End",
           "blurb": "Ends the flow"
+        },
+        "update_contact_field": {
+          "label": "Update field",
+          "blurb": "Updates a lead's contact field"
+        },
+        "assign_conversation": {
+          "label": "Assign chat",
+          "blurb": "Assigns conversation to an agent"
         }
       }
     },
@@ -1688,7 +1721,10 @@
       "fields": "Fields & tags",
       "deals": "Deals & currency",
       "members": "Team members",
-      "api": "API keys"
+      "api": "API keys",
+      "routing": "Lead Routing",
+      "billing": "Billing",
+      "cost-sheet": "Cost Sheet"
     },
     "groups": {
       "account": "Account",
@@ -2107,6 +2143,28 @@
       "type": "Type",
       "bedrooms": "Bedrooms",
       "tags": "Tags"
+    }
+  },
+  "Integrations": {
+    "capture_email": {
+      "subtitle": "Add this as CC in any portal's notification settings to auto-import leads."
+    },
+    "portals": {
+      "99acres": {
+        "instructions": "1. Log in to your 99acres Proptiger account.\n2. Go to Profile > Notification Settings.\n3. Add the capture email above to the 'CC Email' field.\n4. Save settings and send a test lead."
+      },
+      "MagicBricks": {
+        "instructions": "1. Log in to your MagicBricks Agent dashboard.\n2. Go to Settings > Lead Alerts.\n3. Add the capture email above to the 'Additional Email' field.\n4. Save settings and send a test lead."
+      },
+      "HousingCom": {
+        "instructions": "1. Log in to your Housing.com dashboard.\n2. Navigate to Account Settings > Communications.\n3. Add the capture email above to the 'CC Email' field.\n4. Save settings and send a test lead."
+      },
+      "Gmail": {
+        "instructions": "1. Open Gmail settings.\n2. Go to 'Forwarding and POP/IMAP'.\n3. Click 'Add a forwarding address' and enter the capture email above.\n4. Verify the forwarding address and set up a filter to forward real estate leads."
+      },
+      "NoBroker": {
+        "instructions": "1. Log in to your NoBroker partner dashboard.\n2. Go to Settings > Alerts.\n3. Add the capture email above to the 'CC Email' field.\n4. Save settings and send a test lead."
+      }
     }
   }
 }

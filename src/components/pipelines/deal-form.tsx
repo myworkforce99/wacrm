@@ -28,7 +28,7 @@ import {
   X,
   Trash2,
   MessageSquare,
-  DollarSign,
+  IndianRupee,
   Loader2,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -171,12 +171,18 @@ export function DealForm({
     };
 
     if (deal) {
-      const { error } = await supabase
-        .from('deals')
-        .update(payload)
-        .eq('id', deal.id);
-      if (error) {
-        toast.error(t('toastFailedSave'));
+      const res = await fetch(`/api/deals/${deal.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        if (body.error === 'DEAL_NOT_YOURS') {
+          toast.error(body.message);
+        } else {
+          toast.error(t('toastFailedSave'));
+        }
         setSaving(false);
         return;
       }
@@ -217,13 +223,19 @@ export function DealForm({
   async function handleStatusChange(status: DealStatus) {
     if (!deal) return;
     setStatusAction(status);
-    const { error } = await supabase
-      .from('deals')
-      .update({ status })
-      .eq('id', deal.id);
+    const res = await fetch(`/api/deals/${deal.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+      headers: { 'Content-Type': 'application/json' },
+    });
     setStatusAction(null);
-    if (error) {
-      toast.error(t('toastFailedStatus'));
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      if (body.error === 'DEAL_NOT_YOURS') {
+        toast.error(body.message);
+      } else {
+        toast.error(t('toastFailedStatus'));
+      }
       return;
     }
     toast.success(
@@ -306,7 +318,7 @@ export function DealForm({
               <div className="grid gap-2">
                 <Label className="text-muted-foreground">{t('value')}</Label>
                 <div className="relative">
-                  <DollarSign className="text-muted-foreground absolute top-1/2 left-2 h-3.5 w-3.5 -translate-y-1/2" />
+                  <IndianRupee className="text-muted-foreground absolute top-1/2 left-2 h-3.5 w-3.5 -translate-y-1/2" />
                   <Input
                     type="number"
                     value={value}

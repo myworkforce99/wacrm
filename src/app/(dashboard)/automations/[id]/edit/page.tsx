@@ -25,6 +25,12 @@ export default function EditAutomationPage({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (window.innerWidth < 768) {
+      router.push('/automations');
+    }
+  }, [router]);
+
+  useEffect(() => {
     let cancelled = false;
     async function load() {
       const res = await fetch(`/api/automations/${id}`);
@@ -52,7 +58,7 @@ export default function EditAutomationPage({
 
   if (error) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center gap-3">
+      <div className="flex h-full flex-col items-center justify-center gap-3">
         <p className="text-sm text-red-400">{error}</p>
         <button
           onClick={() => router.push('/automations')}
@@ -66,7 +72,7 @@ export default function EditAutomationPage({
 
   if (!initial) {
     return (
-      <div className="flex h-screen items-center justify-center">
+      <div className="flex h-full items-center justify-center">
         <Loader2 className="text-primary h-6 w-6 animate-spin" />
       </div>
     );

@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { addContactTag, deleteContactTag } from '@/lib/contacts/tag-api';
 import { toast } from 'sonner';
 import type { Contact, Tag, ContactTag } from '@/types';
+import { PROPERTY_CONFIGURATIONS } from '@/types';
 import {
   findExistingContact,
   isExactMatch,
@@ -25,6 +26,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -53,9 +61,15 @@ export function ContactForm({
   const isEdit = !!contact;
 
   const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState('+91');
   const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
+  const [source, setSource] = useState('');
+  const [otherSource, setOtherSource] = useState('');
+  const [configurationPreference, setConfigurationPreference] = useState<
+    string[]
+  >([]);
+  const [possessionPreference, setPossessionPreference] = useState('');
   const [saving, setSaving] = useState(false);
 
   // Duplicate-phone detection for NEW contacts. `exact` (same digits)
@@ -75,12 +89,19 @@ export function ContactForm({
   useEffect(() => {
     if (open) {
       setName(contact?.name ?? '');
-      setPhone(contact?.phone ?? '');
+      setPhone(contact?.phone ?? '+91');
       setEmail(contact?.email ?? '');
       setCompany(contact?.company ?? '');
       setSelectedTagIds(contactTags.map((ct) => ct.tag_id));
       setDupMatch(null);
       fetchTags();
+      if (contact?.id) fetchSource(contact.id);
+      else {
+        setSource('');
+        setOtherSource('');
+        setConfigurationPreference([]);
+        setPossessionPreference('');
+      }
     }
   }, [open, contact]);
 
@@ -104,6 +125,30 @@ export function ContactForm({
     } finally {
       setCheckingDup(false);
     }
+  }
+
+  async function fetchSource(contactId: string) {
+    const { data } = await supabase
+      .from('lead_details')
+      .select('source, configuration_preference, possession_preference')
+      .eq('contact_id', contactId)
+      .single();
+    if (data?.source) {
+      const knownSources = ['99acres', 'MagicBricks', 'Housing.com', 'Manual'];
+      if (knownSources.includes(data.source)) {
+        setSource(data.source);
+        setOtherSource('');
+      } else {
+        setSource('Other');
+        setOtherSource(data.source);
+      }
+    } else {
+      setSource('');
+      setOtherSource('');
+    }
+
+    setConfigurationPreference(data?.configuration_preference || []);
+    setPossessionPreference(data?.possession_preference || '');
   }
 
   async function fetchTags() {
@@ -188,6 +233,26 @@ export function ContactForm({
           .single();
         if (error) throw error;
         contactId = data.id;
+      }
+
+      // Upsert lead source & preferences
+      if (
+        contactId &&
+        (source || configurationPreference.length > 0 || possessionPreference)
+      ) {
+        const actualSource = source === 'Other' ? otherSource.trim() : source;
+        const { error: ldError } = await supabase.from('lead_details').upsert(
+          {
+            account_id: accountId,
+            contact_id: contactId,
+            ...(actualSource ? { source: actualSource } : {}),
+            configuration_preference: configurationPreference,
+            possession_preference: possessionPreference || null,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'contact_id' }
+        );
+        if (ldError) throw ldError;
       }
 
       // Sync tags
@@ -331,6 +396,92 @@ export function ContactForm({
               placeholder={t('companyPlaceholder')}
               className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="cf-source" className="text-muted-foreground">
+              Source
+            </Label>
+            <Select
+              value={source}
+              onValueChange={(val) => setSource(val || '')}
+            >
+              <SelectTrigger
+                id="cf-source"
+                className="bg-muted border-border text-foreground"
+              >
+                <SelectValue placeholder="Select a source..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="99acres">99acres</SelectItem>
+                <SelectItem value="MagicBricks">MagicBricks</SelectItem>
+                <SelectItem value="Housing.com">Housing.com</SelectItem>
+                <SelectItem value="Manual">Manual</SelectItem>
+                <SelectItem value="Other">Other</SelectItem>
+              </SelectContent>
+            </Select>
+            {source === 'Other' && (
+              <Input
+                value={otherSource}
+                onChange={(e) => setOtherSource(e.target.value)}
+                placeholder="Enter custom source"
+                className="bg-muted border-border text-foreground placeholder:text-muted-foreground mt-2"
+              />
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-muted-foreground">
+              Configuration Preference
+            </Label>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {PROPERTY_CONFIGURATIONS.map((config) => {
+                const isSelected = configurationPreference.includes(config);
+                return (
+                  <button
+                    key={config}
+                    type="button"
+                    onClick={() => {
+                      setConfigurationPreference((prev) =>
+                        prev.includes(config)
+                          ? prev.filter((c) => c !== config)
+                          : [...prev, config]
+                      );
+                    }}
+                    className={`inline-flex cursor-pointer items-center rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                      isSelected
+                        ? 'bg-primary border-primary text-primary-foreground'
+                        : 'bg-muted border-border text-muted-foreground hover:bg-muted/80'
+                    }`}
+                  >
+                    {config}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-muted-foreground">
+              Possession Preference
+            </Label>
+            <Select
+              value={possessionPreference}
+              onValueChange={(val) => setPossessionPreference(val || '')}
+            >
+              <SelectTrigger className="bg-muted border-border text-foreground">
+                <SelectValue placeholder="Any" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="any">Any</SelectItem>
+                <SelectItem value="ready_to_move_only">
+                  Ready to move only
+                </SelectItem>
+                <SelectItem value="under_construction_ok">
+                  Under construction OK
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-2">

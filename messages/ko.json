@@ -43,7 +43,8 @@
     "menuProfile": "프로필",
     "menuSettings": "설정",
     "menuSignOut": "로그아웃",
-    "properties": "Properties"
+    "properties": "Properties",
+    "integrations": "Integrations"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -64,7 +65,8 @@
     "menuSettings": "설정",
     "menuSignOut": "로그아웃",
     "visits": "Site Visits",
-    "properties": "Properties"
+    "properties": "Properties",
+    "searchPlaceholder": "Search leads, properties..."
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"
@@ -87,7 +89,16 @@
       "newTodayVsYesterday": "어제 대비 신규",
       "vsYesterday": "어제 대비",
       "openDeals": "진행 중인 딜 {count}건",
-      "noChange": "변동 없음 {suffix}"
+      "noChange": "변동 없음 {suffix}",
+      "greeting": "Good morning",
+      "greetingEvening": "Good evening",
+      "hotLeadsNotice": "{count} hot leads need your attention",
+      "recentLeads": "Recent Leads",
+      "viewAll": "View all",
+      "todayVisits": "Today's Visits",
+      "todayTasks": "Today's Tasks",
+      "addLead": "+ Add Lead",
+      "pendingCount": "{count} pending"
     },
     "quickActions": {
       "newContact": "새 연락처",
@@ -366,7 +377,8 @@
       "toastFailedDelete": "연락처를 삭제하지 못했습니다",
       "toastDeleted": "연락처가 삭제되었습니다",
       "toastBulkFailedDelete": "연락처를 삭제하지 못했습니다",
-      "toastBulkDeleted": "연락처 {count}개가 삭제되었습니다"
+      "toastBulkDeleted": "연락처 {count}개가 삭제되었습니다",
+      "exportBtn": "CSV 내보내기"
     },
     "form": {
       "addTitle": "연락처 추가",
@@ -473,7 +485,9 @@
       "toastCustomFieldsSaved": "커스텀 필드가 저장되었습니다",
       "toastCustomFieldsFailed": "커스텀 필드를 저장하지 못했습니다",
       "toastTemplateSent": "\"{name}\" 템플릿을 보냈습니다",
-      "toastTemplateFailed": "템플릿을 보내지 못했습니다: {reason}"
+      "toastTemplateFailed": "템플릿을 보내지 못했습니다: {reason}",
+      "assignmentHistoryTitle": "담당 이력",
+      "noAssignmentHistory": "담당 이력이 없습니다."
     },
     "importModal": {
       "title": "연락처 가져오기",
@@ -542,6 +556,16 @@
       "toastRenameFailed": "필드 이름을 변경할 수 없습니다.",
       "toastDeleteFailed": "필드를 삭제할 수 없습니다.",
       "toastDeleted": "\"{name}\"을(를) 삭제했습니다."
+    },
+    "bulkReassign": {
+      "title": "리드 재담당",
+      "description": "{count, plural, one {# 건의 리드} other {# 건의 리드}}를 다른 에이전트에게 재담당합니다.",
+      "selectAgent": "에이전트 선택",
+      "placeholder": "-- 에이전트 선택 --",
+      "cancel": "취소",
+      "save": "재담당",
+      "success": "{count, plural, one {# 건의 리드} other {# 건의 리드}}가 성공적으로 재담당되었습니다.",
+      "error": "리드 재담당에 실패했습니다. 다시 시도해 주세요."
     }
   },
   "Pipelines": {
@@ -1105,6 +1129,7 @@
       "deleteConfirm": "\"{name}\"을(를) 삭제하시겠습니까? 실행 중인 세션은 즉시 종료됩니다.",
       "deleteSuccess": "플로우가 삭제되었습니다.",
       "deleteError": "플로우를 삭제할 수 없습니다.",
+      "updateError": "플로우를 업데이트할 수 없습니다.",
       "emptyTitle": "아직 플로우가 없습니다",
       "emptyDesc": "첫 대화를 만들어보세요 — 환영 메뉴, 주문 조회, FAQ 봇 등. 고객이 버튼을 탭하면 봇이 알맞은 답변(또는 알맞은 상담원)으로 안내합니다.",
       "createFirst": "첫 플로우 만들기",
@@ -1284,6 +1309,14 @@
         "end": {
           "label": "종료",
           "blurb": "플로우를 종료합니다"
+        },
+        "update_contact_field": {
+          "label": "필드 업데이트",
+          "blurb": "리드의 연락처 필드를 업데이트합니다"
+        },
+        "assign_conversation": {
+          "label": "채팅 배정",
+          "blurb": "상담원에게 대화를 배정합니다"
         }
       }
     },
@@ -1688,7 +1721,10 @@
       "fields": "필드 & 태그",
       "deals": "딜 & 통화",
       "members": "팀원",
-      "api": "API 키"
+      "api": "API 키",
+      "routing": "Lead Routing",
+      "billing": "Billing",
+      "cost-sheet": "Cost Sheet"
     },
     "groups": {
       "account": "계정",
@@ -2107,6 +2143,28 @@
       "type": "Type",
       "bedrooms": "Bedrooms",
       "tags": "Tags"
+    }
+  },
+  "Integrations": {
+    "capture_email": {
+      "subtitle": "Add this as CC in any portal's notification settings to auto-import leads."
+    },
+    "portals": {
+      "99acres": {
+        "instructions": "1. Log in to your 99acres Proptiger account.\n2. Go to Profile > Notification Settings.\n3. Add the capture email above to the 'CC Email' field.\n4. Save settings and send a test lead."
+      },
+      "MagicBricks": {
+        "instructions": "1. Log in to your MagicBricks Agent dashboard.\n2. Go to Settings > Lead Alerts.\n3. Add the capture email above to the 'Additional Email' field.\n4. Save settings and send a test lead."
+      },
+      "HousingCom": {
+        "instructions": "1. Log in to your Housing.com dashboard.\n2. Navigate to Account Settings > Communications.\n3. Add the capture email above to the 'CC Email' field.\n4. Save settings and send a test lead."
+      },
+      "Gmail": {
+        "instructions": "1. Open Gmail settings.\n2. Go to 'Forwarding and POP/IMAP'.\n3. Click 'Add a forwarding address' and enter the capture email above.\n4. Verify the forwarding address and set up a filter to forward real estate leads."
+      },
+      "NoBroker": {
+        "instructions": "1. Log in to your NoBroker partner dashboard.\n2. Go to Settings > Alerts.\n3. Add the capture email above to the 'CC Email' field.\n4. Save settings and send a test lead."
+      }
     }
   }
 }

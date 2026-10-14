@@ -31,6 +31,7 @@ import {
 } from './meta-send';
 import { validateInteractivePayload } from '@/lib/whatsapp/interactive';
 import { isDeliverableUrl } from '@/lib/webhooks/ssrf';
+import { parseBudget } from '@/lib/contacts/parse-budget';
 
 // ------------------------------------------------------------
 // Public API
@@ -425,6 +426,12 @@ async function runStep(
       if (!args.contactId) throw new Error('send_template needs a contact');
       if (!cfg.template_name)
         throw new Error('send_template needs template_name');
+      // Section R6: swap to [HI] sibling if account prefers Hindi/Hinglish.
+      const resolvedTemplateName = await resolveLocalizedTemplateName(
+        db,
+        args.automation.account_id,
+        cfg.template_name
+      );
       const conversationId = await resolveConversationId(args);
       // Meta templates use positional {{1}}, {{2}}, … placeholders, so
       // we MUST emit params in strict numeric order. Lexicographic sort
@@ -449,7 +456,7 @@ async function runStep(
         userId: args.automation.user_id,
         conversationId,
         contactId: args.contactId,
-        templateName: cfg.template_name,
+        templateName: resolvedTemplateName,
         language: cfg.language,
         params,
       });
@@ -514,17 +521,139 @@ async function runStep(
         throw new Error('assign_conversation needs a contact');
       let agentId = cfg.agent_id;
       if (cfg.mode === 'round_robin') {
-        // Pick any member of the account. The existing implementation
-        // only ever returned the automation's author; preserving that
-        // shape until a real round-robin algorithm replaces it.
-        const { data: profiles } = await db
+        // Section S3: Lead routing rules
+        const { data: contactData } = await db
+          .from('contacts')
+          .select('*, lead_details(*)')
+          .eq('id', args.contactId)
+          .maybeSingle();
+
+        if (contactData) {
+          const { data: rules } = await db
+            .from('lead_routing_rules')
+            .select('*')
+            .eq('account_id', args.automation.account_id)
+            .eq('is_active', true)
+            .order('priority', { ascending: true });
+
+          if (rules && rules.length > 0) {
+            const leadDetails = Array.isArray(contactData.lead_details)
+              ? contactData.lead_details[0]
+              : contactData.lead_details;
+
+            for (const rule of rules) {
+              let matched = false;
+              const val = rule.condition_value;
+              switch (rule.condition_type) {
+                case 'source':
+                  matched = leadDetails?.source === val;
+                  break;
+                case 'budget_gte':
+                  matched =
+                    (leadDetails?.budget_min != null &&
+                      leadDetails.budget_min >= Number(val)) ||
+                    (leadDetails?.budget_max != null &&
+                      leadDetails.budget_max >= Number(val));
+                  break;
+                case 'budget_lte':
+                  matched =
+                    (leadDetails?.budget_max != null &&
+                      leadDetails.budget_max <= Number(val)) ||
+                    (leadDetails?.budget_min != null &&
+                      leadDetails.budget_min <= Number(val));
+                  break;
+                case 'location_contains':
+                  matched =
+                    leadDetails?.location_preference != null &&
+                    leadDetails.location_preference
+                      .toLowerCase()
+                      .includes(val.toLowerCase());
+                  break;
+                case 'configuration':
+                  matched =
+                    leadDetails?.configuration_preference?.includes(val) ??
+                    false;
+                  break;
+              }
+              if (matched) {
+                if (rule.action_type === 'assign_to_agent') {
+                  agentId = rule.action_value;
+                  break;
+                } else if (rule.action_type === 'assign_to_role') {
+                  const { data: roleProfiles } = await db
+                    .from('profiles')
+                    .select('user_id')
+                    .eq('account_id', args.automation.account_id)
+                    .eq('account_role', rule.action_value)
+                    .eq('is_available', true);
+
+                  if (roleProfiles && roleProfiles.length > 0) {
+                    const counts = await Promise.all(
+                      roleProfiles.map(async (p) => {
+                        const { count } = await db
+                          .from('conversations')
+                          .select('*', { count: 'exact', head: true })
+                          .eq('assigned_agent_id', p.user_id)
+                          .eq('status', 'open');
+                        return { userId: p.user_id, count: count ?? 0 };
+                      })
+                    );
+                    counts.sort((a, b) => a.count - b.count);
+                    agentId = counts[0].userId;
+                    break;
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // Section S1: Real round-robin (fallback if no rule matches)
+        if (!agentId) {
+          const { data: profiles } = await db
+            .from('profiles')
+            .select('user_id')
+            .eq('account_id', args.automation.account_id)
+            .eq('account_role', 'agent')
+            .eq('is_available', true);
+
+          if (profiles && profiles.length > 0) {
+            const counts = await Promise.all(
+              profiles.map(async (p) => {
+                const { count } = await db
+                  .from('conversations')
+                  .select('*', { count: 'exact', head: true })
+                  .eq('assigned_agent_id', p.user_id)
+                  .eq('status', 'open');
+                return { userId: p.user_id, count: count ?? 0 };
+              })
+            );
+            counts.sort((a, b) => a.count - b.count);
+            agentId = counts[0].userId;
+          }
+        }
+      }
+      if (!agentId) {
+        // Section S2: If ALL agents are unavailable, alert admin via push
+        const { data: admins } = await db
           .from('profiles')
           .select('user_id')
           .eq('account_id', args.automation.account_id)
-          .limit(1);
-        agentId = profiles?.[0]?.user_id;
+          .eq('account_role', 'admin');
+
+        if (admins && admins.length > 0) {
+          const notifications = admins.map((admin) => ({
+            account_id: args.automation.account_id,
+            user_id: admin.user_id,
+            type: 'conversation_assigned',
+            contact_id: args.contactId,
+            title: 'Unassigned Lead Alert',
+            body: 'All agents are unavailable. A new lead needs assignment.',
+          }));
+          await db.from('notifications').insert(notifications);
+        }
+        return 'no agent resolved, alerted admin';
       }
-      if (!agentId) return 'no agent resolved';
       await db
         .from('conversations')
         .update({ assigned_agent_id: agentId })
@@ -545,32 +674,75 @@ async function runStep(
       // is a built-in contact column.
       if (cfg.field.startsWith('custom:')) {
         const customFieldId = cfg.field.slice('custom:'.length);
-        if (!customFieldId) {
+        if (customFieldId.startsWith('lead_details.')) {
+          cfg.field = customFieldId;
+        } else {
+          if (!customFieldId) {
+            return `field ${cfg.field} not writable from automations`;
+          }
+          // Defense in depth: the service-role client bypasses RLS, so confirm
+          // the field definition belongs to this account before writing.
+          const { data: field } = await db
+            .from('custom_fields')
+            .select('id')
+            .eq('id', customFieldId)
+            .eq('account_id', args.automation.account_id)
+            .maybeSingle();
+          if (!field) {
+            return `field ${cfg.field} not writable from automations`;
+          }
+          // Upsert on the table's UNIQUE(contact_id, custom_field_id) so repeated
+          // runs overwrite rather than duplicate. Tenancy is enforced above and,
+          // for the contact side, by the entry-point ownership guard.
+          await db.from('contact_custom_values').upsert(
+            {
+              contact_id: args.contactId,
+              custom_field_id: customFieldId,
+              value,
+            },
+            { onConflict: 'contact_id,custom_field_id' }
+          );
+          return `custom field updated`;
+        }
+      }
+
+      if (cfg.field.startsWith('lead_details.')) {
+        const leadField = cfg.field.slice('lead_details.'.length);
+        const allowedLeadFields = new Set([
+          'budget_min',
+          'budget_max',
+          'location_preference',
+          'property_type',
+          'intent',
+          'source',
+          'configuration_preference',
+          'possession_preference',
+        ]);
+        if (!allowedLeadFields.has(leadField)) {
           return `field ${cfg.field} not writable from automations`;
         }
-        // Defense in depth: the service-role client bypasses RLS, so confirm
-        // the field definition belongs to this account before writing.
-        const { data: field } = await db
-          .from('custom_fields')
-          .select('id')
-          .eq('id', customFieldId)
-          .eq('account_id', args.automation.account_id)
-          .maybeSingle();
-        if (!field) {
-          return `field ${cfg.field} not writable from automations`;
+
+        let finalValue: unknown = value;
+        if (leadField === 'budget_max' || leadField === 'budget_min') {
+          finalValue = parseBudget(value);
+          if (finalValue === null) {
+            return `could not parse budget value ${value}`;
+          }
+        } else if (leadField === 'configuration_preference') {
+          finalValue = [value];
         }
-        // Upsert on the table's UNIQUE(contact_id, custom_field_id) so repeated
-        // runs overwrite rather than duplicate. Tenancy is enforced above and,
-        // for the contact side, by the entry-point ownership guard.
-        await db.from('contact_custom_values').upsert(
+
+        await db.from('lead_details').upsert(
           {
+            account_id: args.automation.account_id,
             contact_id: args.contactId,
-            custom_field_id: customFieldId,
-            value,
+            [leadField]: finalValue,
+            updated_at: new Date().toISOString(),
           },
-          { onConflict: 'contact_id,custom_field_id' }
+          { onConflict: 'contact_id' }
         );
-        return `custom field updated`;
+
+        return `${cfg.field} updated`;
       }
 
       const allowed = new Set(['name', 'email', 'company']);
@@ -595,7 +767,7 @@ async function runStep(
       // Match the account's configured default currency rather than
       // the static `deals.currency` DB default — keeps automation-
       // created deals consistent with the one-currency-per-account
-      // rule (issue #218). Fall back to USD if the row is somehow
+      // rule (issue #218). Fall back to INR if the row is somehow
       // missing the value (pre-021 forks).
       const { data: acct } = await db
         .from('accounts')
@@ -611,7 +783,7 @@ async function runStep(
         contact_id: args.contactId,
         title: interpolate(cfg.title, args),
         value: cfg.value ?? 0,
-        currency: acct?.default_currency ?? 'USD',
+        currency: acct?.default_currency ?? 'INR',
         status: 'open',
       });
       return 'deal created';
@@ -897,4 +1069,49 @@ async function markPending(id: string, status: 'done' | 'failed') {
     .from('automation_pending_executions')
     .update({ status })
     .eq('id', id);
+}
+
+// ---------------------------------------------------------------
+// Section R6: Language selection helper
+//
+// When account.preferred_language is 'hi' or 'hi-en', the engine
+// tries to find a sibling template named '[HI] <templateName>'
+// in message_templates. If one exists, it is used; otherwise the
+// original name is returned unchanged. This allows bilingual
+// automation setups without requiring template-level config changes.
+// ---------------------------------------------------------------
+async function resolveLocalizedTemplateName(
+  db: ReturnType<typeof supabaseAdmin>,
+  accountId: string,
+  templateName: string
+): Promise<string> {
+  // Already a localised template — no swap needed.
+  if (templateName.startsWith('[HI]')) return templateName;
+
+  const { data: acc } = await db
+    .from('accounts')
+    .select('preferred_language')
+    .eq('id', accountId)
+    .single();
+
+  const lang = acc?.preferred_language ?? 'en';
+  if (lang === 'en') return templateName;
+
+  const hiName = `[HI] ${templateName}`;
+  const { data: hiTemplate } = await db
+    .from('message_templates')
+    .select('name')
+    .eq('account_id', accountId)
+    .eq('name', hiName)
+    .maybeSingle();
+
+  if (hiTemplate) {
+    console.log(
+      `[automations:R6] language swap "${templateName}" → "${hiName}" (lang=${lang})`
+    );
+    return hiName;
+  }
+
+  // No [HI] sibling found — use the original.
+  return templateName;
 }

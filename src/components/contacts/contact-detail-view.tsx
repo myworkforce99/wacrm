@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { addContactTag, deleteContactTag } from '@/lib/contacts/tag-api';
 import { useAuth } from '@/hooks/use-auth';
-import { formatCurrency } from '@/lib/currency';
+import { formatCurrency, formatINR } from '@/lib/currency';
 import { toast } from 'sonner';
 import type {
   Contact,
@@ -22,6 +22,8 @@ import {
   TemplatePicker,
   type TemplateSendValues,
 } from '@/components/inbox/template-picker';
+import { CostSheetModal } from '@/components/contacts/cost-sheet-modal';
+import { TasksWidget } from '@/components/dashboard/tasks-widget';
 import {
   Sheet,
   SheetContent,
@@ -36,6 +38,12 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import {
   Phone,
   Mail,
   Building2,
@@ -45,12 +53,13 @@ import {
   Plus,
   Trash2,
   Save,
-  DollarSign,
+  IndianRupee,
   LayoutTemplate,
   History,
   User,
   Building,
   Send,
+  Zap,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { contactHandle } from '@/lib/whatsapp/wa-identity';
@@ -71,7 +80,8 @@ export function ContactDetailView({
 }: ContactDetailViewProps) {
   const t = useTranslations('Contacts.detailView');
   const supabase = createClient();
-  const { accountId, defaultCurrency } = useAuth();
+  const { accountId, defaultCurrency, account } = useAuth();
+  const hasCostSheet = !!account?.cost_sheet_template_id;
 
   const [contact, setContact] = useState<Contact | null>(null);
   const [loading, setLoading] = useState(false);
@@ -91,12 +101,16 @@ export function ContactDetailView({
     AssignmentHistory[]
   >([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [taskCount, setTaskCount] = useState(0);
 
   // Send template — lets the business initiate (or re-open) a conversation
   // with this contact by sending an approved template. The send route
   // find-or-creates the conversation, so no inbound message is required.
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [sendingTemplate, setSendingTemplate] = useState(false);
+
+  // Cost Sheet modal
+  const [costSheetModalOpen, setCostSheetModalOpen] = useState(false);
 
   // Details tab
   const [editName, setEditName] = useState('');
@@ -279,6 +293,16 @@ export function ContactDetailView({
     setLoadingMatches(false);
   }, [contactId, supabase]);
 
+  const fetchTaskCount = useCallback(async () => {
+    if (!contactId) return;
+    const { count } = await supabase
+      .from('tasks')
+      .select('*', { count: 'exact', head: true })
+      .eq('contact_id', contactId)
+      .eq('done', false);
+    setTaskCount(count ?? 0);
+  }, [contactId, supabase]);
+
   useEffect(() => {
     if (open && contactId) {
       fetchContact();
@@ -287,6 +311,7 @@ export function ContactDetailView({
       fetchCustomFields();
       fetchDeals();
       fetchMatches();
+      fetchTaskCount();
     }
   }, [
     open,
@@ -297,6 +322,7 @@ export function ContactDetailView({
     fetchCustomFields,
     fetchDeals,
     fetchMatches,
+    fetchTaskCount,
   ]);
 
   async function fetchAssignmentHistory() {
@@ -524,7 +550,7 @@ export function ContactDetailView({
         body: JSON.stringify({
           contact_id: contactId,
           message_type: 'text',
-          text: `Hi ${contact.name || 'there'}, we found a property that matches your preferences: ${property.title} located at ${property.location}. Price: ${property.price ? formatCurrency(property.price, defaultCurrency) : 'TBD'}. Let us know if you'd like to schedule a visit!`,
+          text: `Hi ${contact.name || 'there'}, we found a property that matches your preferences: ${property.title} located at ${property.location}. Price: ${property.price ? (defaultCurrency === 'INR' ? formatINR(property.price) : formatCurrency(property.price, defaultCurrency)) : 'TBD'}. Let us know if you'd like to schedule a visit!`,
         }),
       });
 
@@ -798,11 +824,14 @@ export function ContactDetailView({
               </div>
               <div className="text-muted-foreground mt-1.5 flex items-center justify-between text-xs">
                 <span className="flex items-center gap-1">
-                  <DollarSign className="size-3" />
-                  {formatCurrency(
-                    deal.value ?? 0,
-                    deal.currency || defaultCurrency
-                  )}
+                  <IndianRupee className="size-3" />
+                  {deal.currency === 'INR' ||
+                  (!deal.currency && defaultCurrency === 'INR')
+                    ? formatINR(deal.value ?? 0)
+                    : formatCurrency(
+                        deal.value ?? 0,
+                        deal.currency || defaultCurrency
+                      )}
                 </span>
                 {deal.status && deal.status !== 'open' && (
                   <span
@@ -852,7 +881,9 @@ export function ContactDetailView({
                 </div>
                 {property.price && (
                   <span className="bg-primary/10 text-primary rounded px-2 py-1 text-xs font-medium">
-                    {formatCurrency(property.price, defaultCurrency)}
+                    {defaultCurrency === 'INR'
+                      ? formatINR(property.price)
+                      : formatCurrency(property.price, defaultCurrency)}
                   </span>
                 )}
               </div>
@@ -951,7 +982,7 @@ export function ContactDetailView({
                     )}
                   </div>
                 </div>
-                <div className="mt-3">
+                <div className="mt-3 flex gap-2">
                   <Button
                     size="sm"
                     onClick={() => setTemplatePickerOpen(true)}
@@ -965,6 +996,25 @@ export function ContactDetailView({
                     )}
                     {t('sendTemplateBtn')}
                   </Button>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger
+                        onClick={() => {
+                          if (hasCostSheet) setCostSheetModalOpen(true);
+                        }}
+                        disabled={!hasCostSheet}
+                        className="border-input bg-background hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring inline-flex h-8 items-center justify-center rounded-md border px-3 text-xs font-medium whitespace-nowrap shadow-sm transition-colors focus-visible:ring-1 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
+                      >
+                        <Zap className="mr-1 size-4 text-emerald-500" />
+                        Cost Sheet
+                      </TooltipTrigger>
+                      {!hasCostSheet && (
+                        <TooltipContent>
+                          Set up your Cost Sheet in Settings -&gt; Cost Sheet
+                        </TooltipContent>
+                      )}
+                    </Tooltip>
+                  </TooltipProvider>
                 </div>
               </SheetHeader>
 
@@ -1007,6 +1057,10 @@ export function ContactDetailView({
                     {t('tabs.custom')}
                   </h3>
                   {customContent}
+                </section>
+                <section>
+                  <h3 className="text-foreground mb-3 font-semibold">Tasks</h3>
+                  <TasksWidget contactId={contactId || undefined} />
                 </section>
               </div>
 
@@ -1053,6 +1107,17 @@ export function ContactDetailView({
                     className="data-active:bg-muted data-active:text-primary text-muted-foreground"
                   >
                     {t('tabs.match')}
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="tasks"
+                    className="data-active:bg-muted data-active:text-primary text-muted-foreground flex items-center space-x-2"
+                  >
+                    <span>Tasks</span>
+                    {taskCount > 0 && (
+                      <span className="bg-primary/10 text-primary flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-medium">
+                        {taskCount}
+                      </span>
+                    )}
                   </TabsTrigger>
                 </TabsList>
 
@@ -1102,6 +1167,14 @@ export function ContactDetailView({
                   className="flex-1 overflow-y-auto px-4 py-3"
                 >
                   {matchContent}
+                </TabsContent>
+
+                {/* Tasks Tab */}
+                <TabsContent
+                  value="tasks"
+                  className="flex-1 overflow-y-auto px-4 py-3"
+                >
+                  <TasksWidget contactId={contactId || undefined} />
                 </TabsContent>
               </Tabs>
             </div>
@@ -1175,6 +1248,11 @@ export function ContactDetailView({
         open={templatePickerOpen}
         onOpenChange={setTemplatePickerOpen}
         onSelect={handleSendTemplate}
+      />
+      <CostSheetModal
+        open={costSheetModalOpen}
+        onOpenChange={setCostSheetModalOpen}
+        contactId={contactId || undefined}
       />
     </>
   );

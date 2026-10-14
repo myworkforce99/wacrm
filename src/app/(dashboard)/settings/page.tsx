@@ -18,6 +18,9 @@ import { FieldsAndTagsPanel } from '@/components/settings/fields-and-tags-panel'
 import { DealsSettings } from '@/components/settings/deals-settings';
 import { MembersTab } from '@/components/settings/members-tab';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
+import { RoutingSettings } from '@/components/settings/routing-settings';
+import { BillingTab } from '@/components/settings/billing-tab';
+import { CostSheetConfig } from '@/components/settings/cost-sheet-config';
 import {
   resolveSection,
   type SettingsSection,
@@ -42,7 +45,7 @@ export default function SettingsPage() {
 function SettingsPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { defaultCurrency } = useAuth();
+  const { defaultCurrency, accountRole, isAgent, isViewer } = useAuth();
   const { mode } = useTheme();
   const t = useTranslations('Settings');
 
@@ -81,7 +84,30 @@ function SettingsPageInner() {
     deals: <DealsSettings />,
     members: <MembersTab />,
     api: <ApiKeysSettings />,
+    routing: <RoutingSettings />,
+    billing: <BillingTab />,
+    'cost-sheet': <CostSheetConfig />,
   };
+
+  const restrictedForAgent = !['profile', 'appearance', 'security'].includes(
+    section
+  );
+  if ((isAgent || isViewer) && restrictedForAgent) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 text-center">
+        <h2 className="mb-2 text-xl font-semibold">Access Restricted</h2>
+        <p className="text-muted-foreground">
+          Contact your admin to manage account settings.
+        </p>
+        <button
+          onClick={() => go('profile')}
+          className="text-primary mt-6 hover:underline"
+        >
+          Go to Profile Settings
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div>

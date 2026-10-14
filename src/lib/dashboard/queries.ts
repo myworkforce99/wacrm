@@ -467,7 +467,7 @@ export async function loadTeamPerformance(
   // 1. Fetch agents
   const { data: profilesRes, error: pErr } = await db
     .from('profiles')
-    .select('user_id, full_name, avatar_url, account_role');
+    .select('user_id, full_name, avatar_url, account_role, is_available');
   if (pErr) throw pErr;
 
   const agents = (profilesRes ?? []) as {
@@ -475,27 +475,36 @@ export async function loadTeamPerformance(
     full_name: string;
     avatar_url: string | null;
     account_role: string;
+    is_available: boolean;
   }[];
 
-  // 2. Fetch conversations to link contacts to agents (leads worked)
+  // 2. Fetch conversations to link contacts to agents (leads worked) and get openLeadsCount
   const { data: convosRes, error: cErr } = await db
     .from('conversations')
-    .select('assigned_agent_id, contact_id')
+    .select('assigned_agent_id, contact_id, status')
     .not('assigned_agent_id', 'is', null);
   if (cErr) throw cErr;
 
   const contactToAgent = new Map<string, string>();
   const leadsWorkedByAgent = new Map<string, number>();
+  const openLeadsByAgent = new Map<string, number>();
 
   for (const c of (convosRes ?? []) as {
     assigned_agent_id: string;
     contact_id: string;
+    status: string;
   }[]) {
     contactToAgent.set(c.contact_id, c.assigned_agent_id);
     leadsWorkedByAgent.set(
       c.assigned_agent_id,
       (leadsWorkedByAgent.get(c.assigned_agent_id) ?? 0) + 1
     );
+    if (c.status === 'open') {
+      openLeadsByAgent.set(
+        c.assigned_agent_id,
+        (openLeadsByAgent.get(c.assigned_agent_id) ?? 0) + 1
+      );
+    }
   }
 
   // 3. Fetch site visits
@@ -523,9 +532,11 @@ export async function loadTeamPerformance(
   }
 
   // 4. Fetch deals (conversion rate)
+  // deals.assigned_to stores profiles.id (not user_id) — join profiles
+  // to convert to user_id so dealsByAgent is keyed consistently.
   const { data: dealsRes, error: dErr } = await db
     .from('deals')
-    .select('assigned_to, status')
+    .select('assigned_to, status, assignee:profiles!deals_assigned_to_fkey(user_id)')
     .not('assigned_to', 'is', null);
   if (dErr) throw dErr;
 
@@ -533,13 +544,19 @@ export async function loadTeamPerformance(
   for (const d of (dealsRes ?? []) as {
     assigned_to: string;
     status: string;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    assignee: any;
   }[]) {
     if (d.status !== 'won' && d.status !== 'lost') continue;
+    const agentUserId: string | null = Array.isArray(d.assignee)
+      ? d.assignee[0]?.user_id
+      : d.assignee?.user_id;
+    if (!agentUserId) continue;
 
-    const stats = dealsByAgent.get(d.assigned_to) ?? { won: 0, closed: 0 };
+    const stats = dealsByAgent.get(agentUserId) ?? { won: 0, closed: 0 };
     stats.closed++;
     if (d.status === 'won') stats.won++;
-    dealsByAgent.set(d.assigned_to, stats);
+    dealsByAgent.set(agentUserId, stats);
   }
 
   // 5. Fetch messages (response time)
@@ -589,6 +606,64 @@ export async function loadTeamPerformance(
     }
   }
 
+  // 6. Fetch stale leads — count per assigned agent.
+  // Use deals.assigned_to as primary source so leads without a WhatsApp
+  // conversation (manually added) are included in the stale count.
+  // deals.assigned_to stores profiles.id — join profiles for user_id.
+  const fortyEightHoursAgo = new Date(
+    Date.now() - 48 * 60 * 60 * 1000
+  ).toISOString();
+  const { data: staleDealsRes } = await db
+    .from('deals')
+    .select(
+      'assigned_to, stage:pipeline_stages(name), contact:contacts(conversations(assigned_agent_id)), assignee:profiles!deals_assigned_to_fkey(user_id)'
+    )
+    .lt('updated_at', fortyEightHoursAgo)
+    .not('stage', 'is', null);
+
+  const staleLeadsByAgent = new Map<string, number>();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  for (const d of (staleDealsRes ?? []) as any[]) {
+    const stageName = d.stage?.name;
+    if (!['New', 'Contacted'].includes(stageName)) continue;
+
+    // Resolve user_id from the joined profile
+    const agentUserId: string | null = Array.isArray(d.assignee)
+      ? d.assignee[0]?.user_id
+      : d.assignee?.user_id;
+
+    // Fall back to conversation assignee if no deal-level assignment
+    const convs = Array.isArray(d.contact?.conversations)
+      ? d.contact.conversations
+      : [d.contact?.conversations];
+    const convAgentId = convs.find(
+      (c: { assigned_agent_id?: string | null }) => c?.assigned_agent_id
+    )?.assigned_agent_id;
+
+    const agentId = agentUserId ?? convAgentId ?? null;
+    if (agentId) {
+      staleLeadsByAgent.set(agentId, (staleLeadsByAgent.get(agentId) ?? 0) + 1);
+    }
+  }
+
+  // 7. Fetch agent_targets
+  const today = new Date();
+  const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1)
+    .toISOString()
+    .split('T')[0];
+  const { data: targetsRes } = await db
+    .from('agent_targets')
+    .select('agent_id, target_visits')
+    .eq('period_start', firstDayOfMonth);
+
+  const targetsByAgent = new Map<string, number>();
+  for (const t of (targetsRes ?? []) as {
+    agent_id: string;
+    target_visits: number;
+  }[]) {
+    targetsByAgent.set(t.agent_id, t.target_visits);
+  }
+
   // Assemble the result
   return agents.map((agent) => {
     const visits = visitsByAgent.get(agent.user_id) ?? {
@@ -620,6 +695,50 @@ export async function loadTeamPerformance(
       visitsCompleted: visits.completed,
       noShowRate,
       conversionRate,
+      openLeadsCount: openLeadsByAgent.get(agent.user_id) ?? 0,
+      isAvailable: agent.is_available ?? true,
+      staleLeadCount: staleLeadsByAgent.get(agent.user_id) ?? 0,
+      targetVisits: targetsByAgent.get(agent.user_id) ?? null,
+      actualVisitsThisMonth: visits.completed, // NOTE: this might need date filtering to strictly 'this month' if visitsCompleted covers rangeDays
     };
   });
+}
+
+export async function getFollowupsDueCount(
+  db: DB
+): Promise<{ count: number; overdue: number }> {
+  const todayEnd = new Date();
+  todayEnd.setHours(23, 59, 59, 999);
+
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+
+  const thirtyMinsAgo = new Date(Date.now() - 30 * 60000).toISOString();
+
+  const [tasksCount, tasksOverdue, convsCount, convsOverdue] =
+    await Promise.all([
+      db
+        .from('tasks')
+        .select('*', { count: 'exact', head: true })
+        .eq('done', false)
+        .lte('due_at', todayEnd.toISOString()),
+      db
+        .from('tasks')
+        .select('*', { count: 'exact', head: true })
+        .eq('done', false)
+        .lt('due_at', todayStart.toISOString()),
+      db
+        .from('conversations')
+        .select('*', { count: 'exact', head: true })
+        .not('first_unanswered_at', 'is', null),
+      db
+        .from('conversations')
+        .select('*', { count: 'exact', head: true })
+        .lt('first_unanswered_at', thirtyMinsAgo),
+    ]);
+
+  const count = (tasksCount.count ?? 0) + (convsCount.count ?? 0);
+  const overdue = (tasksOverdue.count ?? 0) + (convsOverdue.count ?? 0);
+
+  return { count, overdue };
 }

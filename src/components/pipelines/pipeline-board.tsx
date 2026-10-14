@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
+import { createClient } from '@/lib/supabase/client';
 import {
   DndContext,
   DragOverlay,
@@ -17,7 +18,7 @@ import { DealCard } from './deal-card';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
-import { formatCurrency } from '@/lib/currency';
+import { formatCurrency, formatINR } from '@/lib/currency';
 import { useTranslations } from 'next-intl';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import {
@@ -42,15 +43,39 @@ export function PipelineBoard({
   onAddDeal,
   onEditDeal,
 }: PipelineBoardProps) {
-  const { defaultCurrency } = useAuth();
+  const { accountId, defaultCurrency } = useAuth();
   const t = useTranslations('Pipelines.board');
   const [activeDealId, setActiveDealId] = useState<string | null>(null);
   const [moveDealId, setMoveDealId] = useState<string | null>(null);
+  const [brokeragePct, setBrokeragePct] = useState<number | null>(null);
+
+  const [activeTab, setActiveTab] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (!accountId) return;
+    const fetchBrokerage = async () => {
+      const supabase = createClient();
+      const { data: accountRow } = await supabase
+        .from('accounts')
+        .select('settings')
+        .eq('id', accountId)
+        .single();
+
+      const pct =
+        ((accountRow?.settings as Record<string, unknown> | null)
+          ?.brokerage_pct as number | null) ?? null;
+      setBrokeragePct(pct);
+    };
+    fetchBrokerage();
+  }, [accountId]);
 
   const sortedStages = useMemo(
     () => [...stages].sort((a, b) => a.position - b.position),
     [stages]
   );
+
+  const currentTab =
+    activeTab !== undefined ? activeTab : sortedStages[0]?.id || '';
 
   const dealsByStage = useMemo(() => {
     const map = new Map<string, Deal[]>();
@@ -119,6 +144,7 @@ export function PipelineBoard({
                 deals={stageDeals}
                 totalValue={totalValue}
                 currency={defaultCurrency}
+                brokeragePct={brokeragePct}
                 onAddDeal={onAddDeal}
                 onEditDeal={onEditDeal}
                 onMoveDeal={(d) => setMoveDealId(d.id)}
@@ -129,7 +155,7 @@ export function PipelineBoard({
 
         {/* Mobile Tabs View */}
         <div className="lg:hidden">
-          <Tabs defaultValue={sortedStages[0]?.id}>
+          <Tabs value={currentTab} onValueChange={setActiveTab}>
             <TabsList
               className="border-border flex h-auto w-full snap-x snap-mandatory overflow-x-auto rounded-none border-b bg-transparent p-0 [&::-webkit-scrollbar]:hidden"
               style={{ scrollbarWidth: 'none' }}
@@ -163,7 +189,9 @@ export function PipelineBoard({
                   <div className="flex items-center justify-between">
                     <p className="text-muted-foreground text-xs font-medium">
                       {t('totalValue')}:{' '}
-                      {formatCurrency(totalValue, defaultCurrency)}
+                      {defaultCurrency === 'INR'
+                        ? formatINR(totalValue)
+                        : formatCurrency(totalValue, defaultCurrency)}
                     </p>
                   </div>
 
@@ -180,6 +208,7 @@ export function PipelineBoard({
                           stage={stage}
                           onEdit={onEditDeal}
                           onMove={() => setMoveDealId(deal.id)}
+                          brokeragePct={brokeragePct}
                         />
                       ))}
                     </div>
@@ -215,6 +244,7 @@ export function PipelineBoard({
                 }
                 onEdit={() => {}}
                 isOverlay
+                brokeragePct={brokeragePct}
               />
             </div>
           ) : null}
@@ -316,6 +346,7 @@ function StageColumn({
   deals,
   totalValue,
   currency,
+  brokeragePct,
   onAddDeal,
   onEditDeal,
   onMoveDeal,
@@ -324,6 +355,7 @@ function StageColumn({
   deals: Deal[];
   totalValue: number;
   currency: string;
+  brokeragePct?: number | null;
   onAddDeal: (stageId: string) => void;
   onEditDeal: (deal: Deal) => void;
   onMoveDeal: (deal: Deal) => void;
@@ -345,15 +377,23 @@ function StageColumn({
         style={{ backgroundColor: stage.color }}
       />
       <div className="flex items-center justify-between pt-3">
-        <h3 className="text-foreground truncate text-sm font-semibold">
+        <h3
+          className="truncate text-sm font-semibold"
+          style={{ color: stage.color }}
+        >
           {stage.name}
         </h3>
-        <span className="bg-muted text-muted-foreground shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium">
+        <span
+          className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium"
+          style={{ backgroundColor: stage.color + '20', color: stage.color }}
+        >
           {deals.length}
         </span>
       </div>
       <p className="text-muted-foreground text-xs">
-        {formatCurrency(totalValue, currency)}
+        {currency === 'INR'
+          ? formatINR(totalValue)
+          : formatCurrency(totalValue, currency)}
       </p>
 
       <div
@@ -374,6 +414,7 @@ function StageColumn({
               key={deal.id}
               deal={deal}
               stage={stage}
+              brokeragePct={brokeragePct}
               onEdit={onEditDeal}
               onMove={onMoveDeal}
             />
@@ -387,8 +428,7 @@ function StageColumn({
         onClick={() => onAddDeal(stage.id)}
         className="border-border text-muted-foreground hover:border-border hover:bg-muted hover:text-foreground mt-3 w-full justify-start border border-dashed bg-transparent"
       >
-        <Plus className="mr-1 h-3 w-3" />
-        {t('addDeal')}
+        <Plus className="mr-1 h-3 w-3" />+ Add Lead
       </Button>
     </div>
   );
@@ -397,11 +437,13 @@ function StageColumn({
 function DraggableDealCard({
   deal,
   stage,
+  brokeragePct,
   onEdit,
   onMove,
 }: {
   deal: Deal;
   stage: PipelineStage;
+  brokeragePct?: number | null;
   onEdit: (deal: Deal) => void;
   onMove: (deal: Deal) => void;
 }) {
@@ -416,7 +458,13 @@ function DraggableDealCard({
       {...attributes}
       style={{ opacity: isDragging ? 0.3 : 1, touchAction: 'none' }}
     >
-      <DealCard deal={deal} stage={stage} onEdit={onEdit} onMove={onMove} />
+      <DealCard
+        deal={deal}
+        stage={stage}
+        onEdit={onEdit}
+        onMove={onMove}
+        brokeragePct={brokeragePct}
+      />
     </div>
   );
 }

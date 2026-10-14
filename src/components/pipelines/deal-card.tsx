@@ -1,9 +1,13 @@
 'use client';
 
-import type { Deal, PipelineStage } from '@/types';
+import type { Deal, PipelineStage, Contact } from '@/types';
 import { Calendar, Check, X, ArrowRightLeft } from 'lucide-react';
-import { formatCurrency } from '@/lib/currency';
+import { formatCurrency, formatINR } from '@/lib/currency';
 import { useTranslations } from 'next-intl';
+import { BrokerageBadge } from '@/components/pipelines/brokerage-badge';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { SourceBadge } from '@/components/ui/source-badge';
+import { avatarColorForName, initialsForName } from '@/lib/avatar-color';
 
 interface DealCardProps {
   deal: Deal;
@@ -11,7 +15,12 @@ interface DealCardProps {
   onEdit: (deal: Deal) => void;
   onMove?: (deal: Deal) => void;
   isOverlay?: boolean;
+  brokeragePct?: number | null;
 }
+
+type ExtendedContact = Contact & {
+  lead_details?: Array<{ location_preference?: string; source?: string }>;
+};
 
 function formatDate(dateStr: string) {
   return new Date(dateStr).toLocaleDateString('en-US', {
@@ -33,6 +42,7 @@ export function DealCard({
   onEdit,
   onMove,
   isOverlay,
+  brokeragePct,
 }: DealCardProps) {
   const t = useTranslations('Pipelines.card');
   const contactLabel =
@@ -91,19 +101,51 @@ export function DealCard({
       </div>
 
       {/* Contact row */}
-      <div className="mt-2 flex items-center gap-2">
-        <span className="bg-muted text-foreground flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold">
-          {initials(deal.contact?.name, deal.contact?.phone)}
-        </span>
-        <span className="text-muted-foreground truncate text-xs">
-          {contactLabel}
-        </span>
+      <div className="mt-2 flex flex-col gap-1.5">
+        <div className="flex items-center gap-2">
+          <Avatar className="h-5 w-5 shrink-0">
+            <AvatarFallback
+              className="text-[10px] font-semibold text-white"
+              style={{ background: avatarColorForName(contactLabel) }}
+            >
+              {initialsForName(contactLabel)}
+            </AvatarFallback>
+          </Avatar>
+          <span className="text-foreground truncate text-xs font-medium">
+            {contactLabel}
+          </span>
+        </div>
+
+        <div className="text-muted-foreground flex items-center gap-2 text-xs">
+          {(deal.contact as ExtendedContact)?.lead_details?.[0]
+            ?.location_preference && (
+            <span className="truncate">
+              📍{' '}
+              {
+                (deal.contact as ExtendedContact).lead_details?.[0]
+                  .location_preference
+              }
+            </span>
+          )}
+          <SourceBadge
+            source={
+              (deal.contact as ExtendedContact)?.lead_details?.[0]?.source ||
+              'manual'
+            }
+            className="origin-left scale-75"
+          />
+        </div>
       </div>
 
-      <div className="mt-2 flex items-center justify-between">
-        <span className="text-primary text-sm font-bold">
-          {formatCurrency(deal.value, deal.currency)}
-        </span>
+      <div className="mt-2 flex items-start justify-between">
+        <div className="flex flex-col items-start gap-1">
+          <span className="text-primary text-sm font-bold">
+            {deal.currency === 'INR'
+              ? formatINR(deal.value)
+              : formatCurrency(deal.value, deal.currency)}
+          </span>
+          <BrokerageBadge dealValue={deal.value} brokeragePct={brokeragePct} />
+        </div>
         {deal.expected_close_date && (
           <span className="text-muted-foreground flex items-center gap-1 text-[11px]">
             <Calendar className="h-3 w-3" />

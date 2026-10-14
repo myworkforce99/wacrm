@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { GitBranch, Plus, ChevronDown, Settings } from 'lucide-react';
+import { GitBranch, Plus, ChevronDown, Settings, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCan } from '@/hooks/use-can';
 import { useAuth } from '@/hooks/use-auth';
@@ -50,7 +50,7 @@ export default function PipelinesPage() {
   const supabase = createClient();
   const canEditSettings = useCan('edit-settings');
   const canCreateDeals = useCan('send-messages');
-  const { accountId } = useAuth();
+  const { accountId, accountRole } = useAuth();
 
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
   const [selectedPipelineId, setSelectedPipelineId] = useState<string>('');
@@ -147,14 +147,24 @@ export default function PipelinesPage() {
       return pipeline as Pipeline;
     }, [supabase, accountId]);
 
-  // Initial load + seed-if-empty
+  // Initial load + seed-if-empty.
+  // Seeding is gated to admin+ only: an agent who just accepted an
+  // invitation joins an existing account that already has a "Real
+  // Estate" pipeline (seeded by the handle_new_user trigger for the
+  // owner). If the pipeline list appears empty for a moment during
+  // the initial fetch, we must NOT let an agent create a duplicate
+  // "Sales Pipeline" on top of it. The seed is purely a fallback for
+  // net-new owner accounts that somehow have no pipeline at all.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       setLoading(true);
       let list = await loadPipelines();
 
-      if (list.length === 0 && !seedAttempted.current) {
+      // Only seed if the user can edit account settings (admin+) AND
+      // there are truly no pipelines, AND we haven't tried once already.
+      const canSeed = accountRole === 'owner' || accountRole === 'admin';
+      if (list.length === 0 && canSeed && !seedAttempted.current) {
         seedAttempted.current = true;
         const seeded = await seedDefaultPipeline();
         if (seeded) list = await loadPipelines();
@@ -174,7 +184,7 @@ export default function PipelinesPage() {
     return () => {
       cancelled = true;
     };
-  }, [loadPipelines, seedDefaultPipeline]);
+  }, [loadPipelines, seedDefaultPipeline, accountRole]);
 
   // Load stages + deals whenever selected pipeline changes.
   // Clearing on no-selection is a legitimate sync with URL/prop
@@ -227,16 +237,34 @@ export default function PipelinesPage() {
       setDeals((prev) =>
         prev.map((d) => (d.id === dealId ? { ...d, stage_id: newStageId } : d))
       );
-      const { error } = await supabase
-        .from('deals')
-        .update({ stage_id: newStageId })
-        .eq('id', dealId);
-      if (error) {
-        toast.error(t('toastFailedMoveDeal'));
+      const res = await fetch(`/api/deals/${dealId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ stage_id: newStageId }),
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        if (body.error === 'DEAL_NOT_YOURS') {
+          // Because of optimistic update, deals inside useCallback scope might be slightly stale if we don't use a ref,
+          // but we can just use setDeals to grab it if we needed to, or find it directly.
+          setDeals((prev) => {
+            const deal = prev.find((d) => d.id === dealId);
+            const ownerName =
+              deal?.assignee?.full_name ||
+              deal?.assignee?.email ||
+              'another agent';
+            toast.error(
+              `This lead belongs to ${ownerName}. Contact your admin to move it.`
+            );
+            return prev;
+          });
+        } else {
+          toast.error(t('toastFailedMoveDeal'));
+        }
         refreshDeals();
       }
     },
-    [supabase, refreshDeals, t]
+    [refreshDeals, t]
   );
 
   const handleAddDeal = useCallback(
@@ -375,6 +403,18 @@ export default function PipelinesPage() {
         </div>
 
         <div className="flex items-center gap-2">
+          <GatedButton
+            variant="outline"
+            canAct={canEditSettings}
+            gateReason="export deals"
+            onClick={() => {
+              window.location.href = '/api/deals/export';
+            }}
+            className="border-border bg-card text-foreground hover:bg-muted"
+          >
+            <Download className="mr-1 h-4 w-4" />
+            Export
+          </GatedButton>
           <GatedButton
             variant="outline"
             canAct={canEditSettings}

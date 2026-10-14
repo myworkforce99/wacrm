@@ -35,14 +35,16 @@ interface Profile {
   beta_features: string[];
   account_id: string | null;
   account_role: AccountRole | null;
+  is_available: boolean;
 }
 
 interface AccountSummary {
   id: string;
   name: string;
-  /** Default deal currency (ISO-4217). NOT NULL DEFAULT 'USD' in the
+  /** Default deal currency (ISO-4217). NOT NULL DEFAULT 'INR' in the
    *  DB (migration 021); narrowed to DEFAULT_CURRENCY when absent. */
   default_currency: string;
+  cost_sheet_template_id: string | null;
 }
 
 /**
@@ -152,6 +154,7 @@ interface ProfileRow {
   beta_features: string[] | null;
   account_id: string | null;
   account_role: string | null;
+  is_available: boolean | null;
 }
 
 /**
@@ -192,7 +195,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const result = await supabase
           .from('profiles')
           .select(
-            'id, full_name, email, avatar_url, role, beta_features, account_id, account_role'
+            'id, full_name, email, avatar_url, role, beta_features, account_id, account_role, is_available'
           )
           .eq('user_id', userId)
           .maybeSingle();
@@ -238,8 +241,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const { data: account, error: accountErr } = await supabase
             .from('accounts')
             // default_currency added in migration 021; narrowed to the
-            // USD fallback below for older schemas where it reads null.
-            .select('id, name, default_currency')
+            // INR fallback below for older schemas where it reads null.
+            .select('id, name, default_currency, cost_sheet_template_id')
             .eq('id', data.account_id)
             .maybeSingle();
           if (accountErr) {
@@ -254,6 +257,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               id: account.id,
               name: account.name,
               default_currency: account.default_currency ?? DEFAULT_CURRENCY,
+              cost_sheet_template_id: account.cost_sheet_template_id ?? null,
             };
           }
         }
@@ -280,6 +284,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           beta_features: data.beta_features ?? [],
           account_id: data.account_id ?? null,
           account_role: accountRole,
+          is_available: data.is_available ?? true,
         });
         setAccount(accountRow);
         if (!data.account_id || !accountRole) {

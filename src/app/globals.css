@@ -133,40 +133,55 @@ html[data-mode='dark'] {
 }
 
 html[data-mode='light'] {
-  --background: oklch(0.99 0.002 260);
-  --foreground: oklch(0.21 0.01 260);
-  --card: oklch(1 0 0);
-  --card-2: oklch(0.985 0.002 260);
-  --card-foreground: oklch(0.21 0.01 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.01 260);
-  --secondary: oklch(0.967 0.003 260);
-  --secondary-foreground: oklch(0.25 0.01 260);
-  --muted: oklch(0.967 0.003 260);
-  --muted-foreground: oklch(0.52 0.015 260);
-  --accent: oklch(0.96 0.004 260);
-  --accent-foreground: oklch(0.25 0.01 260);
+  --background: #f9fafb;
+  --foreground: #111827;
+  --card: #ffffff;
+  --card-2: #f9fafb;
+  --card-foreground: #111827;
+  --popover: #ffffff;
+  --popover-foreground: #111827;
+  --secondary: #f3f4f6;
+  --secondary-foreground: #1f2937;
+  --muted: #f3f4f6;
+  --muted-foreground: #6b7280;
+  --accent: #f3f4f6;
+  --accent-foreground: #1f2937;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0.004 260);
-  --input: oklch(0.922 0.004 260);
+  --border: #e5e7eb;
+  --input: #e5e7eb;
   --chart-2: oklch(0.6 0.1 260);
   --chart-3: oklch(0.7 0.06 260);
   --chart-4: oklch(0.8 0.04 260);
   --chart-5: oklch(0.87 0.03 260);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0.002 260);
-  --sidebar-foreground: oklch(0.21 0.01 260);
-  --sidebar-accent: oklch(0.96 0.004 260);
-  --sidebar-accent-foreground: oklch(0.25 0.01 260);
-  --sidebar-border: oklch(0.922 0.004 260);
-  --status-new: oklch(0.7 0.1 260);
-  --status-contacted: oklch(0.7 0.15 293);
-  --status-site-visit: oklch(0.75 0.15 65);
-  --status-negotiation: oklch(0.85 0.15 85);
-  --status-closed: oklch(0.65 0.15 162);
+  --sidebar: #ffffff;
+  --sidebar-foreground: #111827;
+  --sidebar-accent: #eff6ff;
+  --sidebar-accent-foreground: #1d4ed8;
+  --sidebar-border: #e5e7eb;
+  --status-new: #2563eb;
+  --status-contacted: #7c3aed;
+  --status-site-visit: #0d9488;
+  --status-negotiation: #d97706;
+  --status-closed: #16a34a;
   --sla-good: oklch(0.65 0.15 162);
   --sla-warning: oklch(0.75 0.15 65);
   --sla-critical: oklch(0.577 0.245 27.325);
+
+  --source-99acres-bg: #fee2e2;
+  --source-99acres-text: #dc2626;
+  --source-magicbricks-bg: #ffedd5;
+  --source-magicbricks-text: #ea580c;
+  --source-housingcom-bg: #d1fae5;
+  --source-housingcom-text: #059669;
+  --source-nobroker-bg: #eff6ff;
+  --source-nobroker-text: #3b82f6;
+  --source-manual-bg: #f3f4f6;
+  --source-manual-text: #6b7280;
+  --source-referral-bg: #fdf4ff;
+  --source-referral-text: #9333ea;
+  --source-walkin-bg: #fff7ed;
+  --source-walkin-text: #ea580c;
 }
 
 /* ---- ACCENT: primary color ---- */
@@ -239,6 +254,19 @@ html[data-theme='rose'] {
   --sidebar-primary: oklch(0.645 0.22 16);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-ring: oklch(0.645 0.22 16);
+}
+
+html[data-theme='blue'] {
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --primary-hover: #1d4ed8;
+  --primary-soft: rgba(37, 99, 235, 0.1);
+  --primary-soft-2: rgba(37, 99, 235, 0.18);
+  --ring: #2563eb;
+  --chart-1: #2563eb;
+  --sidebar-primary: #2563eb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-ring: #2563eb;
 }
 
 @layer base {

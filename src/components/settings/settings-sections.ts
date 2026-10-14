@@ -10,6 +10,7 @@ import {
   User,
   UsersRound,
   Zap,
+  Route,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -33,6 +34,9 @@ export const SETTINGS_SECTIONS = [
   'deals',
   'members',
   'api',
+  'routing',
+  'billing',
+  'cost-sheet',
 ] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
@@ -109,6 +113,24 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
     group: 'workspace',
   },
   api: { id: 'api', label: 'API keys', icon: KeyRound, group: 'workspace' },
+  routing: {
+    id: 'routing',
+    label: 'Lead Routing',
+    icon: Route,
+    group: 'workspace',
+  },
+  billing: {
+    id: 'billing',
+    label: 'Billing',
+    icon: Coins,
+    group: 'workspace',
+  },
+  'cost-sheet': {
+    id: 'cost-sheet',
+    label: 'Cost Sheet',
+    icon: FileText,
+    group: 'workspace',
+  },
 };
 
 export const RAIL_GROUPS: {

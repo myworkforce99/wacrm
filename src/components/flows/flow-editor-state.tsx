@@ -61,7 +61,8 @@ import { NODE_META, slugify, type BuilderNode, type NodeType } from './shared';
 export interface BuilderState {
   name: string;
   description: string;
-  trigger_type: 'keyword' | 'first_inbound_message' | 'manual';
+  trigger_type:
+    'keyword' | 'first_inbound_message' | 'manual' | 'new_contact_created';
   trigger_config: Record<string, unknown>;
   entry_node_id: string | null;
   status: FlowRow['status'];
@@ -183,6 +184,10 @@ export function defaultConfigFor(type: NodeType): Record<string, unknown> {
       return { note: '' };
     case 'end':
       return {};
+    case 'update_contact_field':
+      return { field: '', value: '', next_node_key: '' };
+    case 'assign_conversation':
+      return { mode: 'specific', next_node_key: '' };
   }
 }
 

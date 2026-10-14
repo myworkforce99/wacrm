@@ -64,7 +64,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="bg-background flex h-screen items-center justify-center">
+      <div className="bg-background flex h-full w-full flex-1 items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <div className="border-primary h-8 w-8 animate-spin rounded-full border-2 border-t-transparent" />
           <p className="text-muted-foreground text-sm">{t('loading')}</p>
@@ -76,7 +76,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   if (!user) return null;
 
   return (
-    <div className="bg-background flex h-screen overflow-hidden">
+    <div className="bg-background flex h-full w-full flex-1 overflow-hidden print:h-auto print:overflow-visible">
       {/* Reports this tab's online/away presence once we know a user is
           signed in. Headless — renders nothing. */}
       <PresenceHeartbeat />
@@ -84,23 +84,31 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
           Your profile). Headless — renders nothing. */}
       <BrowserNotificationsListener />
 
-      <Sidebar open={sidebarOpen} onClose={closeSidebar} />
+      <div className="print:hidden">
+        <Sidebar open={sidebarOpen} onClose={closeSidebar} />
+      </div>
 
-      <div className="relative flex flex-1 flex-col overflow-hidden">
-        <MobileHeader />
-        <div className="hidden md:block">
+      <div className="relative flex flex-1 flex-col overflow-hidden print:overflow-visible">
+        <div className="print:hidden">
+          <MobileHeader />
+        </div>
+        <div className="hidden md:block print:hidden">
           <Header onOpenSidebar={() => setSidebarOpen(true)} />
         </div>
 
         {/* Thinner horizontal padding on mobile so cards have room to breathe.
             Add bottom padding on mobile to account for the bottom nav. */}
-        <main className="flex-1 overflow-y-auto p-4 pb-20 sm:p-6 md:pb-6">
-          {/* Above every page: writes are being rejected and here's why.
-              Renders nothing unless the account/role failed to resolve. */}
-          <AccountAccessAlert />
-          {children}
+        <main className="flex flex-1 flex-col overflow-y-auto px-6 py-6 pb-20 md:px-8 md:py-7 print:overflow-visible print:p-0">
+          <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col">
+            {/* Above every page: writes are being rejected and here's why.
+                Renders nothing unless the account/role failed to resolve. */}
+            <AccountAccessAlert />
+            {children}
+          </div>
         </main>
-        <BottomNav />
+        <div className="print:hidden">
+          <BottomNav />
+        </div>
       </div>
     </div>
   );

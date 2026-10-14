@@ -2,17 +2,38 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { loadTeamPerformance } from '@/lib/dashboard/queries';
 import type { AgentPerformance } from '@/lib/dashboard/types';
 import { SkeletonCard } from '@/components/dashboard/skeleton';
+import { AgentCard } from '@/components/team/agent-card';
+import { UnassignedPool } from '@/components/team/unassigned-pool';
+import { PipelineFunnelChart } from '@/components/team/pipeline-funnel';
+import { useCan } from '@/hooks/use-can';
+import { useSearchParams } from 'next/navigation';
+import { Printer } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 export function TeamDashboardClient() {
   const [performance, setPerformance] = useState<AgentPerformance[] | null>(
     null
   );
   const [loading, setLoading] = useState(true);
+  const isAdmin = useCan('edit-settings');
+  const searchParams = useSearchParams();
+  const isPrint = searchParams.get('print') === 'true';
+
+  useEffect(() => {
+    if (isPrint && !loading) {
+      document.documentElement.classList.add('print-mode');
+      const timer = setTimeout(() => {
+        window.print();
+      }, 500);
+      return () => {
+        document.documentElement.classList.remove('print-mode');
+        clearTimeout(timer);
+      };
+    }
+  }, [isPrint, loading]);
 
   const loadAll = useCallback(() => {
     const db = createClient();
@@ -27,84 +48,59 @@ export function TeamDashboardClient() {
   }, [loadAll]);
 
   return (
-    <div className="space-y-5 pb-6">
-      <div>
-        <h1 className="text-foreground text-2xl font-bold">Team Performance</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
-          Monitor response times, leads worked, and conversion rates across your
-          team.
-        </p>
+    <div className="space-y-6 pb-6">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-foreground text-2xl font-bold">
+            Manager Command Center
+          </h1>
+          <p className="text-muted-foreground mt-1 text-sm print:hidden">
+            Monitor response times, agent capacity, and pipeline funnel across
+            your team.
+          </p>
+        </div>
+        {isAdmin && (
+          <Button
+            variant="outline"
+            className="border-border text-muted-foreground hover:bg-muted print:hidden"
+            onClick={() => {
+              const url = new URL(window.location.href);
+              url.searchParams.set('print', 'true');
+              window.open(url.toString(), '_blank');
+            }}
+          >
+            <Printer className="mr-2 size-4" />
+            Print Report
+          </Button>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+      {isAdmin && !isPrint && <UnassignedPool />}
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3 print:grid-cols-2 print:gap-2">
         {loading || !performance
           ? Array.from({ length: 3 }).map((_, i) => <SkeletonCard key={i} />)
           : performance.map((agent) => (
-              <Card key={agent.agentId} className="flex flex-col">
-                <CardHeader className="flex flex-row items-center gap-3 pb-2">
-                  <Avatar className="size-10">
-                    <AvatarImage src={agent.avatarUrl ?? undefined} />
-                    <AvatarFallback>
-                      {agent.name.charAt(0).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1">
-                    <CardTitle className="text-base">{agent.name}</CardTitle>
-                    <p className="text-muted-foreground text-xs tracking-wider uppercase">
-                      {agent.role}
-                    </p>
-                  </div>
-                </CardHeader>
-                <CardContent className="flex-1 pt-4">
-                  <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
-                    <div>
-                      <dt className="text-muted-foreground text-xs font-medium">
-                        Avg Response Time
-                      </dt>
-                      <dd className="text-foreground mt-1 text-lg font-semibold">
-                        {agent.avgResponseTimeMin !== null
-                          ? `${Math.round(agent.avgResponseTimeMin)} min`
-                          : '--'}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground text-xs font-medium">
-                        Leads Worked
-                      </dt>
-                      <dd className="text-foreground mt-1 text-lg font-semibold">
-                        {agent.leadsWorked}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground text-xs font-medium">
-                        Visits / No-Show
-                      </dt>
-                      <dd className="text-foreground mt-1 text-lg font-semibold">
-                        {agent.visitsCompleted}{' '}
-                        <span className="text-muted-foreground text-sm font-normal">
-                          (
-                          {agent.noShowRate !== null
-                            ? Math.round(agent.noShowRate)
-                            : 0}
-                          %)
-                        </span>
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground text-xs font-medium">
-                        Conversion Rate
-                      </dt>
-                      <dd className="text-foreground mt-1 text-lg font-semibold">
-                        {agent.conversionRate !== null
-                          ? `${Math.round(agent.conversionRate)}%`
-                          : '--'}
-                      </dd>
-                    </div>
-                  </dl>
-                </CardContent>
-              </Card>
+              <AgentCard key={agent.agentId} agent={agent} onUpdate={loadAll} />
             ))}
       </div>
+
+      {isAdmin && (
+        <div className="mt-8">
+          <PipelineFunnelChart />
+        </div>
+      )}
+
+      {isPrint && (
+        <style>{`
+          @media print {
+            @page { size: A4 portrait; margin: 15mm; }
+            body { background: white !important; color: black !important; }
+            nav, aside, [data-sidebar], .no-print { display: none !important; }
+            .print\\:break-inside-avoid { break-inside: avoid; }
+          }
+        `}</style>
+      )}
     </div>
   );
 }

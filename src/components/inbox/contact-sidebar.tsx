@@ -12,7 +12,7 @@ import {
   Check,
   User,
   Tag as TagIcon,
-  DollarSign,
+  IndianRupee,
   StickyNote,
   Plus,
 } from 'lucide-react';
@@ -144,6 +144,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
           <div className="flex flex-col items-center text-center">
             <div className="bg-muted text-foreground flex h-16 w-16 items-center justify-center rounded-full text-lg font-semibold">
               {contact.avatar_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={contact.avatar_url}
                   alt={displayName}
@@ -221,7 +222,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
           {/* Active Deals */}
           <div>
             <div className="text-muted-foreground flex items-center gap-2 px-1 text-xs font-medium tracking-wider uppercase">
-              <DollarSign className="h-3 w-3" />
+              <IndianRupee className="h-3 w-3" />
               {tSidebar('deals')}
             </div>
             <div className="mt-2 space-y-2">
@@ -237,7 +238,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
                     </p>
                     <div className="text-muted-foreground mt-1 flex items-center justify-between text-xs">
                       <span>
-                        {deal.currency ?? '$'}
+                        {deal.currency ?? '₹'}
                         {deal.value.toLocaleString()}
                       </span>
                       {deal.stage && (

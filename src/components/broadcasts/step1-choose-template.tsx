@@ -30,6 +30,7 @@ export function Step1ChooseTemplate({
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [filterTag, setFilterTag] = useState<'all' | 'real-estate'>('all');
 
   useEffect(() => {
     async function fetchTemplates() {
@@ -45,7 +46,24 @@ export function Step1ChooseTemplate({
           .order('created_at', { ascending: false });
 
         if (fetchError) throw fetchError;
-        setTemplates(data ?? []);
+
+        const { data: globalData, error: globalError } = await supabase
+          .from('broadcast_templates')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (globalError) throw globalError;
+
+        const globalTemplates: MessageTemplate[] = (globalData ?? []).map(
+          (t) => ({
+            ...t,
+            status: 'APPROVED',
+            category: t.category as 'MARKETING' | 'UTILITY' | 'AUTHENTICATION',
+            user_id: 'system',
+          })
+        );
+
+        setTemplates([...globalTemplates, ...(data ?? [])]);
       } catch (err) {
         setError(
           err instanceof Error ? err.message : t('chooseTemplate.errorLoad')
@@ -85,6 +103,23 @@ export function Step1ChooseTemplate({
         </p>
       </div>
 
+      <div className="flex items-center gap-2">
+        <Button
+          variant={filterTag === 'all' ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => setFilterTag('all')}
+        >
+          All Templates
+        </Button>
+        <Button
+          variant={filterTag === 'real-estate' ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => setFilterTag('real-estate')}
+        >
+          Real Estate
+        </Button>
+      </div>
+
       {templates.length === 0 ? (
         <div className="border-border bg-card/50 flex h-48 flex-col items-center justify-center rounded-xl border">
           <FileText className="text-muted-foreground mb-2 h-8 w-8" />
@@ -97,43 +132,52 @@ export function Step1ChooseTemplate({
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {templates.map((template) => {
-            const isSelected = selectedTemplate?.id === template.id;
-            const catColor =
-              categoryColors[template.category] ?? categoryColors.Utility;
+          {templates
+            .filter((t: MessageTemplate) => {
+              if (filterTag === 'all') return true;
+              // broadcast_templates rows are spread into MessageTemplate shape but
+              // carry an extra tags?: string[] field. Use a typed intersection
+              // cast rather than `as any` to keep the compiler's structural checks.
+              const tags = (t as MessageTemplate & { tags?: string[] }).tags;
+              return Array.isArray(tags) && tags.includes(filterTag);
+            })
+            .map((template) => {
+              const isSelected = selectedTemplate?.id === template.id;
+              const catColor =
+                categoryColors[template.category] ?? categoryColors.Utility;
 
-            return (
-              <button
-                key={template.id}
-                onClick={() => onSelect(template)}
-                className={`flex flex-col gap-3 rounded-xl border p-4 text-left transition-all ${
-                  isSelected
-                    ? 'border-primary bg-primary/5 ring-primary/30 ring-1'
-                    : 'border-border bg-card/50 hover:border-border hover:bg-card'
-                }`}
-              >
-                <div className="flex items-start justify-between">
-                  <h3 className="text-foreground text-sm font-medium">
-                    {template.name}
-                  </h3>
-                  <span
-                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${catColor}`}
-                  >
-                    {template.category}
-                  </span>
-                </div>
-                <p className="text-muted-foreground line-clamp-3 text-xs">
-                  {template.body_text}
-                </p>
-                <div className="text-muted-foreground flex items-center gap-2 text-[10px]">
-                  <span>{template.language ?? 'en_US'}</span>
-                  {/* Status is omitted on purpose — every template
+              return (
+                <button
+                  key={template.id}
+                  onClick={() => onSelect(template)}
+                  className={`flex flex-col gap-3 rounded-xl border p-4 text-left transition-all ${
+                    isSelected
+                      ? 'border-primary bg-primary/5 ring-primary/30 ring-1'
+                      : 'border-border bg-card/50 hover:border-border hover:bg-card'
+                  }`}
+                >
+                  <div className="flex items-start justify-between">
+                    <h3 className="text-foreground text-sm font-medium">
+                      {template.name}
+                    </h3>
+                    <span
+                      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${catColor}`}
+                    >
+                      {template.category}
+                    </span>
+                  </div>
+                  <p className="text-muted-foreground line-clamp-3 text-xs">
+                    {template.body_text}
+                  </p>
+                  <div className="text-muted-foreground flex items-center gap-2 text-[10px]">
+                    <span>{template.language ?? 'en_US'}</span>
+                    {/* Status is omitted on purpose — every template
                       shown here is already filtered to APPROVED,
                       so the chip carried no information. */}
-                </div>
-              </button>
-            );
-          })}
+                  </div>
+                </button>
+              );
+            })}
         </div>
       )}
 
