@@ -3,6 +3,8 @@ import {
   buildMediaPath,
   MEDIA_MAX_BYTES_BY_KIND,
   compressImageIfNeeded,
+  extractStoragePath,
+  cleanContactMedia,
 } from './upload-media';
 
 const imageCompressionMock = vi.fn();
@@ -151,5 +153,85 @@ describe('compressImageIfNeeded', () => {
 
     const res = await compressImageIfNeeded(largeJpg);
     expect(res).toBe(largeJpg);
+  });
+});
+
+describe('extractStoragePath', () => {
+  it('extracts account path from public supabase storage url', () => {
+    const url =
+      'https://xyz.supabase.co/storage/v1/object/public/chat-media/account-1111/photo.jpg';
+    expect(extractStoragePath(url, 'chat-media')).toBe(
+      'account-1111/photo.jpg'
+    );
+  });
+
+  it('handles encoded characters correctly', () => {
+    const url =
+      'https://xyz.supabase.co/storage/v1/object/public/chat-media/account-1111/My%20Photo.jpg';
+    expect(extractStoragePath(url, 'chat-media')).toBe(
+      'account-1111/My Photo.jpg'
+    );
+  });
+
+  it('returns null for URLs not matching bucket', () => {
+    const url = 'https://external-cdn.com/images/photo.jpg';
+    expect(extractStoragePath(url, 'chat-media')).toBeNull();
+  });
+
+  it('returns null for invalid URLs', () => {
+    expect(extractStoragePath('not-a-url', 'chat-media')).toBeNull();
+  });
+});
+
+describe('cleanContactMedia', () => {
+  it('queries messages and removes media files from storage bucket', async () => {
+    const removeMock = vi.fn().mockResolvedValue({ error: null });
+    const mockSupabase = {
+      from: vi.fn((table: string) => {
+        if (table === 'conversations') {
+          return {
+            select: () => ({
+              in: () =>
+                Promise.resolve({
+                  data: [{ id: 'conv-1' }],
+                }),
+            }),
+          };
+        }
+        if (table === 'messages') {
+          return {
+            select: () => ({
+              in: () => ({
+                not: () =>
+                  Promise.resolve({
+                    data: [
+                      {
+                        media_url:
+                          'https://xyz.supabase.co/storage/v1/object/public/chat-media/account-1/img.jpg',
+                      },
+                    ],
+                  }),
+              }),
+            }),
+          };
+        }
+        return { select: () => ({ in: () => Promise.resolve({ data: [] }) }) };
+      }),
+      storage: {
+        from: () => ({
+          remove: removeMock,
+        }),
+      },
+    } as unknown as Parameters<typeof cleanContactMedia>[0];
+
+    const count = await cleanContactMedia(mockSupabase, 'contact-1');
+    expect(count).toBe(1);
+    expect(removeMock).toHaveBeenCalledWith(['account-1/img.jpg']);
+  });
+
+  it('returns 0 when no contact ids provided', async () => {
+    const mockSupabase = {} as Parameters<typeof cleanContactMedia>[0];
+    const count = await cleanContactMedia(mockSupabase, []);
+    expect(count).toBe(0);
   });
 });

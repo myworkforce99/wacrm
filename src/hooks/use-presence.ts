@@ -35,9 +35,10 @@ interface UsePresenceResult {
 }
 
 /**
- * Live presence for every member of the caller's account. Reads the
- * `member_presence` table (RLS-scoped to the account), subscribes to
- * Realtime changes, and re-derives "offline" on a local timer.
+ * Live presence for every member of the caller's account.
+ * Reads the `member_presence` table on mount for the initial snapshot,
+ * subscribes to in-memory Realtime presence channel to track active teammates
+ * with zero database write load/CDC storm, and re-derives "offline" on a local timer.
  *
  * Account comes from useAuth; pass `enabled: false` to opt a consumer
  * out (e.g. while a parent sheet is closed).
@@ -68,51 +69,76 @@ export function usePresence(enabled = true): UsePresenceResult {
     }) => {
       setRows((prev) => {
         const next = new Map(prev);
-        next.set(row.user_id, {
-          status: row.status,
-          last_seen_at: row.last_seen_at,
-        });
+        const existing = next.get(row.user_id);
+        if (
+          !existing ||
+          new Date(row.last_seen_at) >= new Date(existing.last_seen_at)
+        ) {
+          next.set(row.user_id, {
+            status: row.status,
+            last_seen_at: row.last_seen_at,
+          });
+        }
         return next;
       });
     };
 
-    // Subscribe FIRST, then snapshot. The snapshot MERGES into whatever
-    // Realtime has already delivered (keeping the newer last_seen_at)
-    // rather than replacing the map — so an event that lands while the
-    // fetch is in flight isn't clobbered by a staler snapshot row.
+    // Subscribe to in-memory Realtime channel for live presence tracking.
+    // This avoids Postgres CDC broadcasts while keeping presence immediate.
     const channel: RealtimeChannel = supabase
-      .channel(`presence:${accountId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'member_presence',
-          filter: `account_id=eq.${accountId}`,
-        },
-        (payload) => {
-          if (payload.eventType === 'DELETE') {
-            const old = payload.old as { user_id?: string };
-            if (!old.user_id) return;
-            setRows((prev) => {
-              if (!prev.has(old.user_id!)) return prev;
-              const next = new Map(prev);
-              next.delete(old.user_id!);
-              return next;
-            });
-            return;
-          }
-          applyRow(
-            payload.new as {
-              user_id: string;
-              status: StoredPresence;
-              last_seen_at: string;
+      .channel(`presence:${accountId}`, {
+        config: { presence: { key: accountId } },
+      })
+      .on('presence', { event: 'sync' }, () => {
+        const state = channel.presenceState<{
+          user_id?: string;
+          status?: StoredPresence;
+          last_seen_at?: string;
+        }>();
+
+        setRows((prev) => {
+          const next = new Map(prev);
+          for (const key of Object.keys(state)) {
+            const presences = state[key];
+            if (presences && presences.length > 0) {
+              const latest = presences[presences.length - 1];
+              const userId = latest.user_id || key;
+              if (latest.status && latest.last_seen_at) {
+                const existing = next.get(userId);
+                if (
+                  !existing ||
+                  new Date(latest.last_seen_at) >=
+                    new Date(existing.last_seen_at)
+                ) {
+                  next.set(userId, {
+                    status: latest.status,
+                    last_seen_at: latest.last_seen_at,
+                  });
+                }
+              }
             }
-          );
+          }
+          return next;
+        });
+      })
+      .on('presence', { event: 'join' }, ({ key, newPresences }) => {
+        for (const p of newPresences as Array<{
+          user_id?: string;
+          status?: StoredPresence;
+          last_seen_at?: string;
+        }>) {
+          if (p?.status && p?.last_seen_at) {
+            applyRow({
+              user_id: p.user_id || key,
+              status: p.status,
+              last_seen_at: p.last_seen_at,
+            });
+          }
         }
-      )
+      })
       .subscribe();
 
+    // Snapshot from database for cold starts and offline members
     supabase
       .from('member_presence')
       .select('user_id, status, last_seen_at')
@@ -132,8 +158,7 @@ export function usePresence(enabled = true): UsePresenceResult {
               last_seen_at: r.last_seen_at as string,
             };
             const existing = next.get(userId);
-            // A live event that arrived first must win over a staler
-            // snapshot row.
+            // In-memory or fresher event wins over staler snapshot
             if (
               !existing ||
               new Date(incoming.last_seen_at) >= new Date(existing.last_seen_at)

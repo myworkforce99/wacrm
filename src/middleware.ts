@@ -106,33 +106,66 @@ export async function middleware(request: NextRequest) {
     return withRefreshedCookies(NextResponse.redirect(url));
   }
 
-  // Billing gate - redirect to /billing if account is past_due or canceled
+  // Billing gate - redirect to /billing if account is past_due or canceled.
+  // Cached in an HTTP-only cookie for 5 minutes to avoid two database queries
+  // (profiles then accounts) on every single page navigation.
   if (
     user &&
     !request.nextUrl.pathname.startsWith('/billing') &&
     protectedPaths.some((path) => request.nextUrl.pathname.startsWith(path))
   ) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('account_id')
-      .eq('user_id', user.id)
-      .single();
+    const subCookie = request.cookies.get('wacrm_sub_check')?.value;
+    let cachedActive = false;
 
-    if (profile?.account_id) {
-      const { data: account } = await supabase
-        .from('accounts')
-        .select('subscription_status')
-        .eq('id', profile.account_id)
+    if (subCookie) {
+      const [cookieUserId, cookieStatus, cookieTimeStr] = subCookie.split(':');
+      const cookieTime = parseInt(cookieTimeStr, 10);
+      const isFresh =
+        !isNaN(cookieTime) && Date.now() - cookieTime < 5 * 60 * 1000;
+      if (
+        cookieUserId === user.id &&
+        isFresh &&
+        cookieStatus !== 'canceled' &&
+        cookieStatus !== 'past_due'
+      ) {
+        cachedActive = true;
+      }
+    }
+
+    if (!cachedActive) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('account_id')
+        .eq('user_id', user.id)
         .single();
 
-      if (
-        account &&
-        (account.subscription_status === 'canceled' ||
-          account.subscription_status === 'past_due')
-      ) {
-        const url = request.nextUrl.clone();
-        url.pathname = '/billing';
-        return withRefreshedCookies(NextResponse.redirect(url));
+      if (profile?.account_id) {
+        const { data: account } = await supabase
+          .from('accounts')
+          .select('subscription_status')
+          .eq('id', profile.account_id)
+          .single();
+
+        const status = account?.subscription_status || 'active';
+        if (status === 'canceled' || status === 'past_due') {
+          const url = request.nextUrl.clone();
+          url.pathname = '/billing';
+          const redirectResp = NextResponse.redirect(url);
+          redirectResp.cookies.delete('wacrm_sub_check');
+          return withRefreshedCookies(redirectResp);
+        }
+
+        // Cache the active subscription status for 5 minutes (300 seconds)
+        supabaseResponse.cookies.set(
+          'wacrm_sub_check',
+          `${user.id}:${status}:${Date.now()}`,
+          {
+            path: '/',
+            httpOnly: true,
+            sameSite: 'lax',
+            maxAge: 300,
+          }
+        );
       }
     }
   }

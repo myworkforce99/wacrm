@@ -196,3 +196,76 @@ export async function deleteAccountMedia(
   const { error } = await supabase.storage.from(bucket).remove([path]);
   if (error) throw new Error(error.message);
 }
+
+/**
+ * Extract storage object path from a Supabase public media URL.
+ * e.g. "https://xyz.supabase.co/storage/v1/object/public/chat-media/account-123/file.jpg"
+ * -> "account-123/file.jpg"
+ */
+export function extractStoragePath(
+  mediaUrl: string,
+  bucket = 'chat-media'
+): string | null {
+  try {
+    const url = new URL(mediaUrl);
+    const marker = `/${bucket}/`;
+    const idx = url.pathname.indexOf(marker);
+    if (idx !== -1) {
+      return decodeURIComponent(url.pathname.substring(idx + marker.length));
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Clean up all media files associated with one or more contacts from Supabase Storage.
+ * Best-effort: queries associated messages, extracts storage paths, and removes objects.
+ */
+export async function cleanContactMedia(
+  supabase: ReturnType<typeof createClient>,
+  contactIds: string | string[],
+  bucket = 'chat-media'
+): Promise<number> {
+  try {
+    const ids = Array.isArray(contactIds) ? contactIds : [contactIds];
+    if (ids.length === 0) return 0;
+
+    // 1. Find conversations for the contact(s)
+    const { data: convs } = await supabase
+      .from('conversations')
+      .select('id')
+      .in('contact_id', ids);
+
+    const convIds = (convs?.map((c) => c.id).filter(Boolean) ?? []) as string[];
+    if (convIds.length === 0) return 0;
+
+    // 2. Find messages with media_url
+    const { data: msgs } = await supabase
+      .from('messages')
+      .select('media_url')
+      .in('conversation_id', convIds)
+      .not('media_url', 'is', null);
+
+    const paths = (msgs ?? [])
+      .map((m) =>
+        m.media_url ? extractStoragePath(m.media_url, bucket) : null
+      )
+      .filter((p): p is string => Boolean(p && p.length > 0));
+
+    if (paths.length === 0) return 0;
+
+    // 3. Remove files in batches of 100
+    const CHUNK_SIZE = 100;
+    for (let i = 0; i < paths.length; i += CHUNK_SIZE) {
+      const slice = paths.slice(i, i + CHUNK_SIZE);
+      await supabase.storage.from(bucket).remove(slice);
+    }
+
+    return paths.length;
+  } catch (err) {
+    console.warn('[cleanContactMedia] Non-fatal cleanup error:', err);
+    return 0;
+  }
+}

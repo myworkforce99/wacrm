@@ -159,6 +159,8 @@ Key pages:
 - [Deploy on Hostinger](https://wacrm.tech/docs/deployment-hostinger)
 - [Architecture](https://wacrm.tech/docs/architecture)
 - [Troubleshooting](https://wacrm.tech/docs/troubleshooting)
+- [Real Estate Onboarding & WhatsApp Setup Guide](./docs/REAL_ESTATE_ONBOARDING_AND_WHATSAPP_SETUP_GUIDE.md)
+  — complete customer and developer guide for onboarding real estate businesses (zero-Meta vs migration from mobile app/BSP)
 - [WhatsApp connection troubleshooting](./docs/whatsapp-connection-troubleshooting.md)
   — what each "Save Configuration" error means, and the Meta code /
   trace id to quote to Meta support

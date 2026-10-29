@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
 import { startOfDay, subDays } from 'date-fns';
 import { formatINR as formatINRCurrency } from '@/lib/currency';
+import { verifyCronAuth } from '@/lib/cron/auth';
 
 function formatINR(value: number | null | undefined): string {
   if (value == null) return '₹0';
@@ -11,12 +12,13 @@ function formatINR(value: number | null | undefined): string {
 export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
-    const authHeader = request.headers.get('authorization');
-    const token =
-      authHeader?.split('Bearer ')[1] || url.searchParams.get('token');
+    const token = url.searchParams.get('token');
+    const isTokenValid =
+      token && process.env.CRON_SECRET && token === process.env.CRON_SECRET;
 
     if (
-      token !== process.env.CRON_SECRET &&
+      !verifyCronAuth(request) &&
+      !isTokenValid &&
       process.env.NODE_ENV !== 'development'
     ) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

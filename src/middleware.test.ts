@@ -106,7 +106,7 @@ describe('middleware — refreshed auth cookies survive redirects', () => {
     expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
   });
 
-  it('passes through (no redirect) for a signed-in user on a protected page', async () => {
+  it('passes through (no redirect) for a signed-in user on a protected page and caches subscription status', async () => {
     mockUser = { id: 'user-1' };
     refreshedCookies = [ROTATED];
 
@@ -115,5 +115,23 @@ describe('middleware — refreshed auth cookies survive redirects', () => {
     // No redirect — the normal NextResponse.next() already carries cookies.
     expect(res.headers.get('location')).toBeNull();
     expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
+    expect(res.cookies.get('wacrm_sub_check')?.value).toContain(
+      'user-1:active:'
+    );
+  });
+
+  it('bypasses database query when fresh wacrm_sub_check cookie is present', async () => {
+    mockUser = { id: 'user-1' };
+    refreshedCookies = [ROTATED];
+
+    const req = new NextRequest('https://app.test/dashboard', {
+      headers: {
+        cookie: `wacrm_sub_check=user-1:active:${Date.now()}`,
+      },
+    });
+
+    const res = await middleware(req);
+
+    expect(res.headers.get('location')).toBeNull();
   });
 });

@@ -107,6 +107,7 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { avatarColorForName, initialsForName } from '@/lib/avatar-color';
 import { formatCurrency, formatINR } from '@/lib/currency';
+import { cleanContactMedia } from '@/lib/storage/upload-media';
 import Link from 'next/link';
 
 const PAGE_SIZE = 25;
@@ -267,10 +268,11 @@ export default function ContactsPage() {
       let query = supabase
         .from('contacts')
         .select(
-          '*, lead_details(*), deals(id, status, assigned_to, pipeline_stages!deals_stage_id_fkey(name))'
+          '*, lead_details(*), deals(id, status, assigned_to, pipeline_stages!deals_stage_id_fkey(name)), contact_tags(tag_id), conversations(first_unanswered_at, assigned_agent_id)'
         )
         .order('created_at', { ascending: false })
-        .order('created_at', { referencedTable: 'deals', ascending: false });
+        .order('created_at', { referencedTable: 'deals', ascending: false })
+        .limit(2000);
 
       if (accountRole === 'agent' && user?.id) {
         const profileId = profile?.id;
@@ -300,79 +302,117 @@ export default function ContactsPage() {
         toast.error(t('toastFailedLoad'));
         throw error;
       }
-      const contactRows = (data as unknown as Contact[]) ?? [];
+
+      type ContactRawRow = Contact & {
+        lead_details?: Record<string, unknown> | null;
+        deals?: {
+          id?: string;
+          status?: string;
+          assigned_to?: string | null;
+          pipeline_stages?: { name?: string };
+        }[];
+        contact_tags?: { tag_id: string }[];
+        conversations?: {
+          first_unanswered_at?: string | null;
+          assigned_agent_id?: string | null;
+        }[];
+      };
+
+      const contactRows = (data as unknown as ContactRawRow[]) ?? [];
 
       if (contactRows.length === 0) {
         return [];
       }
 
-      const contactIds = contactRows.map((c) => c.id);
-      const { data: contactTags } = await supabase
-        .from('contact_tags')
-        .select('contact_id, tag_id')
-        .in('contact_id', contactIds);
-
-      const { data: convData } = await supabase
-        .from('conversations')
-        .select('contact_id, first_unanswered_at, assigned_agent_id')
-        .in('contact_id', contactIds);
-
-      const convAssigneeIds = (convData
-        ?.map((c) => c.assigned_agent_id)
-        .filter(Boolean) ?? []) as string[];
-
-      type ContactRowWithDeals = Contact & {
-        deals?: { assigned_to?: string | null }[];
-      };
-      const dealAssigneeProfileIds = (contactRows as ContactRowWithDeals[])
-        .flatMap((c) => c.deals?.map((d) => d.assigned_to) ?? [])
-        .filter(Boolean) as string[];
+      // Map profiles for O(1) in-memory resolution of assignee names without N+1 queries
+      const { data: allProfiles } = await supabase
+        .from('profiles')
+        .select('id, user_id, full_name');
 
       const agentsByUserId: Record<string, { id: string; full_name: string }> =
         {};
-      if (convAssigneeIds.length > 0) {
-        const { data: convProfiles } = await supabase
-          .from('profiles')
-          .select('user_id, full_name')
-          .in('user_id', convAssigneeIds);
-        convProfiles?.forEach((p) => {
-          agentsByUserId[p.user_id] = { id: p.user_id, full_name: p.full_name };
-        });
-      }
-
       const agentsByProfileId: Record<
         string,
         { id: string; full_name: string }
       > = {};
-      if (dealAssigneeProfileIds.length > 0) {
-        const { data: dealProfiles } = await supabase
-          .from('profiles')
-          .select('id, user_id, full_name')
-          .in('id', dealAssigneeProfileIds);
-        dealProfiles?.forEach((p) => {
+      allProfiles?.forEach((p) => {
+        if (p.user_id) {
+          agentsByUserId[p.user_id] = {
+            id: p.user_id,
+            full_name: p.full_name,
+          };
+        }
+        if (p.id) {
           agentsByProfileId[p.id] = { id: p.user_id, full_name: p.full_name };
-        });
-      }
-
-      const tagsByContact: Record<string, string[]> = {};
-      contactTags?.forEach((ct) => {
-        if (!tagsByContact[ct.contact_id]) tagsByContact[ct.contact_id] = [];
-        tagsByContact[ct.contact_id].push(ct.tag_id);
+        }
       });
 
+      const tagsByContact: Record<string, string[]> = {};
       const convByContact: Record<
         string,
         { first_unanswered_at: string | null; assigned_agent_id: string | null }
       > = {};
-      convData?.forEach((c) => {
-        convByContact[c.contact_id] = {
-          first_unanswered_at: c.first_unanswered_at,
-          assigned_agent_id: c.assigned_agent_id,
-        };
-      });
+
+      const hasEmbeddedTags = contactRows.some((c) =>
+        Array.isArray(c.contact_tags)
+      );
+      const hasEmbeddedConvs = contactRows.some((c) =>
+        Array.isArray(c.conversations)
+      );
+
+      if (hasEmbeddedTags) {
+        contactRows.forEach((c) => {
+          tagsByContact[c.id] = (c.contact_tags ?? []).map((ct) => ct.tag_id);
+        });
+      } else {
+        // Safe 150-chunking fallback to prevent HTTP 414 URI Too Long errors
+        const contactIds = contactRows.map((c) => c.id);
+        const CHUNK_SIZE = 150;
+        for (let i = 0; i < contactIds.length; i += CHUNK_SIZE) {
+          const slice = contactIds.slice(i, i + CHUNK_SIZE);
+          const { data: contactTags } = await supabase
+            .from('contact_tags')
+            .select('contact_id, tag_id')
+            .in('contact_id', slice);
+          contactTags?.forEach((ct) => {
+            if (!tagsByContact[ct.contact_id])
+              tagsByContact[ct.contact_id] = [];
+            tagsByContact[ct.contact_id].push(ct.tag_id);
+          });
+        }
+      }
+
+      if (hasEmbeddedConvs) {
+        contactRows.forEach((c) => {
+          const conv = c.conversations?.[0];
+          if (conv) {
+            convByContact[c.id] = {
+              first_unanswered_at: conv.first_unanswered_at ?? null,
+              assigned_agent_id: conv.assigned_agent_id ?? null,
+            };
+          }
+        });
+      } else {
+        // Safe 150-chunking fallback to prevent HTTP 414 URI Too Long errors
+        const contactIds = contactRows.map((c) => c.id);
+        const CHUNK_SIZE = 150;
+        for (let i = 0; i < contactIds.length; i += CHUNK_SIZE) {
+          const slice = contactIds.slice(i, i + CHUNK_SIZE);
+          const { data: convData } = await supabase
+            .from('conversations')
+            .select('contact_id, first_unanswered_at, assigned_agent_id')
+            .in('contact_id', slice);
+          convData?.forEach((c) => {
+            convByContact[c.contact_id] = {
+              first_unanswered_at: c.first_unanswered_at,
+              assigned_agent_id: c.assigned_agent_id,
+            };
+          });
+        }
+      }
 
       const dealAssigneeByContact: Record<string, string | null> = {};
-      (contactRows as ContactRowWithDeals[]).forEach((c) => {
+      contactRows.forEach((c) => {
         const firstDealWithAssignee = c.deals?.find((d) => d.assigned_to);
         if (firstDealWithAssignee?.assigned_to) {
           dealAssigneeByContact[c.id] = firstDealWithAssignee.assigned_to;
@@ -430,6 +470,9 @@ export default function ContactsPage() {
   async function handleDelete() {
     if (!deleteTarget) return;
     setDeleting(true);
+
+    // Clean up stored attachments in chat-media bucket before deleting contact
+    void cleanContactMedia(supabase, deleteTarget.id);
 
     const { error } = await supabase
       .from('contacts')
@@ -554,13 +597,10 @@ export default function ContactsPage() {
     return filteredContacts.slice(from, from + PAGE_SIZE);
   }, [filteredContacts, page]);
 
-
   const allOnPageSelected =
     paginatedContacts.length > 0 &&
     paginatedContacts.every((c) => selected.has(c.id));
-  const someOnPageSelected = paginatedContacts.some((c) =>
-    selected.has(c.id)
-  );
+  const someOnPageSelected = paginatedContacts.some((c) => selected.has(c.id));
 
   function toggleSelectAll() {
     setSelected((prev) => {
@@ -587,6 +627,9 @@ export default function ContactsPage() {
     const ids = [...selected];
     if (ids.length === 0) return;
     setDeleting(true);
+
+    // Clean up stored attachments in chat-media bucket for bulk deleted contacts
+    void cleanContactMedia(supabase, ids);
 
     const { error } = await supabase.from('contacts').delete().in('id', ids);
 

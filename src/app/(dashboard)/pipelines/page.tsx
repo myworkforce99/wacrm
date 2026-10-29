@@ -193,7 +193,8 @@ export default function PipelinesPage() {
           '*, contact:contacts(*, lead_details(*)), assignee:profiles!deals_assigned_to_fkey(*), lost_reason:lost_reasons(*)'
         )
         .eq('pipeline_id', pipelineId)
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(1000);
       return (data ?? []) as Deal[];
     },
     [supabase]
