@@ -3,6 +3,7 @@ import { getCurrentAccount } from '@/lib/auth/account';
 import { canConnectSocialAccount } from '@/lib/auth/roles';
 import { createClient } from '@/lib/supabase/server';
 import { encryptToken } from '@/lib/social/encryption';
+import { META_SOCIAL_GRAPH_BASE } from '@/lib/meta/constants';
 
 export async function GET(request: NextRequest) {
   const metaAppId = process.env.META_APP_ID || '';
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
 
     // Exchange short-lived code for long-lived access token
     const tokenRes = await fetch(
-      `https://graph.facebook.com/v21.0/oauth/access_token?client_id=${metaAppId}&client_secret=${metaAppSecret}&redirect_uri=${encodeURIComponent(
+      `${META_SOCIAL_GRAPH_BASE}/oauth/access_token?client_id=${metaAppId}&client_secret=${metaAppSecret}&redirect_uri=${encodeURIComponent(
         redirectUri
       )}&code=${code}`
     );
@@ -60,7 +61,7 @@ export async function GET(request: NextRequest) {
 
     if (platform === 'instagram') {
       const meRes = await fetch(
-        `https://graph.facebook.com/v21.0/me/accounts?access_token=${accessToken}`
+        `${META_SOCIAL_GRAPH_BASE}/me/accounts?access_token=${accessToken}`
       );
       const meData = (await meRes.json()) as {
         data?: Array<{ id: string; access_token: string }>;
@@ -73,7 +74,7 @@ export async function GET(request: NextRequest) {
       }
 
       const igRes = await fetch(
-        `https://graph.facebook.com/v21.0/${page.id}?fields=instagram_business_account&access_token=${page.access_token}`
+        `${META_SOCIAL_GRAPH_BASE}/${page.id}?fields=instagram_business_account&access_token=${page.access_token}`
       );
       const igData = (await igRes.json()) as {
         instagram_business_account?: { id: string };
@@ -86,7 +87,7 @@ export async function GET(request: NextRequest) {
       }
 
       const igDetailRes = await fetch(
-        `https://graph.facebook.com/v21.0/${igAccount.id}?fields=name,profile_picture_url&access_token=${page.access_token}`
+        `${META_SOCIAL_GRAPH_BASE}/${igAccount.id}?fields=name,profile_picture_url&access_token=${page.access_token}`
       );
       const igDetail = (await igDetailRes.json()) as {
         name?: string;
@@ -97,7 +98,7 @@ export async function GET(request: NextRequest) {
       avatarUrl = igDetail.profile_picture_url ?? null;
     } else {
       const pagesRes = await fetch(
-        `https://graph.facebook.com/v21.0/me/accounts?access_token=${accessToken}`
+        `${META_SOCIAL_GRAPH_BASE}/me/accounts?access_token=${accessToken}`
       );
       const pagesData = (await pagesRes.json()) as {
         data?: Array<{ id: string; name: string }>;

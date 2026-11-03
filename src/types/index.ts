@@ -372,6 +372,16 @@ export interface WhatsAppConfig {
    * inbound attachments expire. Migration 039.
    */
   mirror_inbound_media?: boolean;
+  /** Onboarding method: manual form or Meta Embedded Signup v4. Migration 135. */
+  onboarding_method?: 'manual' | 'embedded_signup';
+  /** Meta Business Account / Portfolio ID from Embedded Signup. Migration 135. */
+  business_id?: string;
+  /** Timestamp when WABA was subscribed to our Meta app. Migration 135. */
+  webhook_subscribed_at?: string;
+  /** Timestamp when Embedded Signup was completed. Migration 135. */
+  embedded_signup_completed_at?: string;
+  /** Encrypted 6-digit Cloud API 2FA PIN (AES-256-GCM). Migration 135. */
+  pin_enc?: string;
 }
 
 // Raw Meta status enum. We persist this verbatim from Meta (sync + webhook)

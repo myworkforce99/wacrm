@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentAccount } from '@/lib/auth/account';
 import { canConnectSocialAccount } from '@/lib/auth/roles';
+import { META_OAUTH_DIALOG_BASE } from '@/lib/meta/constants';
 
 export async function GET(request: NextRequest) {
   try {
@@ -27,12 +28,21 @@ export async function GET(request: NextRequest) {
         ? 'instagram_basic,instagram_content_publish,pages_show_list,pages_read_engagement'
         : 'pages_show_list,pages_read_engagement,pages_manage_posts';
 
+    const socialConfigId =
+      process.env.NEXT_PUBLIC_META_SOCIAL_CONFIG_ID ||
+      process.env.META_SOCIAL_CONFIG_ID;
+
     const state = Buffer.from(JSON.stringify({ platform })).toString('base64');
-    const url = new URL('https://www.facebook.com/v21.0/dialog/oauth');
+    const url = new URL(META_OAUTH_DIALOG_BASE);
     url.searchParams.set('client_id', metaAppId);
     url.searchParams.set('redirect_uri', redirectUri);
-    url.searchParams.set('scope', scopes);
     url.searchParams.set('state', state);
+
+    if (socialConfigId) {
+      url.searchParams.set('config_id', socialConfigId);
+    } else {
+      url.searchParams.set('scope', scopes);
+    }
 
     return NextResponse.redirect(url.toString());
   } catch (err) {

@@ -1161,7 +1161,7 @@ export default function OnboardingPlaybookPage() {
                       {assignedAgent && (
                         <div className="border-primary/30 text-primary mx-auto my-1 flex items-center gap-1.5 rounded-full border bg-zinc-900/90 px-3 py-1 text-[10px]">
                           <BadgeCheck className="h-3 w-3" /> Lead Assigned to
-                          Rahul · Deal Moved to "Contacted"
+                          Rahul · Deal Moved to &quot;Contacted&quot;
                         </div>
                       )}
                     </div>

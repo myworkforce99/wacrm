@@ -161,6 +161,8 @@ Key pages:
 - [Troubleshooting](https://wacrm.tech/docs/troubleshooting)
 - [Real Estate Onboarding & WhatsApp Setup Guide](./docs/REAL_ESTATE_ONBOARDING_AND_WHATSAPP_SETUP_GUIDE.md)
   — complete customer and developer guide for onboarding real estate businesses (zero-Meta vs migration from mobile app/BSP)
+- [Infrastructure Capacity & Commercial Scaling Guide](./docs/SCALING_CAPACITY_AND_COST_MANAGEMENT_GUIDE.md)
+  — free/hobby tier capacity modeling, warning thresholds, and staged roadmap for commercial scale (20 to 100+ teams)
 - [WhatsApp connection troubleshooting](./docs/whatsapp-connection-troubleshooting.md)
   — what each "Save Configuration" error means, and the Meta code /
   trace id to quote to Meta support

@@ -76,7 +76,7 @@
     - Dedicated Model Context Protocol server (`wacrm-mcp` in `mcp-server/`) enabling AI assistants (Claude, Cursor, etc.) to query and drive CRM operations in natural language.
 
 12. **Social Media Marketing & Multi-Channel Publishing (`/social-media`):**
-    - Multi-platform marketing suite connecting Instagram Business and Facebook Pages via Meta Graph API v22.0.
+    - Multi-platform marketing suite connecting Instagram Business and Facebook Pages via Meta Graph API v21.0 (centralized in `src/lib/meta/constants.ts`). Supports `NEXT_PUBLIC_META_SOCIAL_CONFIG_ID`.
     - **3-Tier Approval Workflow:** Sales agents draft marketing content (`draft`); Admins and Owners review, edit, approve, schedule, or publish live (`canManageSocialPosts`, `canPublishSocialPost`).
     - **1-Click Property Inventory Sync:** Connect properties directly to social posts via `PropertyAttachPicker`, auto-injecting BHK, location, RERA verification ID, and formatted ₹ INR pricing (`formatINR()`).
     - **AI Caption Assistant (`/api/ai/social-caption`):** Real-time generation of engaging captions with emojis, hashtags, and tone presets (`professional`, `persuasive`, `luxury`, `urgent`).
@@ -118,7 +118,7 @@ Do NOT guess dependencies or framework versions. The repository relies on specif
 wacrm/
 ├── messages/                  # next-intl translations (en.json, es.json, ko.json, pt.json) - STRICT PARITY
 ├── supabase/
-│   ├── migrations/            # SQL migrations (001_*.sql to 133_*.sql - IMMUTABLE)
+│   ├── migrations/            # SQL migrations (001_*.sql to 134_*.sql - IMMUTABLE; 135+ new)
 │   ├── functions/             # Supabase Edge Functions (social-post-scheduler)
 │   └── ci/                    # verify-schema.sql, verify-rls-isolation.sql
 ├── mcp-server/                # Model Context Protocol server (published as wacrm-mcp)
@@ -144,7 +144,7 @@ wacrm/
 │   │   ├── offline/           # PWA offline fallback screen
 │   │   └── api/
 │   │       ├── v1/            # PUBLIC REST API (scoped strictly by account_id via API key)
-│   │       ├── whatsapp/      # Meta webhook, outbound send, media, templates, test connection
+│   │       ├── whatsapp/      # Meta webhook, outbound send, embedded-signup, media, templates, test connection
 │   │       ├── social/        # Meta OAuth connect, callback, account disconnect, post publish, draft management
 │   │       ├── portal/        # Inbound portal webhooks (email forwarding parser, webhook leads)
 │   │       ├── account/       # Account members, availability, invitations, routing rules
@@ -167,8 +167,9 @@ wacrm/
 │   │   ├── auth/              # roles.ts (SINGLE SOURCE OF TRUTH for RBAC), api-context.ts, account.ts
 │   │   ├── currency.ts        # formatINR(), formatINRRange(), formatCurrency()
 │   │   ├── contacts/          # parse-budget.ts, dedupe.ts, tag-write.ts
-│   │   ├── whatsapp/          # send-message.ts, meta-api.ts, webhook handlers, phone-utils.ts, encryption.ts
-│   │   ├── social/            # meta-api.ts (Graph API v22.0), scheduler.ts, accounts.ts, templates.ts, encryption.ts
+│   │   ├── meta/              # constants.ts (CENTRAL SOURCE OF TRUTH for Meta Graph API version & base URLs)
+│   │   ├── whatsapp/          # send-message.ts, meta-api.ts, fb-sdk.ts, webhook handlers, phone-utils.ts, encryption.ts
+│   │   ├── social/            # meta-api.ts (Graph API v21.0), scheduler.ts, accounts.ts, templates.ts, encryption.ts
 │   │   ├── supabase/          # client.ts (browser), server.ts (SSR)
 │   │   ├── api/v1/            # pagination.ts, respond.ts, shared resource helpers
 │   │   └── rate-limit.ts      # deliberate in-memory rate limiter for single-instance VPS
@@ -220,8 +221,9 @@ wacrm/
 
 ### D. Migration Rules
 
-- Existing migrations `001_*.sql` through `133_*.sql` are **IMMUTABLE**. Never edit, renumber, or delete them.
-- Any future schema change requires a strictly incremented migration file (`134_*.sql` onwards) and must update `docs/agent/SCHEMA_REFERENCE.md`.
+- Existing migrations `001_*.sql` through `134_*.sql` are **IMMUTABLE**. Never edit, renumber, or delete them.
+- Migration `135_whatsapp_embedded_signup.sql` adds Embedded Signup v4 fields to `whatsapp_config` (`onboarding_method`, `business_id`, `webhook_subscribed_at`, `embedded_signup_completed_at`, `pin_enc`).
+- Any future schema change requires a strictly incremented migration file (`136_*.sql` onwards) and must update `docs/agent/SCHEMA_REFERENCE.md`.
 
 ---
 
@@ -234,7 +236,7 @@ All outbound messages go through `sendMessage()` in `src/lib/whatsapp/send-messa
 1. **Validation:** Checks payload shape based on `messageType` (`text`, `template`, `interactive`, `image`, `video`, `document`, `audio`).
 2. **Identity & Phone Normalization:** Resolves Indian phone variations (`phoneVariants()` handles `+91`, `91`, leading `0`, and unformatted numbers). If Meta accepts a corrected variant, `contacts.phone` is auto-updated in the database.
 3. **Encrypted Credentials:** Per-account credentials stored encrypted in `whatsapp_config` using `ENCRYPTION_KEY`.
-4. **Meta Cloud API Dispatch:** Dispatches to Graph API (v21.0/v22.0).
+4. **Meta Cloud API Dispatch:** Dispatches to Graph API v21.0 (centralized via `META_WHATSAPP_GRAPH_VERSION` in `@/lib/meta/constants.ts`).
 5. **Persistence & Speed-to-Lead Auto-Claim:** Inserts the message record in `messages`, updates `conversations.last_message_at`, and **if the conversation is unassigned and an agent dispatches a reply, automatically claims and assigns it to that agent**.
 6. **Active Flow Yield:** Sending an agent reply automatically pauses any active automated Flow run for that contact (`status = 'paused_by_agent'`, `end_reason = 'agent_replied'`).
 
@@ -257,7 +259,22 @@ Meta enforces strict anti-spam messaging windows:
   - Setup B: WABAs under multiple Meta Apps (webhook validates against comma-separated `META_APP_SECRET`).
 - Webhook Handshake: `GET /api/whatsapp/webhook` verifies `hub.verify_token`.
 - Webhook Ingestion: `POST /api/whatsapp/webhook` validates `x-hub-signature-256`, deduplicates payloads, automatically creates contacts/conversations, and reopens closed conversations on customer replies.
+- Non-Messaging Events: Safely handles `account_update` and non-messaging events with HTTP 200 and sanitized logging.
 - Media Mirroring: When `whatsapp_config.mirror_inbound_media` is enabled, media files delivered by Meta (which expire in minutes) are mirrored directly into Supabase Storage.
+
+### D. WhatsApp Onboarding & Embedded Signup v4
+
+- **Embedded Signup v4:** Primary onboarding via Facebook Login JS SDK (`src/lib/whatsapp/fb-sdk.ts`) and `FB.login` using `NEXT_PUBLIC_META_ES_CONFIG_ID`.
+- **Server Exchange (`POST /api/whatsapp/embedded-signup`):**
+  1. Validates session and role via `canEditSettings(role)`.
+  2. Guards against cross-account phone number collisions.
+  3. Exchanges short-lived code for system token (`GET /oauth/access_token`).
+  4. Subscribes customer WABA to the app (`POST /{waba_id}/subscribed_apps`).
+  5. Auto-generates secure 6-digit PIN and registers number with Cloud API (`POST /{phone_number_id}/register`).
+  6. Encrypts token and PIN (`AES-256-GCM`) into `whatsapp_config` (setting `onboarding_method = 'embedded_signup'`).
+  7. Verifies connection health.
+- **Manual Credentials Fallback:** Collapsible Base UI `<Accordion>` preserves manual input for custom Meta apps.
+- **Post-Connection Checklist:** UI alerts customer to add a payment method in WhatsApp Manager.
 
 ---
 
@@ -326,6 +343,7 @@ Incoming leads are routed through an automated hierarchy:
 - `agent_targets`: Monthly site-visit targets per agent (`target_visits`, `month`).
 - `social_accounts`: Multi-platform OAuth connections (`platform` enum `'instagram' | 'facebook'`, `display_name`, `platform_user_id`, `access_token_enc`, `token_expires_at`, `avatar_url`, `is_active`). Protected by RLS: read=all members, write=admin+. (Migration 131)
 - `social_posts`: Multi-channel marketing posts (`social_account_id`, `caption`, `media_url`, `media_storage_path`, `status` enum `'draft' | 'scheduled' | 'publishing' | 'published' | 'failed'`, `scheduled_at`, `platform_post_id`, `failure_reason`, `retry_count`, `last_attempt_at`, `created_by`). Storage bucket: `social-media` (16MB limit, images only). Protected by RLS: read=all members, write=agent+. (Migration 132)
+- `whatsapp_config`: Account-level Meta WhatsApp Cloud API configuration and credentials (`phone_number_id`, `waba_id`, `business_id`, `access_token_enc`, `pin_enc`, `onboarding_method`, `webhook_subscribed_at`, `embedded_signup_completed_at`, `mirror_inbound_media`). Protected by RLS: read=all members, write=admin+. (Migration 135)
 
 ---
 

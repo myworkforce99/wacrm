@@ -299,6 +299,25 @@ async function processWebhook(body: { entry?: WhatsAppWebhookEntry[] }) {
         continue;
       }
 
+      // Handle account_update and any other event types cleanly without throwing.
+      // Returns 200 (already sent by POST) and creates no messages or contacts.
+      if (change.field === 'account_update') {
+        const val = change.value as Record<string, unknown> | undefined;
+        console.log('[webhook] received account_update event:', {
+          wabaId: entry.id,
+          event: val?.event,
+          phone_number: val?.phone_number ? '***' : undefined,
+        });
+        continue;
+      }
+
+      if (change.field !== 'messages') {
+        console.log(
+          `[webhook] unhandled event field "${change.field}" for entry ${entry.id}`
+        );
+        continue;
+      }
+
       const value = change.value;
 
       // Handle status updates

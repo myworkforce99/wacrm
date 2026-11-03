@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET } from './route';
 import { NextRequest } from 'next/server';
+import { META_SOCIAL_GRAPH_VERSION } from '@/lib/meta/constants';
 
 const mocks = vi.hoisted(() => ({
   getCurrentAccount: vi.fn(),
@@ -60,7 +61,9 @@ describe('GET /api/social/connect', () => {
     const res = await GET(req);
     expect(res.status).toBe(307); // NextResponse.redirect
     const location = res.headers.get('location');
-    expect(location).toContain('facebook.com/v21.0/dialog/oauth');
+    expect(location).toContain(
+      `facebook.com/${META_SOCIAL_GRAPH_VERSION}/dialog/oauth`
+    );
     expect(location).toContain('client_id=test-meta-app-id');
     expect(location).toContain('instagram_content_publish');
   });
@@ -77,7 +80,26 @@ describe('GET /api/social/connect', () => {
     const res = await GET(req);
     expect(res.status).toBe(307);
     const location = res.headers.get('location');
-    expect(location).toContain('facebook.com/v21.0/dialog/oauth');
+    expect(location).toContain(
+      `facebook.com/${META_SOCIAL_GRAPH_VERSION}/dialog/oauth`
+    );
     expect(location).toContain('pages_manage_posts');
+  });
+
+  it('uses config_id instead of scope when NEXT_PUBLIC_META_SOCIAL_CONFIG_ID is set', async () => {
+    process.env.NEXT_PUBLIC_META_SOCIAL_CONFIG_ID = 'social-config-999';
+    mocks.getCurrentAccount.mockResolvedValue({
+      role: 'admin',
+      accountId: 'acc-1',
+    });
+
+    const req = new NextRequest(
+      'http://localhost/api/social/connect?platform=instagram'
+    );
+    const res = await GET(req);
+    expect(res.status).toBe(307);
+    const location = res.headers.get('location');
+    expect(location).toContain('config_id=social-config-999');
+    expect(location).not.toContain('scope=');
   });
 });

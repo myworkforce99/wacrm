@@ -72,3 +72,12 @@ D6 → (C6 + J3) → S → R → (J4 + J5 + J6) → T → U → L → O → P �
 - [x] **Pipelines page:** Filter pill tabs (Open / Won / Lost / All), board only shows open deals, Won/Lost/All use a compact list view with reason badge. Analytics use `closed_at` for accurate monthly counts.
 - [x] **Types:** Extended `Deal` with all 8 new lifecycle fields; added `LostReason` interface.
 - [x] **i18n:** Added filter tab keys, lost modal keys, undo key, status banner keys, empty state messages.
+
+## WhatsApp Embedded Signup & Meta Alignment (migration 135)
+
+- [x] **Central Constants:** Unified Meta Graph API versions to `v21.0` via `src/lib/meta/constants.ts` across WhatsApp, Social login, templates, and webhook handlers.
+- [x] **Schema (135):** Added `onboarding_method`, `business_id`, `webhook_subscribed_at`, `embedded_signup_completed_at`, and `pin_enc` to `whatsapp_config`. Updated `verify-schema.sql` and `SCHEMA_REFERENCE.md`.
+- [x] **API Route (`POST /api/whatsapp/embedded-signup`):** Implemented code exchange, WABA subscription, PIN registration (AES-256-GCM encrypted), credentials saving, cross-account collision prevention, and test connection check. Fully unit tested.
+- [x] **UI (`Settings > WhatsApp`):** Implemented FB SDK singleton loader (`fb-sdk.ts`), `Connect WhatsApp` button with `FB.login` configuration, post-signup payment setup prompt, and collapsible Base UI `<Accordion>` for manual credentials fallback. Added 4-locale i18n strings and component unit tests.
+- [x] **Webhooks:** Added safe handling for `account_update` and non-messaging events (200 OK + clean logging).
+- [x] **Social Login:** Added support for `NEXT_PUBLIC_META_SOCIAL_CONFIG_ID` alongside existing scope fallback.

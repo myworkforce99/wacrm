@@ -11,8 +11,13 @@
  *   Facebook:  POST /{page-id}/photos or /{page-id}/feed
  */
 
-const GRAPH_VERSION = 'v21.0';
-const GRAPH_BASE = `https://graph.facebook.com/${GRAPH_VERSION}`;
+import {
+  META_SOCIAL_GRAPH_VERSION,
+  META_SOCIAL_GRAPH_BASE,
+} from '@/lib/meta/constants';
+
+export const GRAPH_VERSION = META_SOCIAL_GRAPH_VERSION;
+export const GRAPH_BASE = META_SOCIAL_GRAPH_BASE;
 
 export interface PublishImageResult {
   success: boolean;

@@ -10,9 +10,13 @@
  */
 
 import { isBusinessScopedUserId } from './wa-identity';
+import {
+  META_WHATSAPP_GRAPH_VERSION,
+  META_WHATSAPP_GRAPH_BASE,
+} from '@/lib/meta/constants';
 
-const META_API_VERSION = 'v21.0';
-const META_API_BASE = `https://graph.facebook.com/${META_API_VERSION}`;
+export const META_API_VERSION = META_WHATSAPP_GRAPH_VERSION;
+export const META_API_BASE = META_WHATSAPP_GRAPH_BASE;
 
 export interface MetaSendResult {
   messageId: string;
@@ -232,6 +236,65 @@ export async function registerPhoneNumber(
 export interface SubscribeWabaToAppArgs {
   wabaId: string;
   accessToken: string;
+}
+
+export interface ExchangeEmbeddedSignupCodeArgs {
+  code: string;
+  appId: string;
+  appSecret: string;
+}
+
+export interface ExchangeEmbeddedSignupCodeResult {
+  accessToken: string;
+  tokenType?: string;
+  expiresIn?: number;
+}
+
+/**
+ * Exchange the short-lived authorization code returned from Meta's
+ * Embedded Signup v4 popup (FB.login) for a WhatsApp Business token.
+ *
+ * GET https://graph.facebook.com/{version}/oauth/access_token
+ */
+export async function exchangeEmbeddedSignupCode(
+  args: ExchangeEmbeddedSignupCodeArgs
+): Promise<ExchangeEmbeddedSignupCodeResult> {
+  const { code, appId, appSecret } = args;
+  const url = `${META_API_BASE}/oauth/access_token?client_id=${encodeURIComponent(
+    appId
+  )}&client_secret=${encodeURIComponent(
+    appSecret
+  )}&code=${encodeURIComponent(code)}`;
+
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+  });
+
+  if (!response.ok) {
+    throw await readMetaError(
+      response,
+      `Meta code exchange failed with HTTP ${response.status}`
+    );
+  }
+
+  const data = (await response.json()) as {
+    access_token?: string;
+    token_type?: string;
+    expires_in?: number;
+  };
+
+  if (!data.access_token) {
+    throw new MetaApiError('Meta returned response without access_token', {
+      httpStatus: 502,
+    });
+  }
+
+  return {
+    accessToken: data.access_token,
+    tokenType: data.token_type,
+    expiresIn: data.expires_in,
+  };
 }
 
 /**

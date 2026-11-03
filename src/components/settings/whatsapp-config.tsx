@@ -19,7 +19,9 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { useTranslations } from 'next-intl';
-import { Button } from '@/components/ui/button';
+import { loadFacebookSdk } from '@/lib/whatsapp/fb-sdk';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -98,6 +100,9 @@ export function WhatsAppConfig() {
   // save) — rendered as small muted text under the actionable message.
   const [statusMeta, setStatusMeta] = useState<MetaErrorMeta | null>(null);
   const [saveFailure, setSaveFailure] = useState<MetaFailure | null>(null);
+  const [connecting, setConnecting] = useState(false);
+  const [connectStep, setConnectStep] = useState<string | null>(null);
+  const [connectError, setConnectError] = useState<string | null>(null);
   const [wabaSubscription, setWabaSubscription] =
     useState<WabaSubscription | null>(null);
   // Guards against re-hydrating the form when the load effect below
@@ -255,6 +260,174 @@ export function WhatsAppConfig() {
     loadedAccountIdRef.current = accountId;
     fetchConfig(accountId);
   }, [authLoading, profileLoading, user, accountId, fetchConfig]);
+
+  async function handleConnectWhatsApp() {
+    const appId = process.env.NEXT_PUBLIC_META_APP_ID;
+    const configId = process.env.NEXT_PUBLIC_META_ES_CONFIG_ID;
+
+    if (!appId || !configId) {
+      toast.error(
+        'Meta Embedded Signup configuration is not set (NEXT_PUBLIC_META_APP_ID or NEXT_PUBLIC_META_ES_CONFIG_ID)'
+      );
+      return;
+    }
+
+    setConnecting(true);
+    setConnectStep(t('stepExchange'));
+    setConnectError(null);
+
+    try {
+      await loadFacebookSdk(appId);
+
+      if (!window.FB) {
+        throw new Error('Facebook SDK could not be initialized');
+      }
+
+      let sessionData: {
+        phone_number_id?: string;
+        waba_id?: string;
+        business_id?: string;
+      } | null = null;
+      let authCode: string | null = null;
+      let completed = false;
+
+      const triggerServerExchange = async (
+        code: string,
+        session: {
+          phone_number_id: string;
+          waba_id: string;
+          business_id?: string;
+        }
+      ) => {
+        if (completed) return;
+        completed = true;
+        setConnectStep(t('stepExchange'));
+
+        try {
+          const res = await fetch('/api/whatsapp/embedded-signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              code,
+              phone_number_id: session.phone_number_id,
+              waba_id: session.waba_id,
+              business_id: session.business_id,
+            }),
+          });
+
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            throw new Error(data.error || 'Connection failed');
+          }
+
+          toast.success(t('embeddedSignupSuccess'));
+          setConnecting(false);
+          setConnectStep(null);
+          if (accountId) {
+            void fetchConfig(accountId);
+          }
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : String(err);
+          setConnectError(msg);
+          toast.error(t('embeddedSignupFailed', { error: msg }));
+          setConnecting(false);
+          setConnectStep(null);
+        }
+      };
+
+      const messageListener = (event: MessageEvent) => {
+        if (
+          event.origin !== 'https://www.facebook.com' &&
+          event.origin !== 'https://web.facebook.com'
+        ) {
+          return;
+        }
+
+        try {
+          const data =
+            typeof event.data === 'string'
+              ? JSON.parse(event.data)
+              : event.data;
+          if (data && data.type === 'WA_EMBEDDED_SIGNUP') {
+            if (data.event === 'FINISH' && data.data) {
+              sessionData = {
+                phone_number_id: data.data.phone_number_id,
+                waba_id: data.data.waba_id,
+                business_id: data.data.business_id,
+              };
+
+              if (
+                authCode &&
+                sessionData.phone_number_id &&
+                sessionData.waba_id
+              ) {
+                window.removeEventListener('message', messageListener);
+                void triggerServerExchange(
+                  authCode,
+                  sessionData as {
+                    phone_number_id: string;
+                    waba_id: string;
+                    business_id?: string;
+                  }
+                );
+              }
+            } else if (data.event === 'CANCEL') {
+              setConnecting(false);
+              setConnectStep(null);
+              window.removeEventListener('message', messageListener);
+            }
+          }
+        } catch {
+          // Ignore unrelated window messages
+        }
+      };
+
+      window.addEventListener('message', messageListener);
+
+      window.FB.login(
+        (response: { authResponse?: { code?: string } }) => {
+          if (response.authResponse?.code) {
+            authCode = response.authResponse.code;
+            if (
+              sessionData &&
+              sessionData.phone_number_id &&
+              sessionData.waba_id
+            ) {
+              window.removeEventListener('message', messageListener);
+              void triggerServerExchange(
+                authCode,
+                sessionData as {
+                  phone_number_id: string;
+                  waba_id: string;
+                  business_id?: string;
+                }
+              );
+            }
+          } else {
+            setConnecting(false);
+            setConnectStep(null);
+            window.removeEventListener('message', messageListener);
+          }
+        },
+        {
+          config_id: configId,
+          response_type: 'code',
+          override_default_response_type: true,
+          extras: {
+            setup: {},
+            featureType: '',
+            sessionInfoVersion: '3',
+          },
+        }
+      );
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setConnectError(msg);
+      toast.error(t('embeddedSignupFailed', { error: msg }));
+      setConnecting(false);
+      setConnectStep(null);
+    }
+  }
 
   async function handleToggleMirrorMedia(next: boolean) {
     if (!config || !accountId || savingMirror) return;
@@ -753,152 +926,322 @@ export function WhatsAppConfig() {
             </Alert>
           )}
 
-          {/* API Credentials */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-foreground">
-                {t('apiCredentialsTitle')}
-              </CardTitle>
-              <CardDescription className="text-muted-foreground">
-                {t('apiCredentialsDesc')}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label className="text-muted-foreground">
-                  {t('phoneNumberId')}
-                </Label>
-                <Input
-                  placeholder={t('phoneNumberIdPlaceholder')}
-                  value={phoneNumberId}
-                  onChange={(e) => setPhoneNumberId(e.target.value)}
-                  className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-muted-foreground">{t('wabaId')}</Label>
-                <Input
-                  placeholder={t('wabaIdPlaceholder')}
-                  value={wabaId}
-                  onChange={(e) => setWabaId(e.target.value)}
-                  className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-muted-foreground">
-                  {t('accessToken')}
-                </Label>
-                <div className="relative">
-                  <Input
-                    type={showToken ? 'text' : 'password'}
-                    placeholder={t('accessTokenPlaceholder')}
-                    value={accessToken}
-                    onChange={(e) => {
-                      setAccessToken(e.target.value);
-                      setTokenEdited(true);
-                    }}
-                    onFocus={() => {
-                      if (accessToken === MASKED_TOKEN) {
-                        setAccessToken('');
-                        setTokenEdited(true);
-                      }
-                    }}
-                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground pr-10"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowToken(!showToken)}
-                    className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2 transition-colors"
-                  >
-                    {showToken ? (
-                      <EyeOff className="size-4" />
-                    ) : (
-                      <Eye className="size-4" />
-                    )}
-                  </button>
+          {/* Meta Embedded Signup Banner / Action */}
+          {canEditSettings && (
+            <Card className="from-card border-emerald-600/30 bg-gradient-to-br to-emerald-950/10 shadow-sm">
+              <CardHeader className="pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex size-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                    <Zap className="size-5" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-foreground text-base sm:text-lg">
+                      {t('connectWhatsApp')}
+                    </CardTitle>
+                    <CardDescription className="text-muted-foreground text-xs sm:text-sm">
+                      {t('connectWhatsAppDesc')}
+                    </CardDescription>
+                  </div>
                 </div>
-                {config && !tokenEdited && (
-                  <p className="text-muted-foreground text-xs">
-                    {t('tokenHidden')}
-                  </p>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {connectError && (
+                  <Alert className="border-red-700/50 bg-red-950/30">
+                    <div className="flex items-start gap-2.5">
+                      <XCircle className="mt-0.5 size-4 shrink-0 text-red-400" />
+                      <div className="flex-1 text-xs text-red-200">
+                        {connectError}
+                      </div>
+                    </div>
+                  </Alert>
                 )}
-              </div>
 
-              <div className="space-y-2">
-                <Label className="text-muted-foreground">
-                  {t('webhookVerifyToken')}
-                </Label>
-                <Input
-                  placeholder={t('webhookVerifyTokenPlaceholder')}
-                  value={verifyToken}
-                  onChange={(e) => setVerifyToken(e.target.value)}
-                  className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
-                />
+                {connecting ? (
+                  <div className="text-foreground flex items-center gap-3 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3 text-sm">
+                    <Loader2 className="size-4 animate-spin text-emerald-500" />
+                    <span className="font-medium">
+                      {connectStep || t('connectingWhatsApp')}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button
+                      onClick={handleConnectWhatsApp}
+                      className="min-h-[44px] bg-emerald-600 font-medium text-white hover:bg-emerald-700"
+                    >
+                      <Zap className="mr-1.5 size-4" />
+                      {t('connectWhatsApp')}
+                    </Button>
+                    {connectError && (
+                      <Button
+                        variant="outline"
+                        onClick={handleConnectWhatsApp}
+                        className="border-border text-foreground hover:bg-muted min-h-[44px]"
+                      >
+                        <RotateCcw className="mr-1.5 size-4" />
+                        {t('retryConnection')}
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Payment Method Notice Checklist Item */}
+          {connectionStatus === 'connected' && (
+            <Card className="border-amber-600/30 bg-amber-950/10">
+              <CardContent className="flex flex-col items-start justify-between gap-3 p-4 sm:flex-row sm:items-center">
+                <div className="flex items-start gap-3">
+                  <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-500" />
+                  <div>
+                    <p className="text-foreground text-sm font-semibold">
+                      {t('paymentMethodNoticeTitle')}
+                    </p>
+                    <p className="text-muted-foreground mt-0.5 text-xs">
+                      {t('paymentMethodNoticeDesc')}
+                    </p>
+                  </div>
+                </div>
+                <a
+                  href="https://business.facebook.com/wa/manage/home"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cn(
+                    buttonVariants({ variant: 'outline', size: 'sm' }),
+                    'flex min-h-[44px] shrink-0 items-center gap-1.5 border-amber-600/40 text-amber-500 hover:bg-amber-500/10 sm:min-h-0'
+                  )}
+                >
+                  <span>{t('goToWhatsAppManager')}</span>
+                  <ExternalLink className="size-3.5" />
+                </a>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Advanced: Manual Credentials Form */}
+          <Accordion className="w-full">
+            <AccordionItem className="border-border bg-card rounded-lg border">
+              <AccordionTrigger className="text-foreground px-4 py-3 text-sm font-medium hover:no-underline">
+                <span className="flex items-center gap-2">
+                  <Sparkles className="text-muted-foreground size-4" />
+                  <span>{t('manualSetupTitle')}</span>
+                </span>
+              </AccordionTrigger>
+              <AccordionContent className="space-y-6 px-4 pt-1 pb-4">
                 <p className="text-muted-foreground text-xs">
-                  {t('webhookVerifyTokenHint')}
+                  {t('manualSetupDesc')}
                 </p>
-              </div>
 
-              <div className="space-y-2">
-                <Label className="text-muted-foreground">
-                  {t('twoStepPin')}
-                  <span className="text-muted-foreground ml-1">
-                    {t('optional')}
-                  </span>
-                </Label>
-                <Input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  placeholder={t('pinPlaceholder')}
-                  value={pin}
-                  onChange={(e) =>
-                    setPin(e.target.value.replace(/\D/g, '').slice(0, 6))
-                  }
-                  className="bg-muted border-border text-foreground placeholder:text-muted-foreground tracking-widest"
-                />
-                <p className="text-muted-foreground text-xs leading-relaxed">
-                  <span dangerouslySetInnerHTML={{ __html: t('pinHint') }} />
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+                {/* API Credentials */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-foreground">
+                      {t('apiCredentialsTitle')}
+                    </CardTitle>
+                    <CardDescription className="text-muted-foreground">
+                      {t('apiCredentialsDesc')}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-2">
+                      <Label className="text-muted-foreground">
+                        {t('phoneNumberId')}
+                      </Label>
+                      <Input
+                        placeholder={t('phoneNumberIdPlaceholder')}
+                        value={phoneNumberId}
+                        onChange={(e) => setPhoneNumberId(e.target.value)}
+                        className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                      />
+                    </div>
 
-          {/* Webhook URL */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-foreground">
-                {t('webhookTitle')}
-              </CardTitle>
-              <CardDescription className="text-muted-foreground">
-                {t('webhookDesc')}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                <Label className="text-muted-foreground">
-                  {t('webhookUrl')}
-                </Label>
-                <div className="flex gap-2">
-                  <Input
-                    readOnly
-                    value={webhookUrl}
-                    className="bg-muted border-border text-muted-foreground font-mono text-sm"
-                  />
+                    <div className="space-y-2">
+                      <Label className="text-muted-foreground">
+                        {t('wabaId')}
+                      </Label>
+                      <Input
+                        placeholder={t('wabaIdPlaceholder')}
+                        value={wabaId}
+                        onChange={(e) => setWabaId(e.target.value)}
+                        className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-muted-foreground">
+                        {t('accessToken')}
+                      </Label>
+                      <div className="relative">
+                        <Input
+                          type={showToken ? 'text' : 'password'}
+                          placeholder={t('accessTokenPlaceholder')}
+                          value={accessToken}
+                          onChange={(e) => {
+                            setAccessToken(e.target.value);
+                            setTokenEdited(true);
+                          }}
+                          onFocus={() => {
+                            if (accessToken === MASKED_TOKEN) {
+                              setAccessToken('');
+                              setTokenEdited(true);
+                            }
+                          }}
+                          className="bg-muted border-border text-foreground placeholder:text-muted-foreground pr-10"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowToken(!showToken)}
+                          className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2 transition-colors"
+                        >
+                          {showToken ? (
+                            <EyeOff className="size-4" />
+                          ) : (
+                            <Eye className="size-4" />
+                          )}
+                        </button>
+                      </div>
+                      {config && !tokenEdited && (
+                        <p className="text-muted-foreground text-xs">
+                          {t('tokenHidden')}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-muted-foreground">
+                        {t('webhookVerifyToken')}
+                      </Label>
+                      <Input
+                        placeholder={t('webhookVerifyTokenPlaceholder')}
+                        value={verifyToken}
+                        onChange={(e) => setVerifyToken(e.target.value)}
+                        className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                      />
+                      <p className="text-muted-foreground text-xs">
+                        {t('webhookVerifyTokenHint')}
+                      </p>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-muted-foreground">
+                        {t('twoStepPin')}
+                        <span className="text-muted-foreground ml-1">
+                          {t('optional')}
+                        </span>
+                      </Label>
+                      <Input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        placeholder={t('pinPlaceholder')}
+                        value={pin}
+                        onChange={(e) =>
+                          setPin(e.target.value.replace(/\D/g, '').slice(0, 6))
+                        }
+                        className="bg-muted border-border text-foreground placeholder:text-muted-foreground tracking-widest"
+                      />
+                      <p className="text-muted-foreground text-xs leading-relaxed">
+                        <span
+                          dangerouslySetInnerHTML={{ __html: t('pinHint') }}
+                        />
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Webhook URL */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-foreground">
+                      {t('webhookTitle')}
+                    </CardTitle>
+                    <CardDescription className="text-muted-foreground">
+                      {t('webhookDesc')}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      <Label className="text-muted-foreground">
+                        {t('webhookUrl')}
+                      </Label>
+                      <div className="flex gap-2">
+                        <Input
+                          readOnly
+                          value={webhookUrl}
+                          className="bg-muted border-border text-muted-foreground font-mono text-sm"
+                        />
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          onClick={handleCopyWebhookUrl}
+                          className="border-border text-muted-foreground hover:text-foreground hover:bg-muted shrink-0"
+                        >
+                          <Copy className="size-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Action Buttons */}
+                <div className="flex flex-wrap gap-3">
+                  <Button
+                    onClick={handleSave}
+                    disabled={saving}
+                    className="bg-primary hover:bg-primary/90 text-primary-foreground min-h-[44px]"
+                  >
+                    {saving ? (
+                      <>
+                        <Loader2 className="size-4 animate-spin" />
+                        {t('saving')}
+                      </>
+                    ) : (
+                      t('saveConfig')
+                    )}
+                  </Button>
                   <Button
                     variant="outline"
-                    size="icon"
-                    onClick={handleCopyWebhookUrl}
-                    className="border-border text-muted-foreground hover:text-foreground hover:bg-muted shrink-0"
+                    onClick={handleTestConnection}
+                    disabled={testing || !config}
+                    className="border-border text-muted-foreground hover:text-foreground hover:bg-muted min-h-[44px]"
                   >
-                    <Copy className="size-4" />
+                    {testing ? (
+                      <>
+                        <Loader2 className="size-4 animate-spin" />
+                        {t('testing')}
+                      </>
+                    ) : (
+                      <>
+                        <Zap className="size-4" />
+                        {t('testConnection')}
+                      </>
+                    )}
                   </Button>
+                  {config && (
+                    <Button
+                      variant="outline"
+                      onClick={handleReset}
+                      disabled={resetting}
+                      className="min-h-[44px] border-red-900 text-red-400 hover:bg-red-950/40 hover:text-red-300"
+                    >
+                      {resetting ? (
+                        <>
+                          <Loader2 className="size-4 animate-spin" />
+                          {t('resetting')}
+                        </>
+                      ) : (
+                        <>
+                          <RotateCcw className="size-4" />
+                          {t('resetConfig')}
+                        </>
+                      )}
+                    </Button>
+                  )}
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
 
           {/* Attachment retention. Only meaningful once a number is
             connected, since it governs what the webhook does with
@@ -938,62 +1281,6 @@ export function WhatsAppConfig() {
               </CardContent>
             </Card>
           )}
-
-          {/* Action Buttons */}
-          <div className="flex flex-wrap gap-3">
-            <Button
-              onClick={handleSave}
-              disabled={saving}
-              className="bg-primary hover:bg-primary/90 text-primary-foreground"
-            >
-              {saving ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" />
-                  {t('saving')}
-                </>
-              ) : (
-                t('saveConfig')
-              )}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={handleTestConnection}
-              disabled={testing || !config}
-              className="border-border text-muted-foreground hover:text-foreground hover:bg-muted"
-            >
-              {testing ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" />
-                  {t('testing')}
-                </>
-              ) : (
-                <>
-                  <Zap className="size-4" />
-                  {t('testConnection')}
-                </>
-              )}
-            </Button>
-            {config && (
-              <Button
-                variant="outline"
-                onClick={handleReset}
-                disabled={resetting}
-                className="border-red-900 text-red-400 hover:bg-red-950/40 hover:text-red-300"
-              >
-                {resetting ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" />
-                    {t('resetting')}
-                  </>
-                ) : (
-                  <>
-                    <RotateCcw className="size-4" />
-                    {t('resetConfig')}
-                  </>
-                )}
-              </Button>
-            )}
-          </div>
         </div>
 
         {/* Setup Instructions Sidebar */}

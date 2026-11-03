@@ -10,7 +10,7 @@ These are either security-sensitive, have documented bug history, or are
 deliberate trade-offs — changing them silently is the single most likely
 way an agent introduces a regression in this codebase.
 
-- **`supabase/migrations/001_*.sql` through `133_*.sql`** — never edit, renumber, or delete an existing migration. A schema change is always a _new_ file, `134` and up.
+- **`supabase/migrations/001_*.sql` through `134_*.sql`** — never edit, renumber, or delete an existing migration. A schema change is always a _new_ file, `135` and up.
 - **Any RLS policy** — do not loosen, remove, or rewrite an existing policy. If a task seems to require it, stop and flag it explicitly in the PR description rather than proceeding; tenant isolation is the most important invariant in this codebase.
 - **`src/middleware.ts`** — carries a documented fix for a real production bug (#288, wedged sessions after idling from cookies not propagating on redirects). Any new redirect branch must reuse the existing `withRefreshedCookies` helper, not bypass it.
 - **`src/lib/rate-limit.ts`** — the in-memory design is intentional (documented in its own header), not an oversight. Don't swap it for Redis/etc. unless the task explicitly requires horizontal scaling support.
@@ -24,7 +24,7 @@ way an agent introduces a regression in this codebase.
 - New route segments under `src/app/(dashboard)/` (e.g. `site-visits/`, `properties/`, `team/`, `social-media/`, `integrations/`) — follow the existing route-group convention (shared `layout.tsx` + `dashboard-shell.tsx`).
 - New component directories under `src/components/` (e.g. `components/site-visits/`, `components/properties/`, `components/social/`, `components/team/`) — one directory per feature area, matching the existing `pipelines/`, `inbox/`, `flows/` pattern.
 - New `lib/<feature>/` modules (e.g. `lib/social/`, `lib/properties/`, `lib/currency.ts`) — mirror the shape of an existing feature module (`lib/contacts/` or `lib/automations/` are good templates: a core logic file, an admin-client if service-role access is needed, and a co-located `.test.ts`).
-- New migrations `134` and up.
+- New migrations `136` and up.
 - New scopes in `lib/api-keys/scopes.ts` and new `lib/api/v1/<resource>.ts` helper modules for any new public-API resource.
 - New design tokens **added to** the existing `globals.css` variable set — not a parallel system (see `ARCHITECTURE.md` §7).
 - New `docs/agent/*.md` files, kept up to date as the codebase changes — these documents are living references, not a one-time snapshot.

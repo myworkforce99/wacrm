@@ -8,12 +8,12 @@ running fork where migrations may have been added since this was written.
 
 ## Current migration state
 
-- **Highest existing migration: `134_performance_indexes.sql`.**
-- **Every new migration in the implementation plan starts at `135` and increments strictly.** Never renumber or edit an existing migration file — see `AGENT_GUARDRAILS.md`.
+- **Highest existing migration: `135_whatsapp_embedded_signup.sql`.**
+- **Every new migration in the implementation plan starts at `136` and increments strictly.** Never renumber or edit an existing migration file — see `AGENT_GUARDRAILS.md`.
 - Migration files live at `supabase/migrations/NNN_description.sql`, three-digit, snake_case description.
 - `supabase/ci/verify-schema.sql` exists as a schema-check script — any new table should keep it passing; extend it if it asserts against a fixed table list.
 
-## Full table inventory (72 migrations, 48 tables, as of this document)
+## Full table inventory (73 migrations, 48 tables, as of this document)
 
 | Table                           | Introduced in                         | Notes                                                                                                                                                                                          |
 | ------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -44,7 +44,7 @@ running fork where migrations may have been added since this was written.
 | `flow_nodes`                    | 010                                   |                                                                                                                                                                                                |
 | `flow_runs`                     | 010                                   | one active run per contact, enforced                                                                                                                                                           |
 | `flow_run_events`               | 010                                   | audit/history of a run                                                                                                                                                                         |
-| `whatsapp_config`               | 001, extended 013/015/039             | per-account WABA connection; `mirror_inbound_media` (039)                                                                                                                                      |
+| `whatsapp_config`               | 001, extended 013/015/039/135         | per-account WABA connection; `mirror_inbound_media` (039); embedded signup v4 columns (135)                                                                                                    |
 | `api_keys`                      | 026                                   | scoped, hashed, revocable                                                                                                                                                                      |
 | `webhook_endpoints`             | 028, extended 037                     | outbound webhooks                                                                                                                                                                              |
 | `notifications`                 | 027                                   | in-app notification center                                                                                                                                                                     |

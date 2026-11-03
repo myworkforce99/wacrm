@@ -20,7 +20,8 @@ export type MetaConnectStep =
   | 'waba_phone_numbers'
   | 'register'
   | 'subscribe_waba'
-  | 'subscribed_apps';
+  | 'subscribed_apps'
+  | 'exchange_code';
 
 /** The settings-form field (or external place) the user should look at. */
 export type MetaErrorField =
@@ -74,6 +75,7 @@ const STEP_LABEL: Record<MetaConnectStep, string> = {
   register: 'registering the phone number',
   subscribe_waba: 'subscribing the WhatsApp Business Account to the app',
   subscribed_apps: 'reading the WhatsApp Business Account subscriptions',
+  exchange_code: 'exchanging the Embedded Signup authorization code',
 };
 
 const TOKEN_HINT =
@@ -105,6 +107,13 @@ function objectForStep(
       field: 'phone_number_id',
       noun: 'Phone Number ID',
       id: ctx.phoneNumberId ?? null,
+    };
+  }
+  if (step === 'exchange_code') {
+    return {
+      field: 'access_token',
+      noun: 'authorization code',
+      id: null,
     };
   }
   return {

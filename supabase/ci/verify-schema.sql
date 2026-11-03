@@ -86,6 +86,16 @@ BEGIN
     RAISE EXCEPTION 'public.site_visits is missing — migration 043 did not apply';
   END IF;
 
+  -- Embedded signup columns (135)
+  IF (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'whatsapp_config'
+      AND column_name IN ('onboarding_method', 'business_id', 'embedded_signup_completed_at')
+  ) <> 3 THEN
+    RAISE EXCEPTION
+      'whatsapp_config.onboarding_method/business_id/embedded_signup_completed_at are missing — migration 135 did not apply';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

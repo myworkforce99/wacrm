@@ -90,7 +90,7 @@ src/
       tasks/…                   # agent tasks management
       invitations/[token]/…     # invitation token verification and redemption
       quick-replies/…           # canned response endpoints
-      whatsapp/…                # config, webhook, send, broadcast, media, templates, react
+      whatsapp/…                # config, webhook, send, broadcast, media, templates, react, embedded-signup
       v1/…                      # the PUBLIC REST API (scoped strictly by account_id via API key) — see §4
     layout.tsx / page.tsx / icon.tsx / globals.css
   components/
@@ -119,8 +119,9 @@ src/
     api/v1/         # shared helpers for the public API — pagination.ts, respond.ts, contacts.ts, conversations.ts, properties.ts, site-visits.ts
     api-keys/       # keys.ts (hash/format), scopes.ts, store.ts
     currency.ts     # formatINR(), formatINRRange(), formatCurrency()
-    whatsapp/       # Meta Cloud API, send-message.ts, webhook handling, templates, encryption, phone-utils, …
-    social/         # meta-api.ts (Graph API v22.0), scheduler.ts, accounts.ts, templates.ts, encryption.ts
+    meta/           # constants.ts (central Graph API version and endpoint constants)
+    whatsapp/       # Meta Cloud API, send-message.ts, fb-sdk.ts, webhook handling, templates, encryption, phone-utils, …
+    social/         # meta-api.ts (Graph API v21.0), scheduler.ts, accounts.ts, templates.ts, encryption.ts
     automations/    # engine.ts, builder-tree.ts, templates.ts, admin-client.ts
     flows/          # engine.ts, edges.ts, validate.ts, templates.ts, admin-client.ts
     ai/             # generate.ts, embeddings.ts, knowledge.ts, context.ts, providers/{anthropic,openai}.ts
