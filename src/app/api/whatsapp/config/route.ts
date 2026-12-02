@@ -21,6 +21,7 @@ import {
   phoneNumberBelongsToWaba,
 } from '@/lib/whatsapp/waba-pairing';
 import { encrypt, decrypt } from '@/lib/whatsapp/encryption';
+import { provisionTemplatesAfterConnect } from '@/lib/whatsapp/templates-provision';
 
 /**
  * Resolve the caller's account_id from their profile. Inlined here
@@ -595,6 +596,42 @@ export async function POST(request: Request) {
       });
     }
 
+    let templatesSync: {
+      synced: boolean;
+      total: number;
+      inserted: number;
+      updated: number;
+      starters_submitted: number;
+    } | null = null;
+
+    if (waba_id) {
+      try {
+        const dryRunTemplates =
+          process.env.WHATSAPP_TEMPLATES_DRY_RUN === 'true' ||
+          process.env.WHATSAPP_TEMPLATES_DRY_RUN === '1';
+        const prov = await provisionTemplatesAfterConnect({
+          supabase,
+          accountId,
+          userId: user.id,
+          wabaId: waba_id,
+          accessToken: access_token,
+          dryRun: dryRunTemplates,
+        });
+        templatesSync = {
+          synced: true,
+          total: prov.sync.total,
+          inserted: prov.sync.inserted,
+          updated: prov.sync.updated,
+          starters_submitted: prov.starters?.submitted ?? 0,
+        };
+      } catch (syncErr) {
+        console.warn(
+          '[whatsapp/config] Post-save template sync warning:',
+          syncErr
+        );
+      }
+    }
+
     return NextResponse.json({
       success: true,
       saved: true,
@@ -605,6 +642,7 @@ export async function POST(request: Request) {
       // rather than claiming the number is fully live.
       registration_skipped: registrationSkipped,
       phone_info: phoneInfo,
+      templates_sync: templatesSync,
     });
   } catch (error) {
     console.error('Error in WhatsApp config POST:', error);

@@ -1865,7 +1865,15 @@
       "toastInvalidDocument": "O documento do cabeçalho deve ser um arquivo PDF, Word, PowerPoint, Excel ou texto.",
       "toastMediaTooLarge": "O arquivo tem {size} MB — o limite de upload é {max} MB.",
       "toastUploadSuccess": "Arquivo enviado.",
-      "toastUploadFailed": "Falha no upload."
+      "toastUploadFailed": "Falha no upload.",
+      "installStarters": "Instalar modelos iniciais",
+      "installingStarters": "Instalando…",
+      "installStartersTitle": "Enviar modelos iniciais de CRM e imóveis para aprovação da Meta",
+      "windowPolicyHint": "Fora da janela de atendimento de 24 horas, apenas modelos APPROVED podem ser enviados. Novos modelos são atualizados automaticamente após a revisão da Meta (ou clique em Sincronizar da Meta).",
+      "toastStartersSubmitted": "{count} {count, plural, =1 {modelo inicial enviado} other {modelos iniciais enviados}} para aprovação da Meta.",
+      "toastStartersAlreadyInstalled": "Todos os modelos iniciais já estão instalados.",
+      "toastStartersPartialFail": "Não foi possível enviar alguns modelos iniciais: {preview}",
+      "toastStartersFailed": "Falha ao instalar modelos iniciais"
     },
     "roles": {
       "admin": "Administrador",
@@ -1894,6 +1902,11 @@
       "paymentMethodNoticeTitle": "Adicionar uma forma de pagamento no Gerenciador do WhatsApp",
       "paymentMethodNoticeDesc": "A Meta exige uma forma de pagamento na sua conta do WhatsApp antes que as mensagens funcionem. Vá para Gerenciador do WhatsApp > Visão geral > Adicionar forma de pagamento.",
       "goToWhatsAppManager": "Abrir Gerenciador do WhatsApp",
+      "embeddedSignupTemplatesSynced": "{count} {count, plural, =1 {modelo existente sincronizado} other {modelos existentes sincronizados}} da Meta.",
+      "embeddedSignupStartersProvisioned": "{count} {count, plural, =1 {modelo inicial enviado} other {modelos iniciais enviados}} para aprovação da Meta.",
+      "templatesChecklistTitle": "Revisar e gerenciar modelos do WhatsApp",
+      "templatesChecklistDesc": "Modelos existentes da Meta são sincronizados automaticamente, e modelos iniciais são enviados para novas contas. Apenas modelos APPROVED podem ser enviados fora da janela de 24 horas.",
+      "manageTemplates": "Abrir modelos",
       "retryConnection": "Tentar conexão novamente",
       "tokenCorrupted": "Não foi possível descriptografar o token armazenado",
       "resetting": "Redefinindo...",

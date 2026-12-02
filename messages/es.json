@@ -1865,7 +1865,15 @@
       "toastInvalidDocument": "El documento del encabezado debe ser un archivo PDF, Word, PowerPoint, Excel o de texto.",
       "toastMediaTooLarge": "El archivo pesa {size} MB; el límite de carga es {max} MB.",
       "toastUploadSuccess": "Archivo subido.",
-      "toastUploadFailed": "Error al subir."
+      "toastUploadFailed": "Error al subir.",
+      "installStarters": "Instalar plantillas iniciales",
+      "installingStarters": "Instalando…",
+      "installStartersTitle": "Enviar plantillas iniciales de CRM e inmobiliaria para aprobación de Meta",
+      "windowPolicyHint": "Fuera de la ventana de atención de 24 horas, solo se pueden enviar plantillas APPROVED. Las nuevas plantillas se actualizan automáticamente cuando Meta completa la revisión (o haz clic en Sincronizar desde Meta).",
+      "toastStartersSubmitted": "Se enviaron {count} {count, plural, =1 {plantilla inicial} other {plantillas iniciales}} a Meta para aprobación.",
+      "toastStartersAlreadyInstalled": "Todas las plantillas iniciales ya están instaladas.",
+      "toastStartersPartialFail": "No se pudieron enviar algunas plantillas iniciales: {preview}",
+      "toastStartersFailed": "Error al instalar las plantillas iniciales"
     },
     "roles": {
       "admin": "Administrador",
@@ -1894,6 +1902,11 @@
       "paymentMethodNoticeTitle": "Agrega un método de pago en WhatsApp Manager",
       "paymentMethodNoticeDesc": "Meta requiere un método de pago en tu cuenta de WhatsApp antes de que la mensajería funcione. Ve a WhatsApp Manager > Vista general > Agregar método de pago.",
       "goToWhatsAppManager": "Abrir WhatsApp Manager",
+      "embeddedSignupTemplatesSynced": "Se sincronizaron {count} {count, plural, =1 {plantilla existente} other {plantillas existentes}} desde Meta.",
+      "embeddedSignupStartersProvisioned": "Se enviaron {count} {count, plural, =1 {plantilla inicial} other {plantillas iniciales}} a Meta para aprobación.",
+      "templatesChecklistTitle": "Revisar y gestionar plantillas de WhatsApp",
+      "templatesChecklistDesc": "Las plantillas existentes de Meta se sincronizan automáticamente y las cuentas nuevas reciben plantillas iniciales. Solo las plantillas APPROVED se envían fuera de la ventana de 24 horas.",
+      "manageTemplates": "Abrir plantillas",
       "retryConnection": "Reintentar conexión",
       "tokenCorrupted": "No se puede descifrar el token almacenado",
       "resetting": "Restableciendo...",

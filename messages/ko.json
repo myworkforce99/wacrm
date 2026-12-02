@@ -1865,7 +1865,15 @@
       "toastInvalidDocument": "헤더 문서는 PDF, Word, PowerPoint, Excel 또는 텍스트 파일이어야 합니다.",
       "toastMediaTooLarge": "파일 크기가 {size}MB입니다 — 업로드 제한은 {max}MB입니다.",
       "toastUploadSuccess": "파일이 업로드되었습니다.",
-      "toastUploadFailed": "업로드에 실패했습니다."
+      "toastUploadFailed": "업로드에 실패했습니다.",
+      "installStarters": "기본 템플릿 설치",
+      "installingStarters": "설치 중…",
+      "installStartersTitle": "부동산 및 CRM 기본 템플릿을 Meta 승인을 위해 제출합니다",
+      "windowPolicyHint": "24시간 고객 서비스 창 외부에서는 APPROVED 템플릿만 전송할 수 있습니다. 새로 제출한 템플릿은 Meta 검수가 완료되면 자동으로 업데이트됩니다(또는 Meta에서 동기화 클릭).",
+      "toastStartersSubmitted": "기본 템플릿 {count}개를 Meta 승인 요청으로 제출했습니다.",
+      "toastStartersAlreadyInstalled": "모든 기본 템플릿이 이미 설치되어 있습니다.",
+      "toastStartersPartialFail": "일부 기본 템플릿을 제출하지 못했습니다: {preview}",
+      "toastStartersFailed": "기본 템플릿 설치에 실패했습니다"
     },
     "roles": {
       "admin": "관리자",
@@ -1894,6 +1902,11 @@
       "paymentMethodNoticeTitle": "WhatsApp 관리자에서 결제 수단 추가",
       "paymentMethodNoticeDesc": "메시지를 보내려면 WhatsApp 계정에 결제 수단이 등록되어 있어야 합니다. WhatsApp 관리자 > 개요 > 결제 수단 추가로 이동하세요.",
       "goToWhatsAppManager": "WhatsApp 관리자 열기",
+      "embeddedSignupTemplatesSynced": "Meta에서 기존 템플릿 {count}개를 동기화했습니다.",
+      "embeddedSignupStartersProvisioned": "기본 템플릿 {count}개를 Meta 승인 요청으로 제출했습니다.",
+      "templatesChecklistTitle": "WhatsApp 메시지 템플릿 확인 및 관리",
+      "templatesChecklistDesc": "기존 Meta 템플릿은 자동으로 동기화되며, 신규 계정에는 기본 템플릿이 제출됩니다. 24시간 창 외부에서는 APPROVED 템플릿만 전송할 수 있습니다.",
+      "manageTemplates": "템플릿 열기",
       "retryConnection": "연결 다시 시도",
       "tokenCorrupted": "저장된 토큰을 복호화할 수 없습니다",
       "resetting": "초기화 중...",

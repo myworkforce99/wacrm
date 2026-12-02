@@ -1866,7 +1866,15 @@
       "toastInvalidDocument": "Header document must be a PDF, Word, PowerPoint, Excel or text file.",
       "toastMediaTooLarge": "File is {size} MB — the upload limit is {max} MB.",
       "toastUploadSuccess": "File uploaded.",
-      "toastUploadFailed": "Upload failed."
+      "toastUploadFailed": "Upload failed.",
+      "installStarters": "Install Starter Templates",
+      "installingStarters": "Installing…",
+      "installStartersTitle": "Submit curated Real Estate & CRM starter templates for Meta approval",
+      "windowPolicyHint": "Outside the 24-hour customer service window, only APPROVED templates can be sent. Newly submitted templates update automatically once Meta finishes review (or click Sync from Meta).",
+      "toastStartersSubmitted": "Submitted {count} starter {count, plural, =1 {template} other {templates}} to Meta for approval.",
+      "toastStartersAlreadyInstalled": "All starter templates are already installed.",
+      "toastStartersPartialFail": "Some starter templates could not be submitted: {preview}",
+      "toastStartersFailed": "Failed to install starter templates"
     },
     "roles": {
       "admin": "Admin",
@@ -1895,6 +1903,11 @@
       "paymentMethodNoticeTitle": "Add a payment method in WhatsApp Manager",
       "paymentMethodNoticeDesc": "Meta requires a payment method on your WhatsApp account before messaging will work. Go to WhatsApp Manager > Overview > Add payment method.",
       "goToWhatsAppManager": "Open WhatsApp Manager",
+      "embeddedSignupTemplatesSynced": "Synced {count} existing {count, plural, =1 {template} other {templates}} from Meta.",
+      "embeddedSignupStartersProvisioned": "Submitted {count} starter {count, plural, =1 {template} other {templates}} to Meta for approval.",
+      "templatesChecklistTitle": "Review & manage WhatsApp message templates",
+      "templatesChecklistDesc": "Existing Meta templates are synced automatically, and starter templates are submitted for new accounts. Only APPROVED templates can be sent outside the 24-hour window.",
+      "manageTemplates": "Open Templates",
       "retryConnection": "Retry Connection",
       "tokenCorrupted": "Stored token can't be decrypted",
       "resetting": "Resetting...",

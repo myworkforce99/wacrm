@@ -321,6 +321,22 @@ export function WhatsAppConfig() {
           }
 
           toast.success(t('embeddedSignupSuccess'));
+          if (data.templates_sync?.synced) {
+            const syncedTotal = data.templates_sync.total ?? 0;
+            const startersSubmitted =
+              data.templates_sync.starters_submitted ?? 0;
+            if (startersSubmitted > 0) {
+              toast.info(
+                t('embeddedSignupStartersProvisioned', {
+                  count: startersSubmitted,
+                })
+              );
+            } else if (syncedTotal > 0) {
+              toast.info(
+                t('embeddedSignupTemplatesSynced', { count: syncedTotal })
+              );
+            }
+          }
           setConnecting(false);
           setConnectStep(null);
           if (accountId) {
@@ -988,35 +1004,62 @@ export function WhatsAppConfig() {
             </Card>
           )}
 
-          {/* Payment Method Notice Checklist Item */}
+          {/* Payment Method & Templates Checklist Items */}
           {connectionStatus === 'connected' && (
-            <Card className="border-amber-600/30 bg-amber-950/10">
-              <CardContent className="flex flex-col items-start justify-between gap-3 p-4 sm:flex-row sm:items-center">
-                <div className="flex items-start gap-3">
-                  <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-500" />
-                  <div>
-                    <p className="text-foreground text-sm font-semibold">
-                      {t('paymentMethodNoticeTitle')}
-                    </p>
-                    <p className="text-muted-foreground mt-0.5 text-xs">
-                      {t('paymentMethodNoticeDesc')}
-                    </p>
+            <div className="space-y-3">
+              <Card className="border-amber-600/30 bg-amber-950/10">
+                <CardContent className="flex flex-col items-start justify-between gap-3 p-4 sm:flex-row sm:items-center">
+                  <div className="flex items-start gap-3">
+                    <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-500" />
+                    <div>
+                      <p className="text-foreground text-sm font-semibold">
+                        {t('paymentMethodNoticeTitle')}
+                      </p>
+                      <p className="text-muted-foreground mt-0.5 text-xs">
+                        {t('paymentMethodNoticeDesc')}
+                      </p>
+                    </div>
                   </div>
-                </div>
-                <a
-                  href="https://business.facebook.com/wa/manage/home"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn(
-                    buttonVariants({ variant: 'outline', size: 'sm' }),
-                    'flex min-h-[44px] shrink-0 items-center gap-1.5 border-amber-600/40 text-amber-500 hover:bg-amber-500/10 sm:min-h-0'
-                  )}
-                >
-                  <span>{t('goToWhatsAppManager')}</span>
-                  <ExternalLink className="size-3.5" />
-                </a>
-              </CardContent>
-            </Card>
+                  <a
+                    href="https://business.facebook.com/wa/manage/home"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cn(
+                      buttonVariants({ variant: 'outline', size: 'sm' }),
+                      'flex min-h-[44px] shrink-0 items-center gap-1.5 border-amber-600/40 text-amber-500 hover:bg-amber-500/10 sm:min-h-0'
+                    )}
+                  >
+                    <span>{t('goToWhatsAppManager')}</span>
+                    <ExternalLink className="size-3.5" />
+                  </a>
+                </CardContent>
+              </Card>
+
+              <Card className="border-border bg-card">
+                <CardContent className="flex flex-col items-start justify-between gap-3 p-4 sm:flex-row sm:items-center">
+                  <div className="flex items-start gap-3">
+                    <Sparkles className="text-primary mt-0.5 size-5 shrink-0" />
+                    <div>
+                      <p className="text-foreground text-sm font-semibold">
+                        {t('templatesChecklistTitle')}
+                      </p>
+                      <p className="text-muted-foreground mt-0.5 text-xs">
+                        {t('templatesChecklistDesc')}
+                      </p>
+                    </div>
+                  </div>
+                  <Link
+                    href="/settings?tab=templates"
+                    className={cn(
+                      buttonVariants({ variant: 'outline', size: 'sm' }),
+                      'flex min-h-[44px] shrink-0 items-center gap-1.5 sm:min-h-0'
+                    )}
+                  >
+                    <span>{t('manageTemplates')}</span>
+                  </Link>
+                </CardContent>
+              </Card>
+            </div>
           )}
 
           {/* Advanced: Manual Credentials Form */}

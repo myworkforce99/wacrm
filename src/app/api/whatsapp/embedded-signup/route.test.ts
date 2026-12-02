@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   registerPhoneNumber: vi.fn(),
   verifyPhoneNumber: vi.fn(),
   getSubscribedApps: vi.fn(),
+  provisionTemplatesAfterConnect: vi.fn(),
   adminFrom: vi.fn(),
   userFrom: vi.fn(),
 }));
@@ -39,6 +40,10 @@ vi.mock('@/lib/whatsapp/meta-api', async (importOriginal) => {
 vi.mock('@/lib/whatsapp/encryption', () => ({
   encrypt: (val: string) => `enc_${val}`,
   decrypt: (val: string) => val.replace(/^enc_/, ''),
+}));
+
+vi.mock('@/lib/whatsapp/templates-provision', () => ({
+  provisionTemplatesAfterConnect: mocks.provisionTemplatesAfterConnect,
 }));
 
 vi.mock('@supabase/supabase-js', () => ({
@@ -114,6 +119,22 @@ describe('POST /api/whatsapp/embedded-signup', () => {
     mocks.getSubscribedApps.mockResolvedValue([
       { whatsapp_business_api_data: { id: 'meta-app-123' } },
     ]);
+    mocks.provisionTemplatesAfterConnect.mockResolvedValue({
+      sync: {
+        success: true,
+        total: 1,
+        inserted: 1,
+        updated: 0,
+        errors: [],
+        truncated: false,
+        syncedTemplates: [],
+      },
+      starters: {
+        submitted: 4,
+        skipped: 0,
+        failed: [],
+      },
+    });
   });
 
   it('rejects unauthenticated caller with 401', async () => {
@@ -375,5 +396,32 @@ describe('POST /api/whatsapp/embedded-signup', () => {
     // Reused existing pin decrypted as 654321
     expect(updatedRow!.pin_enc).toBe('enc_654321');
     expect(updatedRow!.status).toBe('connected');
+    expect(json.templates_sync).toEqual({
+      synced: true,
+      total: 1,
+      inserted: 1,
+      updated: 0,
+      starters_submitted: 4,
+      starters_skipped: 0,
+    });
+  });
+
+  it('succeeds even if post-connect template provisioning fails', async () => {
+    mocks.provisionTemplatesAfterConnect.mockRejectedValue(
+      new Error('Meta templates temporary error')
+    );
+
+    const res = await POST(
+      makeRequest({
+        code: 'valid_code',
+        waba_id: '12345',
+        phone_number_id: '67890',
+      })
+    );
+
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.success).toBe(true);
+    expect(json.templates_sync.synced).toBe(false);
   });
 });

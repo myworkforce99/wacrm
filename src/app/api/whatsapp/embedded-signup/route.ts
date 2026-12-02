@@ -26,6 +26,7 @@ import {
   isNumericMetaId,
 } from '@/lib/whatsapp/waba-pairing';
 import { encrypt, decrypt } from '@/lib/whatsapp/encryption';
+import { provisionTemplatesAfterConnect } from '@/lib/whatsapp/templates-provision';
 
 // Lazy-initialised service-role client for cross-account unique check.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -382,6 +383,52 @@ export async function POST(request: Request) {
       );
     }
 
+    // ─────────────────────────────────────────────────────────────
+    // Step 6: Sync existing Meta templates & seed starters for fresh WABAs
+    // ─────────────────────────────────────────────────────────────
+    let templatesSync: {
+      synced: boolean;
+      total: number;
+      inserted: number;
+      updated: number;
+      starters_submitted: number;
+      starters_skipped: number;
+    } = {
+      synced: false,
+      total: 0,
+      inserted: 0,
+      updated: 0,
+      starters_submitted: 0,
+      starters_skipped: 0,
+    };
+
+    try {
+      const dryRunTemplates =
+        process.env.WHATSAPP_TEMPLATES_DRY_RUN === 'true' ||
+        process.env.WHATSAPP_TEMPLATES_DRY_RUN === '1';
+      const prov = await provisionTemplatesAfterConnect({
+        supabase,
+        accountId,
+        userId,
+        wabaId: waba_id,
+        accessToken,
+        dryRun: dryRunTemplates,
+      });
+      templatesSync = {
+        synced: true,
+        total: prov.sync.total,
+        inserted: prov.sync.inserted,
+        updated: prov.sync.updated,
+        starters_submitted: prov.starters?.submitted ?? 0,
+        starters_skipped: prov.starters?.skipped ?? 0,
+      };
+    } catch (err) {
+      console.warn(
+        '[embedded-signup] Post-connect template sync/seed warning:',
+        err
+      );
+    }
+
     return NextResponse.json({
       success: true,
       steps: {
@@ -393,6 +440,7 @@ export async function POST(request: Request) {
       },
       phone_info: phoneInfo,
       waba_subscription: wabaSubscription,
+      templates_sync: templatesSync,
     });
   } catch (error) {
     console.error('[embedded-signup] Unhandled error:', error);

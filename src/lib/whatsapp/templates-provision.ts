@@ -1,0 +1,495 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { META_API_BASE, submitMessageTemplate } from '@/lib/whatsapp/meta-api';
+import { buildMetaTemplatePayload } from '@/lib/whatsapp/template-components';
+import { normalizeStatus } from '@/lib/whatsapp/template-status-normalize';
+import {
+  validateTemplatePayload,
+  type TemplatePayload,
+} from '@/lib/whatsapp/template-validators';
+import type { TemplateButton, TemplateSampleValues } from '@/types';
+
+/**
+ * Curated starter templates provisioned for newly onboarded accounts
+ * (and installable on demand from Settings -> Templates).
+ *
+ * Every entry must pass `validateTemplatePayload` (snake_case name,
+ * contiguous {{1}}..{{N}} variables, non-empty sample values).
+ */
+export const STARTER_TEMPLATES: TemplatePayload[] = [
+  {
+    name: 'lead_welcome_followup',
+    category: 'Utility',
+    language: 'en_US',
+    body_text:
+      'Hi {{1}}, thank you for your interest in {{2}}. When would be a good time for a quick call or site visit?',
+    footer_text: 'Reply STOP to opt out',
+    sample_values: {
+      body: ['Rahul', 'Skyline Residency'],
+    },
+  },
+  {
+    name: 'site_visit_reminder',
+    category: 'Utility',
+    language: 'en_US',
+    body_text:
+      'Hi {{1}}, this is a reminder for your site visit to {{2}} scheduled for {{3}}. Reply CONFIRM to confirm or RESCHEDULE if you need another slot.',
+    sample_values: {
+      body: ['Rahul', 'Skyline Residency', 'Tomorrow at 11:00 AM'],
+    },
+  },
+  {
+    name: 'property_brochure_followup',
+    category: 'Utility',
+    language: 'en_US',
+    body_text:
+      'Hi {{1}}, sharing the requested details for {{2}} ({{3}}). Let us know if you would like floor plans or pricing options.',
+    sample_values: {
+      body: ['Rahul', 'Skyline Residency', '3 BHK, Sector 62'],
+    },
+  },
+  {
+    name: 'new_project_launch',
+    category: 'Marketing',
+    language: 'en_US',
+    body_text:
+      'Hi {{1}}, {{2}} in {{3}} is now open for priority bookings starting at {{4}}. Reply YES to schedule a site visit.',
+    footer_text: 'Reply STOP to opt out',
+    sample_values: {
+      body: ['Rahul', 'Skyline Residency', 'Noida Sector 62', 'Rs. 85 Lakhs'],
+    },
+  },
+];
+
+interface MetaButton {
+  type: string;
+  text: string;
+  url?: string;
+  phone_number?: string;
+  example?: string[] | string;
+}
+
+interface MetaTemplateComponent {
+  type: string;
+  text?: string;
+  format?: string;
+  buttons?: MetaButton[];
+  example?: {
+    header_text?: string[];
+    header_handle?: string[];
+    body_text?: string[][];
+  };
+}
+
+interface MetaTemplate {
+  id: string;
+  name: string;
+  language: string;
+  status: string;
+  category: string;
+  components?: MetaTemplateComponent[];
+  quality_score?: { score?: string } | string;
+}
+
+function normalizeCategory(
+  meta: string
+): 'Marketing' | 'Utility' | 'Authentication' {
+  const upper = meta.toUpperCase();
+  if (upper === 'UTILITY') return 'Utility';
+  if (upper === 'AUTHENTICATION') return 'Authentication';
+  return 'Marketing';
+}
+
+function normalizeQualityScore(
+  raw: MetaTemplate['quality_score']
+): 'GREEN' | 'YELLOW' | 'RED' | null {
+  const score =
+    typeof raw === 'string' ? raw : raw?.score ? String(raw.score) : null;
+  if (!score) return null;
+  const upper = score.toUpperCase();
+  return upper === 'GREEN' || upper === 'YELLOW' || upper === 'RED'
+    ? (upper as 'GREEN' | 'YELLOW' | 'RED')
+    : null;
+}
+
+function parseButtons(metaButtons: MetaButton[] | undefined): TemplateButton[] {
+  if (!metaButtons?.length) return [];
+  const out: TemplateButton[] = [];
+  for (const b of metaButtons) {
+    switch (b.type?.toUpperCase()) {
+      case 'QUICK_REPLY':
+        out.push({ type: 'QUICK_REPLY', text: b.text });
+        break;
+      case 'URL':
+        out.push({
+          type: 'URL',
+          text: b.text,
+          url: b.url ?? '',
+          example: Array.isArray(b.example) ? b.example[0] : b.example,
+        });
+        break;
+      case 'PHONE_NUMBER':
+        out.push({
+          type: 'PHONE_NUMBER',
+          text: b.text,
+          phone_number: b.phone_number ?? '',
+        });
+        break;
+      case 'COPY_CODE':
+        out.push({
+          type: 'COPY_CODE',
+          text: b.text,
+          example: Array.isArray(b.example)
+            ? (b.example[0] ?? '')
+            : (b.example ?? ''),
+        });
+        break;
+    }
+  }
+  return out;
+}
+
+function extractSampleValues(
+  body: MetaTemplateComponent | undefined,
+  header: MetaTemplateComponent | undefined
+): TemplateSampleValues | null {
+  const bodySample = body?.example?.body_text?.[0];
+  const headerSample = header?.example?.header_text;
+  if (!bodySample?.length && !headerSample?.length) return null;
+  const sv: TemplateSampleValues = {};
+  if (bodySample?.length) sv.body = bodySample;
+  if (headerSample?.length) sv.header = headerSample;
+  return sv;
+}
+
+export class MetaTemplateSyncError extends Error {
+  readonly status: number;
+  constructor(message: string, status = 502) {
+    super(message);
+    this.name = 'MetaTemplateSyncError';
+    this.status = status;
+  }
+}
+
+export interface SyncTemplatesResult {
+  success: boolean;
+  total: number;
+  inserted: number;
+  updated: number;
+  errors: { name: string; language: string; message: string }[];
+  truncated: boolean;
+  syncedTemplates: Array<{ name: string; language: string; status: string }>;
+}
+
+/**
+ * Pull all message templates from Meta for a WABA and upsert them into
+ * `message_templates` scoped by `(account_id, name, language)`.
+ */
+export async function syncMetaTemplatesToAccount(args: {
+  supabase: SupabaseClient;
+  accountId: string;
+  userId: string;
+  wabaId: string;
+  accessToken: string;
+}): Promise<SyncTemplatesResult> {
+  const { supabase, accountId, userId, wabaId, accessToken } = args;
+
+  const metaTemplates: MetaTemplate[] = [];
+  let nextUrl: string | null =
+    `${META_API_BASE}/${wabaId}/message_templates?limit=100&fields=id,name,language,status,category,components,quality_score`;
+  const PAGE_CAP = 20;
+  let pageCount = 0;
+
+  while (nextUrl && pageCount < PAGE_CAP) {
+    pageCount++;
+    const metaRes: Response = await fetch(nextUrl, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    if (!metaRes.ok) {
+      let metaErr = `Meta API error: ${metaRes.status}`;
+      try {
+        const body = await metaRes.json();
+        if (body?.error?.message) metaErr = body.error.message;
+      } catch {
+        // non-JSON response
+      }
+      throw new MetaTemplateSyncError(metaErr, 502);
+    }
+
+    const metaBody: {
+      data?: MetaTemplate[];
+      paging?: { next?: string };
+    } = await metaRes.json();
+    if (metaBody.data) metaTemplates.push(...metaBody.data);
+    nextUrl = metaBody.paging?.next ?? null;
+  }
+
+  let inserted = 0;
+  let updated = 0;
+  const errors: { name: string; language: string; message: string }[] = [];
+  const syncedTemplates: Array<{
+    name: string;
+    language: string;
+    status: string;
+  }> = [];
+
+  for (const t of metaTemplates) {
+    const body = (t.components ?? []).find((c) => c.type === 'BODY');
+    const header = (t.components ?? []).find((c) => c.type === 'HEADER');
+    const footer = (t.components ?? []).find((c) => c.type === 'FOOTER');
+    const buttons = (t.components ?? []).find((c) => c.type === 'BUTTONS');
+
+    const parsedButtons = parseButtons(buttons?.buttons);
+    const sampleValues = extractSampleValues(body, header);
+
+    const headerFormat = header?.format?.toUpperCase();
+    const headerType =
+      headerFormat === 'TEXT' ||
+      headerFormat === 'IMAGE' ||
+      headerFormat === 'VIDEO' ||
+      headerFormat === 'DOCUMENT'
+        ? headerFormat.toLowerCase()
+        : null;
+
+    const normalizedStatus = normalizeStatus(t.status);
+    syncedTemplates.push({
+      name: t.name,
+      language: t.language,
+      status: normalizedStatus,
+    });
+
+    const row = {
+      account_id: accountId,
+      user_id: userId,
+      name: t.name,
+      category: normalizeCategory(t.category),
+      language: t.language,
+      header_type: headerType,
+      header_content: header?.text ?? null,
+      header_handle: header?.example?.header_handle?.[0] ?? null,
+      body_text: body?.text ?? '',
+      footer_text: footer?.text ?? null,
+      buttons: parsedButtons.length ? parsedButtons : null,
+      sample_values: sampleValues,
+      status: normalizedStatus,
+      meta_template_id: t.id,
+      quality_score: normalizeQualityScore(t.quality_score),
+      updated_at: new Date().toISOString(),
+    };
+
+    const { data: existing, error: lookupErr } = await supabase
+      .from('message_templates')
+      .select('id')
+      .eq('account_id', accountId)
+      .eq('name', t.name)
+      .eq('language', t.language)
+      .maybeSingle();
+
+    if (lookupErr) {
+      errors.push({
+        name: t.name,
+        language: t.language,
+        message: lookupErr.message,
+      });
+      continue;
+    }
+
+    if (existing?.id) {
+      const { error: updErr } = await supabase
+        .from('message_templates')
+        .update(row)
+        .eq('id', existing.id);
+      if (updErr) {
+        errors.push({
+          name: t.name,
+          language: t.language,
+          message: updErr.message,
+        });
+      } else {
+        updated++;
+      }
+    } else {
+      const { error: insErr } = await supabase
+        .from('message_templates')
+        .insert(row);
+      if (insErr) {
+        errors.push({
+          name: t.name,
+          language: t.language,
+          message: insErr.message,
+        });
+      } else {
+        inserted++;
+      }
+    }
+  }
+
+  return {
+    success: errors.length === 0,
+    total: metaTemplates.length,
+    inserted,
+    updated,
+    errors,
+    truncated: pageCount >= PAGE_CAP && nextUrl !== null,
+    syncedTemplates,
+  };
+}
+
+export interface SeedStarterTemplatesResult {
+  submitted: number;
+  skipped: number;
+  failed: { name: string; language: string; message: string }[];
+}
+
+/**
+ * Idempotently submit any missing templates from `STARTER_TEMPLATES` to Meta
+ * and persist them into `message_templates` for the account.
+ */
+export async function seedStarterTemplatesForAccount(args: {
+  supabase: SupabaseClient;
+  accountId: string;
+  userId: string;
+  wabaId: string;
+  accessToken: string;
+  dryRun?: boolean;
+}): Promise<SeedStarterTemplatesResult> {
+  const { supabase, accountId, userId, wabaId, accessToken, dryRun } = args;
+
+  const { data: existingRows, error: existingErr } = await supabase
+    .from('message_templates')
+    .select('name, language')
+    .eq('account_id', accountId);
+
+  if (existingErr) {
+    throw new Error(
+      `Failed to read existing templates: ${existingErr.message}`
+    );
+  }
+
+  const existingKeys = new Set(
+    (existingRows ?? []).map(
+      (r: { name: string; language: string }) => `${r.name}::${r.language}`
+    )
+  );
+
+  let submitted = 0;
+  let skipped = 0;
+  const failed: { name: string; language: string; message: string }[] = [];
+
+  for (const tpl of STARTER_TEMPLATES) {
+    const key = `${tpl.name}::${tpl.language}`;
+    if (existingKeys.has(key)) {
+      skipped++;
+      continue;
+    }
+
+    try {
+      validateTemplatePayload(tpl);
+      let metaTemplateId: string;
+      let metaStatus: string;
+
+      if (dryRun) {
+        metaTemplateId = `dry-run-${crypto.randomUUID()}`;
+        metaStatus = 'PENDING';
+      } else {
+        const metaPayload = buildMetaTemplatePayload(tpl);
+        const meta = await submitMessageTemplate({
+          wabaId,
+          accessToken,
+          payload: metaPayload,
+        });
+        metaTemplateId = meta.id;
+        metaStatus = meta.status;
+      }
+
+      const row = {
+        account_id: accountId,
+        user_id: userId,
+        name: tpl.name,
+        category: tpl.category,
+        language: tpl.language,
+        header_type: tpl.header_type ?? null,
+        header_content: tpl.header_content ?? null,
+        header_media_url: tpl.header_media_url ?? null,
+        header_handle: tpl.header_handle ?? null,
+        body_text: tpl.body_text,
+        footer_text: tpl.footer_text ?? null,
+        buttons: tpl.buttons ?? null,
+        sample_values: tpl.sample_values ?? null,
+        status: normalizeStatus(metaStatus),
+        meta_template_id: metaTemplateId,
+        submission_error: null,
+        rejection_reason: null,
+        last_submitted_at: new Date().toISOString(),
+      };
+
+      const { error: insErr } = await supabase
+        .from('message_templates')
+        .insert(row);
+      if (insErr) {
+        failed.push({
+          name: tpl.name,
+          language: tpl.language,
+          message: insErr.message,
+        });
+      } else {
+        submitted++;
+        existingKeys.add(key);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to submit';
+      // If Meta reports the template already exists, treat it as skipped
+      // so repeated runs remain idempotent.
+      if (/already exists/i.test(msg)) {
+        skipped++;
+      } else {
+        failed.push({
+          name: tpl.name,
+          language: tpl.language,
+          message: msg,
+        });
+      }
+    }
+  }
+
+  return { submitted, skipped, failed };
+}
+
+function isBuiltInMetaSampleTemplate(name: string): boolean {
+  return name === 'hello_world' || name.startsWith('sample_');
+}
+
+export interface ProvisionTemplatesResult {
+  sync: SyncTemplatesResult;
+  starters: SeedStarterTemplatesResult | null;
+}
+
+/**
+ * Post-connection template onboarding:
+ * 1. Always sync existing Meta templates into the CRM so users with an
+ *    established WABA see their approved templates immediately.
+ * 2. If the WABA has no custom templates yet (brand-new WABA or only Meta's
+ *    built-in `hello_world` / `sample_*` templates), automatically submit
+ *    the curated starter templates for Meta review.
+ */
+export async function provisionTemplatesAfterConnect(args: {
+  supabase: SupabaseClient;
+  accountId: string;
+  userId: string;
+  wabaId: string;
+  accessToken: string;
+  dryRun?: boolean;
+}): Promise<ProvisionTemplatesResult> {
+  const sync = await syncMetaTemplatesToAccount(args);
+
+  const hasCustomTemplates = sync.syncedTemplates.some(
+    (t) => !isBuiltInMetaSampleTemplate(t.name)
+  );
+
+  if (hasCustomTemplates) {
+    return { sync, starters: null };
+  }
+
+  const starters = await seedStarterTemplatesForAccount(args);
+  return { sync, starters };
+}
