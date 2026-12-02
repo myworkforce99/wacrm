@@ -262,8 +262,8 @@ export function WhatsAppConfig() {
   }, [authLoading, profileLoading, user, accountId, fetchConfig]);
 
   async function handleConnectWhatsApp() {
-    const appId = process.env.NEXT_PUBLIC_META_APP_ID;
-    const configId = process.env.NEXT_PUBLIC_META_ES_CONFIG_ID;
+    const appId = process.env.NEXT_PUBLIC_META_APP_ID?.trim();
+    const configId = process.env.NEXT_PUBLIC_META_ES_CONFIG_ID?.trim();
 
     if (!appId || !configId) {
       toast.error(

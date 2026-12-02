@@ -101,7 +101,7 @@ export function UnassignedPool() {
   // Realtime subscription: auto-refresh pool and agent counts when any conversation is claimed or reassigned
   useEffect(() => {
     const channel = supabase
-      .channel('team-unassigned-pool')
+      .channel(`team-unassigned-pool-${Math.random().toString(36).slice(2, 9)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'conversations' },

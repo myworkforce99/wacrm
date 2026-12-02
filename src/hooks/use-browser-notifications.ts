@@ -126,7 +126,9 @@ export function useBrowserNotifications(): void {
     };
 
     const channel = supabase
-      .channel('browser-notifications')
+      .channel(
+        `browser-notifications-${Math.random().toString(36).slice(2, 9)}`
+      )
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages' },

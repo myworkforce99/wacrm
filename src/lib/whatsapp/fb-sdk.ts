@@ -16,6 +16,16 @@ export function loadFacebookSdk(appId: string): Promise<void> {
   }
 
   if (window.FB) {
+    try {
+      window.FB.init({
+        appId,
+        cookie: true,
+        xfbml: false,
+        version: META_WHATSAPP_GRAPH_VERSION,
+      });
+    } catch (err) {
+      console.warn('[fb-sdk] FB.init re-initialization warning:', err);
+    }
     return Promise.resolve();
   }
 
