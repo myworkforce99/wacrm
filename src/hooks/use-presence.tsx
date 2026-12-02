@@ -1,27 +1,33 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import {
+  createContext,
+  useContext,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import {
   derivePresence,
+  HEARTBEAT_MS,
+  IDLE_AFTER_MS,
   type PresenceRow,
   type PresenceStatus,
   type StoredPresence,
 } from '@/lib/presence';
 
-// How often the viewer re-derives presence locally. The online→offline
-// transition fires NO database event (it's just the clock passing the
-// staleness threshold), so without this tick a member who closes their
-// tab would appear online forever. ~15s keeps "offline" responsive
-// without busy-spinning.
+const DB_SYNC_INTERVAL_MS = 5 * 60_000;
 const RE_DERIVE_MS = 15_000;
 
-type PresenceMap = Map<string, PresenceRow>;
+export type PresenceMap = Map<string, PresenceRow>;
 
-interface UsePresenceResult {
+export interface UsePresenceResult {
   /** Derived status for one member (defaults to offline if unseen). */
   getPresence: (userId: string) => PresenceStatus;
   /** Raw row for tooltips ("last seen …"). */
@@ -34,33 +40,47 @@ interface UsePresenceResult {
   now: number;
 }
 
+const defaultPresenceResult: UsePresenceResult = {
+  getPresence: () => 'offline',
+  getRow: () => undefined,
+  now: Date.now(),
+};
+
+const PresenceContext = createContext<UsePresenceResult>(defaultPresenceResult);
+
 /**
- * Live presence for every member of the caller's account.
- * Reads the `member_presence` table on mount for the initial snapshot,
- * subscribes to in-memory Realtime presence channel to track active teammates
- * with zero database write load/CDC storm, and re-derives "offline" on a local timer.
+ * PresenceProvider — mounts ONCE in the dashboard shell.
  *
- * Account comes from useAuth; pass `enabled: false` to opt a consumer
- * out (e.g. while a parent sheet is closed).
+ * Subscribes to the in-memory Realtime presence channel (`presence:${accountId}`)
+ * to both broadcast this user's activity and listen to teammates' presences without
+ * channel collisions ("cannot add presence callbacks after subscribe()").
  */
-export function usePresence(enabled = true): UsePresenceResult {
-  const { accountId } = useAuth();
-
-  // Presence rows keyed by user_id, held in immutable state — each
-  // update replaces the Map so React renders and the derived getters
-  // recompute. No ref/version dance needed.
+export function PresenceProvider({ children }: { children: ReactNode }) {
+  const { accountId, user } = useAuth();
   const [rows, setRows] = useState<PresenceMap>(() => new Map());
-
-  // `now` ticks so derivePresence re-evaluates staleness over time.
   const [now, setNow] = useState(() => Date.now());
 
-  const active = enabled && !!accountId;
+  const lastActivityRef = useRef<number>(0);
+  const lastStatusRef = useRef<StoredPresence>('online');
 
   useEffect(() => {
-    if (!active || !accountId) return;
+    if (!accountId || !user?.id) return;
 
     const supabase = createClient();
     let cancelled = false;
+    let lastBeatAt = 0;
+    let lastDbSyncAt = 0;
+    lastActivityRef.current = Date.now();
+
+    const markActive = () => {
+      lastActivityRef.current = Date.now();
+    };
+
+    const currentStatus = (): StoredPresence => {
+      if (typeof document !== 'undefined' && document.hidden) return 'away';
+      if (Date.now() - lastActivityRef.current > IDLE_AFTER_MS) return 'away';
+      return 'online';
+    };
 
     const applyRow = (row: {
       user_id: string;
@@ -83,11 +103,10 @@ export function usePresence(enabled = true): UsePresenceResult {
       });
     };
 
-    // Subscribe to in-memory Realtime channel for live presence tracking.
-    // This avoids Postgres CDC broadcasts while keeping presence immediate.
+    // Attach listeners BEFORE calling subscribe()
     const channel: RealtimeChannel = supabase
       .channel(`presence:${accountId}`, {
-        config: { presence: { key: accountId } },
+        config: { presence: { key: user.id } },
       })
       .on('presence', { event: 'sync' }, () => {
         const state = channel.presenceState<{
@@ -135,8 +154,59 @@ export function usePresence(enabled = true): UsePresenceResult {
             });
           }
         }
-      })
-      .subscribe();
+      });
+
+    const syncToDatabase = async (status: StoredPresence) => {
+      if (cancelled) return;
+      lastDbSyncAt = Date.now();
+      const { error } = await supabase.rpc('sync_profile_data', {
+        p_status: status,
+      });
+      if (error && !cancelled) {
+        console.warn(
+          '[PresenceProvider] sync_profile_data failed:',
+          error.message
+        );
+      }
+    };
+
+    const trackPresence = async (status: StoredPresence) => {
+      try {
+        await channel.track({
+          user_id: user.id,
+          status,
+          last_seen_at: new Date().toISOString(),
+        });
+      } catch {
+        // Ephemeral presence tracking is best-effort.
+      }
+    };
+
+    const beat = async () => {
+      if (cancelled) return;
+      const t = Date.now();
+      if (t - lastBeatAt < 1_000) return;
+      lastBeatAt = t;
+
+      const status = currentStatus();
+      const statusChanged = status !== lastStatusRef.current;
+      lastStatusRef.current = status;
+
+      void trackPresence(status);
+
+      if (statusChanged || t - lastDbSyncAt >= DB_SYNC_INTERVAL_MS) {
+        void syncToDatabase(status);
+      }
+    };
+
+    channel.subscribe(async (subStatus) => {
+      if (subStatus === 'SUBSCRIBED' && !cancelled) {
+        const initialStatus = currentStatus();
+        lastStatusRef.current = initialStatus;
+        await trackPresence(initialStatus);
+        void syncToDatabase(initialStatus);
+      }
+    });
 
     // Snapshot from database for cold starts and offline members
     supabase
@@ -158,7 +228,6 @@ export function usePresence(enabled = true): UsePresenceResult {
               last_seen_at: r.last_seen_at as string,
             };
             const existing = next.get(userId);
-            // In-memory or fresher event wins over staler snapshot
             if (
               !existing ||
               new Date(incoming.last_seen_at) >= new Date(existing.last_seen_at)
@@ -170,14 +239,39 @@ export function usePresence(enabled = true): UsePresenceResult {
         });
       });
 
+    const activityEvents: (keyof DocumentEventMap)[] = [
+      'mousemove',
+      'keydown',
+      'pointerdown',
+      'scroll',
+    ];
+    activityEvents.forEach((e) =>
+      document.addEventListener(e, markActive, { passive: true })
+    );
+
+    const onReturn = () => {
+      if (!document.hidden) markActive();
+      void beat();
+    };
+    document.addEventListener('visibilitychange', onReturn);
+    window.addEventListener('focus', onReturn);
+
+    const heartbeatInterval = setInterval(() => void beat(), HEARTBEAT_MS);
     const tick = setInterval(() => setNow(Date.now()), RE_DERIVE_MS);
 
     return () => {
       cancelled = true;
+      clearInterval(heartbeatInterval);
       clearInterval(tick);
+      activityEvents.forEach((e) =>
+        document.removeEventListener(e, markActive)
+      );
+      document.removeEventListener('visibilitychange', onReturn);
+      window.removeEventListener('focus', onReturn);
+      void channel.untrack();
       supabase.removeChannel(channel);
     };
-  }, [active, accountId]);
+  }, [accountId, user?.id]);
 
   const getRow = useCallback(
     (userId: string): PresenceRow | undefined => rows.get(userId),
@@ -192,5 +286,18 @@ export function usePresence(enabled = true): UsePresenceResult {
     [rows, now]
   );
 
-  return { getPresence, getRow, now };
+  return (
+    <PresenceContext.Provider value={{ getPresence, getRow, now }}>
+      {children}
+    </PresenceContext.Provider>
+  );
+}
+
+/**
+ * Hook to read live presence of team members.
+ */
+export function usePresence(enabled = true): UsePresenceResult {
+  const ctx = useContext(PresenceContext);
+  if (!enabled) return defaultPresenceResult;
+  return ctx;
 }

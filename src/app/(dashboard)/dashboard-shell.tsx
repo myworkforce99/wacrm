@@ -10,6 +10,8 @@ import {
 import { useRouter, usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { AuthProvider, useAuth } from '@/hooks/use-auth';
+import { PresenceProvider } from '@/hooks/use-presence';
+import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
 
 interface MobileNavContextValue {
@@ -127,7 +129,12 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.push('/login');
+      const supabase = createClient();
+      void supabase.auth.getSession().then(({ data: { session } }) => {
+        if (!session) {
+          router.push('/login');
+        }
+      });
     }
   }, [user, loading, router]);
 
@@ -206,7 +213,9 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
-      <DashboardShellInner>{children}</DashboardShellInner>
+      <PresenceProvider>
+        <DashboardShellInner>{children}</DashboardShellInner>
+      </PresenceProvider>
     </AuthProvider>
   );
 }

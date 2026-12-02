@@ -2293,6 +2293,22 @@
     "sending": "Enviando...",
     "sendLink": "Enviar link de redefinição"
   },
+  "ResetPasswordPage": {
+    "title": "Definir nova senha",
+    "desc": "Digite sua nova senha abaixo para atualizar sua conta.",
+    "passwordLabel": "Nova senha",
+    "passwordPlaceholder": "Pelo menos 6 caracteres",
+    "confirmPasswordLabel": "Confirmar nova senha",
+    "confirmPasswordPlaceholder": "Repita sua nova senha",
+    "submit": "Atualizar senha",
+    "updating": "Atualizando...",
+    "successTitle": "Senha atualizada",
+    "successDesc": "Sua senha foi atualizada com sucesso.",
+    "continueToDashboard": "Continuar para o painel",
+    "backToSignIn": "Voltar para o login",
+    "passwordTooShort": "A senha deve ter pelo menos 6 caracteres",
+    "passwordsMismatch": "As senhas não coincidem"
+  },
   "JoinPage": {
     "fail": {
       "notFoundTitle": "Convite não encontrado",

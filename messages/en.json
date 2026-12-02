@@ -2294,6 +2294,22 @@
     "sending": "Sending...",
     "sendLink": "Send reset link"
   },
+  "ResetPasswordPage": {
+    "title": "Set new password",
+    "desc": "Enter your new password below to update your account.",
+    "passwordLabel": "New password",
+    "passwordPlaceholder": "At least 6 characters",
+    "confirmPasswordLabel": "Confirm new password",
+    "confirmPasswordPlaceholder": "Repeat your new password",
+    "submit": "Update password",
+    "updating": "Updating...",
+    "successTitle": "Password updated",
+    "successDesc": "Your password has been updated successfully.",
+    "continueToDashboard": "Continue to dashboard",
+    "backToSignIn": "Back to sign in",
+    "passwordTooShort": "Password must be at least 6 characters",
+    "passwordsMismatch": "Passwords do not match"
+  },
   "JoinPage": {
     "fail": {
       "notFoundTitle": "Invite not found",

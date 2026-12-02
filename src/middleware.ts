@@ -27,7 +27,18 @@ export async function middleware(request: NextRequest) {
 
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
+
+  if (
+    authError &&
+    request.cookies.getAll().some((c) => c.name.includes('-auth-token'))
+  ) {
+    console.warn(
+      '[middleware] getUser returned error with auth cookie present:',
+      authError.message
+    );
+  }
 
   // getUser() transparently refreshes an expired access token, which
   // ROTATES the refresh token and writes the new cookies onto
@@ -97,10 +108,36 @@ export async function middleware(request: NextRequest) {
     '/agents',
     '/notifications',
   ];
+  const isPrefetch =
+    request.headers.get('next-router-prefetch') === '1' ||
+    request.headers.get('purpose') === 'prefetch';
+
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.includes('-auth-token'));
+
   if (
     !user &&
     protectedPaths.some((path) => request.nextUrl.pathname.startsWith(path))
   ) {
+    // Never poison Next.js router cache with a redirect to /login on prefetch
+    if (isPrefetch) {
+      return new NextResponse(null, { status: 204 });
+    }
+
+    // If an auth cookie is present but getUser() failed (transient network error
+    // to Supabase, token refresh race condition, etc.), do NOT redirect to /login.
+    // That prevents the disruptive bug where navigating routes bounces the user
+    // to /login and refreshing restores their page. Instead, let the request
+    // pass through so client-side AuthProvider can refresh or gracefully handle it.
+    if (hasAuthCookie && authError) {
+      console.warn(
+        '[middleware] transient auth error with auth cookie present; letting request proceed:',
+        authError.message
+      );
+      return withRefreshedCookies(supabaseResponse);
+    }
+
     const url = request.nextUrl.clone();
     url.pathname = '/login';
     return withRefreshedCookies(NextResponse.redirect(url));

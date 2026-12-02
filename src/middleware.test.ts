@@ -9,6 +9,7 @@ import { NextRequest } from 'next/server';
 //                      of the test is that these must survive onto whatever
 //                      response the middleware returns — including redirects.
 let mockUser: { id: string } | null = null;
+let mockAuthError: { message: string } | null = null;
 let refreshedCookies: Array<{
   name: string;
   value: string;
@@ -29,7 +30,7 @@ vi.mock('@supabase/ssr', () => ({
       // pushes the new cookies through setAll() before resolving.
       getUser: async () => {
         if (refreshedCookies.length) opts.cookies.setAll(refreshedCookies);
-        return { data: { user: mockUser } };
+        return { data: { user: mockUser }, error: mockAuthError };
       },
     },
     from: () => ({
@@ -54,6 +55,7 @@ beforeEach(() => {
   process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://test.supabase.co';
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-key';
   mockUser = null;
+  mockAuthError = null;
   refreshedCookies = [];
 });
 
@@ -132,6 +134,25 @@ describe('middleware — refreshed auth cookies survive redirects', () => {
 
     const res = await middleware(req);
 
+    expect(res.headers.get('location')).toBeNull();
+  });
+
+  it('does not redirect to /login when transient authError occurs but auth cookie is present', async () => {
+    mockUser = null;
+    mockAuthError = {
+      message: 'Lock was released because another request stole it',
+    };
+
+    const req = new NextRequest('https://app.test/settings', {
+      headers: {
+        cookie: 'sb-test-auth-token=some-session-cookie',
+      },
+    });
+
+    const res = await middleware(req);
+
+    // Must not redirect to /login
+    expect(res.status).toBe(200);
     expect(res.headers.get('location')).toBeNull();
   });
 });

@@ -318,11 +318,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const safetyTimer = setTimeout(() => {
       if (mounted) {
-        console.warn('[AuthProvider] getSession() timed out after 3s');
+        console.warn('[AuthProvider] getSession() timed out after 10s');
         setLoading(false);
         setProfileLoading(false);
       }
-    }, 3000);
+    }, 10000);
 
     const init = async () => {
       try {

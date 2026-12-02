@@ -2293,6 +2293,22 @@
     "sending": "Enviando...",
     "sendLink": "Enviar enlace de restablecimiento"
   },
+  "ResetPasswordPage": {
+    "title": "Establecer nueva contraseña",
+    "desc": "Introduce tu nueva contraseña a continuación para actualizar tu cuenta.",
+    "passwordLabel": "Nueva contraseña",
+    "passwordPlaceholder": "Al menos 6 caracteres",
+    "confirmPasswordLabel": "Confirmar nueva contraseña",
+    "confirmPasswordPlaceholder": "Repite tu nueva contraseña",
+    "submit": "Actualizar contraseña",
+    "updating": "Actualizando...",
+    "successTitle": "Contraseña actualizada",
+    "successDesc": "Tu contraseña se ha actualizado correctamente.",
+    "continueToDashboard": "Continuar al panel",
+    "backToSignIn": "Volver a iniciar sesión",
+    "passwordTooShort": "La contraseña debe tener al menos 6 caracteres",
+    "passwordsMismatch": "Las contraseñas no coinciden"
+  },
   "JoinPage": {
     "fail": {
       "notFoundTitle": "Invitación no encontrada",

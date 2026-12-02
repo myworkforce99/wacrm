@@ -4,7 +4,6 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
-import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -32,7 +31,6 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 export function SignupWizard({ inviteToken }: { inviteToken: string | null }) {
   const t = useTranslations('SignupPage');
-  const { profileLoading } = useAuth();
   const [step, setStep] = useState(1);
 
   // Step 1 State
@@ -294,10 +292,10 @@ export function SignupWizard({ inviteToken }: { inviteToken: string | null }) {
 
                   <Button
                     type="submit"
-                    disabled={loading || profileLoading}
+                    disabled={loading}
                     className="bg-primary text-primary-foreground hover:bg-primary/90 mt-2 h-10 w-full disabled:opacity-50"
                   >
-                    {loading || profileLoading ? t('creating') : t('submit')}
+                    {loading ? t('creating') : t('submit')}
                   </Button>
                 </form>
 
@@ -439,11 +437,17 @@ export function SignupWizard({ inviteToken }: { inviteToken: string | null }) {
                 <Plus className="h-5 w-5" />
                 {t('inviteTeamMembers')}
               </Button>
-              <Link href="/dashboard">
-                <Button size="lg" className="w-full gap-2 sm:w-auto">
-                  {t('goToDashboard')} <ArrowRight className="h-5 w-5" />
-                </Button>
-              </Link>
+              <Button
+                size="lg"
+                className="w-full gap-2 sm:w-auto"
+                onClick={() => {
+                  // Full reload to guarantee session cookies reach server components
+                  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+                  window.location.href = '/dashboard';
+                }}
+              >
+                {t('goToDashboard')} <ArrowRight className="h-5 w-5" />
+              </Button>
             </div>
 
             {invitesSent > 0 && (
