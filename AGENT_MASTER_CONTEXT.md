@@ -68,8 +68,9 @@
    - Printable team performance reports with clean print-media layouts.
 
 10. **Portal Integrations (`/integrations`):**
-    - Connection tiles for Indian portals: 99acres, MagicBricks, Housing.com, NoBroker, and Meta Lead Ads.
-    - Webhook setup modals with secret tokens, API documentation, and test lead simulation.
+    - Connection tiles for Indian portals (`99acres`, `MagicBricks`, `Housing.com`, `NoBroker`, `JustDial`), `Meta Lead Ads`, `Custom Webhooks`, `Gmail`, `WhatsApp Business`, and `Instagram` (with live status backed by `whatsapp_config` and `social_accounts`).
+    - Unified ingestion core (`src/lib/integrations/ingest-lead.ts`): `POST`/`GET /api/portal/webhook`, `POST /api/webhooks/inbound-email` (JSON + multipart, Gemini/OpenAI/Anthropic fallback + Gmail forwarding verification capture), and native Meta `leadgen` (`/api/webhooks/meta-leads`).
+    - Scoped `contacts:write` API key generation (`POST /api/account/portal-connections/key`), 1-click **Send Test Lead** (`POST /api/account/portal-connections/test`), conversation creation, and automatic `new_contact_created` automation/routing dispatch.
 
 11. **Public REST API (`/api/v1`) & Model Context Protocol (MCP Server):**
     - High-performance REST API secured by scoped API keys (`wacrm_live_*`).
@@ -108,7 +109,7 @@ Do NOT guess dependencies or framework versions. The repository relies on specif
 | **Drag & Drop** | `@dnd-kit/core` & `@dnd-kit/sortable`               | Used in Pipeline Kanban boards. Touch sensors configured for mobile.                                                                                                                                                        |
 | **Visual Flow** | `@xyflow/react` + `@dagrejs/dagre`                  | Visual flow canvas for qualifier and automation trees.                                                                                                                                                                      |
 | **Charts**      | `recharts` + `components/tremor/*`                  | Local chart wrappers for analytics and metric tiles.                                                                                                                                                                        |
-| **Testing**     | Vitest (`vitest run`)                               | **105 test suites with 1,126+ tests** must all pass without failures.                                                                                                                                                       |
+| **Testing**     | Vitest (`vitest run`)                               | **129 test suites with 1,288+ tests** must all pass without failures.                                                                                                                                                       |
 
 ---
 
@@ -124,7 +125,8 @@ wacrm/
 ├── mcp-server/                # Model Context Protocol server (published as wacrm-mcp)
 ├── src/
 │   ├── app/
-│   │   ├── (auth)/            # Auth routes: login, signup, forgot-password
+│   │   ├── (auth)/            # Auth routes: login, signup, forgot-password, reset-password
+│   │   ├── auth/callback/     # Supabase PKCE auth code exchange route
 │   │   ├── (dashboard)/       # Authenticated dashboard views:
 │   │   │   ├── inbox/         # Shared WhatsApp chat workspace & conversation list
 │   │   │   ├── contacts/      # Leads management (table, mobile cards, filters, bulk reassign)
@@ -144,10 +146,11 @@ wacrm/
 │   │   ├── offline/           # PWA offline fallback screen
 │   │   └── api/
 │   │       ├── v1/            # PUBLIC REST API (scoped strictly by account_id via API key)
-│   │       ├── whatsapp/      # Meta webhook, outbound send, embedded-signup, media, templates, test connection
-│   │       ├── social/        # Meta OAuth connect, callback, account disconnect, post publish, draft management
-│   │       ├── portal/        # Inbound portal webhooks (email forwarding parser, webhook leads)
-│   │       ├── account/       # Account members, availability, invitations, routing rules
+│   │       ├── whatsapp/      # Meta webhook, outbound send, embedded-signup, media, templates (submit/sync/seed-starters), test connection
+│   │       ├── social/        # Meta OAuth connect (instagram, facebook, lead_ads), callback, account disconnect, post publish, draft management
+│   │       ├── portal/        # Inbound portal webhooks (POST/GET JSON & form-urlencoded)
+│   │       ├── webhooks/      # Inbound email parser (inbound-email) and native Meta Lead Ads (meta-leads)
+│   │       ├── account/       # Account members, availability, invitations, routing rules, portal-connections (key & test)
 │   │       ├── ai/            # AI autoreply, draft generation, knowledge base upload, social caption
 │   │       └── [internal]/    # Tasks, contacts, deals, quick-replies, flows
 │   ├── components/
@@ -167,8 +170,10 @@ wacrm/
 │   │   ├── auth/              # roles.ts (SINGLE SOURCE OF TRUTH for RBAC), api-context.ts, account.ts
 │   │   ├── currency.ts        # formatINR(), formatINRRange(), formatCurrency()
 │   │   ├── contacts/          # parse-budget.ts, dedupe.ts, tag-write.ts
+│   │   ├── integrations/      # ingest-lead.ts (unified portal/email/ad lead deduplication, routing & automation core)
+│   │   ├── inbound-email/     # parser.ts (regex + Gemini/OpenAI/Anthropic extraction & Gmail confirmation detection)
 │   │   ├── meta/              # constants.ts (CENTRAL SOURCE OF TRUTH for Meta Graph API version & base URLs)
-│   │   ├── whatsapp/          # send-message.ts, meta-api.ts, fb-sdk.ts, webhook handlers, phone-utils.ts, encryption.ts
+│   │   ├── whatsapp/          # send-message.ts, meta-api.ts, fb-sdk.ts, templates-provision.ts, webhook handlers, phone-utils.ts, encryption.ts
 │   │   ├── social/            # meta-api.ts (Graph API v21.0), scheduler.ts, accounts.ts, templates.ts, encryption.ts
 │   │   ├── supabase/          # client.ts (browser), server.ts (SSR)
 │   │   ├── api/v1/            # pagination.ts, respond.ts, shared resource helpers
@@ -274,7 +279,7 @@ Meta enforces strict anti-spam messaging windows:
   6. Encrypts token and PIN (`AES-256-GCM`) into `whatsapp_config` (setting `onboarding_method = 'embedded_signup'`).
   7. Verifies connection health.
 - **Manual Credentials Fallback:** Collapsible Base UI `<Accordion>` preserves manual input for custom Meta apps.
-- **Post-Connection Checklist:** UI alerts customer to add a payment method in WhatsApp Manager.
+- **Post-Connection Checklist & Template Provisioning:** On Embedded Signup or manual save, `provisionTemplatesAfterConnect()` (`src/lib/whatsapp/templates-provision.ts`) syncs existing Meta templates first and, for fresh WABAs without custom templates, automatically submits curated starter templates (`STARTER_TEMPLATES`). Admins can also trigger `POST /api/whatsapp/templates/seed-starters` from **Settings > Templates** (where templates are scoped by `account_id`). UI alerts customers to add a payment method in WhatsApp Manager and review templates.
 
 ---
 
@@ -424,7 +429,7 @@ The `mcp-server/` directory contains the official MCP server package (`wacrm-mcp
 
 ## 11. PROTECTED FILES (NEVER MODIFY WITHOUT FLAGGING)
 
-1. **`supabase/migrations/001_*.sql` through `133_*.sql`** — strictly immutable. Any new migration starts at `134_*.sql`.
+1. **`supabase/migrations/001_*.sql` through `135_*.sql`** — strictly immutable. Any new migration starts at `136_*.sql`.
 2. **Existing RLS Policies** — tenant isolation via `is_account_member(account_id, min_role)` is paramount.
 3. **`src/middleware.ts`** — contains critical session-refresh logic (`withRefreshedCookies`) fixing production bug #288 (session wedging after idle). Any redirect branch must reuse this helper.
 4. **`src/lib/rate-limit.ts`** — deliberately in-memory for single-instance VPS architecture.
@@ -450,7 +455,7 @@ npm run format:check
 # 4. i18n parity check (must pass all 10 tests across 4 locales)
 npx vitest run src/i18n/messages.test.ts
 
-# 5. Full test suite (all 105 test suites, 1,126+ tests must pass)
+# 5. Full test suite (all 129 test suites, 1,288+ tests must pass)
 npm run test
 ```
 
@@ -462,7 +467,7 @@ If any check fails, resolve it before declaring the task finished.
 
 ### Recipe 1: Adding a New Database Migration
 
-1. Name file `supabase/migrations/134_<snake_case_description>.sql` (strictly incremented from 133).
+1. Name file `supabase/migrations/136_<snake_case_description>.sql` (strictly incremented from 135).
 2. For account-scoped tables, always enforce RLS:
    ```sql
    ALTER TABLE my_table ENABLE ROW LEVEL SECURITY;

@@ -30,7 +30,7 @@ grows.
 | Charts              | `recharts`, plus a local `components/tremor/*` chart wrapper set                                                                                   |
 | Forms/validation    | Native controlled state / FormData patterns, plus `date-fns`, `xlsx` for spreadsheet parsing, `web-push`, and `stripe`                             |
 | Toasts              | `sonner`, wrapped by `components/themed-toaster.tsx`                                                                                               |
-| Tests               | `vitest` (`npm run test`, `npm run test:watch`) — 105 test suites, 1,126+ tests                                                                    |
+| Tests               | `vitest` (`npm run test`, `npm run test:watch`) — 129 test suites, 1,288+ tests                                                                    |
 
 **Node:** `>=20.0.0`. **Package manager:** npm (`packageManager: npm@10.9.9` — do not switch to pnpm/yarn).
 
@@ -57,7 +57,8 @@ Run `typecheck`, `lint`, `format:check`, and `test` before considering any task 
 ```
 src/
   app/
-    (auth)/                     # login, signup, forgot-password — route group, shared layout.tsx
+    (auth)/                     # login, signup, forgot-password, reset-password — route group, shared layout.tsx
+    auth/callback/              # Supabase PKCE auth code exchange route
     (dashboard)/                # authenticated dashboard views — route group, shared layout.tsx + dashboard-shell.tsx
       dashboard/page.tsx        # Overview analytics, recent leads, today's visits/tasks
       contacts/page.tsx         # Leads directory (table, mobile cards, filters, bulk reassign)
@@ -70,27 +71,28 @@ src/
       automations/              # Trigger-action rules (list, new, [id]/edit, [id]/logs)
       flows/                    # Visual qualifier flow builder (list, [id], [id]/runs)
       broadcasts/               # Template broadcast campaign wizard (list, new, [id])
-      integrations/page.tsx     # Portal & social lead integrations (99acres, MagicBricks, Housing, NoBroker, Meta)
+      integrations/page.tsx     # Portal & social lead integrations (99acres, MagicBricks, Housing, NoBroker, JustDial, Meta Lead Ads, Gmail, WhatsApp, Instagram)
       agents/page.tsx           # AI playground, knowledge base dropzone, prompt editor
       notifications/page.tsx    # Notification center
       settings/page.tsx         # Account settings (WhatsApp, Team, API keys, Billing, Appearance)
     join/[token]/page.tsx       # invite-acceptance flow, own layout.tsx
     offline/page.tsx            # PWA offline fallback screen
     api/
-      account/…                 # account, members, invitations, availability, routing rules
+      account/…                 # account, members, invitations, availability, routing rules, portal-connections (key & test)
       ai/…                      # autoreply, draft, knowledge, playground, usage, social-caption
       automations/…             # execution triggers and logs
       flows/…                   # visual builder execution
       contacts/[id]/tags/…      # contact tag actions
       deals/…                   # deal lifecycle updates and moves
-      portal/…                  # inbound portal webhooks and email forwarding parser
+      portal/…                  # inbound portal webhooks (POST/GET JSON & form-urlencoded)
       properties/…              # property CRUD endpoints
       site-visits/…             # site visit scheduling and logistics endpoints
-      social/…                  # Meta OAuth connect, callback, disconnect, post publish, draft
+      social/…                  # Meta OAuth connect (instagram, facebook, lead_ads), callback, disconnect, post publish, draft
       tasks/…                   # agent tasks management
       invitations/[token]/…     # invitation token verification and redemption
       quick-replies/…           # canned response endpoints
-      whatsapp/…                # config, webhook, send, broadcast, media, templates, react, embedded-signup
+      webhooks/…                # inbound-email parser webhook and native Meta Lead Ads (meta-leads) webhook
+      whatsapp/…                # config, webhook, send, broadcast, media, templates (submit/sync/seed-starters), react, embedded-signup
       v1/…                      # the PUBLIC REST API (scoped strictly by account_id via API key) — see §4
     layout.tsx / page.tsx / icon.tsx / globals.css
   components/
@@ -120,11 +122,13 @@ src/
     api-keys/       # keys.ts (hash/format), scopes.ts, store.ts
     currency.ts     # formatINR(), formatINRRange(), formatCurrency()
     meta/           # constants.ts (central Graph API version and endpoint constants)
-    whatsapp/       # Meta Cloud API, send-message.ts, fb-sdk.ts, webhook handling, templates, encryption, phone-utils, …
-    social/         # meta-api.ts (Graph API v21.0), scheduler.ts, accounts.ts, templates.ts, encryption.ts
+    whatsapp/       # Meta Cloud API, send-message.ts, fb-sdk.ts, templates-provision.ts, webhook handling, templates, encryption, phone-utils, …
+    integrations/   # ingest-lead.ts (unified portal, inbound-email, and Meta Lead Ads ingestion core)
+    inbound-email/  # parser.ts (regex + Gemini/OpenAI/Anthropic extraction & Gmail confirmation detection)
+    social/         # meta-api.ts (Graph API v21.0 + leadgen), scheduler.ts, accounts.ts, templates.ts, encryption.ts
     automations/    # engine.ts, builder-tree.ts, templates.ts, admin-client.ts
     flows/          # engine.ts, edges.ts, validate.ts, templates.ts, admin-client.ts
-    ai/             # generate.ts, embeddings.ts, knowledge.ts, context.ts, providers/{anthropic,openai}.ts
+    ai/             # generate.ts, embeddings.ts, knowledge.ts, context.ts, providers/{anthropic,openai,gemini}.ts
     contacts/       # dedupe.ts, parse-budget.ts, parse-contact-csv.ts, tag-write.ts, tag-events.ts
     dashboard/      # queries.ts, types.ts, date-utils.ts — read this before building the Team dashboard
     webhooks/       # deliver.ts, sign.ts, ssrf.ts, endpoints.ts, events.ts
@@ -225,3 +229,5 @@ npm run dev
 ```
 
 Required env vars (from `.env.local.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ENCRYPTION_KEY`, `META_APP_SECRET`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_APP_LOCALE`.
+
+Optional integration env vars: `NEXT_PUBLIC_META_APP_ID`, `NEXT_PUBLIC_META_ES_CONFIG_ID`, `NEXT_PUBLIC_META_SOCIAL_CONFIG_ID`, `INBOUND_EMAIL_DOMAIN`, `INBOUND_EMAIL_WEBHOOK_SECRET`, `META_LEADS_VERIFY_TOKEN`, `GEMINI_API_KEY`.

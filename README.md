@@ -33,13 +33,23 @@ clone or fork it to run your own CRM.
 - **No-code automations** — triggers on inbound messages, new
   contacts, keywords, or schedule; conditional branches, waits,
   tags, webhooks. Visual builder.
-- **AI reply assistant** — bring your own OpenAI or Anthropic key
+- **AI reply assistant** — bring your own OpenAI, Anthropic, or Gemini key
   (stored encrypted; no per-seat AI fee, your data stays yours).
   One-click AI-drafted replies in the inbox, plus an optional
   auto-reply bot with a per-conversation cap and clean human handoff.
   Add a **knowledge base** (FAQs, policies, product docs) and it
   answers from your own content — hybrid retrieval (Postgres full-text,
   or semantic pgvector when an embeddings key is set).
+- **WhatsApp Embedded Signup v4 & Starter Templates** — 1-click Meta
+  Embedded Signup onboarding with automatic template sync and starter
+  template provisioning for new accounts, plus live webhook status
+  tracking.
+- **Portal & Lead Integrations** — stream leads from Indian real
+  estate portals (`99acres`, `MagicBricks`, `Housing.com`, `NoBroker`,
+  `JustDial`), custom webhooks (`POST`/`GET`), universal capture email
+  (with Gmail forwarding verification capture), and native Meta Lead
+  Ads (`leadgen`), automatically deduplicating and triggering lead
+  routing/automations.
 - **Real-time dashboard** — response times, daily volume, pipeline
   value, cross-module activity feed.
 - **Team accounts** — invite teammates by link, role-based access
@@ -168,6 +178,10 @@ Key pages:
   trace id to quote to Meta support
 - [Several WABAs on one deployment](./docs/multi-waba.md) — one Meta
   App or several; how `META_APP_SECRET` takes a comma-separated list
+- [Meta Setup Cheatsheet](./docs/wacrm-meta-setup-cheatsheet.md) —
+  app configuration IDs, callback URLs, and Meta App Review checklist
+- [Meta Compliance Legal Templates](./docs/meta-compliance/README.md) —
+  Privacy Policy, Terms of Service, and User Data Deletion docs
 
 ## Stack
 

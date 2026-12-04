@@ -10,7 +10,7 @@ These are either security-sensitive, have documented bug history, or are
 deliberate trade-offs — changing them silently is the single most likely
 way an agent introduces a regression in this codebase.
 
-- **`supabase/migrations/001_*.sql` through `134_*.sql`** — never edit, renumber, or delete an existing migration. A schema change is always a _new_ file, `135` and up.
+- **`supabase/migrations/001_*.sql` through `135_*.sql`** — never edit, renumber, or delete an existing migration. A schema change is always a _new_ file, `136` and up.
 - **Any RLS policy** — do not loosen, remove, or rewrite an existing policy. If a task seems to require it, stop and flag it explicitly in the PR description rather than proceeding; tenant isolation is the most important invariant in this codebase.
 - **`src/middleware.ts`** — carries a documented fix for a real production bug (#288, wedged sessions after idling from cookies not propagating on redirects). Any new redirect branch must reuse the existing `withRefreshedCookies` helper, not bypass it.
 - **`src/lib/rate-limit.ts`** — the in-memory design is intentional (documented in its own header), not an oversight. Don't swap it for Redis/etc. unless the task explicitly requires horizontal scaling support.
