@@ -346,10 +346,19 @@ export async function GET(request: NextRequest) {
       }
 
       if (isLeadAds && page.access_token) {
-        await subscribePageToLeadgen({
+        const subResult = await subscribePageToLeadgen({
           pageId: page.id,
           pageAccessToken: page.access_token,
         });
+        if (!subResult.success) {
+          console.error(
+            '[social/callback] Leadgen webhook subscribe failed:',
+            subResult.error
+          );
+          return NextResponse.redirect(
+            `${siteUrl}/integrations?error=leadgen_subscribe_failed`
+          );
+        }
       }
     }
 

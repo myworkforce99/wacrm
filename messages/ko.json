@@ -3024,7 +3024,27 @@
       "tone": "어조",
       "toneProfessional": "전문적인",
       "toneFriendly": "친근한",
-      "toneUrgent": "긴급한"
+      "toneUrgent": "긴급한",
+      "aspectRatio": "화면 비율",
+      "aspectRatioHint": "자동 자르기 및 기본값 저장",
+      "aspectRatioAuto": "자동 맞춤",
+      "aspectRatioSquare": "1:1 정사각형",
+      "aspectRatioPortrait": "4:5 세로형",
+      "aspectRatioLandscape": "1.91:1 가로형",
+      "uploadHint": "PNG, JPG 또는 WebP (최대 8MB, 자동 자르기)",
+      "imageCropped": "이미지가 {width}×{height}(으)로 잘렸습니다",
+      "imageReady": "이미지 준비 완료 · {ratio} ({width}×{height})",
+      "aspectRatioApplied": "화면 비율 설정: {ratio} ({width}×{height})",
+      "platformInstagram": "Instagram",
+      "platformFacebook": "Facebook",
+      "scheduleDate": "날짜",
+      "scheduleTime": "시간",
+      "schedulePreset1h": "1시간 후",
+      "schedulePreset3h": "3시간 후",
+      "schedulePresetTomorrow": "내일 오전 10시",
+      "schedulePreset3d": "3일 후",
+      "schedulePastError": "미래의 날짜와 시간을 선택해 주세요.",
+      "scheduleSummary": "{time}에 자동으로 게시됩니다"
     },
     "preview": {
       "title": "게시물 미리보기",
@@ -3110,7 +3130,9 @@
     "errors": {
       "publishFailed": "게시 실패: {message}",
       "uploadFailed": "이미지 업로드 실패",
-      "missingMedia": "게시하기 전에 이미지를 업로드해 주세요"
+      "missingMedia": "게시하기 전에 이미지를 업로드해 주세요",
+      "imageTooLarge": "Instagram 및 Facebook 이미지는 8MB 미만이어야 합니다",
+      "instagramAspectRatioWarning": "Instagram 피드 게시물은 4:5~1.91:1 화면 비율이 필요하며, Meta에서 이 이미지를 거부할 수 있습니다."
     }
   }
 }

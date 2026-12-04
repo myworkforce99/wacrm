@@ -324,4 +324,40 @@ describe('GET /api/social/callback', () => {
       expect.any(Object)
     );
   });
+
+  it('redirects to /integrations?error=leadgen_subscribe_failed when Meta Lead Ads subscription fails', async () => {
+    mocks.subscribePageToLeadgen.mockResolvedValueOnce({
+      success: false,
+      error: 'Missing pages_manage_metadata permission',
+    });
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        json: async () => ({ access_token: 'user-tok-1' }),
+      })
+      .mockResolvedValueOnce({
+        json: async () => ({
+          data: [
+            {
+              id: 'page-1',
+              name: 'Realty Page',
+              access_token: 'ptok-1',
+            },
+          ],
+        }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const req = new NextRequest(
+      `http://localhost/api/social/callback?code=code-lead&state=${encodeState('lead_ads')}`
+    );
+    const res = await GET(req);
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe(
+      'https://crm.example.com/integrations?error=leadgen_subscribe_failed'
+    );
+    expect(mocks.upsert).not.toHaveBeenCalled();
+  });
 });

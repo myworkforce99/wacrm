@@ -3024,7 +3024,27 @@
       "tone": "Tom",
       "toneProfessional": "Profissional",
       "toneFriendly": "Amigável",
-      "toneUrgent": "Urgente"
+      "toneUrgent": "Urgente",
+      "aspectRatio": "Proporção",
+      "aspectRatioHint": "Recorta automaticamente e salva como padrão",
+      "aspectRatioAuto": "Ajuste auto",
+      "aspectRatioSquare": "1:1 Quadrado",
+      "aspectRatioPortrait": "4:5 Retrato",
+      "aspectRatioLandscape": "1.91:1 Paisagem",
+      "uploadHint": "PNG, JPG ou WebP (máx. 8 MB, recorte automático)",
+      "imageCropped": "Imagem recortada para {width}×{height}",
+      "imageReady": "Imagem pronta · {ratio} ({width}×{height})",
+      "aspectRatioApplied": "Proporção definida para {ratio} ({width}×{height})",
+      "platformInstagram": "Instagram",
+      "platformFacebook": "Facebook",
+      "scheduleDate": "Data",
+      "scheduleTime": "Hora",
+      "schedulePreset1h": "Em 1 h",
+      "schedulePreset3h": "Em 3 h",
+      "schedulePresetTomorrow": "Amanhã 10h",
+      "schedulePreset3d": "Em 3 dias",
+      "schedulePastError": "Escolha uma data e hora futuras.",
+      "scheduleSummary": "Será publicado automaticamente em {time}"
     },
     "preview": {
       "title": "Pré-visualização",
@@ -3110,7 +3130,9 @@
     "errors": {
       "publishFailed": "Falha ao publicar: {message}",
       "uploadFailed": "Falha ao carregar imagem",
-      "missingMedia": "Por favor, carregue uma imagem antes de publicar"
+      "missingMedia": "Por favor, carregue uma imagem antes de publicar",
+      "imageTooLarge": "A imagem deve ter menos de 8 MB para Instagram e Facebook",
+      "instagramAspectRatioWarning": "O feed do Instagram exige proporção entre 4:5 e 1,91:1; esta imagem pode ser rejeitada pela Meta."
     }
   }
 }

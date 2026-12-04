@@ -25,18 +25,109 @@ export interface PublishImageResult {
   error?: string;
 }
 
+const IG_POLL_INTERVAL_MS = 1500;
+const IG_MAX_POLL_ATTEMPTS = 15;
+const IG_PUBLISH_MAX_ATTEMPTS = 4;
+
+function sleep(ms: number): Promise<void> {
+  return ms > 0
+    ? new Promise((resolve) => setTimeout(resolve, ms))
+    : Promise.resolve();
+}
+
+function formatMetaError(
+  error: { message?: string; error_user_msg?: string } | undefined,
+  fallback: string
+): string {
+  return error?.error_user_msg || error?.message || fallback;
+}
+
+function isTransientIgPublishError(error?: {
+  code?: number;
+  message?: string;
+}): boolean {
+  if (!error) return false;
+  if (error.code === 9007) return true;
+  const msg = (error.message ?? '').toLowerCase();
+  return (
+    msg.includes('media id is not available') ||
+    msg.includes('requested resource does not exist') ||
+    msg.includes('not ready')
+  );
+}
+
+/**
+ * Polls an Instagram media container until Meta finishes fetching and
+ * processing `image_url`, preventing premature `/media_publish` 9007 errors.
+ */
+async function waitForInstagramContainer(params: {
+  containerId: string;
+  accessToken: string;
+  pollIntervalMs: number;
+}): Promise<{ ready: boolean; error?: string }> {
+  for (let attempt = 0; attempt < IG_MAX_POLL_ATTEMPTS; attempt++) {
+    const statusRes = await fetch(
+      `${GRAPH_BASE}/${encodeURIComponent(params.containerId)}?fields=status_code,status&access_token=${encodeURIComponent(
+        params.accessToken
+      )}`
+    );
+    const statusData = (await statusRes.json().catch(() => ({}))) as {
+      status_code?: string;
+      status?: string;
+      error?: { message?: string };
+    };
+
+    if (
+      statusData.status_code === 'FINISHED' ||
+      statusData.status_code === 'PUBLISHED'
+    ) {
+      return { ready: true };
+    }
+    if (
+      statusData.status_code === 'ERROR' ||
+      statusData.status_code === 'EXPIRED'
+    ) {
+      return {
+        ready: false,
+        error:
+          statusData.status ??
+          statusData.error?.message ??
+          `Instagram media container ${statusData.status_code.toLowerCase()}`,
+      };
+    }
+
+    if (attempt < IG_MAX_POLL_ATTEMPTS - 1) {
+      await sleep(params.pollIntervalMs);
+    }
+  }
+
+  // If Meta never reported FINISHED within the poll window (or omitted
+  // status_code), still allow publish attempts to proceed and report any error.
+  return { ready: true };
+}
+
 /**
  * Publishes a single-image post to an Instagram Business account.
  * Instagram requires a two-step flow:
  *   1. Create a media container (returns a container ID).
- *   2. Publish the container (returns the final media ID).
+ *   2. Wait for container processing (`FINISHED`), then publish the container.
  */
 export async function publishInstagramPost(params: {
   igUserId: string;
   accessToken: string;
   imageUrl: string; // Must be a publicly reachable URL
   caption?: string;
+  pollIntervalMs?: number;
 }): Promise<PublishImageResult> {
+  const pollIntervalMs = params.pollIntervalMs ?? IG_POLL_INTERVAL_MS;
+
+  if (!/^https:\/\//i.test(params.imageUrl)) {
+    return {
+      success: false,
+      error: 'Media URL must be a publicly reachable HTTPS URL',
+    };
+  }
+
   try {
     // Step 1: Create container
     const containerRes = await fetch(`${GRAPH_BASE}/${params.igUserId}/media`, {
@@ -50,38 +141,78 @@ export async function publishInstagramPost(params: {
     });
     const containerData = (await containerRes.json()) as {
       id?: string;
-      error?: { message?: string };
+      error?: { message?: string; error_user_msg?: string };
     };
     if (!containerRes.ok || !containerData.id) {
       return {
         success: false,
-        error: containerData.error?.message ?? 'Container creation failed',
+        error: formatMetaError(
+          containerData.error,
+          'Container creation failed'
+        ),
       };
     }
 
-    // Step 2: Publish container
-    const publishRes = await fetch(
-      `${GRAPH_BASE}/${params.igUserId}/media_publish`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          creation_id: containerData.id,
-          access_token: params.accessToken,
-        }),
-      }
-    );
-    const publishData = (await publishRes.json()) as {
-      id?: string;
-      error?: { message?: string };
-    };
-    if (!publishRes.ok || !publishData.id) {
+    // Step 2: Wait for Meta to finish downloading/processing the media
+    const readiness = await waitForInstagramContainer({
+      containerId: containerData.id,
+      accessToken: params.accessToken,
+      pollIntervalMs,
+    });
+    if (!readiness.ready) {
       return {
         success: false,
-        error: publishData.error?.message ?? 'Publish failed',
+        error: readiness.error ?? 'Media container processing failed',
       };
     }
-    return { success: true, platform_post_id: publishData.id };
+
+    // Step 3: Publish container (retrying brief Meta CDN propagation races)
+    let lastError: string | undefined;
+    for (let attempt = 0; attempt < IG_PUBLISH_MAX_ATTEMPTS; attempt++) {
+      const publishRes = await fetch(
+        `${GRAPH_BASE}/${params.igUserId}/media_publish`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            creation_id: containerData.id,
+            access_token: params.accessToken,
+          }),
+        }
+      );
+      const publishData = (await publishRes.json()) as {
+        id?: string;
+        error?: { code?: number; message?: string; error_user_msg?: string };
+      };
+      if (publishRes.ok && publishData.id) {
+        return { success: true, platform_post_id: publishData.id };
+      }
+
+      lastError = formatMetaError(publishData.error, 'Publish failed');
+      if (
+        attempt < IG_PUBLISH_MAX_ATTEMPTS - 1 &&
+        isTransientIgPublishError(publishData.error)
+      ) {
+        await sleep(pollIntervalMs);
+        continue;
+      }
+      break;
+    }
+
+    const isNonJpegUrl = /\.(png|webp|gif)(?:$|\?)/i.test(params.imageUrl);
+    const errorMessage =
+      lastError &&
+      isNonJpegUrl &&
+      (lastError.toLowerCase().includes('not ready') ||
+        lastError.toLowerCase().includes('not available') ||
+        lastError.toLowerCase().includes('does not exist'))
+        ? `${lastError} (Instagram requires JPEG images — please re-upload the image so it is auto-converted to JPEG.)`
+        : (lastError ?? 'Publish failed');
+
+    return {
+      success: false,
+      error: errorMessage,
+    };
   } catch (err) {
     return {
       success: false,
@@ -100,6 +231,13 @@ export async function publishFacebookPost(params: {
   imageUrl: string;
   caption?: string;
 }): Promise<PublishImageResult> {
+  if (!/^https:\/\//i.test(params.imageUrl)) {
+    return {
+      success: false,
+      error: 'Media URL must be a publicly reachable HTTPS URL',
+    };
+  }
+
   try {
     const res = await fetch(`${GRAPH_BASE}/${params.pageId}/photos`, {
       method: 'POST',
@@ -113,13 +251,13 @@ export async function publishFacebookPost(params: {
     const data = (await res.json()) as {
       post_id?: string;
       id?: string;
-      error?: { message?: string };
+      error?: { message?: string; error_user_msg?: string };
     };
     const postId = data.post_id ?? data.id;
     if (!res.ok || !postId) {
       return {
         success: false,
-        error: data.error?.message ?? 'Publish failed',
+        error: formatMetaError(data.error, 'Publish failed'),
       };
     }
     return { success: true, platform_post_id: postId };

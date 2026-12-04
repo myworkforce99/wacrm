@@ -3025,7 +3025,27 @@
       "tone": "Tone",
       "toneProfessional": "Professional",
       "toneFriendly": "Friendly",
-      "toneUrgent": "Urgent"
+      "toneUrgent": "Urgent",
+      "aspectRatio": "Aspect Ratio",
+      "aspectRatioHint": "Auto-crops & saves as default",
+      "aspectRatioAuto": "Auto Fit",
+      "aspectRatioSquare": "1:1 Square",
+      "aspectRatioPortrait": "4:5 Portrait",
+      "aspectRatioLandscape": "1.91:1 Wide",
+      "uploadHint": "PNG, JPG or WebP (max 8 MB, auto-cropped)",
+      "imageCropped": "Image cropped to {width}×{height}",
+      "imageReady": "Image ready · {ratio} ({width}×{height})",
+      "aspectRatioApplied": "Aspect ratio set to {ratio} ({width}×{height})",
+      "platformInstagram": "Instagram",
+      "platformFacebook": "Facebook",
+      "scheduleDate": "Date",
+      "scheduleTime": "Time",
+      "schedulePreset1h": "In 1 hr",
+      "schedulePreset3h": "In 3 hrs",
+      "schedulePresetTomorrow": "Tomorrow 10 AM",
+      "schedulePreset3d": "In 3 days",
+      "schedulePastError": "Please choose a future date and time.",
+      "scheduleSummary": "Will publish automatically on {time}"
     },
     "preview": {
       "title": "Post Preview",
@@ -3111,7 +3131,9 @@
     "errors": {
       "publishFailed": "Failed to publish post: {message}",
       "uploadFailed": "Image upload failed",
-      "missingMedia": "Please upload an image before publishing"
+      "missingMedia": "Please upload an image before publishing",
+      "imageTooLarge": "Image must be under 8 MB for Instagram and Facebook",
+      "instagramAspectRatioWarning": "Instagram feed posts require an aspect ratio between 4:5 and 1.91:1; this image may be rejected by Meta."
     }
   }
 }

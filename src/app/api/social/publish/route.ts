@@ -79,6 +79,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'MISSING_MEDIA' }, { status: 400 });
   }
 
+  if (post.status === 'published' && post.platform_post_id) {
+    return NextResponse.json({
+      success: true,
+      platform_post_id: post.platform_post_id,
+      already_published: true,
+    });
+  }
+
   let accessToken: string;
   try {
     accessToken = decryptToken(post.social_account.access_token_enc);

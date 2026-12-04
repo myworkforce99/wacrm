@@ -28,8 +28,11 @@ Deno.serve(async () => {
     });
   }
 
-  const siteUrl =
-    Deno.env.get('NEXT_PUBLIC_SITE_URL') ?? Deno.env.get('SITE_URL') ?? '';
+  const siteUrl = (
+    Deno.env.get('NEXT_PUBLIC_SITE_URL') ??
+    Deno.env.get('SITE_URL') ??
+    ''
+  ).replace(/\/+$/, '');
   const internalSecret = Deno.env.get('INTERNAL_API_SECRET') ?? '';
 
   const results = await Promise.allSettled(
@@ -44,24 +47,40 @@ Deno.serve(async () => {
         })
         .eq('id', post.id);
 
-      // Call the internal publish API route (reuses the existing publish logic)
-      const publishRes = await fetch(`${siteUrl}/api/social/publish`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          // Internal service call — use a shared secret, not a user session
-          'x-internal-secret': internalSecret,
-        },
-        body: JSON.stringify({ post_id: post.id }),
-      });
+      try {
+        // Call the internal publish API route (reuses the existing publish logic)
+        const publishRes = await fetch(`${siteUrl}/api/social/publish`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            // Internal service call — use a shared secret, not a user session
+            'x-internal-secret': internalSecret,
+          },
+          body: JSON.stringify({ post_id: post.id }),
+        });
 
-      if (!publishRes.ok) {
-        const err = await publishRes.json().catch(() => ({}));
+        if (!publishRes.ok) {
+          const err = await publishRes.json().catch(() => ({}));
+          const isPermanentClientError =
+            publishRes.status === 400 || publishRes.status === 404;
+          await db
+            .from('social_posts')
+            .update({
+              status:
+                isPermanentClientError || post.retry_count >= 2
+                  ? 'failed'
+                  : 'scheduled',
+              failure_reason: err.error ?? 'Scheduler publish failed',
+            })
+            .eq('id', post.id);
+        }
+      } catch (err) {
         await db
           .from('social_posts')
           .update({
             status: post.retry_count >= 2 ? 'failed' : 'scheduled',
-            failure_reason: err.error ?? 'Scheduler publish failed',
+            failure_reason:
+              err instanceof Error ? err.message : 'Scheduler network error',
           })
           .eq('id', post.id);
       }

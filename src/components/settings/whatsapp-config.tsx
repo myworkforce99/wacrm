@@ -287,9 +287,31 @@ export function WhatsAppConfig() {
         phone_number_id?: string;
         waba_id?: string;
         business_id?: string;
+        event?: string;
       } | null = null;
       let authCode: string | null = null;
       let completed = false;
+
+      const tryFinalizeSignup = () => {
+        if (!authCode || !sessionData) return;
+
+        if (sessionData.phone_number_id && sessionData.waba_id) {
+          window.removeEventListener('message', messageListener);
+          void triggerServerExchange(authCode, {
+            phone_number_id: sessionData.phone_number_id,
+            waba_id: sessionData.waba_id,
+            business_id: sessionData.business_id,
+          });
+        } else if (sessionData.event === 'FINISH_ONLY_WABA') {
+          window.removeEventListener('message', messageListener);
+          const msg =
+            'WhatsApp Business Account was connected, but no phone number was selected or added. Please complete phone number setup or enter your Phone Number ID manually below.';
+          setConnectError(msg);
+          toast.error(t('embeddedSignupFailed', { error: msg }));
+          setConnecting(false);
+          setConnectStep(null);
+        }
+      };
 
       const triggerServerExchange = async (
         code: string,
@@ -373,25 +395,13 @@ export function WhatsAppConfig() {
             ) {
               sessionData = {
                 phone_number_id: data.data.phone_number_id,
-                waba_id: data.data.waba_id,
+                waba_id:
+                  data.data.waba_id || data.data.messaging_account_ids?.[0],
                 business_id: data.data.business_id,
+                event: data.event,
               };
 
-              if (
-                authCode &&
-                sessionData.phone_number_id &&
-                sessionData.waba_id
-              ) {
-                window.removeEventListener('message', messageListener);
-                void triggerServerExchange(
-                  authCode,
-                  sessionData as {
-                    phone_number_id: string;
-                    waba_id: string;
-                    business_id?: string;
-                  }
-                );
-              }
+              tryFinalizeSignup();
             } else if (data.event === 'CANCEL' || data.event === 'ERROR') {
               if (data.event === 'ERROR') {
                 const errMsg =
@@ -416,21 +426,7 @@ export function WhatsAppConfig() {
         (response: { authResponse?: { code?: string } }) => {
           if (response.authResponse?.code) {
             authCode = response.authResponse.code;
-            if (
-              sessionData &&
-              sessionData.phone_number_id &&
-              sessionData.waba_id
-            ) {
-              window.removeEventListener('message', messageListener);
-              void triggerServerExchange(
-                authCode,
-                sessionData as {
-                  phone_number_id: string;
-                  waba_id: string;
-                  business_id?: string;
-                }
-              );
-            }
+            tryFinalizeSignup();
           } else {
             setConnecting(false);
             setConnectStep(null);

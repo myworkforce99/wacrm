@@ -332,8 +332,10 @@ export function PostPreviewDialog({
                   size="sm"
                   onClick={() => {
                     const url = isInstagram
-                      ? `https://instagram.com`
-                      : `https://facebook.com`;
+                      ? 'https://www.instagram.com'
+                      : post.platform_post_id
+                        ? `https://www.facebook.com/${encodeURIComponent(post.platform_post_id)}`
+                        : 'https://www.facebook.com';
                     window.open(url, '_blank', 'noopener,noreferrer');
                   }}
                   className="h-7 border-emerald-500/30 text-xs text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400"

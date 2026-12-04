@@ -1,0 +1,165 @@
+import { NextResponse } from 'next/server';
+import { verifyCronAuth } from '@/lib/cron/auth';
+import { supabaseAdmin } from '@/lib/automations/admin-client';
+import { decryptToken } from '@/lib/social/encryption';
+import {
+  publishFacebookPost,
+  publishInstagramPost,
+} from '@/lib/social/meta-api';
+
+interface DuePostRow {
+  id: string;
+  caption: string | null;
+  media_url: string | null;
+  retry_count: number | null;
+  social_account:
+    | {
+        platform: string;
+        platform_user_id: string;
+        access_token_enc: string;
+        is_active: boolean | null;
+      }
+    | Array<{
+        platform: string;
+        platform_user_id: string;
+        access_token_enc: string;
+        is_active: boolean | null;
+      }>
+    | null;
+}
+
+const MAX_ATTEMPTS = 3;
+
+export async function GET(request: Request) {
+  if (!verifyCronAuth(request)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const admin = supabaseAdmin();
+  const nowIso = new Date().toISOString();
+
+  const { data: duePosts, error: fetchErr } = await admin
+    .from('social_posts')
+    .select(
+      'id, caption, media_url, retry_count, social_account:social_accounts(platform, platform_user_id, access_token_enc, is_active)'
+    )
+    .eq('status', 'scheduled')
+    .lte('scheduled_at', nowIso)
+    .lt('retry_count', MAX_ATTEMPTS)
+    .order('scheduled_at', { ascending: true })
+    .limit(20);
+
+  if (fetchErr) {
+    console.error('[social-posts-cron] query failed:', fetchErr.message);
+    return NextResponse.json({ error: fetchErr.message }, { status: 500 });
+  }
+
+  if (!duePosts || duePosts.length === 0) {
+    return NextResponse.json({ processed: 0, published: 0, failed: 0 });
+  }
+
+  let processed = 0;
+  let published = 0;
+  let failed = 0;
+
+  for (const row of duePosts as DuePostRow[]) {
+    const nextRetry = (row.retry_count ?? 0) + 1;
+
+    // Atomically claim the post so concurrent cron ticks never double-publish
+    const { data: claimed } = await admin
+      .from('social_posts')
+      .update({
+        status: 'publishing',
+        last_attempt_at: nowIso,
+        retry_count: nextRetry,
+      })
+      .eq('id', row.id)
+      .eq('status', 'scheduled')
+      .select('id')
+      .maybeSingle();
+
+    if (!claimed) continue;
+    processed++;
+
+    const account = Array.isArray(row.social_account)
+      ? row.social_account[0]
+      : row.social_account;
+
+    if (!account || account.is_active === false) {
+      await admin
+        .from('social_posts')
+        .update({
+          status: 'failed',
+          failure_reason: 'Social account is disconnected',
+        })
+        .eq('id', row.id);
+      failed++;
+      continue;
+    }
+
+    if (!row.media_url) {
+      await admin
+        .from('social_posts')
+        .update({
+          status: 'failed',
+          failure_reason: 'Missing media URL',
+        })
+        .eq('id', row.id);
+      failed++;
+      continue;
+    }
+
+    let accessToken: string;
+    try {
+      accessToken = decryptToken(account.access_token_enc);
+    } catch {
+      await admin
+        .from('social_posts')
+        .update({
+          status: 'failed',
+          failure_reason: 'Decryption failed for social account token',
+        })
+        .eq('id', row.id);
+      failed++;
+      continue;
+    }
+
+    const result =
+      account.platform === 'instagram'
+        ? await publishInstagramPost({
+            igUserId: account.platform_user_id,
+            accessToken,
+            imageUrl: row.media_url,
+            caption: row.caption ?? undefined,
+          })
+        : await publishFacebookPost({
+            pageId: account.platform_user_id,
+            accessToken,
+            imageUrl: row.media_url,
+            caption: row.caption ?? undefined,
+          });
+
+    if (result.success) {
+      await admin
+        .from('social_posts')
+        .update({
+          status: 'published',
+          platform_post_id: result.platform_post_id ?? null,
+          failure_reason: null,
+        })
+        .eq('id', row.id);
+      published++;
+    } else {
+      await admin
+        .from('social_posts')
+        .update({
+          status: nextRetry >= MAX_ATTEMPTS ? 'failed' : 'scheduled',
+          failure_reason: result.error ?? 'Scheduled publish failed',
+        })
+        .eq('id', row.id);
+      failed++;
+    }
+  }
+
+  return NextResponse.json({ processed, published, failed });
+}

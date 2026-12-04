@@ -4,6 +4,10 @@ import { useState, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { SocialPost } from '@/types';
 import { createClient } from '@/lib/supabase/client';
+import {
+  isoToLocalDateKey,
+  toLocalDateString,
+} from '@/lib/social/schedule-time';
 import { PostStatusBadge } from './post-status-badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -38,10 +42,9 @@ export function PostCalendar({
 }: PostCalendarProps) {
   const t = useTranslations('SocialMedia');
   const [currentDate, setCurrentDate] = useState(() => new Date());
-  const [selectedDate, setSelectedDate] = useState<string | null>(() => {
-    const today = new Date();
-    return today.toISOString().split('T')[0];
-  });
+  const [selectedDate, setSelectedDate] = useState<string | null>(() =>
+    toLocalDateString(new Date())
+  );
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
   // Filter posts that have a scheduled date
@@ -62,7 +65,7 @@ export function PostCalendar({
     const map = new Map<string, SocialPost[]>();
     for (const post of scheduledPosts) {
       if (!post.scheduled_at) continue;
-      const dateKey = post.scheduled_at.split('T')[0];
+      const dateKey = isoToLocalDateKey(post.scheduled_at);
       const existing = map.get(dateKey) ?? [];
       existing.push(post);
       map.set(dateKey, existing);
@@ -99,7 +102,7 @@ export function PostCalendar({
       const d = prevMonthLastDay - i;
       const prevDate = new Date(year, month - 1, d);
       days.push({
-        dateStr: prevDate.toISOString().split('T')[0],
+        dateStr: toLocalDateString(prevDate),
         dayNumber: d,
         isCurrentMonth: false,
       });
@@ -120,7 +123,7 @@ export function PostCalendar({
     for (let i = 1; i <= remaining; i++) {
       const nextDate = new Date(year, month + 1, i);
       days.push({
-        dateStr: nextDate.toISOString().split('T')[0],
+        dateStr: toLocalDateString(nextDate),
         dayNumber: i,
         isCurrentMonth: false,
       });
@@ -140,7 +143,7 @@ export function PostCalendar({
   const handleToday = () => {
     const now = new Date();
     setCurrentDate(now);
-    setSelectedDate(now.toISOString().split('T')[0]);
+    setSelectedDate(toLocalDateString(now));
   };
 
   const handleApproveAndSchedule = async (postId: string) => {
@@ -185,7 +188,7 @@ export function PostCalendar({
     }
   };
 
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const todayStr = useMemo(() => toLocalDateString(new Date()), []);
 
   const selectedDayPosts = useMemo(() => {
     if (!selectedDate) return [];

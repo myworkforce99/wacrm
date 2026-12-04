@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { SocialAccount, SocialPost } from '@/types';
@@ -97,6 +97,7 @@ export function SocialMediaClient({
   const [deleteTargetPost, setDeleteTargetPost] = useState<SocialPost | null>(
     null
   );
+  const dispatchedDueIdsRef = useRef<Set<string>>(new Set());
 
   // Check URL query parameters for OAuth results
   useEffect(() => {
@@ -167,6 +168,82 @@ export function SocialMediaClient({
       toast.error(t('page.errorLoad'));
     }
   }, [accountId, t]);
+
+  // Lightweight auto-dispatcher for due scheduled posts while dashboard is open.
+  // Sleeps via a single timer until the earliest scheduled post is due (idle when none).
+  useEffect(() => {
+    if (!canPublish) return;
+    const scheduled = posts.filter(
+      (p) => p.status === 'scheduled' && Boolean(p.scheduled_at)
+    );
+    if (scheduled.length === 0) return;
+
+    const nowMs = Date.now();
+    const dueNow = scheduled.filter((p) => {
+      const dueMs = new Date(p.scheduled_at!).getTime();
+      return (
+        !Number.isNaN(dueMs) &&
+        dueMs <= nowMs &&
+        !dispatchedDueIdsRef.current.has(p.id)
+      );
+    });
+
+    if (dueNow.length > 0) {
+      let cancelled = false;
+      (async () => {
+        for (const post of dueNow) {
+          if (cancelled) break;
+          dispatchedDueIdsRef.current.add(post.id);
+          try {
+            const res = await fetch('/api/social/publish', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                post_id: post.id,
+                only_if_scheduled: true,
+              }),
+            });
+            const data = (await res.json().catch(() => ({}))) as {
+              skipped?: boolean;
+              error?: string;
+            };
+            if (!res.ok) {
+              toast.error(
+                t('errors.publishFailed', {
+                  message: data.error ?? 'Scheduled publish failed',
+                })
+              );
+            } else if (!data.skipped) {
+              toast.success(t('status.published'));
+            }
+          } catch {
+            dispatchedDueIdsRef.current.delete(post.id);
+          }
+        }
+        if (!cancelled) {
+          await fetchPosts();
+        }
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const futureTimes = scheduled
+      .map((p) => new Date(p.scheduled_at!).getTime())
+      .filter((ms) => !Number.isNaN(ms) && ms > nowMs);
+    if (futureTimes.length === 0) return;
+
+    const nextDueMs = Math.min(...futureTimes);
+    const delayMs = Math.min(Math.max(nextDueMs - nowMs + 500, 1000), 3600_000);
+    const timer = window.setTimeout(() => {
+      void fetchPosts();
+    }, delayMs);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [posts, canPublish, fetchPosts, t]);
 
   // Statistics for Situational Awareness Strip
   const stats = useMemo(() => {

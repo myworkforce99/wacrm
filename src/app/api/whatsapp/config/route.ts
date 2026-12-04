@@ -22,6 +22,11 @@ import {
 } from '@/lib/whatsapp/waba-pairing';
 import { encrypt, decrypt } from '@/lib/whatsapp/encryption';
 import { provisionTemplatesAfterConnect } from '@/lib/whatsapp/templates-provision';
+import {
+  canEditSettings,
+  isAccountRole,
+  type AccountRole,
+} from '@/lib/auth/roles';
 
 /**
  * Resolve the caller's account_id from their profile. Inlined here
@@ -33,17 +38,26 @@ import { provisionTemplatesAfterConnect } from '@/lib/whatsapp/templates-provisi
  * Returns null if the user has no profile or no account; callers
  * should treat that the same as "not connected".
  */
+async function resolveAccountContext(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string
+): Promise<{ accountId: string; role: AccountRole | null } | null> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('account_id, account_role')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error || !data?.account_id) return null;
+  const role = isAccountRole(data.account_role) ? data.account_role : null;
+  return { accountId: data.account_id as string, role };
+}
+
 async function resolveAccountId(
   supabase: Awaited<ReturnType<typeof createClient>>,
   userId: string
 ): Promise<string | null> {
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('account_id')
-    .eq('user_id', userId)
-    .maybeSingle();
-  if (error || !data?.account_id) return null;
-  return data.account_id as string;
+  const ctx = await resolveAccountContext(supabase, userId);
+  return ctx?.accountId ?? null;
 }
 
 // Lazy-initialised service-role client. We need it to detect a
@@ -282,13 +296,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const accountId = await resolveAccountId(supabase, user.id);
-    if (!accountId) {
+    const acctCtx = await resolveAccountContext(supabase, user.id);
+    if (!acctCtx) {
       return NextResponse.json(
         { error: 'Your profile is not linked to an account.' },
         { status: 403 }
       );
     }
+    if (!acctCtx.role || !canEditSettings(acctCtx.role)) {
+      return NextResponse.json(
+        { error: 'Forbidden: Insufficient permissions to configure WhatsApp' },
+        { status: 403 }
+      );
+    }
+    const accountId = acctCtx.accountId;
 
     const body = await request.json();
     const { phone_number_id, waba_id, access_token, verify_token, pin } = body;
@@ -676,13 +697,20 @@ export async function DELETE() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const accountId = await resolveAccountId(supabase, user.id);
-    if (!accountId) {
+    const acctCtx = await resolveAccountContext(supabase, user.id);
+    if (!acctCtx) {
       return NextResponse.json(
         { error: 'Your profile is not linked to an account.' },
         { status: 403 }
       );
     }
+    if (!acctCtx.role || !canEditSettings(acctCtx.role)) {
+      return NextResponse.json(
+        { error: 'Forbidden: Insufficient permissions to configure WhatsApp' },
+        { status: 403 }
+      );
+    }
+    const accountId = acctCtx.accountId;
 
     const { error: deleteError } = await supabase
       .from('whatsapp_config')

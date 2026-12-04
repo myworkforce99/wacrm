@@ -289,4 +289,51 @@ describe('POST /api/social/publish', () => {
       })
     );
   });
+
+  it('returns idempotently without re-publishing when post is already published', async () => {
+    mocks.getCurrentAccount.mockResolvedValue({
+      role: 'admin',
+      accountId: 'acc-1',
+    });
+
+    mocks.supabase.from.mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            single: vi.fn().mockResolvedValue({
+              data: {
+                id: 'post-1',
+                account_id: 'acc-1',
+                status: 'published',
+                platform_post_id: 'ig-post-999',
+                media_url: 'https://storage/image.png',
+                social_account: {
+                  platform: 'instagram',
+                  platform_user_id: 'ig-123',
+                  access_token_enc: 'enc_token',
+                  is_active: true,
+                },
+              },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    });
+
+    const req = new NextRequest('http://localhost/api/social/publish', {
+      method: 'POST',
+      body: JSON.stringify({ post_id: 'post-1' }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json).toEqual({
+      success: true,
+      platform_post_id: 'ig-post-999',
+      already_published: true,
+    });
+    expect(mocks.publishInstagramPost).not.toHaveBeenCalled();
+  });
 });
