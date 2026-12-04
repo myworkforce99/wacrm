@@ -12,16 +12,33 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Copy, Check, Webhook, Mail, Key, ShieldCheck } from 'lucide-react';
+import {
+  Copy,
+  Check,
+  Webhook,
+  Mail,
+  Key,
+  Send,
+  ExternalLink,
+  Loader2,
+  Zap,
+} from 'lucide-react';
 import { toast } from 'sonner';
 
 export interface PortalItem {
   name: string;
   slug: string;
   status: 'connected' | 'not_connected' | 'coming_soon';
-  apiKey?: string;
+  keyPrefix?: string;
+  lastLeadAt?: string;
+  metaPageName?: string;
+  defaultTab?: 'webhook' | 'email';
+  gmailVerification?: {
+    confirmation_url?: string | null;
+    confirmation_code?: string | null;
+    received_at?: string;
+  };
 }
 
 interface PortalConnectModalProps {
@@ -35,7 +52,6 @@ interface PortalConnectModalProps {
 export function PortalConnectModal({
   portal,
   captureEmail,
-  accountId,
   open,
   onOpenChange,
 }: PortalConnectModalProps) {
@@ -45,55 +61,107 @@ export function PortalConnectModal({
 
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [copiedWebhook, setCopiedWebhook] = useState(false);
-  const [copiedSecret, setCopiedSecret] = useState(false);
+  const [mintedKey, setMintedKey] = useState<string | null>(null);
+  const [keyPrefix, setKeyPrefix] = useState<string | undefined>(
+    portal.keyPrefix
+  );
+  const [generatingKey, setGeneratingKey] = useState(false);
+  const [sendingTest, setSendingTest] = useState(false);
 
-  const [apiKey, setApiKey] = useState(portal.apiKey || '');
-  const [activeTab, setActiveTab] = useState<'webhook' | 'email'>('webhook');
+  const [activeTab, setActiveTab] = useState<'webhook' | 'email'>(
+    portal.defaultTab ?? 'webhook'
+  );
   const [origin, setOrigin] = useState('');
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      setOrigin(window.location.origin);
+      const timer = setTimeout(() => {
+        setOrigin(window.location.origin);
+      }, 0);
+      return () => clearTimeout(timer);
     }
   }, []);
 
   useEffect(() => {
-    setApiKey(portal.apiKey || '');
+    const timer = setTimeout(() => {
+      setMintedKey(null);
+      setKeyPrefix(portal.keyPrefix);
+      setActiveTab(portal.defaultTab ?? 'webhook');
+    }, 0);
+    return () => clearTimeout(timer);
   }, [portal]);
 
-  const webhookUrl = `${origin || 'http://localhost:3000'}/api/v1/contacts?source=${portal.slug.toLowerCase()}`;
-  const webhookSecret = `whsec_${portal.slug.toLowerCase()}_${accountId.slice(0, 10)}`;
+  const baseOrigin = origin || 'http://localhost:3000';
+  const sourceQuery =
+    portal.slug === 'HousingCom' ? 'Housing.com' : portal.slug;
+  const webhookUrl = `${baseOrigin}/api/portal/webhook?source=${encodeURIComponent(
+    sourceQuery
+  )}&token=${mintedKey || 'YOUR_API_KEY'}`;
 
-  const handleCopyEmail = async () => {
+  const metaLeadWebhookUrl = `${baseOrigin}/api/webhooks/meta-leads`;
+
+  const copyText = async (
+    value: string,
+    setFlag: (v: boolean) => void,
+    successMsg: string,
+    failMsg: string
+  ) => {
     try {
-      await navigator.clipboard.writeText(captureEmail);
-      setCopiedEmail(true);
-      toast.success('Capture email copied to clipboard');
-      setTimeout(() => setCopiedEmail(false), 2000);
+      await navigator.clipboard.writeText(value);
+      setFlag(true);
+      toast.success(successMsg);
+      setTimeout(() => setFlag(false), 2000);
     } catch {
-      toast.error('Failed to copy capture email');
+      toast.error(failMsg);
     }
   };
 
-  const handleCopyWebhook = async () => {
+  const handleGenerateKey = async () => {
+    setGeneratingKey(true);
     try {
-      await navigator.clipboard.writeText(webhookUrl);
-      setCopiedWebhook(true);
-      toast.success('Webhook URL copied to clipboard');
-      setTimeout(() => setCopiedWebhook(false), 2000);
-    } catch {
-      toast.error('Failed to copy webhook URL');
+      const res = await fetch('/api/account/portal-connections/key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ portal: portal.slug }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.apiKey) {
+        throw new Error(data.error || t('modal.generateKeyFailed'));
+      }
+      setMintedKey(data.apiKey);
+      setKeyPrefix(data.prefix);
+      toast.success(t('modal.generateKeySuccess'));
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : t('modal.generateKeyFailed')
+      );
+    } finally {
+      setGeneratingKey(false);
     }
   };
 
-  const handleCopySecret = async () => {
+  const handleSendTestLead = async () => {
+    setSendingTest(true);
     try {
-      await navigator.clipboard.writeText(webhookSecret);
-      setCopiedSecret(true);
-      toast.success('Webhook secret copied to clipboard');
-      setTimeout(() => setCopiedSecret(false), 2000);
-    } catch {
-      toast.error('Failed to copy webhook secret');
+      const res = await fetch('/api/account/portal-connections/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ portal: portal.slug }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || t('modal.testLeadFailed'));
+      }
+      toast.success(t('modal.testLeadSuccess', { portal: portal.name }));
+      startTransition(() => {
+        router.refresh();
+      });
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : t('modal.testLeadFailed')
+      );
+    } finally {
+      setSendingTest(false);
     }
   };
 
@@ -105,35 +173,34 @@ export function PortalConnectModal({
         body: JSON.stringify({
           portal: portal.slug,
           connected: connectedStatus,
-          api_key: apiKey.trim(),
         }),
       });
 
       if (!res.ok) {
-        throw new Error('Failed to update connection status');
+        throw new Error(t('modal.updateFailed'));
       }
 
       toast.success(
         connectedStatus
-          ? `${portal.name} marked as connected!`
-          : `${portal.name} disconnected.`
+          ? t('modal.markedConnected', { portal: portal.name })
+          : t('modal.disconnected', { portal: portal.name })
       );
       startTransition(() => {
         router.refresh();
         onOpenChange(false);
       });
     } catch {
-      toast.error('Failed to update integration');
+      toast.error(t('modal.updateFailed'));
     }
   };
 
-  // Safe fallback if instructions are missing
   const rawInstructions = t.raw(`portals.${portal.slug}.instructions`) as
     string | undefined;
   const instructionsLines =
     typeof rawInstructions === 'string' ? rawInstructions.split('\n') : [];
 
   const isConnected = portal.status === 'connected';
+  const isMetaLeadAds = portal.slug === 'MetaLeadAds';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -141,23 +208,51 @@ export function PortalConnectModal({
         <DialogHeader className="space-y-1">
           <div className="flex items-center gap-2">
             <DialogTitle className="text-foreground text-lg font-bold sm:text-xl">
-              {isConnected ? `Manage ${portal.name}` : `Connect ${portal.name}`}
+              {isConnected
+                ? t('modal.manageTitle', { portal: portal.name })
+                : t('modal.connectTitle', { portal: portal.name })}
             </DialogTitle>
             {isConnected ? (
               <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-                Connected
+                {t('ui.statusConnectedShort')}
               </span>
             ) : (
               <span className="border-border bg-muted text-muted-foreground rounded-full border px-2 py-0.5 text-[10px] font-medium">
-                Not Configured
+                {t('ui.statusNotConfiguredShort')}
               </span>
             )}
           </div>
           <DialogDescription className="text-muted-foreground text-xs sm:text-sm">
-            Set up automatic real-time lead capture from {portal.name} into
-            WaCRM.
+            {t('modal.description', { portal: portal.name })}
           </DialogDescription>
         </DialogHeader>
+
+        {/* Native Meta Lead Ads OAuth Connect Card */}
+        {isMetaLeadAds && (
+          <div className="border-primary/20 bg-primary/5 flex flex-col justify-between gap-3 rounded-lg border p-3.5 sm:flex-row sm:items-center">
+            <div className="space-y-0.5">
+              <p className="text-foreground flex items-center gap-1.5 text-xs font-semibold">
+                <Zap className="text-primary size-3.5" />
+                {t('modal.metaNativeTitle')}
+              </p>
+              <p className="text-muted-foreground text-[11px]">
+                {portal.metaPageName
+                  ? t('modal.metaNativeConnected', {
+                      page: portal.metaPageName,
+                    })
+                  : t('modal.metaNativeDesc')}
+              </p>
+            </div>
+            <a
+              href="/api/social/connect?platform=lead_ads"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-md px-3 text-xs font-medium"
+            >
+              {portal.metaPageName
+                ? t('modal.metaReconnectPage')
+                : t('modal.metaConnectPage')}
+            </a>
+          </div>
+        )}
 
         {/* Integration Mode Switcher */}
         <div className="border-border flex border-b text-xs sm:text-sm">
@@ -171,7 +266,7 @@ export function PortalConnectModal({
             }`}
           >
             <Webhook className="size-3.5" />
-            Webhook & API
+            {t('modal.tabWebhook')}
           </button>
           <button
             type="button"
@@ -183,7 +278,7 @@ export function PortalConnectModal({
             }`}
           >
             <Mail className="size-3.5" />
-            Email Forwarding
+            {t('modal.tabEmail')}
           </button>
         </div>
 
@@ -192,9 +287,9 @@ export function PortalConnectModal({
             {/* Live Webhook URL */}
             <div className="space-y-1.5">
               <Label className="flex items-center justify-between text-xs font-semibold">
-                <span>Live Webhook Endpoint</span>
+                <span>{t('modal.liveWebhookLabel')}</span>
                 <span className="text-muted-foreground text-[11px] font-normal">
-                  POST JSON
+                  {t('modal.postOrGetHint')}
                 </span>
               </Label>
               <div className="bg-muted/70 border-border flex items-center justify-between gap-2 rounded-lg border p-2.5">
@@ -204,7 +299,14 @@ export function PortalConnectModal({
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={handleCopyWebhook}
+                  onClick={() =>
+                    copyText(
+                      webhookUrl,
+                      setCopiedWebhook,
+                      t('modal.copyWebhookSuccess'),
+                      t('modal.copyWebhookFailed')
+                    )
+                  }
                   className="h-8 shrink-0 px-2.5 text-xs"
                 >
                   {copiedWebhook ? (
@@ -212,56 +314,45 @@ export function PortalConnectModal({
                   ) : (
                     <Copy className="mr-1.5 size-3.5" />
                   )}
-                  {copiedWebhook ? 'Copied' : 'Copy'}
+                  {copiedWebhook ? t('ui.copied') : t('ui.copy')}
                 </Button>
               </div>
+              {isMetaLeadAds && (
+                <p className="text-muted-foreground text-[11px]">
+                  {t('modal.metaLeadWebhookHint', { url: metaLeadWebhookUrl })}
+                </p>
+              )}
             </div>
 
-            {/* Webhook Secret */}
-            <div className="space-y-1.5">
-              <Label className="flex items-center gap-1.5 text-xs font-semibold">
-                <ShieldCheck className="text-primary size-3.5" />
-                <span>Webhook Signing Secret</span>
-              </Label>
-              <div className="bg-muted/70 border-border flex items-center justify-between gap-2 rounded-lg border p-2.5">
-                <code className="text-foreground min-w-0 flex-1 font-mono text-xs break-all select-all">
-                  {webhookSecret}
-                </code>
+            {/* Scoped API Key Generator */}
+            <div className="border-border bg-muted/40 space-y-2 rounded-lg border p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-semibold">
+                  <Key className="text-primary size-3.5" />
+                  <span>{t('modal.webhookKeyTitle')}</span>
+                </div>
                 <Button
+                  type="button"
                   size="sm"
                   variant="outline"
-                  onClick={handleCopySecret}
-                  className="h-8 shrink-0 px-2.5 text-xs"
+                  onClick={handleGenerateKey}
+                  disabled={generatingKey}
+                  className="h-8 text-xs"
                 >
-                  {copiedSecret ? (
-                    <Check className="mr-1.5 size-3.5 text-emerald-500" />
-                  ) : (
-                    <Copy className="mr-1.5 size-3.5" />
+                  {generatingKey && (
+                    <Loader2 className="mr-1.5 size-3 animate-spin" />
                   )}
-                  {copiedSecret ? 'Copied' : 'Copy'}
+                  {keyPrefix
+                    ? t('modal.rotateKeyBtn')
+                    : t('modal.generateKeyBtn')}
                 </Button>
               </div>
-            </div>
-
-            {/* Portal API Key */}
-            <div className="space-y-1.5">
-              <Label
-                htmlFor="portal-api-key"
-                className="flex items-center gap-1.5 text-xs font-semibold"
-              >
-                <Key className="text-muted-foreground size-3.5" />
-                <span>Portal API Key / Partner Token (Optional)</span>
-              </Label>
-              <Input
-                id="portal-api-key"
-                type="text"
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-                placeholder="Paste portal API key or integration token"
-                className="h-9 font-mono text-xs"
-              />
               <p className="text-muted-foreground text-[11px]">
-                Provided by {portal.name} partner console for automated sync.
+                {mintedKey
+                  ? t('modal.keyRevealedHint')
+                  : keyPrefix
+                    ? t('modal.keyExistingHint', { prefix: keyPrefix })
+                    : t('modal.keyEmptyHint')}
               </p>
             </div>
           </div>
@@ -271,7 +362,7 @@ export function PortalConnectModal({
           <div className="space-y-4 pt-1">
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold">
-                Universal Capture Email
+                {t('ui.captureEmailTitle')}
               </Label>
               <div className="bg-muted/70 border-border flex items-center justify-between gap-2 rounded-lg border p-2.5">
                 <code className="text-foreground min-w-0 flex-1 font-mono text-xs break-all select-all">
@@ -280,7 +371,14 @@ export function PortalConnectModal({
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={handleCopyEmail}
+                  onClick={() =>
+                    copyText(
+                      captureEmail,
+                      setCopiedEmail,
+                      t('ui.copyEmailSuccess'),
+                      t('ui.copyEmailFailed')
+                    )
+                  }
                   className="h-8 shrink-0 px-2.5 text-xs"
                 >
                   {copiedEmail ? (
@@ -288,20 +386,47 @@ export function PortalConnectModal({
                   ) : (
                     <Copy className="mr-1.5 size-3.5" />
                   )}
-                  {copiedEmail ? 'Copied' : 'Copy'}
+                  {copiedEmail ? t('ui.copied') : t('ui.copy')}
                 </Button>
               </div>
               <p className="text-muted-foreground text-[11px]">
                 {t('capture_email.subtitle')}
               </p>
             </div>
+
+            {(portal.gmailVerification?.confirmation_code ||
+              portal.gmailVerification?.confirmation_url) && (
+              <div className="space-y-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-300">
+                <p className="font-semibold">
+                  {t('ui.gmailVerificationReady')}
+                </p>
+                {portal.gmailVerification.confirmation_code && (
+                  <p className="font-mono">
+                    {t('ui.gmailCodeLabel', {
+                      code: portal.gmailVerification.confirmation_code,
+                    })}
+                  </p>
+                )}
+                {portal.gmailVerification.confirmation_url && (
+                  <a
+                    href={portal.gmailVerification.confirmation_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold underline"
+                  >
+                    {t('ui.confirmGmailLink')}
+                    <ExternalLink className="size-3" />
+                  </a>
+                )}
+              </div>
+            )}
           </div>
         )}
 
         {/* Portal Setup Instructions */}
         <div className="space-y-2 pt-2">
           <h4 className="text-foreground text-xs font-semibold">
-            Setup Instructions
+            {t('modal.setupInstructions')}
           </h4>
           <div className="bg-muted/40 border-border space-y-2 rounded-lg border p-3">
             {instructionsLines.length > 0 ? (
@@ -315,36 +440,64 @@ export function PortalConnectModal({
               ))
             ) : (
               <p className="text-muted-foreground text-xs">
-                Configure your {portal.name} portal account with the capture
-                webhook or email above.
+                {t('modal.instructionsFallback', { portal: portal.name })}
               </p>
             )}
           </div>
         </div>
 
-        <DialogFooter className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <DialogFooter className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => onOpenChange(false)}
+            onClick={handleSendTestLead}
+            disabled={sendingTest || isPending}
             className="w-full text-xs sm:w-auto"
           >
-            Cancel
+            {sendingTest ? (
+              <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+            ) : (
+              <Send className="mr-1.5 size-3.5" />
+            )}
+            {sendingTest ? t('modal.sendingTestLead') : t('modal.sendTestLead')}
           </Button>
 
-          {isConnected ? (
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                onClick={() => handleSaveConnection(false)}
-                disabled={isPending}
-                className="w-full text-xs sm:w-auto"
-              >
-                {isPending ? 'Disconnecting...' : 'Disconnect'}
-              </Button>
+          <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onOpenChange(false)}
+              className="w-full text-xs sm:w-auto"
+            >
+              {t('modal.cancel')}
+            </Button>
+
+            {isConnected ? (
+              <>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => handleSaveConnection(false)}
+                  disabled={isPending}
+                  className="w-full text-xs sm:w-auto"
+                >
+                  {isPending ? t('modal.disconnecting') : t('modal.disconnect')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="default"
+                  size="sm"
+                  onClick={() => handleSaveConnection(true)}
+                  disabled={isPending}
+                  className="w-full text-xs sm:w-auto"
+                >
+                  {isPending ? t('modal.saving') : t('modal.saveConfig')}
+                </Button>
+              </>
+            ) : (
               <Button
                 type="button"
                 variant="default"
@@ -353,21 +506,10 @@ export function PortalConnectModal({
                 disabled={isPending}
                 className="w-full text-xs sm:w-auto"
               >
-                {isPending ? 'Saving...' : 'Save Configuration'}
+                {isPending ? t('modal.connecting') : t('modal.markConnected')}
               </Button>
-            </div>
-          ) : (
-            <Button
-              type="button"
-              variant="default"
-              size="sm"
-              onClick={() => handleSaveConnection(true)}
-              disabled={isPending}
-              className="w-full text-xs sm:w-auto"
-            >
-              {isPending ? 'Connecting...' : 'Mark as Connected'}
-            </Button>
-          )}
+            )}
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

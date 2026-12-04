@@ -1,134 +1,212 @@
 import { NextResponse } from 'next/server';
+import { timingSafeEqual } from 'crypto';
 import { findActiveKeyByHash } from '@/lib/api-keys/store';
 import { hashApiKey, looksLikeApiKey } from '@/lib/api-keys/keys';
-import { parseInboundEmail } from '@/lib/inbound-email/parser';
+import { parseInboundEmailEvent } from '@/lib/inbound-email/parser';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
-import {
-  resolveAuditUserId,
-  findOrCreateContact,
-  setContactTags,
-  ContactError,
-} from '@/lib/api/v1/contacts';
+import { ContactError } from '@/lib/api/v1/contacts';
+import { ingestPortalLead } from '@/lib/integrations/ingest-lead';
+
+interface ParsedInboundPayload {
+  to: string;
+  from: string;
+  subject: string;
+  text: string;
+}
+
+function safeEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
+}
+
+/**
+ * Extract account prefix from capture address (`leads+<8charOrUuid>@domain`).
+ */
+export function extractAccountPrefixFromRecipient(to: string): string | null {
+  const match = to.match(/leads\+([a-f0-9-]{8,36})@/i);
+  return match ? match[1].toLowerCase() : null;
+}
+
+async function resolveAccountIdByPrefix(
+  prefix: string
+): Promise<string | null> {
+  const db = supabaseAdmin();
+  if (prefix.length === 36) {
+    const { data } = await db
+      .from('accounts')
+      .select('id')
+      .eq('id', prefix)
+      .maybeSingle();
+    return (data?.id as string) ?? null;
+  }
+
+  // UUID strings cannot use LIKE in Postgres cleanly without cast, so fetch
+  // recent accounts (typically < 10k) or match prefix in JS safely.
+  const { data: accounts } = await db.from('accounts').select('id');
+  const matched = (accounts ?? []).find((a: { id: string }) =>
+    a.id.toLowerCase().startsWith(prefix)
+  );
+  return (matched?.id as string) ?? null;
+}
+
+async function parseIncomingEmailPayload(
+  request: Request
+): Promise<ParsedInboundPayload | null> {
+  const contentType = request.headers.get('content-type')?.toLowerCase() ?? '';
+
+  if (contentType.includes('application/json')) {
+    const json = (await request.json().catch(() => null)) as Record<
+      string,
+      unknown
+    > | null;
+    if (!json) return null;
+    return {
+      to: String(json.to ?? json.recipient ?? json.OriginalRecipient ?? ''),
+      from: String(json.from ?? json.sender ?? json.From ?? ''),
+      subject: String(json.subject ?? json.Subject ?? ''),
+      text: String(
+        json.text ?? json.TextBody ?? json.html ?? json.HtmlBody ?? ''
+      ),
+    };
+  }
+
+  const formData = await request.formData().catch(() => null);
+  if (!formData) return null;
+  return {
+    to:
+      formData.get('to')?.toString() ||
+      formData.get('recipient')?.toString() ||
+      '',
+    from:
+      formData.get('from')?.toString() ||
+      formData.get('sender')?.toString() ||
+      '',
+    subject: formData.get('subject')?.toString() || '',
+    text:
+      formData.get('text')?.toString() ||
+      formData.get('html')?.toString() ||
+      '',
+  };
+}
 
 export async function POST(request: Request) {
   try {
     const url = new URL(request.url);
-    const token = url.searchParams.get('token');
+    const queryToken = url.searchParams.get('token');
+    const bearerToken = request.headers
+      .get('authorization')
+      ?.replace(/^Bearer\s+/i, '');
+    const headerSecret = request.headers.get('x-webhook-secret');
 
-    if (!token || !looksLikeApiKey(token)) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const inboundSecret = process.env.INBOUND_EMAIL_WEBHOOK_SECRET;
+    const suppliedSecret = headerSecret || bearerToken || '';
+
+    const secretMatched =
+      Boolean(inboundSecret) &&
+      Boolean(suppliedSecret) &&
+      safeEqual(suppliedSecret, inboundSecret!);
+
+    let accountId: string | null = null;
+
+    if (!secretMatched) {
+      const apiToken = queryToken || bearerToken;
+      if (!apiToken || !looksLikeApiKey(apiToken)) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+      const keyRow = await findActiveKeyByHash(hashApiKey(apiToken));
+      if (!keyRow) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+      if (!keyRow.scopes.includes('contacts:write')) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
+      accountId = keyRow.account_id;
     }
 
-    const keyRow = await findActiveKeyByHash(hashApiKey(token));
-    if (!keyRow) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    if (!keyRow.scopes.includes('contacts:write')) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
-
-    const formData = await request.formData().catch(() => null);
-    if (!formData) {
+    const payload = await parseIncomingEmailPayload(request);
+    if (!payload) {
       return NextResponse.json({ error: 'Bad Request' }, { status: 400 });
     }
 
-    const subject = formData.get('subject')?.toString() || '';
-    const text =
-      formData.get('text')?.toString() ||
-      formData.get('html')?.toString() ||
-      '';
+    if (!accountId) {
+      const prefix = extractAccountPrefixFromRecipient(payload.to);
+      if (!prefix) {
+        return NextResponse.json(
+          { error: 'Missing capture recipient address (leads+<id>@...)' },
+          { status: 400 }
+        );
+      }
+      accountId = await resolveAccountIdByPrefix(prefix);
+      if (!accountId) {
+        return NextResponse.json(
+          { error: 'Unknown capture recipient account' },
+          { status: 404 }
+        );
+      }
+    }
 
-    if (!text && !subject) {
+    if (!payload.text && !payload.subject) {
       return NextResponse.json({ ok: true });
     }
 
-    const lead = await parseInboundEmail(keyRow.account_id, subject, text);
+    const event = await parseInboundEmailEvent(
+      accountId,
+      payload.subject,
+      payload.text,
+      payload.from
+    );
 
-    if (lead && lead.phone) {
-      const db = supabaseAdmin();
-      const accountId = keyRow.account_id;
+    if (!event) {
+      return NextResponse.json({ ok: true }, { status: 200 });
+    }
 
+    const db = supabaseAdmin();
+
+    if (event.kind === 'gmail_confirmation') {
+      const { data: acc } = await db
+        .from('accounts')
+        .select('portal_connections')
+        .eq('id', accountId)
+        .maybeSingle();
+
+      const currentConns =
+        (acc?.portal_connections as Record<string, Record<string, unknown>>) ||
+        {};
+      await db
+        .from('accounts')
+        .update({
+          portal_connections: {
+            ...currentConns,
+            Gmail: {
+              ...(currentConns.Gmail || {}),
+              gmail_verification: {
+                confirmation_url: event.confirmationUrl,
+                confirmation_code: event.confirmationCode,
+                received_at: new Date().toISOString(),
+              },
+            },
+          },
+        })
+        .eq('id', accountId);
+
+      return NextResponse.json({
+        ok: true,
+        kind: 'gmail_confirmation',
+      });
+    }
+
+    if (event.lead && event.lead.phone) {
       try {
-        const auditUserId = await resolveAuditUserId(db, accountId);
-
-        const { id, created } = await findOrCreateContact(
+        await ingestPortalLead({
           db,
           accountId,
-          auditUserId,
-          {
-            phone: lead.phone,
-            name: lead.name,
-            email: lead.email,
-          }
-        );
-
-        if (lead.source) {
-          // Section D6: Persist source into lead_details so routing rules,
-          // source badges, and broadcast lead-segment targeting all work.
-          // upsert with ignoreDuplicates=false ensures existing contacts
-          // also get their source updated if re-imported from a portal.
-          const { error: ldErr } = await db
-            .from('lead_details')
-            .upsert(
-              { account_id: accountId, contact_id: id, source: lead.source },
-              { onConflict: 'contact_id', ignoreDuplicates: false }
-            );
-          if (ldErr) {
-            console.warn(
-              '[inbound-email] Could not write lead_details.source:',
-              ldErr.message
-            );
-          }
-
-          if (created) {
-            await setContactTags(db, accountId, auditUserId, id, [lead.source]);
-          } else {
-            // Safely append the tag for an existing contact to avoid wiping their existing tags
-            const { data: currentTags } = await db
-              .from('contact_tags')
-              .select('tags(name)')
-              .eq('contact_id', id);
-
-            const existingTagNames = (currentTags || [])
-              .map((t) => (t.tags as unknown as { name: string })?.name)
-              .filter(Boolean);
-
-            if (!existingTagNames.includes(lead.source)) {
-              await setContactTags(db, accountId, auditUserId, id, [
-                ...existingTagNames,
-                lead.source,
-              ]);
-            }
-          }
-
-          // Update portal_connections to mark test_lead_received: true
-          const { data: acc } = await db
-            .from('accounts')
-            .select('portal_connections')
-            .eq('id', accountId)
-            .single();
-          if (acc) {
-            const currentConns = acc.portal_connections || {};
-            const portalKey = lead.source;
-            const updatedConns = {
-              ...currentConns,
-              [portalKey]: {
-                ...(currentConns[portalKey] || {}),
-                test_lead_received: true,
-                connected: currentConns[portalKey]?.connected || false, // keep existing connected status
-              },
-            };
-            await db
-              .from('accounts')
-              .update({ portal_connections: updatedConns })
-              .eq('id', accountId);
-          }
-        }
+          lead: event.lead,
+        });
       } catch (err) {
         if (err instanceof ContactError) {
           console.warn('[inbound-email] Lead creation failed:', err.message);
-          // Return 200 so SendGrid doesn't retry a bad payload
           return NextResponse.json(
             { ok: true, warn: err.message },
             { status: 200 }

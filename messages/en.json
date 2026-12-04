@@ -2747,27 +2747,102 @@
     "capture_email": {
       "subtitle": "Add this as CC in any portal's notification settings to auto-import leads."
     },
+    "ui": {
+      "title": "Integrations",
+      "subtitle": "Connect your Indian real estate portals and lead channels to automatically stream leads into WaCRM.",
+      "readOnlyNotice": "Read-only access: You are signed in with the {role} role. Only organization owners and administrators can configure portal credentials and webhooks.",
+      "captureEmailTitle": "Universal Capture Email",
+      "directEmailIngestion": "Direct Email Ingestion",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyEmailSuccess": "Capture email copied to clipboard",
+      "copyEmailFailed": "Failed to copy capture email",
+      "inboundDomainHint": "Inbound email domain is not configured yet (using capture.example.com placeholder). Set INBOUND_EMAIL_DOMAIN and point your MX / Email Worker to /api/webhooks/inbound-email for live email capture.",
+      "gmailVerificationReady": "Gmail forwarding verification received",
+      "gmailCodeLabel": "Code: {code}",
+      "confirmGmailLink": "Open verification link",
+      "statusConnected": "✓ Connected",
+      "statusConnectedShort": "Connected",
+      "statusNotConfigured": "Not Configured",
+      "statusNotConfiguredShort": "Not Configured",
+      "statusComingSoon": "Coming Soon",
+      "testLeadReceived": "Test lead received",
+      "descComingSoon": "Direct portal connector in development",
+      "descConnected": "Lead webhook active & listening",
+      "descConnectedPage": "Connected to {page}",
+      "descAvailable": "Webhook & email sync available",
+      "manage": "Manage",
+      "setup": "Set up",
+      "configure": "Configure",
+      "configureArrow": "Configure →",
+      "addConfigureArrow": "+ Configure →",
+      "adminRequired": "Admin permissions required"
+    },
+    "modal": {
+      "manageTitle": "Manage {portal}",
+      "connectTitle": "Connect {portal}",
+      "description": "Set up automatic real-time lead capture from {portal} into WaCRM.",
+      "metaNativeTitle": "Native Meta Lead Ads (Recommended)",
+      "metaNativeDesc": "Connect your Facebook Page to auto-subscribe to leadgen forms.",
+      "metaNativeConnected": "Linked Page: {page}",
+      "metaConnectPage": "Connect Page",
+      "metaReconnectPage": "Reconnect Page",
+      "tabWebhook": "Webhook & API",
+      "tabEmail": "Email Forwarding",
+      "liveWebhookLabel": "Live Webhook Endpoint",
+      "postOrGetHint": "POST JSON / Form or GET",
+      "copyWebhookSuccess": "Webhook URL copied to clipboard",
+      "copyWebhookFailed": "Failed to copy webhook URL",
+      "metaLeadWebhookHint": "For direct Meta App webhooks (without Zapier/Pabbly), subscribe your app Page webhook to {url}.",
+      "webhookKeyTitle": "Scoped Webhook API Key",
+      "generateKeyBtn": "Generate Webhook Key",
+      "rotateKeyBtn": "Generate New Key",
+      "generateKeySuccess": "Webhook API key generated — copy your live URL now.",
+      "generateKeyFailed": "Failed to generate webhook API key",
+      "keyRevealedHint": "Your new key is embedded in the Webhook URL above. Copy it now — for security, it will not be shown again.",
+      "keyExistingHint": "Active key prefix: {prefix}… Click Generate New Key if you need a fresh URL with a new token.",
+      "keyEmptyHint": "Generate a scoped contacts:write key to embed directly in the Webhook URL above.",
+      "setupInstructions": "Setup Instructions",
+      "instructionsFallback": "Configure your {portal} account with the webhook URL or capture email above.",
+      "sendTestLead": "Send Test Lead",
+      "sendingTestLead": "Sending Test…",
+      "testLeadSuccess": "Test lead ingested for {portal}! Check Leads & Inbox.",
+      "testLeadFailed": "Failed to send test lead",
+      "cancel": "Cancel",
+      "disconnect": "Disconnect",
+      "disconnecting": "Disconnecting…",
+      "saveConfig": "Save Configuration",
+      "saving": "Saving…",
+      "markConnected": "Mark as Connected",
+      "connecting": "Connecting…",
+      "markedConnected": "{portal} marked as connected!",
+      "disconnected": "{portal} disconnected.",
+      "updateFailed": "Failed to update integration"
+    },
     "portals": {
       "99acres": {
-        "instructions": "1. Log in to your 99acres Proptiger account.\n2. Go to Profile > Notification Settings.\n3. Add the capture email above to the 'CC Email' field.\n4. Save settings and send a test lead."
+        "instructions": "1. Log in to your 99acres Proptiger account.\n2. Go to Profile > Notification Settings.\n3. Add the capture email above to the 'CC Email' field (or paste the Webhook URL above in Partner API settings).\n4. Save settings and click Send Test Lead."
       },
       "MagicBricks": {
-        "instructions": "1. Log in to your MagicBricks Agent dashboard.\n2. Go to Settings > Lead Alerts.\n3. Add the capture email above to the 'Additional Email' field.\n4. Save settings and send a test lead."
+        "instructions": "1. Log in to your MagicBricks Agent dashboard.\n2. Go to Settings > Lead Alerts.\n3. Add the capture email above to 'Additional Email' (or configure the Webhook URL above for GET/POST push).\n4. Save settings and click Send Test Lead."
       },
       "HousingCom": {
-        "instructions": "1. Log in to your Housing.com dashboard.\n2. Navigate to Account Settings > Communications.\n3. Add the capture email above to the 'CC Email' field.\n4. Save settings and send a test lead."
+        "instructions": "1. Log in to your Housing.com dashboard.\n2. Navigate to Account Settings > Communications.\n3. Add the capture email above to the 'CC Email' field.\n4. Save settings and click Send Test Lead."
       },
       "MetaLeadAds": {
-        "instructions": "1. Log in to Meta Business Suite > Instant Forms.\n2. Navigate to CRM Integration or Webhooks.\n3. Paste the Webhook URL and enter the Webhook Secret below.\n4. Map form fields (Full Name, Phone, Email) and subscribe to leadgen events."
+        "instructions": "1. Click Connect Page above to authorize your Facebook Page for Lead Ads.\n2. Or use Zapier / Pabbly / Make to POST form leads to the Webhook URL above.\n3. Map Full Name, Phone Number, Email, and BHK fields.\n4. Click Send Test Lead to verify routing."
       },
       "CustomWebhooks": {
-        "instructions": "1. Configure your third-party lead form or landing page to POST JSON payloads.\n2. Use the live Webhook URL provided below with your API Key.\n3. Include contact fields: phone, name, email, and property preferences.\n4. Save settings and send a test payload."
+        "instructions": "1. Generate a Webhook Key above and copy the live Webhook URL.\n2. Configure your landing page or form to POST JSON (or form-encoded) payloads with phone, name, email, and location.\n3. Click Send Test Lead to verify."
       },
       "Gmail": {
-        "instructions": "1. Open Gmail settings.\n2. Go to 'Forwarding and POP/IMAP'.\n3. Click 'Add a forwarding address' and enter the capture email above.\n4. Verify the forwarding address and set up a filter to forward real estate leads."
+        "instructions": "1. Open Gmail settings > 'Forwarding and POP/IMAP'.\n2. Click 'Add a forwarding address' and enter the Universal Capture Email.\n3. Gmail will send a confirmation link/code — it will appear right here automatically so you can verify in 1 click.\n4. Create a filter to forward real estate portal alert emails."
       },
       "NoBroker": {
-        "instructions": "1. Log in to your NoBroker partner dashboard.\n2. Go to Settings > Alerts.\n3. Add the capture email above to the 'CC Email' field.\n4. Save settings and send a test lead."
+        "instructions": "1. Log in to your NoBroker partner dashboard.\n2. Go to Settings > Alerts.\n3. Add the capture email above to the 'CC Email' field.\n4. Save settings and click Send Test Lead."
+      },
+      "JustDial": {
+        "instructions": "1. Log in to your JustDial Business dashboard.\n2. Add the capture email above to lead alert emails, or configure the Webhook URL above.\n3. Save settings and click Send Test Lead."
       }
     }
   },

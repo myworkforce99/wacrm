@@ -1,13 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { POST } from './route';
+import { GET, POST } from './route';
 
 const mocks = vi.hoisted(() => ({
   findActiveKeyByHash: vi.fn(),
   getCurrentAccount: vi.fn(),
-  findOrCreateContact: vi.fn(),
-  setContactTags: vi.fn(),
-  resolveAuditUserId: vi.fn(),
-  fromMock: vi.fn(),
+  ingestPortalLead: vi.fn(),
 }));
 
 vi.mock('@/lib/api-keys/store', () => ({
@@ -23,19 +20,15 @@ vi.mock('@/lib/auth/account', () => ({
   getCurrentAccount: mocks.getCurrentAccount,
 }));
 
-vi.mock('@/lib/api/v1/contacts', () => ({
-  findOrCreateContact: mocks.findOrCreateContact,
-  setContactTags: mocks.setContactTags,
-  resolveAuditUserId: mocks.resolveAuditUserId,
-}));
-
 vi.mock('@/lib/flows/admin-client', () => ({
-  supabaseAdmin: () => ({
-    from: mocks.fromMock,
-  }),
+  supabaseAdmin: () => ({}),
 }));
 
-describe('POST /api/portal/webhook', () => {
+vi.mock('@/lib/integrations/ingest-lead', () => ({
+  ingestPortalLead: mocks.ingestPortalLead,
+}));
+
+describe('POST & GET /api/portal/webhook', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -74,26 +67,16 @@ describe('POST /api/portal/webhook', () => {
     expect(body.error).toBe('Invalid portal lead payload');
   });
 
-  it('accepts valid 99acres lead payload, deduplicates, and sets tags', async () => {
+  it('accepts valid 99acres JSON payload and delegates to ingestPortalLead', async () => {
     mocks.findActiveKeyByHash.mockResolvedValue({
       account_id: 'acc_123',
       scopes: ['contacts:write'],
     });
-    mocks.resolveAuditUserId.mockResolvedValue('audit_user_1');
-    mocks.findOrCreateContact.mockResolvedValue({
-      id: 'contact_456',
+    mocks.ingestPortalLead.mockResolvedValue({
+      contactId: 'contact_456',
+      conversationId: 'conv_789',
       created: true,
-    });
-
-    const upsertMock = vi.fn().mockResolvedValue({ error: null });
-    mocks.fromMock.mockImplementation((table: string) => {
-      if (table === 'lead_details') {
-        return { upsert: upsertMock };
-      }
-      return {
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockResolvedValue({ data: [] }),
-      };
+      source: '99acres',
     });
 
     const req = new Request(
@@ -107,6 +90,7 @@ describe('POST /api/portal/webhook', () => {
           email: 'rajesh@example.com',
           projName: 'Grand Residency',
           location: 'Whitefield',
+          budget: '1.5 Cr',
           query: 'Looking for 3BHK ready to move',
         }),
       }
@@ -117,35 +101,92 @@ describe('POST /api/portal/webhook', () => {
     const body = await res.json();
     expect(body.success).toBe(true);
     expect(body.contact_id).toBe('contact_456');
+    expect(body.conversation_id).toBe('conv_789');
     expect(body.source).toBe('99acres');
 
-    expect(mocks.findOrCreateContact).toHaveBeenCalledWith(
-      expect.anything(),
-      'acc_123',
-      'audit_user_1',
+    expect(mocks.ingestPortalLead).toHaveBeenCalledWith(
+      expect.objectContaining({
+        accountId: 'acc_123',
+        lead: expect.objectContaining({
+          name: 'Rajesh Verma',
+          phone: '+919876543210',
+          source: '99acres',
+          budget_max: 15000000,
+          location_preference: 'Whitefield',
+        }),
+      })
+    );
+  });
+
+  it('supports GET query-parameter callbacks (e.g. MagicBricks)', async () => {
+    mocks.findActiveKeyByHash.mockResolvedValue({
+      account_id: 'acc_123',
+      scopes: ['contacts:write'],
+    });
+    mocks.ingestPortalLead.mockResolvedValue({
+      contactId: 'contact_mb',
+      conversationId: 'conv_mb',
+      created: true,
+      source: 'MagicBricks',
+    });
+
+    const req = new Request(
+      'http://localhost:3000/api/portal/webhook?token=wacrm_live_abc&source=MagicBricks&name=Anita&mobile=%2B919811223344&city=Noida',
+      { method: 'GET' }
+    );
+
+    const res = await GET(req);
+    expect(res.status).toBe(201);
+    expect(mocks.ingestPortalLead).toHaveBeenCalledWith(
+      expect.objectContaining({
+        accountId: 'acc_123',
+        lead: expect.objectContaining({
+          name: 'Anita',
+          phone: '+919811223344',
+          source: 'MagicBricks',
+          location_preference: 'Noida',
+        }),
+      })
+    );
+  });
+
+  it('supports application/x-www-form-urlencoded POST payloads (e.g. JustDial)', async () => {
+    mocks.findActiveKeyByHash.mockResolvedValue({
+      account_id: 'acc_123',
+      scopes: ['contacts:write'],
+    });
+    mocks.ingestPortalLead.mockResolvedValue({
+      contactId: 'contact_jd',
+      conversationId: 'conv_jd',
+      created: true,
+      source: 'JustDial',
+    });
+
+    const form = new URLSearchParams({
+      name: 'Suresh',
+      mobile: '+919922334455',
+      area: 'Andheri West',
+    });
+
+    const req = new Request(
+      'http://localhost:3000/api/portal/webhook?token=wacrm_live_abc&source=JustDial',
       {
-        phone: '+919876543210',
-        name: 'Rajesh Verma',
-        email: 'rajesh@example.com',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: form.toString(),
       }
     );
 
-    expect(upsertMock).toHaveBeenCalledWith(
+    const res = await POST(req);
+    expect(res.status).toBe(201);
+    expect(mocks.ingestPortalLead).toHaveBeenCalledWith(
       expect.objectContaining({
-        account_id: 'acc_123',
-        contact_id: 'contact_456',
-        source: '99acres',
-        location_preference: 'Whitefield',
-      }),
-      { onConflict: 'contact_id' }
-    );
-
-    expect(mocks.setContactTags).toHaveBeenCalledWith(
-      expect.anything(),
-      'acc_123',
-      'audit_user_1',
-      'contact_456',
-      ['99acres']
+        lead: expect.objectContaining({
+          source: 'JustDial',
+          phone: '+919922334455',
+          location_preference: 'Andheri West',
+        }),
+      })
     );
   });
 });

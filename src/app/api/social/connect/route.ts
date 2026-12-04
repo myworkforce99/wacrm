@@ -26,7 +26,9 @@ export async function GET(request: NextRequest) {
     const scopes =
       platform === 'instagram'
         ? 'instagram_basic,instagram_content_publish,pages_show_list,pages_read_engagement'
-        : 'pages_show_list,pages_read_engagement,pages_manage_posts';
+        : platform === 'lead_ads'
+          ? 'leads_retrieval,pages_show_list,pages_read_engagement,pages_manage_metadata'
+          : 'pages_show_list,pages_read_engagement,pages_manage_posts';
 
     const socialConfigId =
       process.env.NEXT_PUBLIC_META_SOCIAL_CONFIG_ID ||

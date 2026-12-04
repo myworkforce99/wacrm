@@ -2744,29 +2744,104 @@
   },
   "Integrations": {
     "capture_email": {
-      "subtitle": "Add this as CC in any portal's notification settings to auto-import leads."
+      "subtitle": "리드를 자동으로 가져오려면 포털 알림 설정의 참조(CC)에 이 주소를 추가하세요."
+    },
+    "ui": {
+      "title": "연동",
+      "subtitle": "부동산 포털과 리드 채널을 연결하여 WaCRM으로 자동 수집하세요.",
+      "readOnlyNotice": "읽기 전용 액세스: 현재 {role} 역할로 로그인되어 있습니다. 소유자 및 관리자만 연동 설정을 변경할 수 있습니다.",
+      "captureEmailTitle": "통합 수집 이메일",
+      "directEmailIngestion": "이메일 직접 수집",
+      "copy": "복사",
+      "copied": "복사됨",
+      "copyEmailSuccess": "수집 이메일이 복사되었습니다",
+      "copyEmailFailed": "수집 이메일 복사에 실패했습니다",
+      "inboundDomainHint": "수신 이메일 도메인이 아직 설정되지 않았습니다(capture.example.com 사용 중). INBOUND_EMAIL_DOMAIN을 설정하고 MX/Email Worker를 /api/webhooks/inbound-email로 연결하세요.",
+      "gmailVerificationReady": "Gmail 전달 인증 메일 수신됨",
+      "gmailCodeLabel": "코드: {code}",
+      "confirmGmailLink": "인증 링크 열기",
+      "statusConnected": "✓ 연결됨",
+      "statusConnectedShort": "연결됨",
+      "statusNotConfigured": "미설정",
+      "statusNotConfiguredShort": "미설정",
+      "statusComingSoon": "출시 예정",
+      "testLeadReceived": "테스트 리드 수신됨",
+      "descComingSoon": "직접 포털 커넥터 개발 중",
+      "descConnected": "리드 웹훅 활성 및 수신 대기 중",
+      "descConnectedPage": "{page}에 연결됨",
+      "descAvailable": "웹훅 및 이메일 동기화 사용 가능",
+      "manage": "관리",
+      "setup": "설정",
+      "configure": "구성",
+      "configureArrow": "구성 →",
+      "addConfigureArrow": "+ 구성 →",
+      "adminRequired": "관리자 권한 필요"
+    },
+    "modal": {
+      "manageTitle": "{portal} 관리",
+      "connectTitle": "{portal} 연결",
+      "description": "{portal}에서 WaCRM으로 실시간 리드 자동 수집을 설정합니다.",
+      "metaNativeTitle": "네이티브 Meta 잠재고객 광고 (권장)",
+      "metaNativeDesc": "Facebook 페이지를 연결하여 leadgen 양식을 자동으로 구독합니다.",
+      "metaNativeConnected": "연결된 페이지: {page}",
+      "metaConnectPage": "페이지 연결",
+      "metaReconnectPage": "페이지 다시 연결",
+      "tabWebhook": "웹훅 및 API",
+      "tabEmail": "이메일 전달",
+      "liveWebhookLabel": "실시간 웹훅 엔드포인트",
+      "postOrGetHint": "POST JSON / Form 또는 GET",
+      "copyWebhookSuccess": "웹훅 URL이 복사되었습니다",
+      "copyWebhookFailed": "웹훅 URL 복사에 실패했습니다",
+      "metaLeadWebhookHint": "Meta 앱 직접 웹훅의 경우 페이지 웹훅을 {url}로 구독하세요.",
+      "webhookKeyTitle": "범위 제한 웹훅 API 키",
+      "generateKeyBtn": "웹훅 키 생성",
+      "rotateKeyBtn": "새 키 생성",
+      "generateKeySuccess": "웹훅 API 키가 생성되었습니다. 위 URL을 복사하세요.",
+      "generateKeyFailed": "웹훅 API 키 생성에 실패했습니다",
+      "keyRevealedHint": "새 키가 위 웹훅 URL에 포함되어 있습니다. 보안을 위해 다시 표시되지 않으므로 지금 복사하세요.",
+      "keyExistingHint": "활성 키 접두사: {prefix}… 새 토큰이 필요하면 새 키 생성을 클릭하세요.",
+      "keyEmptyHint": "위 웹훅 URL에 포함할 contacts:write 키를 생성하세요.",
+      "setupInstructions": "설정 안내",
+      "instructionsFallback": "위의 웹훅 URL 또는 수집 이메일로 {portal} 계정을 설정하세요.",
+      "sendTestLead": "테스트 리드 보내기",
+      "sendingTestLead": "테스트 전송 중…",
+      "testLeadSuccess": "{portal} 테스트 리드가 등록되었습니다! 리드 및 받은 편지함을 확인하세요.",
+      "testLeadFailed": "테스트 리드 전송에 실패했습니다",
+      "cancel": "취소",
+      "disconnect": "연결 해제",
+      "disconnecting": "연결 해제 중…",
+      "saveConfig": "설정 저장",
+      "saving": "저장 중…",
+      "markConnected": "연결됨으로 표시",
+      "connecting": "연결 중…",
+      "markedConnected": "{portal}이(가) 연결됨으로 표시되었습니다!",
+      "disconnected": "{portal} 연결이 해제되었습니다.",
+      "updateFailed": "연동 업데이트에 실패했습니다"
     },
     "portals": {
       "99acres": {
-        "instructions": "1. Log in to your 99acres Proptiger account.\n2. Go to Profile > Notification Settings.\n3. Add the capture email above to the 'CC Email' field.\n4. Save settings and send a test lead."
+        "instructions": "1. 99acres 계정에 로그인하세요.\n2. 프로필 > 알림 설정으로 이동하세요.\n3. 'CC Email'에 수집 이메일을 추가하거나 위 웹훅 URL을 입력하세요.\n4. 저장 후 테스트 리드 보내기를 클릭하세요."
       },
       "MagicBricks": {
-        "instructions": "1. Log in to your MagicBricks Agent dashboard.\n2. Go to Settings > Lead Alerts.\n3. Add the capture email above to the 'Additional Email' field.\n4. Save settings and send a test lead."
+        "instructions": "1. MagicBricks 대시보드에 로그인하세요.\n2. 설정 > 리드 알림으로 이동하세요.\n3. '추가 이메일'에 수집 이메일을 추가하거나 위 웹훅 URL을 설정하세요.\n4. 저장 후 테스트 리드 보내기를 클릭하세요."
       },
       "HousingCom": {
-        "instructions": "1. Log in to your Housing.com dashboard.\n2. Navigate to Account Settings > Communications.\n3. Add the capture email above to the 'CC Email' field.\n4. Save settings and send a test lead."
+        "instructions": "1. Housing.com 대시보드에 로그인하세요.\n2. 계정 설정 > 커뮤니케이션으로 이동하세요.\n3. 'CC Email'에 수집 이메일을 추가하세요.\n4. 저장 후 테스트 리드 보내기를 클릭하세요."
       },
       "MetaLeadAds": {
-        "instructions": "1. Meta Business Suite > 인스턴트 양식에 로그인합니다.\n2. CRM 연동 또는 웹훅 메뉴로 이동합니다.\n3. 아래의 웹훅 URL을 붙여넣고 웹훅 비밀키를 입력합니다.\n4. 양식 필드(성명, 전화번호, 이메일)를 매핑하고 리드 생성 이벤트를 구독합니다."
+        "instructions": "1. 위 '페이지 연결'을 클릭하여 Facebook 페이지를 인증하세요.\n2. 또는 Zapier/Pabbly/Make로 위 웹훅 URL에 리드를 전송하세요.\n3. 이름, 전화번호, 이메일 및 BHK 필드를 매핑하세요.\n4. 테스트 리드 보내기를 클릭해 확인하세요."
       },
       "CustomWebhooks": {
-        "instructions": "1. 타사 리드 수집 양식 또는 랜딩 페이지에서 JSON 페이로드를 POST하도록 구성합니다.\n2. API 키와 함께 아래 제공된 실시간 웹훅 URL을 사용합니다.\n3. 연락처 필드(전화번호, 이름, 이메일, 매물 선호도)를 포함합니다.\n4. 설정을 저장하고 테스트 페이로드를 전송합니다."
+        "instructions": "1. 위에서 웹훅 키를 생성하고 실시간 웹훅 URL을 복사하세요.\n2. 랜딩 페이지에서 phone, name, email을 POST JSON으로 전송하도록 설정하세요.\n3. 테스트 리드 보내기를 클릭하세요."
       },
       "Gmail": {
-        "instructions": "1. Open Gmail settings.\n2. Go to 'Forwarding and POP/IMAP'.\n3. Click 'Add a forwarding address' and enter the capture email above.\n4. Verify the forwarding address and set up a filter to forward real estate leads."
+        "instructions": "1. Gmail 설정 > '전달 및 POP/IMAP'을 여세요.\n2. 통합 수집 이메일을 전달 주소로 추가하세요.\n3. Gmail 확인 메일의 코드/링크가 이곳에 자동으로 표시됩니다.\n4. 부동산 리드 메일 자동 전달 필터를 설정하세요."
       },
       "NoBroker": {
-        "instructions": "1. Log in to your NoBroker partner dashboard.\n2. Go to Settings > Alerts.\n3. Add the capture email above to the 'CC Email' field.\n4. Save settings and send a test lead."
+        "instructions": "1. NoBroker 파트너 대시보드에 로그인하세요.\n2. 설정 > 알림으로 이동하세요.\n3. 'CC Email'에 수집 이메일을 추가하세요.\n4. 저장 후 테스트 리드 보내기를 클릭하세요."
+      },
+      "JustDial": {
+        "instructions": "1. JustDial 비즈니스 대시보드에 로그인하세요.\n2. 리드 알림 이메일에 수집 이메일을 추가하거나 위 웹훅 URL을 설정하세요.\n3. 저장 후 테스트 리드 보내기를 클릭하세요."
       }
     }
   },

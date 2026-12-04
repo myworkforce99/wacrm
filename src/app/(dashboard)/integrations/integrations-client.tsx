@@ -13,6 +13,7 @@ import {
   Webhook,
   Layers,
   ShieldAlert,
+  AlertTriangle,
 } from 'lucide-react';
 import { Instagram } from '@/components/social/icons';
 import {
@@ -32,6 +33,12 @@ export interface PortalConfig extends PortalItem {
 interface IntegrationsClientProps {
   accountId: string;
   captureEmail: string;
+  inboundDomainConfigured: boolean;
+  gmailVerification?: {
+    confirmation_url?: string | null;
+    confirmation_code?: string | null;
+    received_at?: string;
+  };
   portals: PortalConfig[];
   canManage: boolean;
   role: string;
@@ -40,6 +47,8 @@ interface IntegrationsClientProps {
 export function IntegrationsClient({
   accountId,
   captureEmail,
+  inboundDomainConfigured,
+  gmailVerification,
   portals,
   canManage,
   role,
@@ -54,10 +63,10 @@ export function IntegrationsClient({
     try {
       await navigator.clipboard.writeText(captureEmail);
       setCopied(true);
-      toast.success('Capture email copied to clipboard');
+      toast.success(t('ui.copyEmailSuccess'));
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error('Failed to copy capture email');
+      toast.error(t('ui.copyEmailFailed'));
     }
   };
 
@@ -85,23 +94,16 @@ export function IntegrationsClient({
       {/* Page Title & Intro */}
       <div>
         <h1 className="text-foreground text-2xl font-bold tracking-tight">
-          Integrations
+          {t('ui.title')}
         </h1>
-        <p className="text-muted-foreground mt-1 text-sm">
-          Connect your Indian real estate portals and lead channels to
-          automatically stream leads into WaCRM.
-        </p>
+        <p className="text-muted-foreground mt-1 text-sm">{t('ui.subtitle')}</p>
       </div>
 
       {/* Read-Only Notice for Non-Admins */}
       {!canManage && (
         <div className="border-border bg-muted/50 text-muted-foreground flex items-center gap-3 rounded-xl border p-4 text-xs sm:text-sm">
           <ShieldAlert className="size-4 shrink-0 text-amber-500" />
-          <span>
-            <strong>Read-only access:</strong> You are signed in with the{' '}
-            <strong>{role}</strong> role. Only organization owners and
-            administrators can configure portal credentials and webhooks.
-          </span>
+          <span>{t('ui.readOnlyNotice', { role })}</span>
         </div>
       )}
 
@@ -109,10 +111,10 @@ export function IntegrationsClient({
       <div className="bg-primary/5 border-primary/20 rounded-xl border-2 p-5 shadow-xs">
         <div className="mb-2 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <h2 className="text-primary text-base font-semibold sm:text-lg">
-            Universal Capture Email
+            {t('ui.captureEmailTitle')}
           </h2>
           <span className="text-muted-foreground font-mono text-xs">
-            Direct Email Ingestion
+            {t('ui.directEmailIngestion')}
           </span>
         </div>
         <p className="text-muted-foreground mb-4 text-xs sm:text-sm">
@@ -126,16 +128,52 @@ export function IntegrationsClient({
             variant="secondary"
             size="sm"
             onClick={handleCopy}
-            className="h-8 shrink-0 text-xs"
+            className="min-h-[44px] shrink-0 text-xs sm:h-8 sm:min-h-0"
           >
             {copied ? (
               <Check className="mr-1.5 size-3.5 text-emerald-500" />
             ) : (
               <Copy className="mr-1.5 size-3.5" />
             )}
-            {copied ? 'Copied' : 'Copy'}
+            {copied ? t('ui.copied') : t('ui.copy')}
           </Button>
         </div>
+
+        {!inboundDomainConfigured && (
+          <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-600 dark:text-amber-300">
+            <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+            <span>{t('ui.inboundDomainHint')}</span>
+          </div>
+        )}
+
+        {(gmailVerification?.confirmation_code ||
+          gmailVerification?.confirmation_url) && (
+          <div className="mt-3 flex flex-col justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-xs sm:flex-row sm:items-center">
+            <div className="text-emerald-700 dark:text-emerald-300">
+              <span className="font-semibold">
+                {t('ui.gmailVerificationReady')}
+              </span>
+              {gmailVerification.confirmation_code && (
+                <span className="ml-2 font-mono">
+                  {t('ui.gmailCodeLabel', {
+                    code: gmailVerification.confirmation_code,
+                  })}
+                </span>
+              )}
+            </div>
+            {gmailVerification.confirmation_url && (
+              <a
+                href={gmailVerification.confirmation_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-emerald-700 underline dark:text-emerald-300"
+              >
+                {t('ui.confirmGmailLink')}
+                <ExternalLink className="size-3" />
+              </a>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Portal Cards Grid */}
@@ -157,17 +195,17 @@ export function IntegrationsClient({
                   <div>
                     {isConnected && (
                       <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-emerald-600 uppercase dark:text-emerald-400">
-                        ✓ Connected
+                        {t('ui.statusConnected')}
                       </span>
                     )}
                     {portal.status === 'not_connected' && (
                       <span className="bg-muted text-muted-foreground border-border rounded-full border px-2.5 py-0.5 text-[10px] font-medium tracking-wider uppercase">
-                        Not Configured
+                        {t('ui.statusNotConfigured')}
                       </span>
                     )}
                     {isComingSoon && (
                       <span className="border-primary/20 bg-primary/10 text-primary rounded-full border px-2.5 py-0.5 text-[10px] font-medium tracking-wider uppercase">
-                        Coming Soon
+                        {t('ui.statusComingSoon')}
                       </span>
                     )}
                   </div>
@@ -180,15 +218,20 @@ export function IntegrationsClient({
                 <div className="mb-4 min-h-[20px]">
                   {portal.test_lead ? (
                     <span className="flex items-center text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                      <Check className="mr-1 size-3.5" /> Test lead received
+                      <Check className="mr-1 size-3.5" />
+                      {t('ui.testLeadReceived')}
                     </span>
                   ) : (
                     <span className="text-muted-foreground text-[11px]">
                       {isComingSoon
-                        ? 'Direct portal connector in development'
+                        ? t('ui.descComingSoon')
                         : isConnected
-                          ? 'Lead webhook active & listening'
-                          : 'Webhook & email sync available'}
+                          ? portal.metaPageName
+                            ? t('ui.descConnectedPage', {
+                                page: portal.metaPageName,
+                              })
+                            : t('ui.descConnected')
+                          : t('ui.descAvailable')}
                     </span>
                   )}
                 </div>
@@ -197,44 +240,56 @@ export function IntegrationsClient({
               <div className="pt-2">
                 {portal.link ? (
                   <Link href={portal.link} className="block w-full">
-                    <Button variant="outline" className="w-full text-xs">
-                      Set up <ExternalLink className="ml-2 size-3.5" />
+                    <Button
+                      variant="outline"
+                      className="min-h-[44px] w-full text-xs sm:min-h-9"
+                    >
+                      {isConnected ? t('ui.manage') : t('ui.setup')}
+                      <ExternalLink className="ml-2 size-3.5" />
                     </Button>
                   </Link>
                 ) : isComingSoon ? (
-                  <Button variant="outline" className="w-full text-xs" disabled>
-                    Coming Soon
+                  <Button
+                    variant="outline"
+                    className="min-h-[44px] w-full text-xs sm:min-h-9"
+                    disabled
+                  >
+                    {t('ui.statusComingSoon')}
                   </Button>
                 ) : portal.isNative ? (
                   <Link href="/settings?tab=whatsapp" className="block w-full">
-                    <Button variant="outline" className="w-full text-xs">
-                      Manage <ExternalLink className="ml-2 size-3.5" />
+                    <Button
+                      variant="outline"
+                      className="min-h-[44px] w-full text-xs sm:min-h-9"
+                    >
+                      {t('ui.manage')}
+                      <ExternalLink className="ml-2 size-3.5" />
                     </Button>
                   </Link>
                 ) : !canManage ? (
                   <Button
                     variant="outline"
-                    className="w-full cursor-not-allowed text-xs opacity-50"
+                    className="min-h-[44px] w-full cursor-not-allowed text-xs opacity-50 sm:min-h-9"
                     disabled
-                    title="Admin permissions required"
+                    title={t('ui.adminRequired')}
                   >
-                    Configure
+                    {t('ui.configure')}
                   </Button>
                 ) : isConnected ? (
                   <Button
                     variant="outline"
-                    className="w-full text-xs"
+                    className="min-h-[44px] w-full text-xs sm:min-h-9"
                     onClick={() => setSelectedPortal(portal)}
                   >
-                    Configure →
+                    {t('ui.configureArrow')}
                   </Button>
                 ) : (
                   <Button
                     variant="default"
-                    className="w-full text-xs"
+                    className="min-h-[44px] w-full text-xs sm:min-h-9"
                     onClick={() => setSelectedPortal(portal)}
                   >
-                    + Configure →
+                    {t('ui.addConfigureArrow')}
                   </Button>
                 )}
               </div>

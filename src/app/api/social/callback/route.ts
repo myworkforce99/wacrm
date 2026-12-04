@@ -4,6 +4,7 @@ import { canConnectSocialAccount } from '@/lib/auth/roles';
 import { createClient } from '@/lib/supabase/server';
 import { encryptToken } from '@/lib/social/encryption';
 import { META_SOCIAL_GRAPH_BASE } from '@/lib/meta/constants';
+import { subscribePageToLeadgen } from '@/lib/social/meta-api';
 
 export async function GET(request: NextRequest) {
   const metaAppId = process.env.META_APP_ID || '';
@@ -57,7 +58,10 @@ export async function GET(request: NextRequest) {
     let platformUserId: string;
     let displayName: string;
     let avatarUrl: string | null = null;
+    let tokenToPersist: string = tokenData.access_token;
     const accessToken: string = tokenData.access_token;
+    const isLeadAds = platform === 'lead_ads';
+    const dbPlatform = isLeadAds ? 'facebook' : platform;
 
     if (platform === 'instagram') {
       const meRes = await fetch(
@@ -98,22 +102,32 @@ export async function GET(request: NextRequest) {
       avatarUrl = igDetail.profile_picture_url ?? null;
     } else {
       const pagesRes = await fetch(
-        `${META_SOCIAL_GRAPH_BASE}/me/accounts?access_token=${accessToken}`
+        `${META_SOCIAL_GRAPH_BASE}/me/accounts?fields=id,name,access_token&access_token=${accessToken}`
       );
       const pagesData = (await pagesRes.json()) as {
-        data?: Array<{ id: string; name: string }>;
+        data?: Array<{ id: string; name: string; access_token?: string }>;
       };
       const page = pagesData.data?.[0];
       if (!page) {
         return NextResponse.redirect(
-          `${siteUrl}/social-media?error=no_page_found`
+          `${siteUrl}${isLeadAds ? '/integrations' : '/social-media'}?error=no_page_found`
         );
       }
       platformUserId = page.id;
       displayName = page.name ?? 'Facebook Page';
+      if (page.access_token) {
+        tokenToPersist = page.access_token;
+      }
+
+      if (isLeadAds && page.access_token) {
+        await subscribePageToLeadgen({
+          pageId: page.id,
+          pageAccessToken: page.access_token,
+        });
+      }
     }
 
-    const tokenEncrypted = encryptToken(accessToken);
+    const tokenEncrypted = encryptToken(tokenToPersist);
     const tokenExpiresAt = tokenData.expires_in
       ? new Date(Date.now() + tokenData.expires_in * 1000).toISOString()
       : null;
@@ -122,7 +136,7 @@ export async function GET(request: NextRequest) {
     const { error } = await db.from('social_accounts').upsert(
       {
         account_id: accountId,
-        platform,
+        platform: dbPlatform,
         display_name: displayName,
         platform_user_id: platformUserId,
         access_token_enc: tokenEncrypted,
@@ -135,7 +149,37 @@ export async function GET(request: NextRequest) {
 
     if (error) {
       return NextResponse.redirect(
-        `${siteUrl}/social-media?error=db_save_failed`
+        `${siteUrl}${isLeadAds ? '/integrations' : '/social-media'}?error=db_save_failed`
+      );
+    }
+
+    if (isLeadAds) {
+      const { data: acc } = await db
+        .from('accounts')
+        .select('portal_connections')
+        .eq('id', accountId)
+        .maybeSingle();
+      const currentConns =
+        (acc?.portal_connections as Record<string, Record<string, unknown>>) ||
+        {};
+      await db
+        .from('accounts')
+        .update({
+          portal_connections: {
+            ...currentConns,
+            MetaLeadAds: {
+              ...(currentConns.MetaLeadAds || {}),
+              connected: true,
+              connected_at: new Date().toISOString(),
+              page_id: platformUserId,
+              page_name: displayName,
+            },
+          },
+        })
+        .eq('id', accountId);
+
+      return NextResponse.redirect(
+        `${siteUrl}/integrations?connected=MetaLeadAds`
       );
     }
 

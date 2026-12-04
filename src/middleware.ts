@@ -214,7 +214,7 @@ export async function middleware(request: NextRequest) {
     !request.nextUrl.pathname.includes('/webhook') &&
     // Public routes that don't need auth
     !request.nextUrl.pathname.startsWith('/api/billing/webhook') &&
-    !request.nextUrl.pathname.startsWith('/api/inbound-email') // assuming inbound email doesn't need auth
+    !request.nextUrl.pathname.startsWith('/api/webhooks/inbound-email')
   ) {
     // Keep original check for whatsapp API routes specifically if needed,
     // but the original code was only for /api/whatsapp/. Let's match the original.

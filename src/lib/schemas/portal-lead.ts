@@ -1,11 +1,14 @@
 import { z } from 'zod';
+import { parseBudget } from '@/lib/contacts/parse-budget';
 
 export const PortalSourceEnum = z.enum([
   '99acres',
   'MagicBricks',
   'Housing.com',
   'NoBroker',
+  'JustDial',
   'MetaLeadAds',
+  'CustomWebhooks',
   'Generic',
   'Manual',
 ]);
@@ -98,6 +101,29 @@ export const MetaLeadAdsPayloadSchema = z.object({
 });
 
 /**
+ * JustDial Webhook Payload Schema
+ */
+export const JustDialPayloadSchema = z.object({
+  name: z.string().nullable().optional(),
+  mobile: z.string().nullable().optional(),
+  phone: z.string().nullable().optional(),
+  email: z.string().nullable().optional(),
+  area: z.string().nullable().optional(),
+  city: z.string().nullable().optional(),
+  category: z.string().nullable().optional(),
+  requirement: z.string().nullable().optional(),
+});
+
+function parseOptionalBudget(
+  raw: string | number | null | undefined
+): number | undefined {
+  if (raw === null || raw === undefined || raw === '') return undefined;
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 0) return raw;
+  const parsed = parseBudget(String(raw));
+  return parsed !== null && parsed >= 0 ? parsed : undefined;
+}
+
+/**
  * Universal helper that safely normalizes raw portal payloads into NormalizedPortalLead
  */
 export function normalizePortalPayload(
@@ -108,6 +134,7 @@ export function normalizePortalPayload(
 
   if (normSource.includes('99acres')) {
     const parsed = NinetyNineAcresPayloadSchema.parse(raw);
+    const budgetMax = parseOptionalBudget(parsed.budget);
     return {
       name: parsed.name ?? null,
       phone: parsed.phone,
@@ -116,11 +143,13 @@ export function normalizePortalPayload(
       project_name: parsed.projName ?? null,
       location_preference: parsed.location ?? null,
       notes: parsed.query ?? null,
+      ...(budgetMax !== undefined ? { budget_max: budgetMax } : {}),
     };
   }
 
   if (normSource.includes('magicbricks')) {
     const parsed = MagicBricksPayloadSchema.parse(raw);
+    const budgetMax = parseOptionalBudget(parsed.budget);
     return {
       name: parsed.name ?? null,
       phone: parsed.mobile,
@@ -129,6 +158,7 @@ export function normalizePortalPayload(
       project_name: parsed.project ?? null,
       location_preference: parsed.city ?? null,
       notes: parsed.message ?? null,
+      ...(budgetMax !== undefined ? { budget_max: budgetMax } : {}),
     };
   }
 
@@ -157,8 +187,26 @@ export function normalizePortalPayload(
     };
   }
 
+  if (normSource.includes('justdial')) {
+    const parsed = JustDialPayloadSchema.parse(raw);
+    const phone = (parsed.mobile || parsed.phone || '').trim();
+    if (phone.length < 7) {
+      throw new Error('Phone number is required for JustDial lead');
+    }
+    return {
+      name: parsed.name ?? null,
+      phone,
+      email: parsed.email || null,
+      source: 'JustDial',
+      property_type: parsed.category ?? null,
+      location_preference: parsed.area || parsed.city || null,
+      notes: parsed.requirement ?? null,
+    };
+  }
+
   if (normSource.includes('meta')) {
     const parsed = MetaLeadAdsPayloadSchema.parse(raw);
+    const budgetMax = parseOptionalBudget(parsed.budget);
     return {
       name: parsed.full_name ?? null,
       phone: parsed.phone_number,
@@ -166,7 +214,18 @@ export function normalizePortalPayload(
       source: 'MetaLeadAds',
       configuration: parsed.bhk ?? null,
       notes: parsed.form_id ? `Form ID: ${parsed.form_id}` : null,
+      ...(budgetMax !== undefined ? { budget_max: budgetMax } : {}),
     };
+  }
+
+  if (normSource.includes('custom')) {
+    return NormalizedPortalLeadSchema.parse({
+      ...raw,
+      source:
+        typeof raw.source === 'string' && raw.source
+          ? raw.source
+          : 'CustomWebhooks',
+    });
   }
 
   // Fallback to generic normalized schema

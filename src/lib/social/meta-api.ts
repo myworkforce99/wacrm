@@ -131,3 +131,100 @@ export async function publishFacebookPost(params: {
     };
   }
 }
+
+/**
+ * Subscribe a Facebook Page to `leadgen` webhooks for this app.
+ */
+export async function subscribePageToLeadgen(params: {
+  pageId: string;
+  pageAccessToken: string;
+}): Promise<{ success: boolean; error?: string }> {
+  try {
+    const res = await fetch(
+      `${GRAPH_BASE}/${params.pageId}/subscribed_apps?subscribed_fields=leadgen&access_token=${encodeURIComponent(
+        params.pageAccessToken
+      )}`,
+      { method: 'POST' }
+    );
+    const data = (await res.json().catch(() => ({}))) as {
+      success?: boolean;
+      error?: { message?: string };
+    };
+    if (!res.ok || data.success === false) {
+      return {
+        success: false,
+        error: data.error?.message ?? `Meta subscribe failed (${res.status})`,
+      };
+    }
+    return { success: true };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Network error',
+    };
+  }
+}
+
+export interface MetaLeadDetailsResult {
+  leadgen_id: string;
+  form_id?: string;
+  full_name?: string;
+  phone_number?: string;
+  email?: string;
+  budget?: string;
+  bhk?: string;
+}
+
+/**
+ * Fetch lead form field answers for a `leadgen_id` via Graph API.
+ */
+export async function fetchMetaLeadDetails(params: {
+  leadgenId: string;
+  accessToken: string;
+}): Promise<MetaLeadDetailsResult | null> {
+  const res = await fetch(
+    `${GRAPH_BASE}/${encodeURIComponent(params.leadgenId)}?fields=id,created_time,form_id,field_data&access_token=${encodeURIComponent(
+      params.accessToken
+    )}`
+  );
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({}));
+    console.error('[meta-leads] Graph API fetch failed:', res.status, errBody);
+    return null;
+  }
+
+  const data = (await res.json()) as {
+    id?: string;
+    form_id?: string;
+    field_data?: Array<{ name?: string; values?: string[] }>;
+  };
+
+  const out: MetaLeadDetailsResult = {
+    leadgen_id: data.id || params.leadgenId,
+    form_id: data.form_id,
+  };
+
+  for (const field of data.field_data ?? []) {
+    const key = (field.name ?? '').toLowerCase();
+    const val = field.values?.[0]?.trim();
+    if (!val) continue;
+
+    if (key === 'full_name' || key === 'name' || key === 'first_name') {
+      out.full_name = out.full_name ? `${out.full_name} ${val}` : val;
+    } else if (key === 'phone_number' || key === 'phone' || key === 'mobile') {
+      out.phone_number = val;
+    } else if (key === 'email') {
+      out.email = val;
+    } else if (key.includes('budget') || key.includes('price')) {
+      out.budget = val;
+    } else if (
+      key.includes('bhk') ||
+      key.includes('configuration') ||
+      key.includes('property_type')
+    ) {
+      out.bhk = val;
+    }
+  }
+
+  return out;
+}
