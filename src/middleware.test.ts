@@ -155,4 +155,15 @@ describe('middleware — refreshed auth cookies survive redirects', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('location')).toBeNull();
   });
+
+  it('redirects unauthenticated users on /social-media to /login', async () => {
+    mockUser = null;
+
+    const res = await middleware(
+      new NextRequest('https://app.test/social-media')
+    );
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toContain('/login');
+  });
 });

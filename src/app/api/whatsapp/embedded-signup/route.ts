@@ -150,7 +150,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const metaAppId = process.env.META_APP_ID;
+    const metaAppId =
+      process.env.META_APP_ID || process.env.NEXT_PUBLIC_META_APP_ID;
     const metaAppSecret = process.env.META_APP_SECRET;
     if (!metaAppId || !metaAppSecret) {
       return NextResponse.json(
@@ -370,7 +371,10 @@ export async function POST(request: Request) {
         wabaId: waba_id,
         accessToken,
       });
-      const state = appSubscriptionState(subs, process.env.META_APP_ID);
+      const state = appSubscriptionState(
+        subs,
+        process.env.META_APP_ID || process.env.NEXT_PUBLIC_META_APP_ID
+      );
       wabaSubscription = {
         checked: true,
         subscribed: state.subscribed,

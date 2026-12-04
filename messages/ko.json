@@ -2775,7 +2775,9 @@
       "configure": "구성",
       "configureArrow": "구성 →",
       "addConfigureArrow": "+ 구성 →",
-      "adminRequired": "관리자 권한 필요"
+      "adminRequired": "관리자 권한 필요",
+      "metaLeadAdsConnected": "Meta 잠재고객 광고가 성공적으로 연결되었습니다!",
+      "oauthFailed": "Meta 연결 실패: {error}"
     },
     "modal": {
       "manageTitle": "{portal} 관리",

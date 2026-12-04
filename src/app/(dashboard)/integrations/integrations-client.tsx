@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import {
@@ -54,10 +55,25 @@ export function IntegrationsClient({
   role,
 }: IntegrationsClientProps) {
   const t = useTranslations('Integrations');
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [copied, setCopied] = useState(false);
   const [selectedPortal, setSelectedPortal] = useState<PortalConfig | null>(
     null
   );
+
+  useEffect(() => {
+    const connected = searchParams.get('connected');
+    const error = searchParams.get('error');
+
+    if (connected === 'MetaLeadAds') {
+      toast.success(t('ui.metaLeadAdsConnected'));
+      router.replace('/integrations');
+    } else if (error) {
+      toast.error(t('ui.oauthFailed', { error }));
+      router.replace('/integrations');
+    }
+  }, [searchParams, router, t]);
 
   const handleCopy = async () => {
     try {

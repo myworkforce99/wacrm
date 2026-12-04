@@ -6,42 +6,153 @@ import { encryptToken } from '@/lib/social/encryption';
 import { META_SOCIAL_GRAPH_BASE } from '@/lib/meta/constants';
 import { subscribePageToLeadgen } from '@/lib/social/meta-api';
 
+interface MetaPageEntry {
+  id: string;
+  name?: string;
+  access_token?: string;
+  instagram_business_account?: { id: string };
+  connected_instagram_account?: { id: string };
+}
+
+async function fetchMetaPages(accessToken: string): Promise<MetaPageEntry[]> {
+  const encodedToken = encodeURIComponent(accessToken);
+  const fields =
+    'id,name,access_token,instagram_business_account,connected_instagram_account';
+
+  const meRes = await fetch(
+    `${META_SOCIAL_GRAPH_BASE}/me/accounts?fields=${fields}&access_token=${encodedToken}`
+  );
+  const meData = (await meRes.json()) as {
+    data?: MetaPageEntry[];
+    error?: { message?: string };
+  };
+  if (meData.error) {
+    console.error('[social/callback] /me/accounts error:', meData.error);
+  }
+  if (meData.data && meData.data.length > 0) {
+    return meData.data;
+  }
+
+  // Business Integration System User (BISU) tokens from Facebook Login
+  // for Business expose pages via /me/assigned_pages rather than /me/accounts.
+  const assignedRes = await fetch(
+    `${META_SOCIAL_GRAPH_BASE}/me/assigned_pages?fields=${fields}&access_token=${encodedToken}`
+  );
+  const assignedData = (await assignedRes.json()) as {
+    data?: MetaPageEntry[];
+    error?: { message?: string };
+  };
+  if (assignedData.error) {
+    console.error(
+      '[social/callback] /me/assigned_pages error:',
+      assignedData.error
+    );
+  }
+  if (assignedData.data && assignedData.data.length > 0) {
+    return assignedData.data;
+  }
+
+  // Pages owned by a Meta Business Portfolio may appear under /me/businesses
+  // when not directly surfaced in /me/accounts.
+  const bizRes = await fetch(
+    `${META_SOCIAL_GRAPH_BASE}/me/businesses?fields=id,name,owned_pages{${fields}},client_pages{${fields}}&access_token=${encodedToken}`
+  );
+  const bizData = (await bizRes.json()) as {
+    data?: Array<{
+      owned_pages?: { data?: MetaPageEntry[] };
+      client_pages?: { data?: MetaPageEntry[] };
+    }>;
+    error?: { message?: string };
+  };
+  if (bizData.error) {
+    console.error('[social/callback] /me/businesses error:', bizData.error);
+  }
+  const bizPages = (bizData.data ?? []).flatMap((biz) => [
+    ...(biz.owned_pages?.data ?? []),
+    ...(biz.client_pages?.data ?? []),
+  ]);
+  if (bizPages.length > 0) {
+    return bizPages;
+  }
+
+  // Diagnostic: log granted/declined permissions (non-sensitive) when no pages are found
+  try {
+    const permsRes = await fetch(
+      `${META_SOCIAL_GRAPH_BASE}/me/permissions?access_token=${encodedToken}`
+    );
+    const permsData = (await permsRes.json()) as {
+      data?: Array<{ permission: string; status: string }>;
+    };
+    console.warn(
+      '[social/callback] No pages found; token permissions:',
+      permsData.data ?? permsData
+    );
+  } catch {
+    // Non-fatal diagnostic
+  }
+
+  return [];
+}
+
 export async function GET(request: NextRequest) {
-  const metaAppId = process.env.META_APP_ID || '';
+  const metaAppId =
+    process.env.META_APP_ID || process.env.NEXT_PUBLIC_META_APP_ID || '';
   const metaAppSecret = process.env.META_APP_SECRET || '';
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || '';
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin
+  ).replace(/\/+$/, '');
   const redirectUri = `${siteUrl}/api/social/callback`;
 
   const code = request.nextUrl.searchParams.get('code');
   const rawState = request.nextUrl.searchParams.get('state');
-
-  if (!code || !rawState) {
-    return NextResponse.redirect(
-      `${siteUrl}/social-media?error=oauth_cancelled`
-    );
-  }
+  const oauthError = request.nextUrl.searchParams.get('error');
+  const oauthErrorReason = request.nextUrl.searchParams.get('error_reason');
+  const oauthErrorDesc = request.nextUrl.searchParams.get('error_description');
 
   let platform = 'instagram';
-  try {
-    const parsed = JSON.parse(
-      Buffer.from(rawState, 'base64').toString('utf8')
-    ) as { platform?: string };
-    if (parsed.platform) platform = parsed.platform;
-  } catch {
-    // Default to instagram
+  if (rawState) {
+    try {
+      const parsed = JSON.parse(
+        Buffer.from(rawState, 'base64').toString('utf8')
+      ) as { platform?: string };
+      if (parsed.platform) platform = parsed.platform;
+    } catch {
+      // Default to instagram
+    }
+  }
+  const isLeadAds = platform === 'lead_ads';
+  const errorBasePath = isLeadAds ? '/integrations' : '/social-media';
+
+  if (oauthError || !code || !rawState) {
+    if (oauthError) {
+      console.error('[social/callback] OAuth error from Meta:', {
+        oauthError,
+        oauthErrorReason,
+        oauthErrorDesc,
+      });
+    }
+    return NextResponse.redirect(
+      `${siteUrl}${errorBasePath}?error=oauth_cancelled`
+    );
   }
 
   try {
     const { accountId, role } = await getCurrentAccount();
     if (!canConnectSocialAccount(role)) {
-      return NextResponse.redirect(`${siteUrl}/social-media?error=forbidden`);
+      return NextResponse.redirect(
+        `${siteUrl}${errorBasePath}?error=forbidden`
+      );
     }
 
-    // Exchange short-lived code for long-lived access token
+    // Exchange authorization code for access token
     const tokenRes = await fetch(
-      `${META_SOCIAL_GRAPH_BASE}/oauth/access_token?client_id=${metaAppId}&client_secret=${metaAppSecret}&redirect_uri=${encodeURIComponent(
+      `${META_SOCIAL_GRAPH_BASE}/oauth/access_token?client_id=${encodeURIComponent(
+        metaAppId
+      )}&client_secret=${encodeURIComponent(
+        metaAppSecret
+      )}&redirect_uri=${encodeURIComponent(
         redirectUri
-      )}&code=${code}`
+      )}&code=${encodeURIComponent(code)}`
     );
     const tokenData = (await tokenRes.json()) as {
       access_token?: string;
@@ -50,67 +161,182 @@ export async function GET(request: NextRequest) {
     };
 
     if (!tokenData.access_token) {
-      return NextResponse.redirect(
-        `${siteUrl}/social-media?error=token_exchange_failed`
+      console.error(
+        '[social/callback] Token exchange failed:',
+        tokenData.error ?? tokenData
       );
+      return NextResponse.redirect(
+        `${siteUrl}${errorBasePath}?error=token_exchange_failed`
+      );
+    }
+
+    // Standard OAuth /oauth/access_token returns a short-lived (~1-2h) User
+    // token when expires_in is present. Exchange it for a 60-day long-lived
+    // token so Instagram connections stay valid and derived Page tokens do not
+    // expire. Non-expiring BISU tokens (expires_in omitted) skip this step.
+    let resolvedAccessToken = tokenData.access_token;
+    let resolvedExpiresIn = tokenData.expires_in;
+    if (tokenData.expires_in && tokenData.expires_in < 60 * 60 * 24 * 7) {
+      try {
+        const longRes = await fetch(
+          `${META_SOCIAL_GRAPH_BASE}/oauth/access_token?grant_type=fb_exchange_token&client_id=${encodeURIComponent(
+            metaAppId
+          )}&client_secret=${encodeURIComponent(
+            metaAppSecret
+          )}&fb_exchange_token=${encodeURIComponent(tokenData.access_token)}`
+        );
+        const longData = (await longRes.json()) as {
+          access_token?: string;
+          expires_in?: number;
+        };
+        if (longData.access_token) {
+          resolvedAccessToken = longData.access_token;
+          if (longData.expires_in) {
+            resolvedExpiresIn = longData.expires_in;
+          }
+        }
+      } catch (exchangeErr) {
+        console.warn(
+          '[social/callback] Long-lived token exchange skipped:',
+          exchangeErr
+        );
+      }
     }
 
     let platformUserId: string;
     let displayName: string;
     let avatarUrl: string | null = null;
-    let tokenToPersist: string = tokenData.access_token;
-    const accessToken: string = tokenData.access_token;
-    const isLeadAds = platform === 'lead_ads';
+    let tokenToPersist: string = resolvedAccessToken;
+    const accessToken: string = resolvedAccessToken;
     const dbPlatform = isLeadAds ? 'facebook' : platform;
 
+    const pages = await fetchMetaPages(accessToken);
+
     if (platform === 'instagram') {
-      const meRes = await fetch(
-        `${META_SOCIAL_GRAPH_BASE}/me/accounts?access_token=${accessToken}`
-      );
-      const meData = (await meRes.json()) as {
-        data?: Array<{ id: string; access_token: string }>;
-      };
-      const page = meData.data?.[0];
-      if (!page) {
-        return NextResponse.redirect(
-          `${siteUrl}/social-media?error=no_page_found`
+      let igAccountId: string | null = null;
+      let igLookupToken = accessToken;
+
+      for (const page of pages) {
+        const inlineIg =
+          page.instagram_business_account ?? page.connected_instagram_account;
+        if (inlineIg?.id) {
+          igAccountId = inlineIg.id;
+          igLookupToken = page.access_token || accessToken;
+          break;
+        }
+        const pageToken = page.access_token || accessToken;
+        const igRes = await fetch(
+          `${META_SOCIAL_GRAPH_BASE}/${encodeURIComponent(page.id)}?fields=instagram_business_account,connected_instagram_account&access_token=${encodeURIComponent(pageToken)}`
         );
+        const igData = (await igRes.json()) as {
+          instagram_business_account?: { id: string };
+          connected_instagram_account?: { id: string };
+          error?: { message?: string };
+        };
+        if (igData.error) {
+          console.error(
+            `[social/callback] /${page.id} IG lookup error:`,
+            igData.error
+          );
+        }
+        const linkedIg =
+          igData.instagram_business_account ??
+          igData.connected_instagram_account;
+        if (linkedIg?.id) {
+          igAccountId = linkedIg.id;
+          igLookupToken = pageToken;
+          break;
+        }
+
+        const pageIgEdgeRes = await fetch(
+          `${META_SOCIAL_GRAPH_BASE}/${encodeURIComponent(page.id)}/instagram_accounts?fields=id,username,profile_pic&access_token=${encodeURIComponent(pageToken)}`
+        );
+        const pageIgEdgeData = (await pageIgEdgeRes.json()) as {
+          data?: Array<{ id: string }>;
+        };
+        if (pageIgEdgeData.data?.[0]?.id) {
+          igAccountId = pageIgEdgeData.data[0].id;
+          igLookupToken = pageToken;
+          break;
+        }
       }
 
-      const igRes = await fetch(
-        `${META_SOCIAL_GRAPH_BASE}/${page.id}?fields=instagram_business_account&access_token=${page.access_token}`
-      );
-      const igData = (await igRes.json()) as {
-        instagram_business_account?: { id: string };
-      };
-      const igAccount = igData.instagram_business_account;
-      if (!igAccount) {
+      // Fallback for BISU tokens where Instagram accounts are assigned directly
+      if (!igAccountId) {
+        const assignedIgRes = await fetch(
+          `${META_SOCIAL_GRAPH_BASE}/me/assigned_instagram_accounts?fields=id,username,profile_pic&access_token=${encodeURIComponent(accessToken)}`
+        );
+        const assignedIgData = (await assignedIgRes.json()) as {
+          data?: Array<{ id: string; username?: string; profile_pic?: string }>;
+          error?: { message?: string };
+        };
+        if (assignedIgData.error) {
+          console.error(
+            '[social/callback] /me/assigned_instagram_accounts error:',
+            assignedIgData.error
+          );
+        }
+        const assignedIg = assignedIgData.data?.[0];
+        if (assignedIg?.id) {
+          igAccountId = assignedIg.id;
+        }
+      }
+
+      // Fallback for Business Portfolio-owned Instagram accounts when the
+      // Page <-> IG link is not surfaced on /me/accounts.
+      if (!igAccountId) {
+        const bizIgRes = await fetch(
+          `${META_SOCIAL_GRAPH_BASE}/me/businesses?fields=id,name,owned_instagram_accounts{id,name,username,profile_picture_url}&access_token=${encodeURIComponent(accessToken)}`
+        );
+        const bizIgData = (await bizIgRes.json()) as {
+          data?: Array<{
+            owned_instagram_accounts?: { data?: Array<{ id: string }> };
+          }>;
+          error?: { message?: string };
+        };
+        if (bizIgData.error) {
+          console.error(
+            '[social/callback] /me/businesses IG error:',
+            bizIgData.error
+          );
+        }
+        const bizIg = (bizIgData.data ?? [])
+          .flatMap((b) => b.owned_instagram_accounts?.data ?? [])
+          .find((ig) => Boolean(ig?.id));
+        if (bizIg?.id) {
+          igAccountId = bizIg.id;
+          igLookupToken = accessToken;
+        }
+      }
+
+      if (!igAccountId) {
+        console.warn('[social/callback] No Instagram account found on pages:', {
+          pageCount: pages.length,
+          pages: pages.map((p) => ({ id: p.id, name: p.name })),
+        });
         return NextResponse.redirect(
-          `${siteUrl}/social-media?error=no_ig_account`
+          `${siteUrl}/social-media?error=${pages.length === 0 ? 'no_page_found' : 'no_ig_account'}`
         );
       }
 
       const igDetailRes = await fetch(
-        `${META_SOCIAL_GRAPH_BASE}/${igAccount.id}?fields=name,profile_picture_url&access_token=${page.access_token}`
+        `${META_SOCIAL_GRAPH_BASE}/${encodeURIComponent(igAccountId)}?fields=name,username,profile_picture_url&access_token=${encodeURIComponent(igLookupToken)}`
       );
       const igDetail = (await igDetailRes.json()) as {
         name?: string;
+        username?: string;
         profile_picture_url?: string;
       };
-      platformUserId = igAccount.id;
-      displayName = igDetail.name ?? '@instagram_account';
+      platformUserId = igAccountId;
+      displayName =
+        igDetail.name ??
+        (igDetail.username ? `@${igDetail.username}` : '@instagram_account');
       avatarUrl = igDetail.profile_picture_url ?? null;
     } else {
-      const pagesRes = await fetch(
-        `${META_SOCIAL_GRAPH_BASE}/me/accounts?fields=id,name,access_token&access_token=${accessToken}`
-      );
-      const pagesData = (await pagesRes.json()) as {
-        data?: Array<{ id: string; name: string; access_token?: string }>;
-      };
-      const page = pagesData.data?.[0];
+      const page = pages[0];
       if (!page) {
         return NextResponse.redirect(
-          `${siteUrl}${isLeadAds ? '/integrations' : '/social-media'}?error=no_page_found`
+          `${siteUrl}${errorBasePath}?error=no_page_found`
         );
       }
       platformUserId = page.id;
@@ -128,8 +354,8 @@ export async function GET(request: NextRequest) {
     }
 
     const tokenEncrypted = encryptToken(tokenToPersist);
-    const tokenExpiresAt = tokenData.expires_in
-      ? new Date(Date.now() + tokenData.expires_in * 1000).toISOString()
+    const tokenExpiresAt = resolvedExpiresIn
+      ? new Date(Date.now() + resolvedExpiresIn * 1000).toISOString()
       : null;
 
     const db = await createClient();
@@ -148,8 +374,9 @@ export async function GET(request: NextRequest) {
     );
 
     if (error) {
+      console.error('[social/callback] DB save failed:', error);
       return NextResponse.redirect(
-        `${siteUrl}${isLeadAds ? '/integrations' : '/social-media'}?error=db_save_failed`
+        `${siteUrl}${errorBasePath}?error=db_save_failed`
       );
     }
 
@@ -186,9 +413,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(
       `${siteUrl}/social-media?connected=${platform}`
     );
-  } catch {
+  } catch (err) {
+    console.error('[social/callback] Unexpected error:', err);
     return NextResponse.redirect(
-      `${siteUrl}/social-media?error=unexpected_error`
+      `${siteUrl}${errorBasePath}?error=unexpected_error`
     );
   }
 }

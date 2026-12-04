@@ -2776,7 +2776,9 @@
       "configure": "Configure",
       "configureArrow": "Configure →",
       "addConfigureArrow": "+ Configure →",
-      "adminRequired": "Admin permissions required"
+      "adminRequired": "Admin permissions required",
+      "metaLeadAdsConnected": "Meta Lead Ads connected successfully!",
+      "oauthFailed": "Meta connection failed: {error}"
     },
     "modal": {
       "manageTitle": "Manage {portal}",

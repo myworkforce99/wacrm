@@ -233,4 +233,60 @@ describe('POST /api/social/publish', () => {
       })
     );
   });
+
+  it('rejects publishing when the social account is disconnected', async () => {
+    mocks.getCurrentAccount.mockResolvedValue({
+      role: 'admin',
+      accountId: 'acc-1',
+    });
+
+    const updateMock = vi.fn().mockReturnValue({
+      eq: vi.fn().mockResolvedValue({ error: null }),
+    });
+
+    mocks.supabase.from.mockImplementation((table: string) => {
+      if (table === 'social_posts') {
+        return {
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                single: vi.fn().mockResolvedValue({
+                  data: {
+                    id: 'post-1',
+                    account_id: 'acc-1',
+                    media_url: 'https://storage/image.png',
+                    caption: 'Instagram post',
+                    social_account: {
+                      platform: 'instagram',
+                      platform_user_id: 'ig-123',
+                      access_token_enc: 'enc_token',
+                      is_active: false,
+                    },
+                  },
+                  error: null,
+                }),
+              }),
+            }),
+          }),
+          update: updateMock,
+        };
+      }
+      return {};
+    });
+
+    const req = new NextRequest('http://localhost/api/social/publish', {
+      method: 'POST',
+      body: JSON.stringify({ post_id: 'post-1' }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(400);
+    expect(mocks.decryptToken).not.toHaveBeenCalled();
+    expect(updateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 'failed',
+        failure_reason: 'Social account is disconnected',
+      })
+    );
+  });
 });

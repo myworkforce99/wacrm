@@ -62,6 +62,7 @@ export function loadFacebookSdk(appId: string): Promise<void> {
     script.crossOrigin = 'anonymous';
     script.onerror = () => {
       fbSdkPromise = null;
+      script.remove();
       reject(new Error('Failed to load Facebook SDK'));
     };
     document.body.appendChild(script);

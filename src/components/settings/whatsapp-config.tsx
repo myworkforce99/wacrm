@@ -365,7 +365,12 @@ export function WhatsAppConfig() {
               ? JSON.parse(event.data)
               : event.data;
           if (data && data.type === 'WA_EMBEDDED_SIGNUP') {
-            if (data.event === 'FINISH' && data.data) {
+            if (
+              (data.event === 'FINISH' ||
+                data.event === 'FINISH_ONLY_WABA' ||
+                data.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING') &&
+              data.data
+            ) {
               sessionData = {
                 phone_number_id: data.data.phone_number_id,
                 waba_id: data.data.waba_id,
@@ -387,7 +392,14 @@ export function WhatsAppConfig() {
                   }
                 );
               }
-            } else if (data.event === 'CANCEL') {
+            } else if (data.event === 'CANCEL' || data.event === 'ERROR') {
+              if (data.event === 'ERROR') {
+                const errMsg =
+                  data.data?.error_message ||
+                  'Meta Embedded Signup reported an error';
+                setConnectError(errMsg);
+                toast.error(t('embeddedSignupFailed', { error: errMsg }));
+              }
               setConnecting(false);
               setConnectStep(null);
               window.removeEventListener('message', messageListener);

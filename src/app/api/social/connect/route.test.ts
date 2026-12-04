@@ -65,7 +65,10 @@ describe('GET /api/social/connect', () => {
       `facebook.com/${META_SOCIAL_GRAPH_VERSION}/dialog/oauth`
     );
     expect(location).toContain('client_id=test-meta-app-id');
+    expect(location).toContain('response_type=code');
+    expect(location).toContain('auth_type=rerequest');
     expect(location).toContain('instagram_content_publish');
+    expect(location).toContain('business_management');
   });
 
   it('redirects admin to facebook oauth dialog with facebook page scopes', async () => {
@@ -83,10 +86,13 @@ describe('GET /api/social/connect', () => {
     expect(location).toContain(
       `facebook.com/${META_SOCIAL_GRAPH_VERSION}/dialog/oauth`
     );
+    expect(location).toContain('response_type=code');
+    expect(location).toContain('auth_type=rerequest');
     expect(location).toContain('pages_manage_posts');
+    expect(location).toContain('business_management');
   });
 
-  it('uses config_id instead of scope when NEXT_PUBLIC_META_SOCIAL_CONFIG_ID is set', async () => {
+  it('uses config_id with code response_type instead of scope when NEXT_PUBLIC_META_SOCIAL_CONFIG_ID is set', async () => {
     process.env.NEXT_PUBLIC_META_SOCIAL_CONFIG_ID = 'social-config-999';
     mocks.getCurrentAccount.mockResolvedValue({
       role: 'admin',
@@ -100,6 +106,8 @@ describe('GET /api/social/connect', () => {
     expect(res.status).toBe(307);
     const location = res.headers.get('location');
     expect(location).toContain('config_id=social-config-999');
+    expect(location).toContain('response_type=code');
+    expect(location).not.toContain('override_default_response_type=');
     expect(location).not.toContain('scope=');
   });
 });

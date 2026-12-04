@@ -107,6 +107,7 @@ export async function middleware(request: NextRequest) {
     '/team',
     '/agents',
     '/notifications',
+    '/social-media',
   ];
   const isPrefetch =
     request.headers.get('next-router-prefetch') === '1' ||

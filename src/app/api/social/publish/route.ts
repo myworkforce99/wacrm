@@ -61,6 +61,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
   }
 
+  if (post.social_account.is_active === false) {
+    await db
+      .from('social_posts')
+      .update({
+        status: 'failed',
+        failure_reason: 'Social account is disconnected',
+      })
+      .eq('id', postId);
+    return NextResponse.json(
+      { error: 'SOCIAL_ACCOUNT_DISCONNECTED' },
+      { status: 400 }
+    );
+  }
+
   if (!post.media_url) {
     return NextResponse.json({ error: 'MISSING_MEDIA' }, { status: 400 });
   }

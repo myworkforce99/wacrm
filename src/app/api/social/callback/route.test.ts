@@ -1,0 +1,327 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { GET } from './route';
+import { NextRequest } from 'next/server';
+
+const mocks = vi.hoisted(() => ({
+  getCurrentAccount: vi.fn(),
+  encryptToken: vi.fn().mockReturnValue('enc-token'),
+  subscribePageToLeadgen: vi.fn().mockResolvedValue({ success: true }),
+  upsert: vi.fn(),
+  supabase: {
+    from: vi.fn(),
+  },
+}));
+
+vi.mock('@/lib/auth/account', () => ({
+  getCurrentAccount: mocks.getCurrentAccount,
+}));
+
+vi.mock('@/lib/social/encryption', () => ({
+  encryptToken: mocks.encryptToken,
+}));
+
+vi.mock('@/lib/social/meta-api', () => ({
+  subscribePageToLeadgen: mocks.subscribePageToLeadgen,
+}));
+
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: vi
+    .fn()
+    .mockImplementation(() => Promise.resolve(mocks.supabase)),
+}));
+
+function encodeState(platform: string) {
+  return Buffer.from(JSON.stringify({ platform })).toString('base64');
+}
+
+describe('GET /api/social/callback', () => {
+  const originalEnv = process.env;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env = {
+      ...originalEnv,
+      META_APP_ID: 'app-123',
+      META_APP_SECRET: 'secret-456',
+      NEXT_PUBLIC_SITE_URL: 'https://crm.example.com',
+    };
+    mocks.getCurrentAccount.mockResolvedValue({
+      accountId: 'acc-1',
+      role: 'admin',
+    });
+    mocks.upsert.mockResolvedValue({ error: null });
+    mocks.supabase.from.mockReturnValue({
+      upsert: mocks.upsert,
+    });
+  });
+
+  it('redirects to /integrations on oauth cancellation when platform is lead_ads', async () => {
+    const req = new NextRequest(
+      `http://localhost/api/social/callback?error=access_denied&state=${encodeState('lead_ads')}`
+    );
+    const res = await GET(req);
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe(
+      'https://crm.example.com/integrations?error=oauth_cancelled'
+    );
+  });
+
+  it('exchanges short-lived token for long-lived token and finds instagram business account on a secondary page', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        json: async () => ({ access_token: 'short-tok-1', expires_in: 3600 }),
+      })
+      .mockResolvedValueOnce({
+        json: async () => ({
+          access_token: 'long-tok-60d',
+          expires_in: 5184000,
+        }),
+      })
+      .mockResolvedValueOnce({
+        json: async () => ({
+          data: [
+            { id: 'page-1', name: 'Personal Page', access_token: 'ptok-1' },
+            {
+              id: 'page-2',
+              name: 'Realty Page',
+              access_token: 'ptok-2',
+              instagram_business_account: { id: 'ig-999' },
+            },
+          ],
+        }),
+      })
+      .mockResolvedValueOnce({
+        json: async () => ({ instagram_business_account: undefined }),
+      })
+      .mockResolvedValueOnce({
+        json: async () => ({ data: [] }),
+      })
+      .mockResolvedValueOnce({
+        json: async () => ({
+          name: 'Prestige Homes',
+          profile_picture_url: 'https://cdn.example.com/ig.jpg',
+        }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const req = new NextRequest(
+      `http://localhost/api/social/callback?code=code-abc&state=${encodeState('instagram')}`
+    );
+    const res = await GET(req);
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe(
+      'https://crm.example.com/social-media?connected=instagram'
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('grant_type=fb_exchange_token')
+    );
+    expect(mocks.encryptToken).toHaveBeenCalledWith('long-tok-60d');
+    expect(mocks.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        account_id: 'acc-1',
+        platform: 'instagram',
+        platform_user_id: 'ig-999',
+        display_name: 'Prestige Homes',
+      }),
+      expect.any(Object)
+    );
+  });
+
+  it('falls back to /me/assigned_pages when /me/accounts returns empty (Business Login BISU token)', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        json: async () => ({ access_token: 'bisu-tok-1' }),
+      })
+      .mockResolvedValueOnce({
+        json: async () => ({ data: [] }),
+      })
+      .mockResolvedValueOnce({
+        json: async () => ({
+          data: [
+            {
+              id: 'page-777',
+              name: 'Assigned Realty Page',
+              access_token: 'page-tok-777',
+            },
+          ],
+        }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const req = new NextRequest(
+      `http://localhost/api/social/callback?code=code-xyz&state=${encodeState('facebook')}`
+    );
+    const res = await GET(req);
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe(
+      'https://crm.example.com/social-media?connected=facebook'
+    );
+    expect(mocks.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        account_id: 'acc-1',
+        platform: 'facebook',
+        platform_user_id: 'page-777',
+        display_name: 'Assigned Realty Page',
+      }),
+      expect.any(Object)
+    );
+  });
+
+  it('falls back to /me/businesses owned_pages when /me/accounts and /me/assigned_pages return empty', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        json: async () => ({ access_token: 'user-tok-1' }),
+      })
+      .mockResolvedValueOnce({
+        json: async () => ({ data: [] }),
+      })
+      .mockResolvedValueOnce({
+        json: async () => ({ data: [] }),
+      })
+      .mockResolvedValueOnce({
+        json: async () => ({
+          data: [
+            {
+              id: 'biz-1',
+              owned_pages: {
+                data: [
+                  {
+                    id: 'page-888',
+                    name: 'Business Owned Page',
+                    access_token: 'page-tok-888',
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const req = new NextRequest(
+      `http://localhost/api/social/callback?code=code-biz&state=${encodeState('facebook')}`
+    );
+    const res = await GET(req);
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe(
+      'https://crm.example.com/social-media?connected=facebook'
+    );
+    expect(mocks.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        account_id: 'acc-1',
+        platform: 'facebook',
+        platform_user_id: 'page-888',
+        display_name: 'Business Owned Page',
+      }),
+      expect.any(Object)
+    );
+  });
+
+  it('uses connected_instagram_account when instagram_business_account is absent', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        json: async () => ({ access_token: 'user-tok-1' }),
+      })
+      .mockResolvedValueOnce({
+        json: async () => ({
+          data: [
+            {
+              id: 'page-1',
+              name: 'Realty Page',
+              access_token: 'ptok-1',
+              connected_instagram_account: { id: 'ig-connected-1' },
+            },
+          ],
+        }),
+      })
+      .mockResolvedValueOnce({
+        json: async () => ({
+          username: 'bussirealty',
+          profile_picture_url: 'https://cdn.example.com/ig2.jpg',
+        }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const req = new NextRequest(
+      `http://localhost/api/social/callback?code=code-conn&state=${encodeState('instagram')}`
+    );
+    const res = await GET(req);
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe(
+      'https://crm.example.com/social-media?connected=instagram'
+    );
+    expect(mocks.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        platform: 'instagram',
+        platform_user_id: 'ig-connected-1',
+        display_name: '@bussirealty',
+      }),
+      expect.any(Object)
+    );
+  });
+
+  it('falls back to /me/businesses owned_instagram_accounts when page has no linked IG field', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        json: async () => ({ access_token: 'user-tok-1' }),
+      })
+      .mockResolvedValueOnce({
+        json: async () => ({
+          data: [{ id: 'page-1', name: 'Realty Page', access_token: 'ptok-1' }],
+        }),
+      })
+      .mockResolvedValueOnce({
+        json: async () => ({}),
+      })
+      .mockResolvedValueOnce({
+        json: async () => ({ data: [] }),
+      })
+      .mockResolvedValueOnce({
+        json: async () => ({ data: [] }),
+      })
+      .mockResolvedValueOnce({
+        json: async () => ({
+          data: [
+            {
+              id: 'biz-1',
+              owned_instagram_accounts: { data: [{ id: 'ig-biz-555' }] },
+            },
+          ],
+        }),
+      })
+      .mockResolvedValueOnce({
+        json: async () => ({
+          name: 'Bussi Studio',
+          profile_picture_url: 'https://cdn.example.com/ig3.jpg',
+        }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const req = new NextRequest(
+      `http://localhost/api/social/callback?code=code-biz-ig&state=${encodeState('instagram')}`
+    );
+    const res = await GET(req);
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe(
+      'https://crm.example.com/social-media?connected=instagram'
+    );
+    expect(mocks.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        platform: 'instagram',
+        platform_user_id: 'ig-biz-555',
+        display_name: 'Bussi Studio',
+      }),
+      expect.any(Object)
+    );
+  });
+});
