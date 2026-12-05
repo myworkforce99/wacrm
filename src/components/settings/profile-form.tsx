@@ -306,7 +306,7 @@ export function ProfileForm() {
                 <div>
                   <dt className="text-muted-foreground">{t('role')}</dt>
                   <dd className="text-foreground mt-0.5 font-mono">
-                    {profile?.role ?? 'user'}
+                    {profile?.account_role ?? 'viewer'}
                   </dd>
                 </div>
                 <div>

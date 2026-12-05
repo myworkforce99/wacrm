@@ -19,14 +19,16 @@ export async function GET() {
         admin
           .from('social_posts')
           .select(
-            'id, account_id, platform, status, failure_reason, retry_count, last_attempt_at, scheduled_at'
+            'id, account_id, social_account_id, status, failure_reason, retry_count, last_attempt_at, scheduled_at, social_account:social_accounts(platform, display_name)'
           )
           .eq('status', 'failed')
           .order('last_attempt_at', { ascending: false, nullsFirst: false })
           .limit(20),
         admin
           .from('automation_logs')
-          .select('id, account_id, automation_id, status, error, created_at')
+          .select(
+            'id, account_id, automation_id, status, error_message, created_at'
+          )
           .eq('status', 'failed')
           .order('created_at', { ascending: false })
           .limit(20),
@@ -45,13 +47,35 @@ export async function GET() {
       accountName.set(a.id, a.name);
     }
 
-    const failedSocialPosts = (socialFailRes.data ?? []).map((p) => ({
-      ...p,
-      account_name: accountName.get(p.account_id) ?? p.account_id,
-    }));
+    const failedSocialPosts = (socialFailRes.data ?? []).map((p) => {
+      const socialAccount = Array.isArray(p.social_account)
+        ? p.social_account[0]
+        : p.social_account;
+      return {
+        id: p.id,
+        account_id: p.account_id,
+        social_account_id: p.social_account_id,
+        platform:
+          (socialAccount as { platform?: string } | null)?.platform ?? 'social',
+        display_name:
+          (socialAccount as { display_name?: string } | null)?.display_name ??
+          null,
+        status: p.status,
+        failure_reason: p.failure_reason,
+        retry_count: p.retry_count,
+        last_attempt_at: p.last_attempt_at,
+        scheduled_at: p.scheduled_at,
+        account_name: accountName.get(p.account_id) ?? p.account_id,
+      };
+    });
 
     const failedAutomationLogs = (autoFailRes.data ?? []).map((l) => ({
-      ...l,
+      id: l.id,
+      account_id: l.account_id,
+      automation_id: l.automation_id,
+      status: l.status,
+      error_message: l.error_message,
+      created_at: l.created_at,
       account_name: accountName.get(l.account_id) ?? l.account_id,
     }));
 

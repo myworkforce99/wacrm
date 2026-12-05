@@ -88,7 +88,7 @@ export async function GET(request: Request) {
       admin
         .from('social_posts')
         .select(
-          'id, platform, post_type, caption, media_urls, status, scheduled_at, published_at, property_id, created_at'
+          'id, social_account_id, caption, media_url, media_storage_path, status, scheduled_at, platform_post_id, failure_reason, retry_count, last_attempt_at, created_by, created_at, updated_at, social_account:social_accounts(platform, display_name)'
         )
         .eq('account_id', ctx.accountId)
         .order('created_at', { ascending: true }),

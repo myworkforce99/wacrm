@@ -33,6 +33,7 @@ describe('getFollowupsDueCount', () => {
 
 describe('loadTeamPerformance', () => {
   it('correctly calculates agent workload, visits, conversion, and targets', async () => {
+    const dealsNotCalls: Array<[string, string, unknown]> = [];
     const mockDb = {
       from: vi.fn().mockImplementation((table: string) => {
         type ResolveFn = (value: { data: unknown; error: null }) => void;
@@ -41,7 +42,10 @@ describe('loadTeamPerformance', () => {
           eq: vi.fn().mockReturnThis(),
           gte: vi.fn().mockReturnThis(),
           lt: vi.fn().mockReturnThis(),
-          not: vi.fn().mockReturnThis(),
+          not: vi.fn((col: string, op: string, val: unknown) => {
+            if (table === 'deals') dealsNotCalls.push([col, op, val]);
+            return queryBuilder;
+          }),
           order: vi.fn().mockReturnThis(),
         };
 
@@ -147,5 +151,7 @@ describe('loadTeamPerformance', () => {
     expect(agent.targetBookings).toBe(4);
     expect(agent.conversionRate).toBe(100);
     expect(agent.avgResponseTimeMin).toBe(12);
+    expect(dealsNotCalls).toContainEqual(['stage_id', 'is', null]);
+    expect(dealsNotCalls.some(([col]) => col === 'stage')).toBe(false);
   });
 });

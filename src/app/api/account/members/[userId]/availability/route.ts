@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
+import { canManageMembers } from '@/lib/auth/roles';
 import {
   checkRateLimit,
   rateLimitResponse,
@@ -15,8 +16,8 @@ export async function PATCH(
     const ctx = await requireRole('viewer'); // get context
     const { userId } = await params;
 
-    // Authorization: User must be admin, or modifying their own profile
-    if (ctx.userId !== userId && ctx.role !== 'admin' && ctx.role !== 'owner') {
+    // Authorization: User must be admin+, or modifying their own profile
+    if (ctx.userId !== userId && !canManageMembers(ctx.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

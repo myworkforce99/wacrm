@@ -623,7 +623,7 @@ export async function loadTeamPerformance(
       'assigned_to, stage:pipeline_stages!deals_stage_id_fkey(name), contact:contacts(conversations(assigned_agent_id)), assignee:profiles!deals_assigned_to_fkey(user_id)'
     )
     .lt('updated_at', fortyEightHoursAgo)
-    .not('stage', 'is', null);
+    .not('stage_id', 'is', null);
 
   const staleLeadsByAgent = new Map<string, number>();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

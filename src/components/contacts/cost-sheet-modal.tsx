@@ -177,7 +177,7 @@ export function CostSheetModal({
         const resolvedAgency =
           accountData.account?.name || APP_DEFAULT_AGENCY_NAME;
         const agentName =
-          accountData.role?.full_name || accountData.account?.name || 'Agent';
+          profile?.full_name || accountData.account?.name || 'Agent';
         const agentPhone =
           (accountData.account?.phone as string | undefined) || '';
         setAgencyName(resolvedAgency);

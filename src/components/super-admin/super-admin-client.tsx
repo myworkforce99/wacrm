@@ -190,7 +190,7 @@ interface HealthResponse {
   failed_automation_logs: Array<{
     id: string;
     account_name: string;
-    error: string | null;
+    error_message: string | null;
     created_at: string;
   }>;
 }
@@ -1279,7 +1279,7 @@ export function SuperAdminClient({
                           >
                             <p className="font-medium">{l.account_name}</p>
                             <p className="text-destructive mt-0.5">
-                              {l.error || 'Execution error'}
+                              {l.error_message || 'Execution error'}
                             </p>
                           </div>
                         ))

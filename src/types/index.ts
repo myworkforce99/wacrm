@@ -49,6 +49,7 @@ export interface Profile {
   unavailable_reason?: string | null;
   preferred_locale?: 'en' | 'es' | 'ko' | 'pt' | null;
   created_at: string;
+  updated_at?: string;
 }
 
 // ============================================================
@@ -76,6 +77,10 @@ export interface Account {
   seat_limit: number;
   /** Default ISO-4217 currency code */
   default_currency?: string;
+  /** Indexed 8-char prefix (`left(id::text, 8)`) for inbound email routing (migration 137). */
+  inbound_email_prefix?: string;
+  /** Per-tenant monthly AI token cap override (migration 138). */
+  ai_monthly_token_limit?: number | null;
   portal_connections: Record<
     string,
     {
@@ -155,14 +160,13 @@ export interface Contact {
   /** Hydrated by queries that embed `contact_tags(tags(*))` (e.g. the
    *  Inbox conversation list, for tag filtering). Absent otherwise. */
   tags?: Tag[];
-  /** Optional portal/source tag on contacts (migration 105). */
-  lead_source?: string | null;
   /** Hydrated 1-to-1 real estate qualification details. */
   lead_details?: Partial<LeadDetail> | null;
 }
 
 export interface Tag {
   id: string;
+  account_id?: string;
   user_id: string;
   name: string;
   color: string;
@@ -231,6 +235,7 @@ export type ConversationStatus = 'open' | 'pending' | 'closed';
 
 export interface Conversation {
   id: string;
+  account_id?: string;
   user_id: string;
   contact_id: string;
   status: ConversationStatus;
@@ -356,6 +361,7 @@ export interface MessageReaction {
 
 export interface WhatsAppConfig {
   id: string;
+  account_id?: string;
   user_id: string;
   phone_number_id: string;
   waba_id?: string;
@@ -390,6 +396,8 @@ export interface WhatsAppConfig {
   embedded_signup_completed_at?: string;
   /** Encrypted 6-digit Cloud API 2FA PIN (AES-256-GCM). Migration 135. */
   pin_enc?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 // Raw Meta status enum. We persist this verbatim from Meta (sync + webhook)
@@ -419,6 +427,7 @@ export interface TemplateSampleValues {
 
 export interface MessageTemplate {
   id: string;
+  account_id?: string;
   user_id: string;
   name: string;
   category: 'Marketing' | 'Utility' | 'Authentication';
@@ -438,6 +447,7 @@ export interface MessageTemplate {
   submission_error?: string;
   last_submitted_at?: string;
   created_at: string;
+  updated_at?: string;
 }
 
 // ============================================================
@@ -460,6 +470,7 @@ export interface LostReason {
 
 export interface Pipeline {
   id: string;
+  account_id?: string;
   user_id: string;
   name: string;
   created_at: string;
@@ -478,6 +489,7 @@ export type DealStatus = 'open' | 'won' | 'lost';
 
 export interface Deal {
   id: string;
+  account_id?: string;
   user_id: string;
   pipeline_id: string;
   stage_id: string;
@@ -670,6 +682,7 @@ export type RecipientStatus =
 
 export interface Broadcast {
   id: string;
+  account_id?: string;
   user_id: string;
   name: string;
   template_name: string;
@@ -691,6 +704,7 @@ export interface Broadcast {
    */
   delivery_locked_at?: string | null;
   created_at: string;
+  updated_at?: string;
 }
 
 export interface BroadcastRecipient {
@@ -985,6 +999,7 @@ export interface AutomationLogStepResult {
 
 export interface AutomationLog {
   id: string;
+  account_id?: string;
   automation_id: string;
   user_id: string;
   contact_id: string | null;

@@ -42,6 +42,7 @@ import {
 import { decideFallback, resolveFallbackPolicy } from './fallback';
 import { addContactTagAndDispatch } from '@/lib/contacts/tag-events';
 import { removeContactTag } from '@/lib/contacts/tag-write';
+import { resolveRoundRobinAgent } from '@/lib/routing/round-robin';
 import {
   type CollectInputNodeConfig,
   type ConditionNodeConfig,
@@ -942,10 +943,10 @@ async function advanceFromNodeKey(
       if (run.conversation_id) {
         let agentId = cfg.agent_id;
         if (cfg.mode === 'round_robin') {
-          const { data, error } = await db.rpc('get_next_round_robin_agent', {
-            p_account_id: run.account_id,
+          agentId = await resolveRoundRobinAgent(db, {
+            accountId: run.account_id,
+            contactId: run.contact_id,
           });
-          if (!error && data) agentId = data;
         }
         if (agentId) {
           await db

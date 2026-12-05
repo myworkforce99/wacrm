@@ -70,8 +70,7 @@ export interface ContactFilters {
 }
 
 export function getContactSource(contact?: Contact | null): string | null {
-  const src =
-    contact?.lead_details?.source?.trim() || contact?.lead_source?.trim();
+  const src = contact?.lead_details?.source?.trim();
   return src || null;
 }
 
