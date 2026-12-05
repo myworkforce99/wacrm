@@ -1,28 +1,64 @@
 'use client';
 
-import { Check, Moon, Palette, SunMoon, Sun } from 'lucide-react';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  Check,
+  Globe,
+  Loader2,
+  Moon,
+  Palette,
+  Sun,
+  SunMoon,
+} from 'lucide-react';
+import { toast } from 'sonner';
 
 import { useTheme } from '@/hooks/use-theme';
 import { MODES, THEMES, type Mode, type ThemeId } from '@/lib/themes';
 import { cn } from '@/lib/utils';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import {
+  LOCALE_LABELS,
+  SUPPORTED_LOCALES,
+  type SupportedLocale,
+} from '@/i18n/locales';
 import { SettingsPanelHead } from './settings-panel-head';
 
 /**
- * Appearance panel — light/dark mode + accent-color picker.
- *
- * Two independent controls: a mode toggle (light / dark) and the
- * accent grid. Either applies + persists immediately. No save button:
- * each change is a single attribute swap on <html>, there's nothing
- * to roll back.
- *
- * Persistence: localStorage only (device-scoped). The boot script in
- * layout.tsx replays both choices before first paint on subsequent
- * loads.
+ * Appearance panel — light/dark mode, accent-color picker, and
+ * runtime interface language selector.
  */
 export function AppearancePanel() {
   const { theme, setTheme, mode, setMode } = useTheme();
   const t = useTranslations('Settings.appearance');
+  const currentLocale = useLocale();
+  const router = useRouter();
+  const [updatingLocale, setUpdatingLocale] = useState<SupportedLocale | null>(
+    null
+  );
+
+  const handleSelectLocale = async (nextLocale: SupportedLocale) => {
+    if (nextLocale === currentLocale || updatingLocale) return;
+    setUpdatingLocale(nextLocale);
+    try {
+      const res = await fetch('/api/account/locale', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ locale: nextLocale }),
+      });
+      if (!res.ok) {
+        throw new Error('Failed to update language');
+      }
+      toast.success(
+        t('languageUpdated', { language: LOCALE_LABELS[nextLocale] })
+      );
+      router.refresh();
+    } catch {
+      toast.error(t('languageUpdateError'));
+    } finally {
+      setUpdatingLocale(null);
+    }
+  };
 
   return (
     <section className="animate-in fade-in-50 max-w-3xl duration-200">
@@ -47,6 +83,50 @@ export function AppearancePanel() {
               onPick={() => setMode(m)}
             />
           ))}
+        </div>
+      </div>
+
+      <div className="mt-8 space-y-4">
+        <h3 className="text-foreground flex items-center gap-2 text-sm font-semibold">
+          <Globe className="text-muted-foreground size-4" />
+          {t('language')}
+        </h3>
+        <p className="text-muted-foreground text-xs">{t('languageDesc')}</p>
+
+        <div
+          role="radiogroup"
+          aria-label={t('language')}
+          className="grid max-w-xl grid-cols-2 gap-3 sm:grid-cols-4"
+        >
+          {SUPPORTED_LOCALES.map((loc) => {
+            const isActive = loc === currentLocale;
+            const isBusy = updatingLocale === loc;
+            return (
+              <button
+                key={loc}
+                type="button"
+                role="radio"
+                aria-checked={isActive}
+                disabled={updatingLocale !== null}
+                onClick={() => handleSelectLocale(loc)}
+                className={cn(
+                  'bg-card flex items-center justify-between gap-2 rounded-lg border px-3.5 py-3 text-left text-sm font-medium transition-colors',
+                  isActive
+                    ? 'border-primary/60 ring-primary/40 ring-2'
+                    : 'border-border hover:bg-muted/40'
+                )}
+              >
+                <span className="text-foreground truncate">
+                  {LOCALE_LABELS[loc]}
+                </span>
+                {isBusy ? (
+                  <Loader2 className="text-primary size-3.5 shrink-0 animate-spin" />
+                ) : isActive ? (
+                  <Check className="text-primary size-3.5 shrink-0" />
+                ) : null}
+              </button>
+            );
+          })}
         </div>
       </div>
 

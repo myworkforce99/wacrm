@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentAccount } from '@/lib/auth/account';
 import { canConnectSocialAccount } from '@/lib/auth/roles';
 import { createClient } from '@/lib/supabase/server';
+import { recordAuditLog } from '@/lib/audit/log';
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { role, accountId } = await getCurrentAccount();
+    const { role, accountId, userId } = await getCurrentAccount();
     if (!canConnectSocialAccount(role)) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
@@ -28,6 +29,15 @@ export async function DELETE(
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
+
+    await recordAuditLog({
+      accountId,
+      actorUserId: userId,
+      action: 'social_account.disconnected',
+      entityType: 'social_account',
+      entityId: id,
+      request,
+    });
 
     return NextResponse.json({ success: true });
   } catch (err) {

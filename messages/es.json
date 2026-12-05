@@ -51,7 +51,8 @@
     "availability": "Disponibilidad",
     "availabilityOnline": "Ahora estás marcado como disponible",
     "availabilityOffline": "Ahora estás marcado como no disponible",
-    "availabilityError": "Error al actualizar la disponibilidad"
+    "availabilityError": "Error al actualizar la disponibilidad",
+    "helpAndSupport": "Ayuda y soporte"
   },
   "Header": {
     "dashboard": "Panel",
@@ -103,7 +104,8 @@
     "commandSearchTitle": "Búsqueda rápida",
     "commandNoResults": "No se encontraron resultados para \"{query}\"",
     "commandNavigateHint": "Navega con ↑ y ↓",
-    "commandSelectHint": "Selecciona con ↵"
+    "commandSelectHint": "Selecciona con ↵",
+    "helpAndSupport": "Ayuda y soporte"
   },
   "ModeToggle": {
     "switchMode": "Cambiar al modo {mode}"
@@ -2192,7 +2194,9 @@
       "api": "Desarrollador / API",
       "routing": "Lead Routing",
       "billing": "Billing",
-      "cost-sheet": "Cost Sheet"
+      "cost-sheet": "Cost Sheet",
+      "workspace": "Espacio y marca",
+      "audit-logs": "Registros de auditoría"
     },
     "groups": {
       "account": "Cuenta",
@@ -2258,7 +2262,11 @@
       "useMode": "Usar el modo {mode}",
       "active": "Activo",
       "accentColor": "Color de acento",
-      "useTheme": "Usar el tema {name}"
+      "useTheme": "Usar el tema {name}",
+      "language": "Idioma",
+      "languageDesc": "Elige tu idioma preferido para la interfaz. Se guarda entre sesiones.",
+      "languageUpdated": "Idioma cambiado a {language}",
+      "languageUpdateError": "No se pudo actualizar el idioma"
     },
     "security": {
       "title": "Acceso y seguridad",
@@ -2486,6 +2494,53 @@
         "growth": "Para inmobiliarias activas que automatizan seguimientos, difusiones y redes.",
         "pro": "Para equipos en crecimiento que necesitan acceso completo a la API y máxima capacidad."
       }
+    },
+    "workspace": {
+      "title": "Espacio y marca",
+      "description": "Configura la identidad de tu agencia, zona horaria, moneda, exportación GDPR y ciclo de vida del espacio.",
+      "brandingTitle": "Marca de la agencia",
+      "brandingDesc": "Se muestra en folletos PDF, hojas de costos y documentos para clientes.",
+      "workspaceName": "Nombre del espacio / agencia",
+      "reraNumber": "Número de registro RERA",
+      "logoUrl": "URL del logotipo",
+      "businessAddress": "Dirección comercial registrada",
+      "businessAddressPlaceholder": "Av. Reforma 402, Ciudad",
+      "regionalTitle": "Zona horaria y moneda",
+      "regionalDesc": "Se usa para localizar recordatorios de visitas, fechas en PDF, reportes semanales y valores de negocios.",
+      "timezone": "Zona horaria del espacio",
+      "currency": "Moneda predeterminada",
+      "saving": "Guardando...",
+      "saveChanges": "Guardar configuración",
+      "nameRequired": "El nombre del espacio es obligatorio",
+      "saveSuccess": "Configuración del espacio guardada",
+      "saveFailed": "Error al guardar la configuración",
+      "exportTitle": "Portabilidad y exportación de datos",
+      "exportDesc": "Descarga un archivo JSON completo con contactos, conversaciones, mensajes, propiedades, visitas, negocios y tareas.",
+      "exportButton": "Exportar datos del espacio (JSON)",
+      "exporting": "Preparando exportación...",
+      "exportSuccess": "Exportación descargada",
+      "exportFailed": "Error al exportar los datos",
+      "dangerZoneTitle": "Zona de peligro",
+      "dangerZoneDesc": "Elimina permanentemente este espacio de trabajo, cancela la suscripción activa, revoca tokens de Meta y borra todos los registros.",
+      "deleteWorkspaceButton": "Eliminar espacio de trabajo",
+      "deleteModalTitle": "Eliminar espacio permanentemente",
+      "deleteModalDesc": "Esta acción no se puede deshacer. Todos los contactos, mensajes, propiedades, visitas, negocios y credenciales de Meta en \"{name}\" se borrarán permanentemente.",
+      "deleteConfirmLabel": "Escribe \"{name}\" para confirmar la eliminación",
+      "cancel": "Cancelar",
+      "confirmDeleteButton": "Eliminar permanentemente",
+      "deleteMismatch": "El nombre del espacio no coincide",
+      "deleteSuccess": "Espacio de trabajo eliminado",
+      "deleteFailed": "Error al eliminar el espacio de trabajo"
+    },
+    "auditLogs": {
+      "title": "Registros de auditoría",
+      "description": "Historial inmutable de seguridad y cumplimiento para acciones administrativas.",
+      "filterLabel": "Filtrar por acción",
+      "allActions": "Todas las acciones",
+      "refresh": "Actualizar",
+      "loadFailed": "No se pudieron cargar los registros",
+      "empty": "Aún no hay eventos de auditoría registrados.",
+      "actor": "Actor"
     }
   },
   "SignupPage": {
@@ -3524,5 +3579,92 @@
   },
   "TemplateManager": {
     "bodyPlaceholder": "Hola {{1}}, tu visita a {{2}} está confirmada."
+  },
+  "Landing": {
+    "nav": {
+      "features": "Funciones",
+      "pricing": "Precios",
+      "privacy": "Privacidad",
+      "signIn": "Iniciar sesión",
+      "getStarted": "Comenzar"
+    },
+    "hero": {
+      "badge": "Listo para Meta WhatsApp Cloud API",
+      "title": "{appName} — CRM Inmobiliario centrado en WhatsApp",
+      "subtitle": "Captura leads de portales automáticamente, gestiona conversaciones multiagente dentro de la ventana de 24h de Meta, comparte propiedades RERA y cierra más visitas.",
+      "primaryCta": "Iniciar prueba gratuita",
+      "secondaryCta": "Acceder al espacio de trabajo"
+    },
+    "features": {
+      "heading": "Diseñado para equipos inmobiliarios modernos",
+      "subheading": "Todo lo que desarrolladoras y agencias necesitan para convertir consultas en visitas confirmadas.",
+      "inboxTitle": "Bandeja compartida de WhatsApp",
+      "inboxDesc": "Colabora en vistas Mías, Sin asignar y Todas con presencia en vivo, SLA y cumplimiento de ventana de 24 horas.",
+      "propertiesTitle": "Inventario RERA de propiedades",
+      "propertiesDesc": "Organiza proyectos, áreas útiles, precios y genera folletos PDF y hojas de costos con tu marca en un clic.",
+      "visitsTitle": "Logística de visitas",
+      "visitsDesc": "Programa visitas con recogida, recordatorios automáticos T-24h y T-2h por WhatsApp y recuperación de ausencias.",
+      "pipelinesTitle": "Embudos y pronósticos",
+      "pipelinesDesc": "Tableros Kanban con protección anti-captación, motivos de pérdida estructurados y cálculo de comisiones.",
+      "portalsTitle": "Portales y Meta Lead Ads",
+      "portalsDesc": "Ingesta leads de portales inmobiliarios, correo entrante y Meta Lead Ads con deduplicación telefónica.",
+      "aiTitle": "Copiloto IA y flujos de calificación",
+      "aiDesc": "Califica presupuesto, tipología y plazos 24/7 con flujos visuales y borradores IA desde tu base de conocimiento."
+    },
+    "pricing": {
+      "heading": "Planes simples y transparentes",
+      "subheading": "Comienza con una prueba gratuita y escala con tu equipo.",
+      "popular": "Más popular",
+      "perMonth": "/ mes",
+      "seats": "Hasta {count} miembros del equipo",
+      "aiTokens": "{tokens} tokens IA / mes",
+      "broadcasts": "Difusiones de WhatsApp (hasta {count} destinatarios)",
+      "noBroadcasts": "Campañas de difusión de WhatsApp",
+      "social": "Publicación social ({count} cuentas conectadas)",
+      "noSocial": "Publicación en Instagram y Facebook",
+      "autoReply": "Respuesta automática IA y base de conocimiento",
+      "flows": "Flujos visuales de calificación",
+      "apiAccess": "API REST pública y claves con permisos",
+      "cta": "Comenzar con {plan}",
+      "tiers": {
+        "starter": {
+          "name": "Starter",
+          "desc": "Para agencias pequeñas que inician con gestión compartida de leads en WhatsApp.",
+          "price": "$49"
+        },
+        "growth": {
+          "name": "Growth",
+          "desc": "Para equipos inmobiliarios en crecimiento que automatizan calificación, difusiones y visitas.",
+          "price": "$129"
+        },
+        "pro": {
+          "name": "Pro",
+          "desc": "Para desarrolladoras de alto volumen que requieren más asientos e integraciones API.",
+          "price": "$299"
+        }
+      }
+    },
+    "footer": {
+      "privacy": "Política de privacidad",
+      "terms": "Términos de servicio",
+      "dataDeletion": "Eliminación de datos"
+    }
+  },
+  "SupportDialog": {
+    "title": "Ayuda y soporte de {appName}",
+    "description": "Obtén asistencia con tu espacio de trabajo, conexión de WhatsApp Business o facturación.",
+    "directSupport": "Contactar a soporte",
+    "directSupportDesc": "Nuestro equipo responde en un día hábil para consultas del espacio de trabajo y Meta.",
+    "quickTipsTitle": "Consejos rápidos",
+    "tip24hWindow": "Las respuestas libres funcionan dentro de 24 horas del último mensaje del cliente; usa plantillas aprobadas después.",
+    "tipPaymentMethod": "Asegúrate de agregar un método de pago válido en Meta WhatsApp Manager para enviar plantillas.",
+    "tipTemplates": "Gestiona y sincroniza tus plantillas de WhatsApp en Configuración → Plantillas.",
+    "workspaceId": "ID del espacio de trabajo",
+    "copyIds": "Copiar IDs",
+    "copied": "IDs de soporte copiados",
+    "copyFailed": "No se pudieron copiar los IDs",
+    "privacyPolicy": "Política de privacidad",
+    "termsOfService": "Términos",
+    "dataDeletion": "Eliminación de datos"
   }
 }

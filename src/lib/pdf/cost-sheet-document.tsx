@@ -1,9 +1,12 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 import { calculateCostSheet, type CostSheetProps } from './types';
-import { formatINR } from '@/lib/currency';
 import { formatConfiguration } from '@/lib/properties/format-configuration';
 import { APP_DEFAULT_AGENCY_NAME, APP_NAME } from '@/lib/brand';
+import {
+  formatDateInTimezone,
+  formatWorkspaceCurrency,
+} from '@/lib/workspace/branding';
 
 const styles = StyleSheet.create({
   page: {
@@ -309,17 +312,25 @@ export function CostSheetDocument(props: CostSheetProps) {
   });
 
   const formattedDate =
-    props.documentDate ||
-    new Date().toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
+    props.documentDate || formatDateInTimezone(new Date(), props.timezone);
+
+  const currencyCode = props.currency || 'INR';
+  const formatPrice = (amount: number) =>
+    formatWorkspaceCurrency(amount, currencyCode);
 
   const configText = formatConfiguration(props.configuration, props.bedrooms);
 
   const agencyName = props.agencyName || APP_DEFAULT_AGENCY_NAME;
   const agentName = props.agentName || 'Relationship Manager';
+  const agencySubtitle =
+    [
+      props.agencyReraNo ? `RERA: ${props.agencyReraNo}` : null,
+      props.agencyAddress,
+      props.agencyPhone,
+      props.agencyEmail,
+    ]
+      .filter(Boolean)
+      .join(' • ') || 'Authorized Real Estate Partner';
 
   return (
     <Document title={`Cost Sheet - ${props.propertyTitle}`}>
@@ -328,11 +339,7 @@ export function CostSheetDocument(props: CostSheetProps) {
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <Text style={styles.agencyTitle}>{agencyName}</Text>
-            <Text style={styles.agencySubtitle}>
-              {[props.agencyAddress, props.agencyPhone, props.agencyEmail]
-                .filter(Boolean)
-                .join(' • ') || 'Authorized Real Estate Partner'}
-            </Text>
+            <Text style={styles.agencySubtitle}>{agencySubtitle}</Text>
           </View>
           <View style={styles.headerRight}>
             <View style={styles.docTypeBadge}>
@@ -366,7 +373,7 @@ export function CostSheetDocument(props: CostSheetProps) {
               All-Inclusive Total
             </Text>
             <Text style={styles.propertyHighlightPrice}>
-              {formatINR(calculation.totalAllInclusive)}
+              {formatPrice(calculation.totalAllInclusive)}
             </Text>
           </View>
         </View>
@@ -448,7 +455,9 @@ export function CostSheetDocument(props: CostSheetProps) {
               <Text style={styles.tableHeaderText}>Basis / Rate</Text>
             </View>
             <View style={styles.tableHeaderCol3}>
-              <Text style={styles.tableHeaderText}>Amount (INR)</Text>
+              <Text style={styles.tableHeaderText}>
+                Amount ({currencyCode})
+              </Text>
             </View>
           </View>
 
@@ -466,7 +475,7 @@ export function CostSheetDocument(props: CostSheetProps) {
                   </View>
                   <View style={styles.tableCol3}>
                     <Text style={styles.totalAmount}>
-                      {formatINR(item.amount)}
+                      {formatPrice(item.amount)}
                     </Text>
                   </View>
                 </View>
@@ -490,7 +499,7 @@ export function CostSheetDocument(props: CostSheetProps) {
                 </View>
                 <View style={styles.tableCol3}>
                   <Text style={styles.itemAmount}>
-                    {formatINR(item.amount)}
+                    {formatPrice(item.amount)}
                   </Text>
                 </View>
               </View>

@@ -1,8 +1,17 @@
+import { cookies } from 'next/headers';
 import { getRequestConfig } from 'next-intl/server';
+import { LOCALE_COOKIE_NAME, resolveLocale } from './locales';
 
 export default getRequestConfig(async () => {
-  // Read the locale from the environment, defaulting to 'en'
-  const locale = process.env.NEXT_PUBLIC_APP_LOCALE || 'en';
+  let cookieLocale: string | undefined;
+  try {
+    const cookieStore = await cookies();
+    cookieLocale = cookieStore.get(LOCALE_COOKIE_NAME)?.value;
+  } catch {
+    // `cookies()` throws outside a request scope (e.g. build-time prerender).
+  }
+
+  const locale = resolveLocale(cookieLocale);
 
   let messages;
   try {

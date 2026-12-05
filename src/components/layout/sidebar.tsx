@@ -29,6 +29,7 @@ import {
   Building,
   Plug,
   Share2,
+  HelpCircle,
 } from 'lucide-react';
 import type { AccountRole } from '@/lib/auth/roles';
 import { canEditSettings } from '@/lib/auth/roles';
@@ -75,6 +76,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
+import { SupportDialog } from '@/components/layout/support-dialog';
 import { toast } from 'sonner';
 
 interface NavItem {
@@ -155,6 +157,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const totalUnread = useTotalUnread();
 
   const [isUpdatingAvailability, setIsUpdatingAvailability] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
   // Only surface the account-name strip when it actually carries
   // information. A solo user's personal account is named after them
   // (the 017 signup trigger seeds it from `full_name`), so showing it
@@ -324,6 +327,16 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                 </li>
               );
             })}
+            <li>
+              <button
+                type="button"
+                onClick={() => setSupportOpen(true)}
+                className="text-muted-foreground hover:bg-muted hover:text-foreground flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:py-2"
+              >
+                <HelpCircle className="h-4 w-4" />
+                {t('helpAndSupport')}
+              </button>
+            </li>
           </ul>
         </nav>
 
@@ -444,6 +457,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
           </DropdownMenu>
         </div>
       </aside>
+      <SupportDialog open={supportOpen} onOpenChange={setSupportOpen} />
     </>
   );
 }

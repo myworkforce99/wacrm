@@ -36,6 +36,7 @@ interface Profile {
   account_id: string | null;
   account_role: AccountRole | null;
   is_available: boolean;
+  preferred_locale?: string | null;
 }
 
 interface AccountSummary {
@@ -46,6 +47,7 @@ interface AccountSummary {
   default_currency: string;
   cost_sheet_template_id: string | null;
   plan_tier: 'starter' | 'growth' | 'pro';
+  settings?: Record<string, unknown> | null;
 }
 
 /**
@@ -156,6 +158,7 @@ interface ProfileRow {
   account_id: string | null;
   account_role: string | null;
   is_available: boolean | null;
+  preferred_locale?: string | null;
 }
 
 /**
@@ -196,7 +199,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const result = await supabase
           .from('profiles')
           .select(
-            'id, full_name, email, avatar_url, role, beta_features, account_id, account_role, is_available'
+            'id, full_name, email, avatar_url, role, beta_features, account_id, account_role, is_available, preferred_locale'
           )
           .eq('user_id', userId)
           .maybeSingle();
@@ -244,7 +247,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             // default_currency added in migration 021; narrowed to the
             // INR fallback below for older schemas where it reads null.
             .select(
-              'id, name, default_currency, cost_sheet_template_id, plan_tier'
+              'id, name, default_currency, cost_sheet_template_id, plan_tier, settings'
             )
             .eq('id', data.account_id)
             .maybeSingle();
@@ -267,6 +270,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               default_currency: account.default_currency ?? DEFAULT_CURRENCY,
               cost_sheet_template_id: account.cost_sheet_template_id ?? null,
               plan_tier: planTier,
+              settings:
+                (account.settings as Record<string, unknown> | null) ?? null,
             };
           }
         }
@@ -294,6 +299,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           account_id: data.account_id ?? null,
           account_role: accountRole,
           is_available: data.is_available ?? true,
+          preferred_locale: data.preferred_locale ?? null,
         });
         setAccount(accountRow);
         if (!data.account_id || !accountRole) {

@@ -27,6 +27,7 @@ import {
   isAccountRole,
   type AccountRole,
 } from '@/lib/auth/roles';
+import { recordAuditLog } from '@/lib/audit/log';
 
 /**
  * Resolve the caller's account_id from their profile. Inlined here
@@ -684,7 +685,7 @@ export async function POST(request: Request) {
  * Used by the "Reset Configuration" button to recover from a corrupted
  * encrypted token (mismatched ENCRYPTION_KEY across environments).
  */
-export async function DELETE() {
+export async function DELETE(request?: Request) {
   try {
     const supabase = await createClient();
 
@@ -724,6 +725,16 @@ export async function DELETE() {
         { status: 500 }
       );
     }
+
+    await recordAuditLog({
+      accountId,
+      actorUserId: user.id,
+      actorEmail: user.email ?? null,
+      action: 'whatsapp.disconnected',
+      entityType: 'whatsapp_config',
+      entityId: accountId,
+      request,
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -27,6 +27,7 @@ import {
 import { generateApiKey } from '@/lib/api-keys/keys';
 import { normalizeScopes } from '@/lib/api-keys/scopes';
 import { PlanGateError, requireFeature } from '@/lib/billing/entitlements';
+import { recordAuditLog } from '@/lib/audit/log';
 import {
   checkRateLimit,
   rateLimitResponse,
@@ -157,6 +158,16 @@ export async function POST(request: Request) {
         { status: 500 }
       );
     }
+
+    await recordAuditLog({
+      accountId: ctx.accountId,
+      actorUserId: ctx.userId,
+      action: 'api_key.created',
+      entityType: 'api_key',
+      entityId: data.id,
+      metadata: { name: rawName, key_prefix: prefix, scopes },
+      request,
+    });
 
     return NextResponse.json(
       {

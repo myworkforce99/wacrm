@@ -47,6 +47,7 @@ export interface Profile {
   account_role?: AccountRole;
   is_available: boolean;
   unavailable_reason?: string | null;
+  preferred_locale?: 'en' | 'es' | 'ko' | 'pt' | null;
   created_at: string;
 }
 
@@ -73,6 +74,8 @@ export interface Account {
   plan_tier: 'starter' | 'growth' | 'pro';
   /** Seat limit for the account */
   seat_limit: number;
+  /** Default ISO-4217 currency code */
+  default_currency?: string;
   portal_connections: Record<
     string,
     {

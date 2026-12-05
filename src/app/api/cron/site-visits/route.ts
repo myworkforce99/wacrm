@@ -3,6 +3,10 @@ import { supabaseAdmin } from '@/lib/automations/admin-client';
 import { runAutomationsForTrigger } from '@/lib/automations/engine';
 import { sendPushToAccount } from '@/lib/push';
 import { verifyCronAuth } from '@/lib/cron/auth';
+import {
+  extractWorkspaceSettings,
+  formatDateInTimezone,
+} from '@/lib/workspace/branding';
 
 export async function GET(request: Request) {
   if (!verifyCronAuth(request)) {
@@ -10,6 +14,17 @@ export async function GET(request: Request) {
   }
 
   const admin = supabaseAdmin();
+
+  const { data: accountsMeta } = await admin
+    .from('accounts')
+    .select('id, settings');
+  const timezoneByAccount = new Map<string, string>();
+  for (const acc of accountsMeta ?? []) {
+    const ws = extractWorkspaceSettings(
+      acc.settings as Record<string, unknown> | null
+    );
+    timezoneByAccount.set(acc.id as string, ws.timezone);
+  }
 
   // 1. T-24h confirmation reminder (status: pending, reminded_24h: false)
   const tomorrowStart = new Date();
@@ -36,7 +51,17 @@ export async function GET(request: Request) {
           vars: {
             visit_id: visit.id,
             property_title: visit.properties?.title || 'the property',
-            scheduled_at: visit.scheduled_at,
+            scheduled_at: formatDateInTimezone(
+              visit.scheduled_at,
+              timezoneByAccount.get(visit.account_id),
+              {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              }
+            ),
           },
         },
       });
@@ -77,7 +102,17 @@ export async function GET(request: Request) {
           vars: {
             visit_id: visit.id,
             property_title: visit.properties?.title || 'the property',
-            scheduled_at: visit.scheduled_at,
+            scheduled_at: formatDateInTimezone(
+              visit.scheduled_at,
+              timezoneByAccount.get(visit.account_id),
+              {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              }
+            ),
           },
         },
       });
@@ -112,7 +147,17 @@ export async function GET(request: Request) {
           vars: {
             visit_id: visit.id,
             property_title: visit.properties?.title || 'the property',
-            scheduled_at: visit.scheduled_at,
+            scheduled_at: formatDateInTimezone(
+              visit.scheduled_at,
+              timezoneByAccount.get(visit.account_id),
+              {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              }
+            ),
           },
         },
       });

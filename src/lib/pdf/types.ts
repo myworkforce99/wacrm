@@ -28,6 +28,9 @@ export interface CostSheetProps {
   agencyPhone?: string;
   agencyEmail?: string;
   agencyAddress?: string;
+  agencyReraNo?: string | null;
+  currency?: string | null;
+  timezone?: string | null;
   agentName?: string;
   agentPhone?: string;
   clientName?: string;
@@ -61,6 +64,9 @@ export interface PropertyBrochureProps {
   agencyPhone?: string;
   agencyEmail?: string;
   agencyAddress?: string;
+  agencyReraNo?: string | null;
+  currency?: string | null;
+  timezone?: string | null;
   agentName?: string;
   agentPhone?: string;
   propertyTitle: string;

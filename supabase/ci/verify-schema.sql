@@ -148,6 +148,21 @@ BEGIN
     RAISE EXCEPTION 'ai_configs.api_key is still NOT NULL — migration 138 did not apply';
   END IF;
 
+  -- Phase 5 audit logs, data deletion tracking & profile locale (139)
+  IF to_regclass('public.audit_logs') IS NULL THEN
+    RAISE EXCEPTION 'public.audit_logs is missing — migration 139 did not apply';
+  END IF;
+  IF to_regclass('public.data_deletion_requests') IS NULL THEN
+    RAISE EXCEPTION 'public.data_deletion_requests is missing — migration 139 did not apply';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'profiles'
+      AND column_name = 'preferred_locale'
+  ) THEN
+    RAISE EXCEPTION 'profiles.preferred_locale is missing — migration 139 did not apply';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

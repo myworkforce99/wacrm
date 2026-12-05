@@ -108,6 +108,7 @@ export interface AccountContext {
     plan_tier: 'starter' | 'growth' | 'pro';
     current_period_end?: string | null;
     seat_limit?: number;
+    default_currency?: string;
     portal_connections?: Record<
       string,
       {
@@ -186,7 +187,7 @@ export async function getCurrentAccount(): Promise<AccountContext> {
   const { data: account, error: accountErr } = await supabase
     .from('accounts')
     .select(
-      'id, name, subscription_status, plan_tier, current_period_end, seat_limit, portal_connections, cost_sheet_template_id, settings'
+      'id, name, subscription_status, plan_tier, current_period_end, seat_limit, default_currency, portal_connections, cost_sheet_template_id, settings'
     )
     .eq('id', data.account_id)
     .maybeSingle();
@@ -213,8 +214,10 @@ export async function getCurrentAccount(): Promise<AccountContext> {
       plan_tier: account.plan_tier,
       current_period_end: account.current_period_end ?? null,
       seat_limit: account.seat_limit,
+      default_currency: account.default_currency ?? 'INR',
       portal_connections: account.portal_connections,
       cost_sheet_template_id: account.cost_sheet_template_id,
+      settings: account.settings ?? null,
     },
   };
 }

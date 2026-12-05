@@ -1,13 +1,12 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
 import { startOfDay, subDays } from 'date-fns';
-import { formatINR as formatINRCurrency } from '@/lib/currency';
 import { verifyCronAuth } from '@/lib/cron/auth';
-
-function formatINR(value: number | null | undefined): string {
-  if (value == null) return '₹0';
-  return formatINRCurrency(value);
-}
+import {
+  extractWorkspaceSettings,
+  formatDateInTimezone,
+  formatWorkspaceCurrency,
+} from '@/lib/workspace/branding';
 
 export async function GET(request: Request) {
   try {
@@ -28,7 +27,7 @@ export async function GET(request: Request) {
 
     const { data: accounts, error: accErr } = await admin
       .from('accounts')
-      .select('id, name')
+      .select('id, name, default_currency, settings')
       .in('subscription_status', ['active', 'trialing']);
 
     if (accErr) {
@@ -153,17 +152,25 @@ export async function GET(request: Request) {
 
       const staleLeadsCount = (overdueTasks || 0) + (overdueConvs || 0);
 
+      const ws = extractWorkspaceSettings(
+        (account as { settings?: Record<string, unknown> | null }).settings
+      );
+      const currency =
+        (account as { default_currency?: string | null }).default_currency ||
+        'INR';
+
       const report = {
         accountId: account.id,
         accountName: account.name,
-        date: todayStr,
+        timezone: ws.timezone,
+        date: formatDateInTimezone(now, ws.timezone),
         newLeadsThisWeek: newLeadsThisWeek || 0,
         newLeadsLastWeek: newLeadsLastWeek || 0,
         scheduledVisits,
         completedVisits,
         noShowVisits,
         dealsCount,
-        dealsValueFormatted: formatINR(dealsValue),
+        dealsValueFormatted: formatWorkspaceCurrency(dealsValue, currency),
         topAgentName,
         staleLeadsCount,
       };

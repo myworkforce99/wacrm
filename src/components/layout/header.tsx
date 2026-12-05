@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import {
+  HelpCircle,
   LogOut,
   Menu,
   Settings as SettingsIcon,
@@ -25,6 +26,7 @@ import {
 import { ModeToggle } from '@/components/layout/mode-toggle';
 import { CommandPalette } from '@/components/layout/command-palette';
 import { NotificationPopover } from '@/components/layout/notification-popover';
+import { SupportDialog } from '@/components/layout/support-dialog';
 
 const pageTitles: Record<string, string> = {
   '/dashboard': 'dashboard',
@@ -66,6 +68,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
   const { profile, accountRole, signOut, refreshProfile } = useAuth();
   const [isUpdatingAvailability, setIsUpdatingAvailability] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -218,6 +221,13 @@ export function Header({ onOpenSidebar }: HeaderProps) {
             </div>
             <DropdownMenuSeparator className="bg-border" />
             <DropdownMenuItem
+              onClick={() => setSupportOpen(true)}
+              className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
+            >
+              <HelpCircle className="size-4" />
+              {t('helpAndSupport')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
               onClick={signOut}
               className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
             >
@@ -228,6 +238,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
         </DropdownMenu>
       </div>
       <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
+      <SupportDialog open={supportOpen} onOpenChange={setSupportOpen} />
     </header>
   );
 }

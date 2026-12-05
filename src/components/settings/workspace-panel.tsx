@@ -1,0 +1,405 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
+import {
+  AlertTriangle,
+  Building2,
+  Download,
+  Globe2,
+  Loader2,
+  Trash2,
+} from 'lucide-react';
+
+import { useAuth } from '@/hooks/use-auth';
+import { CURRENCIES } from '@/lib/currency';
+import {
+  extractWorkspaceSettings,
+  WORKSPACE_TIMEZONES,
+} from '@/lib/workspace/branding';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { SettingsPanelHead } from './settings-panel-head';
+
+export function WorkspacePanel() {
+  const router = useRouter();
+  const t = useTranslations('Settings.workspace');
+  const { account, defaultCurrency, canEditSettings, isOwner, refreshProfile } =
+    useAuth();
+
+  const [name, setName] = useState('');
+  const [timezone, setTimezone] = useState('Asia/Kolkata');
+  const [currency, setCurrency] = useState(defaultCurrency);
+  const [logoUrl, setLogoUrl] = useState('');
+  const [reraNo, setReraNo] = useState('');
+  const [businessAddress, setBusinessAddress] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const [exporting, setExporting] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [confirmName, setConfirmName] = useState('');
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    if (!account) return;
+    const ws = extractWorkspaceSettings(account.settings);
+    setName(account.name || '');
+    setTimezone(ws.timezone);
+    setCurrency(account.default_currency || defaultCurrency);
+    setLogoUrl(ws.logo_url || '');
+    setReraNo(ws.rera_registration_no || '');
+    setBusinessAddress(ws.business_address || '');
+  }, [account, defaultCurrency]);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canEditSettings || !account) return;
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      toast.error(t('nameRequired'));
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const res = await fetch('/api/account', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: trimmedName,
+          default_currency: currency,
+          settings: {
+            timezone,
+            logo_url: logoUrl.trim() || null,
+            rera_registration_no: reraNo.trim() || null,
+            business_address: businessAddress.trim() || null,
+          },
+        }),
+      });
+      const body = (await res.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      if (!res.ok) {
+        throw new Error(body?.error || t('saveFailed'));
+      }
+      await refreshProfile();
+      toast.success(t('saveSuccess'));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('saveFailed'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const res = await fetch('/api/account/export', { cache: 'no-store' });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(body?.error || t('exportFailed'));
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `workspace-export-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success(t('exportSuccess'));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('exportFailed'));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleDeleteWorkspace = async () => {
+    if (!isOwner || !account) return;
+    if (confirmName.trim() !== account.name.trim()) {
+      toast.error(t('deleteMismatch'));
+      return;
+    }
+    setDeleting(true);
+    try {
+      const res = await fetch('/api/account', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirmName: confirmName.trim() }),
+      });
+      const body = (await res.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      if (!res.ok) {
+        throw new Error(body?.error || t('deleteFailed'));
+      }
+      toast.success(t('deleteSuccess'));
+      router.push('/login');
+      router.refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('deleteFailed'));
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <section className="animate-in fade-in-50 max-w-3xl space-y-6 duration-200">
+      <SettingsPanelHead title={t('title')} description={t('description')} />
+
+      <form onSubmit={handleSave} className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Building2 className="text-primary size-4" />
+              {t('brandingTitle')}
+            </CardTitle>
+            <CardDescription>{t('brandingDesc')}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-2">
+              <Label htmlFor="ws-name">{t('workspaceName')}</Label>
+              <Input
+                id="ws-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                disabled={!canEditSettings || saving}
+                maxLength={80}
+                required
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="ws-rera">{t('reraNumber')}</Label>
+                <Input
+                  id="ws-rera"
+                  value={reraNo}
+                  onChange={(e) => setReraNo(e.target.value)}
+                  placeholder="PRM/KA/RERA/..."
+                  disabled={!canEditSettings || saving}
+                  maxLength={120}
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="ws-logo">{t('logoUrl')}</Label>
+                <Input
+                  id="ws-logo"
+                  type="url"
+                  value={logoUrl}
+                  onChange={(e) => setLogoUrl(e.target.value)}
+                  placeholder="https://..."
+                  disabled={!canEditSettings || saving}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="ws-address">{t('businessAddress')}</Label>
+              <Input
+                id="ws-address"
+                value={businessAddress}
+                onChange={(e) => setBusinessAddress(e.target.value)}
+                placeholder={t('businessAddressPlaceholder')}
+                disabled={!canEditSettings || saving}
+                maxLength={240}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Globe2 className="text-primary size-4" />
+              {t('regionalTitle')}
+            </CardTitle>
+            <CardDescription>{t('regionalDesc')}</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-2">
+              <Label htmlFor="ws-timezone">{t('timezone')}</Label>
+              <select
+                id="ws-timezone"
+                value={timezone}
+                onChange={(e) => setTimezone(e.target.value)}
+                disabled={!canEditSettings || saving}
+                className="border-border bg-muted text-foreground focus:border-primary focus:ring-primary h-9 w-full rounded-lg border px-2.5 text-sm outline-none focus:ring-1 disabled:opacity-60"
+              >
+                {WORKSPACE_TIMEZONES.map((tz) => (
+                  <option key={tz.value} value={tz.value}>
+                    {tz.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="ws-currency">{t('currency')}</Label>
+              <select
+                id="ws-currency"
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+                disabled={!canEditSettings || saving}
+                className="border-border bg-muted text-foreground focus:border-primary focus:ring-primary h-9 w-full rounded-lg border px-2.5 text-sm outline-none focus:ring-1 disabled:opacity-60"
+              >
+                {CURRENCIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.code} — {c.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </CardContent>
+        </Card>
+
+        {canEditSettings && (
+          <div className="flex justify-end">
+            <Button type="submit" disabled={saving}>
+              {saving ? (
+                <>
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                  {t('saving')}
+                </>
+              ) : (
+                t('saveChanges')
+              )}
+            </Button>
+          </div>
+        )}
+      </form>
+
+      {/* Data Portability / Export */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Download className="text-primary size-4" />
+            {t('exportTitle')}
+          </CardTitle>
+          <CardDescription>{t('exportDesc')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleExport}
+            disabled={exporting || !canEditSettings}
+            className="gap-2"
+          >
+            {exporting ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Download className="size-4" />
+            )}
+            {exporting ? t('exporting') : t('exportButton')}
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Owner-Only Danger Zone */}
+      {isOwner && (
+        <Card className="border-destructive/40">
+          <CardHeader>
+            <CardTitle className="text-destructive flex items-center gap-2 text-base">
+              <AlertTriangle className="size-4" />
+              {t('dangerZoneTitle')}
+            </CardTitle>
+            <CardDescription>{t('dangerZoneDesc')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                setConfirmName('');
+                setDeleteOpen(true);
+              }}
+              className="gap-2"
+            >
+              <Trash2 className="size-4" />
+              {t('deleteWorkspaceButton')}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <DialogContent className="w-full max-w-[95vw] sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-destructive flex items-center gap-2">
+              <Trash2 className="size-5" />
+              {t('deleteModalTitle')}
+            </DialogTitle>
+            <DialogDescription className="pt-2 text-sm">
+              {t('deleteModalDesc', { name: account?.name ?? '' })}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2 py-2">
+            <Label htmlFor="delete-confirm-name" className="text-xs">
+              {t('deleteConfirmLabel', { name: account?.name ?? '' })}
+            </Label>
+            <Input
+              id="delete-confirm-name"
+              value={confirmName}
+              onChange={(e) => setConfirmName(e.target.value)}
+              placeholder={account?.name ?? ''}
+              disabled={deleting}
+            />
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDeleteOpen(false)}
+              disabled={deleting}
+            >
+              {t('cancel')}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleDeleteWorkspace}
+              disabled={
+                deleting ||
+                !account ||
+                confirmName.trim() !== account.name.trim()
+              }
+              className="gap-2"
+            >
+              {deleting ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Trash2 className="size-4" />
+              )}
+              {t('confirmDeleteButton')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+}

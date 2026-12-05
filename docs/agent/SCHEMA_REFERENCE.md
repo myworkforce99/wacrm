@@ -8,18 +8,18 @@ running fork where migrations may have been added since this was written.
 
 ## Current migration state
 
-- **Highest existing migration: `138_phase2_platform_ai_and_super_admin.sql`.**
-- **Every new migration in the implementation plan starts at `139` and increments strictly.** Never renumber or edit an existing migration file — see `AGENT_GUARDRAILS.md`.
+- **Highest existing migration: `139_phase5_audit_logs_and_data_deletion.sql`.**
+- **Every new migration in the implementation plan starts at `140` and increments strictly.** Never renumber or edit an existing migration file — see `AGENT_GUARDRAILS.md`.
 - Migration files live at `supabase/migrations/NNN_description.sql`, three-digit, snake_case description.
 - `supabase/ci/verify-schema.sql` exists as a schema-check script — any new table should keep it passing; extend it if it asserts against a fixed table list.
 
-## Full table inventory (74 migrations, 50 tables, as of this document)
+## Full table inventory (75 migrations, 52 tables, as of this document)
 
 | Table                           | Introduced in                         | Notes                                                                                                                                                                                          |
 | ------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `accounts`                      | 017, extended 122/137/138             | Multi-tenant root. `owner_user_id` is immutable owner. `settings` JSONB (122). `inbound_email_prefix` indexed 8-char prefix (137). `ai_monthly_token_limit` (138).                             |
 | `account_invitations`           | 017, extended 019/020                 | Invite-link flow, RPCs added later                                                                                                                                                             |
-| `profiles`                      | 001, extended 017/031/034/112         | `account_role` (017) is the live role column; `role` (001) is dead/legacy. `is_available` boolean (112).                                                                                       |
+| `profiles`                      | 001, extended 017/031/034/112/139     | `account_role` (017) is the live role column; `role` (001) is dead/legacy. `is_available` boolean (112). `preferred_locale` (139).                                                             |
 | `contacts`                      | 001, extended 004/022/036/040/105/127 | `phone_normalized` generated column (022); `wa_user_id`/`wa_parent_user_id` (040); `lead_source` (105); unified lifecycle columns (127).                                                       |
 | `contact_tags`                  | 001                                   | join table                                                                                                                                                                                     |
 | `contact_notes`                 | 001                                   |                                                                                                                                                                                                |
@@ -67,6 +67,8 @@ running fork where migrations may have been added since this was written.
 | `social_posts`                  | 132                                   | Account-scoped social posts (draft, scheduled, publishing, published, failed)                                                                                                                  |
 | `platform_admins`               | 138                                   | Platform-level super-admin user IDs (service-role/SQL managed; self-SELECT RLS only)                                                                                                           |
 | `platform_settings`             | 138                                   | Singleton (`id = 'default'`) storing platform-wide AI provider/model overrides (service-role only)                                                                                             |
+| `audit_logs`                    | 139                                   | Tenant-scoped compliance & security audit events; RLS: admin+ SELECT (`is_account_member(account_id, 'admin')`); writes via service-role                                                       |
+| `data_deletion_requests`        | 139                                   | Meta `signed_request` automated deletion tracking by `confirmation_code` (service-role only)                                                                                                   |
 
 Not yet present — these are the additions still planned: **`deals_history`** (deal-stage audit trail, Section F of the implementation plan).
 

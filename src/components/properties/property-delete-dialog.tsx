@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { createClient } from '@/lib/supabase/client';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
@@ -33,7 +32,6 @@ export function PropertyDeleteDialog({
   onDeleted,
 }: PropertyDeleteDialogProps) {
   const t = useTranslations('Properties.delete');
-  const supabase = createClient();
   const { accountRole } = useAuth();
   const isManager = accountRole ? canManageMembers(accountRole) : false;
   const [deleting, setDeleting] = useState(false);
@@ -50,13 +48,15 @@ export function PropertyDeleteDialog({
     setDeleting(true);
 
     try {
-      const { error } = await supabase
-        .from('properties')
-        .delete()
-        .eq('id', property.id);
+      const res = await fetch(`/api/properties/${property.id}`, {
+        method: 'DELETE',
+      });
 
-      if (error) {
-        throw error;
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(body?.error || 'Failed to delete property');
       }
 
       toast.success(t('toastSuccess', { title: property.title }));

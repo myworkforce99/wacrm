@@ -1,6 +1,8 @@
 import {
+  Building2,
   Coins,
   FileText,
+  History,
   KeyRound,
   LayoutGrid,
   Palette,
@@ -37,6 +39,8 @@ export const SETTINGS_SECTIONS = [
   'routing',
   'billing',
   'cost-sheet',
+  'workspace',
+  'audit-logs',
 ] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
@@ -129,6 +133,18 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
     id: 'cost-sheet',
     label: 'Cost Sheet',
     icon: FileText,
+    group: 'workspace',
+  },
+  workspace: {
+    id: 'workspace',
+    label: 'Workspace & Branding',
+    icon: Building2,
+    group: 'workspace',
+  },
+  'audit-logs': {
+    id: 'audit-logs',
+    label: 'Audit Logs',
+    icon: History,
     group: 'workspace',
   },
 };

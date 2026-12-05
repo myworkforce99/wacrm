@@ -51,7 +51,8 @@
     "availability": "Availability",
     "availabilityOnline": "You are now marked as available",
     "availabilityOffline": "You are now marked as unavailable",
-    "availabilityError": "Failed to update availability"
+    "availabilityError": "Failed to update availability",
+    "helpAndSupport": "Help & support"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -103,7 +104,8 @@
     "commandSearchTitle": "Command Search",
     "commandNoResults": "No results found for \"{query}\"",
     "commandNavigateHint": "Navigate with ↑ and ↓",
-    "commandSelectHint": "Select with ↵"
+    "commandSelectHint": "Select with ↵",
+    "helpAndSupport": "Help & support"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -2192,7 +2194,9 @@
       "api": "Developer / API",
       "routing": "Lead Routing",
       "billing": "Billing",
-      "cost-sheet": "Cost Sheet"
+      "cost-sheet": "Cost Sheet",
+      "workspace": "Workspace & Branding",
+      "audit-logs": "Audit Logs"
     },
     "groups": {
       "account": "Account",
@@ -2258,7 +2262,11 @@
       "useMode": "Use {mode} mode",
       "active": "Active",
       "accentColor": "Accent color",
-      "useTheme": "Use {name} theme"
+      "useTheme": "Use {name} theme",
+      "language": "Language",
+      "languageDesc": "Choose your preferred interface language. Saved across your sessions.",
+      "languageUpdated": "Interface language switched to {language}",
+      "languageUpdateError": "Failed to update language preference"
     },
     "security": {
       "title": "Login & security",
@@ -2486,6 +2494,53 @@
         "growth": "For active brokerages automating follow-ups, broadcasts & social.",
         "pro": "For scaling teams needing full API access and maximum capacity."
       }
+    },
+    "workspace": {
+      "title": "Workspace & Branding",
+      "description": "Configure your brokerage identity, regional timezone, currency, GDPR data export, and workspace lifecycle.",
+      "brandingTitle": "Agency Branding",
+      "brandingDesc": "Shown on generated PDF brochures, cost sheets, and customer-facing workspace metadata.",
+      "workspaceName": "Workspace / Agency Name",
+      "reraNumber": "Agency RERA Registration No.",
+      "logoUrl": "Agency Logo URL",
+      "businessAddress": "Registered Business Address",
+      "businessAddressPlaceholder": "Suite 402, MG Road, Bengaluru 560001",
+      "regionalTitle": "Timezone & Currency",
+      "regionalDesc": "Used to localize site-visit reminders, PDF timestamps, weekly reports, and deal values.",
+      "timezone": "Workspace Timezone",
+      "currency": "Default Currency",
+      "saving": "Saving...",
+      "saveChanges": "Save workspace settings",
+      "nameRequired": "Workspace name is required",
+      "saveSuccess": "Workspace settings saved",
+      "saveFailed": "Failed to save workspace settings",
+      "exportTitle": "Data Portability & Export",
+      "exportDesc": "Download a full JSON archive of your contacts, conversations, messages, properties, site visits, deals, and tasks.",
+      "exportButton": "Export Workspace Data (JSON)",
+      "exporting": "Preparing export...",
+      "exportSuccess": "Workspace export downloaded",
+      "exportFailed": "Failed to export workspace data",
+      "dangerZoneTitle": "Danger Zone",
+      "dangerZoneDesc": "Permanently delete this workspace, cancel any active subscription, revoke Meta tokens, and erase all tenant records.",
+      "deleteWorkspaceButton": "Delete Workspace",
+      "deleteModalTitle": "Permanently Delete Workspace",
+      "deleteModalDesc": "This action cannot be undone. All contacts, messages, properties, site visits, deals, and Meta credentials in \"{name}\" will be permanently erased.",
+      "deleteConfirmLabel": "Type \"{name}\" to confirm deletion",
+      "cancel": "Cancel",
+      "confirmDeleteButton": "Permanently Delete",
+      "deleteMismatch": "Workspace name does not match",
+      "deleteSuccess": "Workspace deleted",
+      "deleteFailed": "Failed to delete workspace"
+    },
+    "auditLogs": {
+      "title": "Audit Logs",
+      "description": "Immutable security and compliance trail for administrative actions in this workspace.",
+      "filterLabel": "Filter by action",
+      "allActions": "All actions",
+      "refresh": "Refresh",
+      "loadFailed": "Failed to load audit logs",
+      "empty": "No audit events recorded yet.",
+      "actor": "Actor"
     }
   },
   "SignupPage": {
@@ -3524,5 +3579,92 @@
   },
   "TemplateManager": {
     "bodyPlaceholder": "Hi {{1}}, your site visit for {{2}} is confirmed."
+  },
+  "Landing": {
+    "nav": {
+      "features": "Features",
+      "pricing": "Pricing",
+      "privacy": "Privacy",
+      "signIn": "Sign in",
+      "getStarted": "Get started"
+    },
+    "hero": {
+      "badge": "Official Meta WhatsApp Cloud API Partner Ready",
+      "title": "{appName} — WhatsApp-First Real Estate CRM",
+      "subtitle": "Capture portal leads automatically, manage multi-agent WhatsApp conversations within Meta 24h rules, showcase RERA-verified properties, and close more site visits.",
+      "primaryCta": "Start Free Trial",
+      "secondaryCta": "Sign in to workspace"
+    },
+    "features": {
+      "heading": "Built for modern property teams",
+      "subheading": "Everything developers, brokerages, and sales managers need to convert inquiries into booked site visits.",
+      "inboxTitle": "Shared WhatsApp Inbox",
+      "inboxDesc": "Collaborate across Mine, Unassigned, and All views with live presence, SLA badges, and 24-hour session window protection.",
+      "propertiesTitle": "RERA Property Inventory",
+      "propertiesDesc": "Organize projects, carpet areas, INR/global pricing, and generate branded PDF brochures and cost sheets in one click.",
+      "visitsTitle": "Site Visit Logistics",
+      "visitsDesc": "Schedule visits with pickup tracking, automated T-24h and T-2h WhatsApp reminders, and no-show recovery workflows.",
+      "pipelinesTitle": "Deal Pipelines & Forecasting",
+      "pipelinesDesc": "Drag-and-drop Kanban boards with anti-poaching guards, structured loss reasons, and brokerage estimates.",
+      "portalsTitle": "Portal & Meta Lead Ads Sync",
+      "portalsDesc": "Ingest leads from 99acres, MagicBricks, Housing.com, NoBroker, inbound email, and Meta Lead Ads with phone deduplication.",
+      "aiTitle": "AI Co-Pilot & Qualifier Flows",
+      "aiDesc": "Qualify buyer budgets, BHK preferences, and timelines 24/7 with visual flows and knowledge-base AI drafts."
+    },
+    "pricing": {
+      "heading": "Simple, transparent plans",
+      "subheading": "Start with a free trial and scale as your sales team grows.",
+      "popular": "Most Popular",
+      "perMonth": "/ month",
+      "seats": "Up to {count} team members",
+      "aiTokens": "{tokens} AI tokens / month",
+      "broadcasts": "WhatsApp broadcasts (up to {count} recipients)",
+      "noBroadcasts": "WhatsApp broadcast campaigns",
+      "social": "Social publishing ({count} connected accounts)",
+      "noSocial": "Instagram & Facebook publishing",
+      "autoReply": "AI auto-reply & knowledge base",
+      "flows": "Visual qualifier flows",
+      "apiAccess": "Public REST API & scoped keys",
+      "cta": "Start with {plan}",
+      "tiers": {
+        "starter": {
+          "name": "Starter",
+          "desc": "For boutique brokerages getting started with shared WhatsApp lead management.",
+          "price": "$49"
+        },
+        "growth": {
+          "name": "Growth",
+          "desc": "For growing real estate teams automating qualification, broadcasts, and site visits.",
+          "price": "$129"
+        },
+        "pro": {
+          "name": "Pro",
+          "desc": "For high-volume developers needing larger seat capacity and API integrations.",
+          "price": "$299"
+        }
+      }
+    },
+    "footer": {
+      "privacy": "Privacy Policy",
+      "terms": "Terms of Service",
+      "dataDeletion": "Data Deletion"
+    }
+  },
+  "SupportDialog": {
+    "title": "{appName} Help & Support",
+    "description": "Get assistance with your workspace, WhatsApp Business connection, or billing.",
+    "directSupport": "Contact Support",
+    "directSupportDesc": "Our support team responds within one business day for all workspace and Meta onboarding questions.",
+    "quickTipsTitle": "Quick Setup Tips",
+    "tip24hWindow": "Free-form replies work within 24 hours of a lead message; use approved templates after 24 hours.",
+    "tipPaymentMethod": "Ensure a valid payment method is added in Meta WhatsApp Manager to send outbound templates.",
+    "tipTemplates": "Manage and sync approved WhatsApp templates anytime under Settings → Templates.",
+    "workspaceId": "Workspace ID",
+    "copyIds": "Copy IDs",
+    "copied": "Support IDs copied to clipboard",
+    "copyFailed": "Could not copy IDs",
+    "privacyPolicy": "Privacy Policy",
+    "termsOfService": "Terms",
+    "dataDeletion": "Data Deletion"
   }
 }

@@ -1,9 +1,12 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 import type { PropertyBrochureProps } from './types';
-import { formatINR } from '@/lib/currency';
 import { formatConfiguration } from '@/lib/properties/format-configuration';
 import { APP_DEFAULT_AGENCY_NAME, APP_NAME } from '@/lib/brand';
+import {
+  formatDateInTimezone,
+  formatWorkspaceCurrency,
+} from '@/lib/workspace/branding';
 
 const styles = StyleSheet.create({
   page: {
@@ -247,17 +250,25 @@ const styles = StyleSheet.create({
 
 export function PropertyBrochureDocument(props: PropertyBrochureProps) {
   const formattedDate =
-    props.documentDate ||
-    new Date().toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
+    props.documentDate || formatDateInTimezone(new Date(), props.timezone);
+
+  const currencyCode = props.currency || 'INR';
+  const formatPrice = (amount: number) =>
+    formatWorkspaceCurrency(amount, currencyCode);
 
   const configText = formatConfiguration(props.configuration, props.bedrooms);
 
   const agencyName = props.agencyName || APP_DEFAULT_AGENCY_NAME;
   const agentName = props.agentName || 'Sales Consultant';
+  const agencySubtitle =
+    [
+      props.agencyReraNo ? `RERA: ${props.agencyReraNo}` : null,
+      props.agencyAddress,
+      props.agencyPhone,
+      props.agencyEmail,
+    ]
+      .filter(Boolean)
+      .join(' • ') || 'Premium Real Estate Listings';
 
   const possessionLabel =
     props.possessionStatus === 'ready_to_move'
@@ -275,11 +286,7 @@ export function PropertyBrochureDocument(props: PropertyBrochureProps) {
         <View style={styles.header}>
           <View>
             <Text style={styles.agencyTitle}>{agencyName}</Text>
-            <Text style={styles.agencySubtitle}>
-              {[props.agencyAddress, props.agencyPhone, props.agencyEmail]
-                .filter(Boolean)
-                .join(' • ') || 'Premium Real Estate Listings'}
-            </Text>
+            <Text style={styles.agencySubtitle}>{agencySubtitle}</Text>
           </View>
           <View>
             <View style={styles.brochureBadge}>
@@ -308,7 +315,7 @@ export function PropertyBrochureDocument(props: PropertyBrochureProps) {
             <View style={styles.priceContainer}>
               <Text style={styles.priceLabel}>Starting Price</Text>
               <Text style={styles.priceValue}>
-                {props.price ? formatINR(props.price) : 'Price on Request'}
+                {props.price ? formatPrice(props.price) : 'Price on Request'}
               </Text>
             </View>
           </View>

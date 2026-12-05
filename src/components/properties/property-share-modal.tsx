@@ -15,6 +15,7 @@ import type { Property, Contact } from '@/types';
 import { formatINR } from '@/lib/currency';
 import { formatConfiguration } from '@/lib/properties/format-configuration';
 import { APP_DEFAULT_AGENCY_NAME } from '@/lib/brand';
+import { extractWorkspaceSettings } from '@/lib/workspace/branding';
 import {
   Dialog,
   DialogContent,
@@ -56,7 +57,7 @@ export function PropertyShareModal({
   const t = useTranslations('Properties.share');
   const router = useRouter();
   const supabase = createClient();
-  const { user, profile, accountRole } = useAuth();
+  const { user, profile, account, accountRole, defaultCurrency } = useAuth();
   const isManager = accountRole ? canManageMembers(accountRole) : false;
 
   const [copied, setCopied] = useState(false);
@@ -225,10 +226,17 @@ export function PropertyShareModal({
     if (!property) return;
     setGeneratingPdf(true);
     try {
+      const ws = extractWorkspaceSettings(account?.settings);
       const blob = await generatePropertyBrochurePdf({
-        agencyName: profile?.full_name
-          ? `${profile.full_name}'s Agency`
-          : APP_DEFAULT_AGENCY_NAME,
+        agencyName:
+          account?.name ||
+          (profile?.full_name
+            ? `${profile.full_name}'s Agency`
+            : APP_DEFAULT_AGENCY_NAME),
+        agencyAddress: ws.business_address || undefined,
+        agencyReraNo: ws.rera_registration_no,
+        currency: defaultCurrency,
+        timezone: ws.timezone,
         agentName: profile?.full_name || 'Property Advisor',
         agentPhone: user?.phone || '',
         propertyTitle: property.title,
@@ -262,10 +270,17 @@ export function PropertyShareModal({
     if (!property || !contact.id) return;
     setSendingBrochurePdf(true);
     try {
+      const ws = extractWorkspaceSettings(account?.settings);
       const blob = await generatePropertyBrochurePdf({
-        agencyName: profile?.full_name
-          ? `${profile.full_name}'s Agency`
-          : APP_DEFAULT_AGENCY_NAME,
+        agencyName:
+          account?.name ||
+          (profile?.full_name
+            ? `${profile.full_name}'s Agency`
+            : APP_DEFAULT_AGENCY_NAME),
+        agencyAddress: ws.business_address || undefined,
+        agencyReraNo: ws.rera_registration_no,
+        currency: defaultCurrency,
+        timezone: ws.timezone,
         agentName: profile?.full_name || 'Property Advisor',
         agentPhone: user?.phone || '',
         propertyTitle: property.title,

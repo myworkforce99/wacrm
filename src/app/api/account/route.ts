@@ -1,14 +1,11 @@
 // ============================================================
 // /api/account
 //
-//   GET   — current caller's account + role. Any member.
-//   PATCH — rename the account.                  Admin+.
-//
-// Why both verbs share a route file
-//   They speak about the same singular resource (the caller's
-//   account) and reuse the same `requireRole` plumbing. Splitting
-//   them across files would duplicate the `account_id` lookup
-//   without buying anything.
+//   GET    — current caller's account + role. Any member.
+//   PATCH  — update account name, template, or workspace settings. Admin+.
+//   DELETE — permanently delete the workspace (Stripe sub cancel,
+//            Meta/social token scrub, member relocation, cascade purge).
+//            Owner only.
 // ============================================================
 
 import { NextResponse } from 'next/server';
@@ -18,6 +15,11 @@ import {
   getCurrentAccount,
   toErrorResponse,
 } from '@/lib/auth/account';
+import { canDeleteAccount } from '@/lib/auth/roles';
+import { recordAuditLog } from '@/lib/audit/log';
+import { supabaseAdmin } from '@/lib/automations/admin-client';
+import { getStripeClient } from '@/lib/billing/stripe';
+import { SUB_CHECK_COOKIE_NAME } from '@/lib/billing/sub-cookie';
 import {
   checkRateLimit,
   rateLimitResponse,
@@ -55,6 +57,7 @@ export async function PATCH(request: Request) {
     const body = (await request.json().catch(() => null)) as {
       name?: unknown;
       cost_sheet_template_id?: unknown;
+      default_currency?: unknown;
       settings?: unknown;
     } | null;
 
@@ -96,6 +99,19 @@ export async function PATCH(request: Request) {
       updates.cost_sheet_template_id = body.cost_sheet_template_id;
     }
 
+    if (body?.default_currency !== undefined) {
+      if (
+        typeof body.default_currency !== 'string' ||
+        !/^[A-Z]{3}$/.test(body.default_currency.trim())
+      ) {
+        return NextResponse.json(
+          { error: "'default_currency' must be a 3-letter ISO-4217 code" },
+          { status: 400 }
+        );
+      }
+      updates.default_currency = body.default_currency.trim();
+    }
+
     if (body?.settings !== undefined) {
       if (
         typeof body.settings !== 'object' ||
@@ -133,7 +149,7 @@ export async function PATCH(request: Request) {
       .from('accounts')
       .update(updates)
       .eq('id', ctx.accountId)
-      .select('id, name, cost_sheet_template_id')
+      .select('id, name, default_currency, cost_sheet_template_id, settings')
       .single();
 
     if (error) {
@@ -144,7 +160,153 @@ export async function PATCH(request: Request) {
       );
     }
 
+    await recordAuditLog({
+      accountId: ctx.accountId,
+      actorUserId: ctx.userId,
+      action: 'workspace.updated',
+      entityType: 'account',
+      entityId: ctx.accountId,
+      metadata: { updated_fields: Object.keys(updates) },
+      request,
+    });
+
     return NextResponse.json({ account: data });
+  } catch (err) {
+    return toErrorResponse(err);
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const ctx = await requireRole('owner');
+    if (!canDeleteAccount(ctx.role)) {
+      return NextResponse.json(
+        { error: 'Only the workspace owner can delete this account' },
+        { status: 403 }
+      );
+    }
+
+    const limit = checkRateLimit(
+      `admin:deleteAccount:${ctx.userId}`,
+      RATE_LIMITS.adminAction
+    );
+    if (!limit.success) return rateLimitResponse(limit);
+
+    const body = (await request.json().catch(() => null)) as {
+      confirmName?: unknown;
+    } | null;
+    const confirmName =
+      typeof body?.confirmName === 'string' ? body.confirmName.trim() : '';
+
+    if (!confirmName || confirmName !== ctx.account.name.trim()) {
+      return NextResponse.json(
+        { error: 'Confirmation name does not match workspace name' },
+        { status: 400 }
+      );
+    }
+
+    const admin = supabaseAdmin();
+
+    // 1. Fetch billing identifiers before deleting anything.
+    const { data: accountRow, error: fetchErr } = await admin
+      .from('accounts')
+      .select('id, stripe_subscription_id')
+      .eq('id', ctx.accountId)
+      .maybeSingle();
+
+    if (fetchErr) {
+      console.error('[DELETE /api/account] account lookup error:', fetchErr);
+      return NextResponse.json(
+        { error: 'Failed to verify workspace billing state' },
+        { status: 500 }
+      );
+    }
+
+    // 2. Cancel active Stripe subscription if configured & linked.
+    const subId = accountRow?.stripe_subscription_id as string | null;
+    if (subId && process.env.STRIPE_SECRET_KEY?.trim()) {
+      try {
+        const stripe = getStripeClient();
+        await stripe.subscriptions.cancel(subId);
+      } catch (stripeErr) {
+        const code =
+          stripeErr && typeof stripeErr === 'object' && 'code' in stripeErr
+            ? (stripeErr as { code?: string }).code
+            : undefined;
+        // If Stripe already canceled/removed the subscription, continue deletion.
+        if (code !== 'resource_missing') {
+          console.error(
+            '[DELETE /api/account] Stripe cancellation error:',
+            stripeErr
+          );
+          return NextResponse.json(
+            { error: 'Failed to cancel active Stripe subscription' },
+            { status: 502 }
+          );
+        }
+      }
+    }
+
+    // 3. Relocate any other workspace members into fresh personal accounts so
+    //    their login identities are not orphaned when this workspace is purged.
+    const { data: otherMembers } = await admin
+      .from('profiles')
+      .select('user_id')
+      .eq('account_id', ctx.accountId)
+      .neq('user_id', ctx.userId);
+
+    for (const member of otherMembers ?? []) {
+      const memberId = member.user_id as string | undefined;
+      if (!memberId) continue;
+      const { error: relocateErr } = await ctx.supabase.rpc(
+        'remove_account_member',
+        { p_user_id: memberId }
+      );
+      if (relocateErr) {
+        console.warn(
+          '[DELETE /api/account] member relocation warning:',
+          relocateErr.message
+        );
+      }
+    }
+
+    // 4. Explicitly revoke/scrub encrypted Meta & social tokens.
+    await Promise.all([
+      admin.from('whatsapp_config').delete().eq('account_id', ctx.accountId),
+      admin.from('social_accounts').delete().eq('account_id', ctx.accountId),
+      admin.from('api_keys').delete().eq('account_id', ctx.accountId),
+    ]);
+
+    // 5. Delete the workspace row (cascades all tenant tables and owner profile).
+    const { error: deleteAccErr } = await admin
+      .from('accounts')
+      .delete()
+      .eq('id', ctx.accountId);
+
+    if (deleteAccErr) {
+      console.error('[DELETE /api/account] delete error:', deleteAccErr);
+      return NextResponse.json(
+        { error: 'Failed to delete workspace' },
+        { status: 500 }
+      );
+    }
+
+    // 6. Best-effort deletion of the owner's Supabase Auth user record.
+    try {
+      await admin.auth.admin.deleteUser(ctx.userId);
+    } catch (authDelErr) {
+      console.warn(
+        '[DELETE /api/account] auth user cleanup warning:',
+        authDelErr
+      );
+    }
+
+    const res = NextResponse.json({
+      ok: true,
+      deletedAccountId: ctx.accountId,
+    });
+    res.cookies.delete(SUB_CHECK_COOKIE_NAME);
+    return res;
   } catch (err) {
     return toErrorResponse(err);
   }

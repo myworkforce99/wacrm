@@ -39,6 +39,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { formatINR } from '@/lib/currency';
+import { extractWorkspaceSettings } from '@/lib/workspace/branding';
 import type { Contact, Property, LeadDetail } from '@/types';
 
 interface CostSheetModalProps {
@@ -55,7 +56,7 @@ export function CostSheetModal({
   propertyId,
 }: CostSheetModalProps) {
   const t = useTranslations('CostSheet');
-  const { user, profile, accountRole } = useAuth();
+  const { user, profile, account, accountRole, defaultCurrency } = useAuth();
   const isManager = accountRole ? canManageMembers(accountRole) : false;
 
   const [loading, setLoading] = useState(false);
@@ -314,8 +315,13 @@ export function CostSheetModal({
   // Construct PDF props from currently selected property, contact, and agent
   const getPdfProps = (): CostSheetProps | null => {
     if (!selectedProperty) return null;
+    const ws = extractWorkspaceSettings(account?.settings);
     return {
       agencyName,
+      agencyAddress: ws.business_address || undefined,
+      agencyReraNo: ws.rera_registration_no,
+      currency: defaultCurrency,
+      timezone: ws.timezone,
       agentName: agentDetails.name,
       agentPhone: agentDetails.phone || undefined,
       clientName: contactData?.name || undefined,

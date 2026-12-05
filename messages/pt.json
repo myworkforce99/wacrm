@@ -51,7 +51,8 @@
     "availability": "Disponibilidade",
     "availabilityOnline": "Você agora está marcado como disponível",
     "availabilityOffline": "Você agora está marcado como indisponível",
-    "availabilityError": "Falha ao atualizar a disponibilidade"
+    "availabilityError": "Falha ao atualizar a disponibilidade",
+    "helpAndSupport": "Ajuda e suporte"
   },
   "Header": {
     "dashboard": "Painel",
@@ -103,7 +104,8 @@
     "commandSearchTitle": "Busca rápida",
     "commandNoResults": "Nenhum resultado encontrado para \"{query}\"",
     "commandNavigateHint": "Navegue com ↑ e ↓",
-    "commandSelectHint": "Selecione com ↵"
+    "commandSelectHint": "Selecione com ↵",
+    "helpAndSupport": "Ajuda e suporte"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
@@ -2192,7 +2194,9 @@
       "api": "Desenvolvedor / API",
       "routing": "Lead Routing",
       "billing": "Billing",
-      "cost-sheet": "Cost Sheet"
+      "cost-sheet": "Cost Sheet",
+      "workspace": "Workspace e marca",
+      "audit-logs": "Logs de auditoria"
     },
     "groups": {
       "account": "Conta",
@@ -2258,7 +2262,11 @@
       "useMode": "Usar o modo {mode}",
       "active": "Ativo",
       "accentColor": "Cor de destaque",
-      "useTheme": "Usar o tema {name}"
+      "useTheme": "Usar o tema {name}",
+      "language": "Idioma",
+      "languageDesc": "Escolha seu idioma de preferência. Salvo entre suas sessões.",
+      "languageUpdated": "Idioma alterado para {language}",
+      "languageUpdateError": "Falha ao atualizar preferência de idioma"
     },
     "security": {
       "title": "Login e segurança",
@@ -2486,6 +2494,53 @@
         "growth": "Para imobiliárias ativas automatizando acompanhamentos, transmissões e redes.",
         "pro": "Para equipes em escala que precisam de acesso completo à API e capacidade máxima."
       }
+    },
+    "workspace": {
+      "title": "Workspace e marca",
+      "description": "Configure a identidade da sua agência, fuso horário, moeda, exportação GDPR e ciclo de vida do workspace.",
+      "brandingTitle": "Identidade da agência",
+      "brandingDesc": "Exibida em folhetos PDF, planilhas de custo e materiais para clientes.",
+      "workspaceName": "Nome do workspace / agência",
+      "reraNumber": "Número de registro RERA",
+      "logoUrl": "URL do logotipo",
+      "businessAddress": "Endereço comercial registrado",
+      "businessAddressPlaceholder": "Av. Paulista, 1000, São Paulo",
+      "regionalTitle": "Fuso horário e moeda",
+      "regionalDesc": "Usado para localizar lembretes de visitas, datas em PDF, relatórios semanais e valores.",
+      "timezone": "Fuso horário do workspace",
+      "currency": "Moeda padrão",
+      "saving": "Salvando...",
+      "saveChanges": "Salvar configurações",
+      "nameRequired": "O nome do workspace é obrigatório",
+      "saveSuccess": "Configurações do workspace salvas",
+      "saveFailed": "Falha ao salvar configurações do workspace",
+      "exportTitle": "Portabilidade e exportação de dados",
+      "exportDesc": "Baixe um arquivo JSON completo com contatos, conversas, mensagens, imóveis, visitas, negócios e tarefas.",
+      "exportButton": "Exportar dados do workspace (JSON)",
+      "exporting": "Preparando exportação...",
+      "exportSuccess": "Exportação baixada",
+      "exportFailed": "Falha ao exportar dados do workspace",
+      "dangerZoneTitle": "Zona de perigo",
+      "dangerZoneDesc": "Exclua permanentemente este workspace, cancele assinaturas ativas, revogue tokens da Meta e apague todos os dados.",
+      "deleteWorkspaceButton": "Excluir workspace",
+      "deleteModalTitle": "Excluir workspace permanentemente",
+      "deleteModalDesc": "Esta ação não pode ser desfeita. Todos os contatos, mensagens, imóveis, visitas, negócios e credenciais da Meta em \"{name}\" serão apagados permanentemente.",
+      "deleteConfirmLabel": "Digite \"{name}\" para confirmar a exclusão",
+      "cancel": "Cancelar",
+      "confirmDeleteButton": "Excluir permanentemente",
+      "deleteMismatch": "O nome do workspace não confere",
+      "deleteSuccess": "Workspace excluído",
+      "deleteFailed": "Falha ao excluir workspace"
+    },
+    "auditLogs": {
+      "title": "Logs de auditoria",
+      "description": "Registro imutável de segurança e conformidade para ações administrativas neste workspace.",
+      "filterLabel": "Filtrar por ação",
+      "allActions": "Todas as ações",
+      "refresh": "Atualizar",
+      "loadFailed": "Falha ao carregar logs de auditoria",
+      "empty": "Nenhum evento de auditoria registrado ainda.",
+      "actor": "Autor"
     }
   },
   "SignupPage": {
@@ -3524,5 +3579,92 @@
   },
   "TemplateManager": {
     "bodyPlaceholder": "Olá {{1}}, sua visita ao {{2}} está confirmada."
+  },
+  "Landing": {
+    "nav": {
+      "features": "Recursos",
+      "pricing": "Preços",
+      "privacy": "Privacidade",
+      "signIn": "Entrar",
+      "getStarted": "Começar"
+    },
+    "hero": {
+      "badge": "Pronto para Meta WhatsApp Cloud API",
+      "title": "{appName} — CRM Imobiliário com foco no WhatsApp",
+      "subtitle": "Capture leads de portais automaticamente, gerencie conversas multiagente dentro da janela de 24h da Meta, compartilhe imóveis RERA e feche mais visitas.",
+      "primaryCta": "Iniciar teste grátis",
+      "secondaryCta": "Entrar no workspace"
+    },
+    "features": {
+      "heading": "Feito para equipes imobiliárias modernas",
+      "subheading": "Tudo o que incorporadoras e imobiliárias precisam para converter contatos em visitas agendadas.",
+      "inboxTitle": "Caixa de entrada compartilhada no WhatsApp",
+      "inboxDesc": "Colabore nas abas Meus, Não atribuídos e Todos com presença ao vivo, SLA e conformidade com a janela de 24 horas.",
+      "propertiesTitle": "Inventário de imóveis RERA",
+      "propertiesDesc": "Organize empreendimentos, áreas privativas, preços e gere PDFs de apresentação e planilhas de custo em um clique.",
+      "visitsTitle": "Logística de visitas",
+      "visitsDesc": "Agende visitas com traslado, lembretes automáticos T-24h e T-2h no WhatsApp e recuperação de faltas.",
+      "pipelinesTitle": "Funis e previsão de vendas",
+      "pipelinesDesc": "Quadros Kanban com trava anti-captura, motivos de perda estruturados e estimativa de comissão.",
+      "portalsTitle": "Portais e Meta Lead Ads",
+      "portalsDesc": "Receba leads de portais, e-mail de entrada e Meta Lead Ads com deduplicação automática por telefone.",
+      "aiTitle": "Copiloto IA e fluxos de qualificação",
+      "aiDesc": "Qualifique orçamento, tipologia e prazo 24/7 com fluxos visuais e rascunhos com base de conhecimento."
+    },
+    "pricing": {
+      "heading": "Planos simples e transparentes",
+      "subheading": "Comece com um teste gratuito e escale conforme sua equipe cresce.",
+      "popular": "Mais popular",
+      "perMonth": "/ mês",
+      "seats": "Até {count} membros na equipe",
+      "aiTokens": "{tokens} tokens de IA / mês",
+      "broadcasts": "Transmissões no WhatsApp (até {count} destinatários)",
+      "noBroadcasts": "Campanhas de transmissão no WhatsApp",
+      "social": "Publicação social ({count} contas conectadas)",
+      "noSocial": "Publicação no Instagram e Facebook",
+      "autoReply": "Resposta automática com IA e base de conhecimento",
+      "flows": "Fluxos visuais de qualificação",
+      "apiAccess": "API REST pública e chaves com escopo",
+      "cta": "Começar com {plan}",
+      "tiers": {
+        "starter": {
+          "name": "Starter",
+          "desc": "Para pequenas imobiliárias iniciando a gestão compartilhada de leads no WhatsApp.",
+          "price": "$49"
+        },
+        "growth": {
+          "name": "Growth",
+          "desc": "Para equipes em crescimento que automatizam qualificação, transmissões e visitas.",
+          "price": "$129"
+        },
+        "pro": {
+          "name": "Pro",
+          "desc": "Para incorporadoras de alto volume que precisam de mais assentos e integrações via API.",
+          "price": "$299"
+        }
+      }
+    },
+    "footer": {
+      "privacy": "Política de Privacidade",
+      "terms": "Termos de Serviço",
+      "dataDeletion": "Exclusão de Dados"
+    }
+  },
+  "SupportDialog": {
+    "title": "Ajuda e suporte do {appName}",
+    "description": "Obtenha ajuda com seu workspace, conexão do WhatsApp Business ou faturamento.",
+    "directSupport": "Falar com o suporte",
+    "directSupportDesc": "Nossa equipe responde em até 1 dia útil para dúvidas sobre o workspace e integração Meta.",
+    "quickTipsTitle": "Dicas rápidas",
+    "tip24hWindow": "Respostas livres funcionam em até 24 horas após a mensagem do cliente; após isso, use modelos aprovados.",
+    "tipPaymentMethod": "Adicione uma forma de pagamento válida no Meta WhatsApp Manager para enviar modelos ativos.",
+    "tipTemplates": "Gerencie e sincronize modelos do WhatsApp a qualquer momento em Configurações → Modelos.",
+    "workspaceId": "ID do Workspace",
+    "copyIds": "Copiar IDs",
+    "copied": "IDs de suporte copiados",
+    "copyFailed": "Não foi possível copiar os IDs",
+    "privacyPolicy": "Política de Privacidade",
+    "termsOfService": "Termos",
+    "dataDeletion": "Exclusão de Dados"
   }
 }

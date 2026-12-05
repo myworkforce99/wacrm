@@ -21,6 +21,8 @@ import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
 import { RoutingSettings } from '@/components/settings/routing-settings';
 import { BillingTab } from '@/components/settings/billing-tab';
 import { CostSheetConfig } from '@/components/settings/cost-sheet-config';
+import { WorkspacePanel } from '@/components/settings/workspace-panel';
+import { AuditLogsPanel } from '@/components/settings/audit-logs-panel';
 import {
   resolveSection,
   type SettingsSection,
@@ -87,6 +89,8 @@ function SettingsPageInner() {
     routing: <RoutingSettings />,
     billing: <BillingTab />,
     'cost-sheet': <CostSheetConfig />,
+    workspace: <WorkspacePanel />,
+    'audit-logs': <AuditLogsPanel />,
   };
 
   const restrictedForAgent = !['profile', 'appearance', 'security'].includes(
