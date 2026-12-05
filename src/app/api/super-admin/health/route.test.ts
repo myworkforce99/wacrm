@@ -98,6 +98,51 @@ describe('GET /api/super-admin/health', () => {
               }),
             };
           }
+          if (table === 'flow_runs') {
+            return {
+              select: () => ({
+                eq: (_col: string, val: string) =>
+                  val === 'active'
+                    ? {
+                        lt: () => Promise.resolve({ count: 3, error: null }),
+                      }
+                    : Promise.resolve({ count: 1, error: null }),
+              }),
+            };
+          }
+          if (table === 'webhook_endpoints') {
+            return {
+              select: () => ({
+                eq: (_col: string, val: boolean) =>
+                  val === false
+                    ? Promise.resolve({ count: 2, error: null })
+                    : {
+                        gte: () => Promise.resolve({ count: 1, error: null }),
+                      },
+              }),
+            };
+          }
+          if (table === 'broadcasts') {
+            return {
+              select: () => ({
+                eq: (_col: string, val: string) =>
+                  val === 'sending'
+                    ? {
+                        lt: () => Promise.resolve({ count: 1, error: null }),
+                      }
+                    : Promise.resolve({ count: 4, error: null }),
+              }),
+            };
+          }
+          if (table === 'automation_pending_executions') {
+            return {
+              select: () => ({
+                in: () => ({
+                  lt: () => Promise.resolve({ count: 5, error: null }),
+                }),
+              }),
+            };
+          }
           return {
             select: () =>
               Promise.resolve({
@@ -135,6 +180,16 @@ describe('GET /api/super-admin/health', () => {
         error_message: string;
         account_name: string;
       }>;
+      queue_summary: {
+        stalled_flow_runs: number;
+        failed_flow_runs: number;
+        disabled_webhooks: number;
+        degraded_webhooks: number;
+        stuck_broadcasts: number;
+        failed_broadcasts: number;
+        overdue_automations: number;
+        failed_social_posts: number;
+      };
     };
     expect(json.failed_social_posts[0]).toMatchObject({
       platform: 'instagram',
@@ -143,6 +198,16 @@ describe('GET /api/super-admin/health', () => {
     expect(json.failed_automation_logs[0]).toMatchObject({
       error_message: 'Webhook 502',
       account_name: 'Skyline Realty',
+    });
+    expect(json.queue_summary).toEqual({
+      stalled_flow_runs: 3,
+      failed_flow_runs: 1,
+      disabled_webhooks: 2,
+      degraded_webhooks: 1,
+      stuck_broadcasts: 1,
+      failed_broadcasts: 4,
+      overdue_automations: 5,
+      failed_social_posts: 1,
     });
   });
 });

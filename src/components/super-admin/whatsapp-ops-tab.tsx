@@ -1,7 +1,17 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { CheckCircle2, Loader2, Trash2, XCircle, Zap } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Loader2,
+  RefreshCw,
+  Sparkles,
+  Trash2,
+  XCircle,
+  Zap,
+} from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,7 +30,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import type { TenantItem, WhatsAppDetailsResponse } from './types';
+import type {
+  SocialWatchdogResponse,
+  TemplateSyncResponse,
+  TenantItem,
+  WhatsAppDetailsResponse,
+} from './types';
 
 interface WhatsAppOpsTabProps {
   tenants: TenantItem[];
@@ -30,6 +45,10 @@ interface WhatsAppOpsTabProps {
   waLoading: boolean;
   waProbing: boolean;
   waSaving: boolean;
+  waSyncingTemplates: boolean;
+  lastTemplateSync: TemplateSyncResponse | null;
+  socialWatchdog: SocialWatchdogResponse | null;
+  socialWatchdogLoading: boolean;
   waPhoneId: string;
   onWaPhoneIdChange: (val: string) => void;
   waWabaId: string;
@@ -45,6 +64,8 @@ interface WhatsAppOpsTabProps {
   onRunProbe: () => void;
   onSaveWhatsApp: () => void;
   onDeleteWhatsApp: () => void;
+  onSyncTemplates: (seedStarters: boolean) => void;
+  onRefreshSocialWatchdog: () => void;
 }
 
 export function WhatsAppOpsTab({
@@ -55,6 +76,10 @@ export function WhatsAppOpsTab({
   waLoading,
   waProbing,
   waSaving,
+  waSyncingTemplates,
+  lastTemplateSync,
+  socialWatchdog,
+  socialWatchdogLoading,
   waPhoneId,
   onWaPhoneIdChange,
   waWabaId,
@@ -70,6 +95,8 @@ export function WhatsAppOpsTab({
   onRunProbe,
   onSaveWhatsApp,
   onDeleteWhatsApp,
+  onSyncTemplates,
+  onRefreshSocialWatchdog,
 }: WhatsAppOpsTabProps) {
   const t = useTranslations('SuperAdmin');
 
@@ -298,12 +325,137 @@ export function WhatsAppOpsTab({
                       )}
                     </div>
                   )}
+
+                  {/* Template Force-Sync */}
+                  <div className="border-border space-y-2 rounded-lg border p-3">
+                    <p className="text-foreground text-xs font-semibold">
+                      {t('waTemplateSyncTitle')}
+                    </p>
+                    <p className="text-muted-foreground text-xs">
+                      {t('waTemplateSyncDesc')}
+                    </p>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onSyncTemplates(false)}
+                        disabled={
+                          waSyncingTemplates || !waDetails.config?.waba_id
+                        }
+                      >
+                        {waSyncingTemplates ? (
+                          <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                        ) : (
+                          <RefreshCw className="mr-1.5 size-3.5" />
+                        )}
+                        {t('syncTemplatesBtn')}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => onSyncTemplates(true)}
+                        disabled={
+                          waSyncingTemplates || !waDetails.config?.waba_id
+                        }
+                      >
+                        <Sparkles className="mr-1.5 size-3.5" />
+                        {t('syncAndSeedBtn')}
+                      </Button>
+                    </div>
+                    {lastTemplateSync && (
+                      <div className="bg-muted/50 text-muted-foreground mt-2 rounded p-2 text-xs">
+                        {t('templateSyncSummary', {
+                          total: lastTemplateSync.sync.total,
+                          inserted: lastTemplateSync.sync.inserted,
+                          updated: lastTemplateSync.sync.updated,
+                        })}
+                        {lastTemplateSync.starters && (
+                          <span>
+                            {' '}
+                            ·{' '}
+                            {t('templateSeedSummary', {
+                              submitted: lastTemplateSync.starters.submitted,
+                              skipped: lastTemplateSync.starters.skipped,
+                            })}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </CardContent>
           </Card>
         </div>
       )}
+
+      {/* Social Token Watchdog */}
+      <Card>
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <AlertTriangle className="size-4 text-amber-500" />
+              {t('socialWatchdogTitle')}
+            </CardTitle>
+            <CardDescription>{t('socialWatchdogDesc')}</CardDescription>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onRefreshSocialWatchdog}
+            disabled={socialWatchdogLoading}
+          >
+            <RefreshCw
+              className={`mr-1.5 size-3.5 ${socialWatchdogLoading ? 'animate-spin' : ''}`}
+            />
+            {t('refresh')}
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {socialWatchdogLoading && !socialWatchdog ? (
+            <div className="flex justify-center py-6">
+              <Loader2 className="text-primary size-5 animate-spin" />
+            </div>
+          ) : !socialWatchdog || socialWatchdog.accounts.length === 0 ? (
+            <p className="text-muted-foreground text-sm">
+              {t('socialWatchdogEmpty')}
+            </p>
+          ) : (
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {socialWatchdog.accounts.map((acc) => (
+                <div
+                  key={acc.id}
+                  className="border-border flex items-start justify-between gap-2 rounded-lg border p-3 text-xs"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-foreground truncate font-semibold">
+                      {acc.account_name}
+                    </p>
+                    <p className="text-muted-foreground truncate">
+                      {acc.platform} · {acc.display_name}
+                    </p>
+                    <p className="text-muted-foreground">
+                      {acc.token_expires_at
+                        ? acc.token_expires_at.slice(0, 10)
+                        : t('socialNoExpiry')}
+                    </p>
+                  </div>
+                  <Badge
+                    variant={
+                      acc.health_status === 'expiring_soon'
+                        ? 'secondary'
+                        : 'destructive'
+                    }
+                    className="shrink-0"
+                  >
+                    {t(`socialHealth.${acc.health_status}`)}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

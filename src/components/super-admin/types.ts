@@ -1,5 +1,5 @@
 export type SuperAdminTab =
-  'overview' | 'tenants' | 'whatsapp' | 'ai' | 'health';
+  'overview' | 'tenants' | 'whatsapp' | 'ai' | 'queues' | 'health';
 
 export interface TenantItem {
   id: string;
@@ -298,6 +298,16 @@ export interface HealthResponse {
       last_registration_error: string | null;
     }>;
   };
+  queue_summary?: {
+    stalled_flow_runs: number;
+    failed_flow_runs: number;
+    disabled_webhooks: number;
+    degraded_webhooks: number;
+    stuck_broadcasts: number;
+    failed_broadcasts: number;
+    overdue_automations: number;
+    failed_social_posts: number;
+  };
   failed_social_posts: Array<{
     id: string;
     account_name: string;
@@ -312,4 +322,182 @@ export interface HealthResponse {
     error_message: string | null;
     created_at: string;
   }>;
+}
+
+export interface MessagingFailuresResponse {
+  window_days: number;
+  total_failures: number;
+  by_error_code: Array<{
+    error_code: number | null;
+    error_title: string | null;
+    count: number;
+    hint: string | null;
+    latest_at: string;
+    affected_accounts: number;
+  }>;
+  failures: Array<{
+    id: string;
+    account_id: string;
+    account_name: string;
+    conversation_id: string;
+    contact_id: string | null;
+    content_type: string;
+    template_name: string | null;
+    error_code: number | null;
+    error_title: string | null;
+    error_details: string | null;
+    created_at: string;
+  }>;
+}
+
+export interface SocialWatchdogResponse {
+  expiring_within_days: number;
+  total_flagged: number;
+  accounts: Array<{
+    id: string;
+    account_id: string;
+    account_name: string;
+    platform: string;
+    display_name: string;
+    platform_user_id: string;
+    token_expires_at: string | null;
+    hours_until_expiry: number | null;
+    is_active: boolean;
+    health_status: 'disconnected' | 'expired' | 'expiring_soon';
+    updated_at: string;
+  }>;
+}
+
+export interface TemplateSyncResponse {
+  success: boolean;
+  sync: {
+    total: number;
+    inserted: number;
+    updated: number;
+    truncated: boolean;
+    errors: Array<{ name: string; language: string; message: string }>;
+  };
+  starters: {
+    submitted: number;
+    skipped: number;
+    failed: Array<{ name: string; language: string; message: string }>;
+  } | null;
+}
+
+export interface QueuesResponse {
+  counts: {
+    social_posts: number;
+    broadcasts: number;
+    flow_runs: number;
+    automation_pending: number;
+    webhook_endpoints: number;
+  };
+  social_posts: Array<{
+    id: string;
+    account_id: string;
+    account_name: string;
+    social_account_id: string;
+    platform: string;
+    display_name: string | null;
+    status: string;
+    failure_reason: string | null;
+    retry_count: number;
+    scheduled_at: string | null;
+    last_attempt_at: string | null;
+    created_at: string;
+  }>;
+  broadcasts: Array<{
+    id: string;
+    account_id: string;
+    account_name: string;
+    name: string;
+    template_name: string;
+    template_language: string;
+    status: string;
+    total_recipients: number;
+    sent_count: number;
+    delivered_count: number;
+    failed_count: number;
+    delivery_locked_at: string | null;
+    created_at: string;
+    updated_at: string;
+  }>;
+  flow_runs: Array<{
+    id: string;
+    flow_id: string;
+    flow_name: string | null;
+    account_id: string;
+    account_name: string;
+    contact_id: string | null;
+    conversation_id: string | null;
+    status: string;
+    current_node_key: string | null;
+    reprompt_count: number;
+    end_reason: string | null;
+    started_at: string;
+    last_advanced_at: string;
+    ended_at: string | null;
+  }>;
+  automation_pending: Array<{
+    id: string;
+    automation_id: string;
+    account_id: string;
+    account_name: string;
+    contact_id: string | null;
+    log_id: string | null;
+    next_step_position: number;
+    branch: string | null;
+    status: string;
+    run_at: string;
+    created_at: string;
+  }>;
+  webhook_endpoints: Array<{
+    id: string;
+    account_id: string;
+    account_name: string;
+    url: string;
+    events: string[];
+    is_active: boolean;
+    failure_count: number;
+    last_delivery_at: string | null;
+    created_at: string;
+  }>;
+}
+
+export interface FlowRunDetailResponse {
+  flow_run: {
+    id: string;
+    flow_id: string;
+    flow_name: string | null;
+    account_id: string;
+    contact_id: string | null;
+    conversation_id: string | null;
+    status: string;
+    current_node_key: string | null;
+    reprompt_count: number;
+    end_reason: string | null;
+    vars: Record<string, unknown>;
+    started_at: string;
+    last_advanced_at: string;
+    ended_at: string | null;
+  };
+  events: Array<{
+    id: string;
+    flow_run_id: string;
+    event_type: string;
+    node_key: string | null;
+    payload: Record<string, unknown>;
+    created_at: string;
+  }>;
+}
+
+export type CronJobName =
+  'site-visits' | 'social-posts' | 'stale-leads' | 'weekly-report';
+
+export interface CronRunResponse {
+  job: CronJobName;
+  ok: boolean;
+  status: number;
+  duration_ms: number;
+  result: unknown;
 }

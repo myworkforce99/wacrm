@@ -13,34 +13,85 @@ import { getPlatformAiEnvStatus } from '@/lib/ai/platform';
 export async function GET() {
   try {
     const { admin } = await requireSuperAdmin();
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const twoHoursAgoIso = new Date(
+      now.getTime() - 2 * 60 * 60 * 1000
+    ).toISOString();
+    const fifteenMinAgoIso = new Date(
+      now.getTime() - 15 * 60 * 1000
+    ).toISOString();
 
-    const [socialFailRes, autoFailRes, waHealthRes, accountsRes] =
-      await Promise.all([
-        admin
-          .from('social_posts')
-          .select(
-            'id, account_id, social_account_id, status, failure_reason, retry_count, last_attempt_at, scheduled_at, social_account:social_accounts(platform, display_name)'
-          )
-          .eq('status', 'failed')
-          .order('last_attempt_at', { ascending: false, nullsFirst: false })
-          .limit(20),
-        admin
-          .from('automation_logs')
-          .select(
-            'id, account_id, automation_id, status, error_message, created_at'
-          )
-          .eq('status', 'failed')
-          .order('created_at', { ascending: false })
-          .limit(20),
-        admin
-          .from('whatsapp_config')
-          .select(
-            'account_id, phone_number_id, status, registered_at, last_registration_error, updated_at'
-          )
-          .order('updated_at', { ascending: false })
-          .limit(200),
-        admin.from('accounts').select('id, name'),
-      ]);
+    const [
+      socialFailRes,
+      autoFailRes,
+      waHealthRes,
+      accountsRes,
+      stalledFlowsRes,
+      failedFlowsRes,
+      disabledWebhooksRes,
+      degradedWebhooksRes,
+      stuckBroadcastsRes,
+      failedBroadcastsRes,
+      overdueAutomationsRes,
+    ] = await Promise.all([
+      admin
+        .from('social_posts')
+        .select(
+          'id, account_id, social_account_id, status, failure_reason, retry_count, last_attempt_at, scheduled_at, social_account:social_accounts(platform, display_name)'
+        )
+        .eq('status', 'failed')
+        .order('last_attempt_at', { ascending: false, nullsFirst: false })
+        .limit(20),
+      admin
+        .from('automation_logs')
+        .select(
+          'id, account_id, automation_id, status, error_message, created_at'
+        )
+        .eq('status', 'failed')
+        .order('created_at', { ascending: false })
+        .limit(20),
+      admin
+        .from('whatsapp_config')
+        .select(
+          'account_id, phone_number_id, status, registered_at, last_registration_error, updated_at'
+        )
+        .order('updated_at', { ascending: false })
+        .limit(200),
+      admin.from('accounts').select('id, name'),
+      admin
+        .from('flow_runs')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'active')
+        .lt('last_advanced_at', twoHoursAgoIso),
+      admin
+        .from('flow_runs')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'failed'),
+      admin
+        .from('webhook_endpoints')
+        .select('*', { count: 'exact', head: true })
+        .eq('is_active', false),
+      admin
+        .from('webhook_endpoints')
+        .select('*', { count: 'exact', head: true })
+        .eq('is_active', true)
+        .gte('failure_count', 5),
+      admin
+        .from('broadcasts')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'sending')
+        .lt('updated_at', fifteenMinAgoIso),
+      admin
+        .from('broadcasts')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'failed'),
+      admin
+        .from('automation_pending_executions')
+        .select('*', { count: 'exact', head: true })
+        .in('status', ['pending', 'failed'])
+        .lt('run_at', nowIso),
+    ]);
 
     const accountName = new Map<string, string>();
     for (const a of accountsRes.data ?? []) {
@@ -122,6 +173,16 @@ export async function GET() {
         total_configured: waRows.length,
         healthy_count: waRows.length - unhealthyWhatsApp.length,
         unhealthy: unhealthyWhatsApp,
+      },
+      queue_summary: {
+        stalled_flow_runs: stalledFlowsRes.count ?? 0,
+        failed_flow_runs: failedFlowsRes.count ?? 0,
+        disabled_webhooks: disabledWebhooksRes.count ?? 0,
+        degraded_webhooks: degradedWebhooksRes.count ?? 0,
+        stuck_broadcasts: stuckBroadcastsRes.count ?? 0,
+        failed_broadcasts: failedBroadcastsRes.count ?? 0,
+        overdue_automations: overdueAutomationsRes.count ?? 0,
+        failed_social_posts: failedSocialPosts.length,
       },
       failed_social_posts: failedSocialPosts,
       failed_automation_logs: failedAutomationLogs,

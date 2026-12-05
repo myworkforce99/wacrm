@@ -1,0 +1,121 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ForbiddenError } from '@/lib/auth/account';
+
+const mocks = vi.hoisted(() => ({
+  requireSuperAdmin: vi.fn(),
+  siteVisitsHandler: vi.fn(),
+  socialPostsHandler: vi.fn(),
+  staleLeadsHandler: vi.fn(),
+  weeklyReportHandler: vi.fn(),
+}));
+
+vi.mock('@/lib/auth/super-admin', () => ({
+  requireSuperAdmin: mocks.requireSuperAdmin,
+}));
+
+vi.mock('@/app/api/cron/site-visits/route', () => ({
+  GET: mocks.siteVisitsHandler,
+}));
+vi.mock('@/app/api/cron/social-posts/route', () => ({
+  GET: mocks.socialPostsHandler,
+}));
+vi.mock('@/app/api/cron/stale-leads/route', () => ({
+  GET: mocks.staleLeadsHandler,
+}));
+vi.mock('@/app/api/cron/weekly-report/route', () => ({
+  GET: mocks.weeklyReportHandler,
+}));
+
+import { POST } from './route';
+
+describe('POST /api/super-admin/crons/run', () => {
+  const origSecret = process.env.CRON_SECRET;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env.CRON_SECRET = 'test-cron-secret-123';
+  });
+
+  afterEach(() => {
+    process.env.CRON_SECRET = origSecret;
+  });
+
+  it('rejects non-super-admins with 403', async () => {
+    mocks.requireSuperAdmin.mockRejectedValue(new ForbiddenError());
+    const res = await POST(
+      new Request('http://localhost/api/super-admin/crons/run', {
+        method: 'POST',
+        body: JSON.stringify({ job: 'social-posts' }),
+      })
+    );
+    expect(res.status).toBe(403);
+  });
+
+  it('rejects unknown cron job names with 400', async () => {
+    mocks.requireSuperAdmin.mockResolvedValue({
+      userId: 'sa-1',
+      email: 'ops@propflow.io',
+      admin: {},
+    });
+    const res = await POST(
+      new Request('http://localhost/api/super-admin/crons/run', {
+        method: 'POST',
+        body: JSON.stringify({ job: 'drop-database' }),
+      })
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it('returns 503 if CRON_SECRET is missing', async () => {
+    delete process.env.CRON_SECRET;
+    mocks.requireSuperAdmin.mockResolvedValue({
+      userId: 'sa-1',
+      email: 'ops@propflow.io',
+      admin: {},
+    });
+    const res = await POST(
+      new Request('http://localhost/api/super-admin/crons/run', {
+        method: 'POST',
+        body: JSON.stringify({ job: 'social-posts' }),
+      })
+    );
+    expect(res.status).toBe(503);
+  });
+
+  it('invokes the selected cron handler with Bearer CRON_SECRET and returns parsed summary', async () => {
+    mocks.requireSuperAdmin.mockResolvedValue({
+      userId: 'sa-1',
+      email: 'ops@propflow.io',
+      admin: {},
+    });
+    mocks.socialPostsHandler.mockResolvedValue(
+      new Response(JSON.stringify({ processed: 4, published: 3, failed: 1 }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+
+    const res = await POST(
+      new Request('http://localhost/api/super-admin/crons/run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ job: 'social-posts' }),
+      })
+    );
+
+    expect(res.status).toBe(200);
+    const passedReq = mocks.socialPostsHandler.mock.calls[0]?.[0] as Request;
+    expect(passedReq.headers.get('authorization')).toBe(
+      'Bearer test-cron-secret-123'
+    );
+
+    const json = await res.json();
+    expect(json).toMatchObject({
+      job: 'social-posts',
+      ok: true,
+      status: 200,
+      result: { processed: 4, published: 3, failed: 1 },
+    });
+    expect(JSON.stringify(json)).not.toContain('test-cron-secret-123');
+  });
+});

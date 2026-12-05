@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import {
   Activity,
+  AlertOctagon,
   ArrowLeft,
   BarChart3,
   Bot,
@@ -40,12 +41,20 @@ import { OpsCommandPalette } from './ops-command-palette';
 import { OverviewAnalyticsTab } from './overview-analytics-tab';
 import { TenantDetailDrawer } from './tenant-detail-drawer';
 import { TenantsTab } from './tenants-tab';
+import { TriageQueuesTab } from './triage-queues-tab';
 import { WhatsAppOpsTab } from './whatsapp-ops-tab';
 import type {
   AiUsageResponse,
   AnalyticsResponse,
+  CronJobName,
+  CronRunResponse,
+  FlowRunDetailResponse,
   HealthResponse,
+  MessagingFailuresResponse,
+  QueuesResponse,
+  SocialWatchdogResponse,
   SuperAdminTab,
+  TemplateSyncResponse,
   TenantItem,
   WhatsAppDetailsResponse,
 } from './types';
@@ -99,6 +108,23 @@ export function SuperAdminClient({
   const [waVerifyToken, setWaVerifyToken] = useState('');
   const [waPin, setWaPin] = useState('');
   const [waMirrorMedia, setWaMirrorMedia] = useState(true);
+  const [waSyncingTemplates, setWaSyncingTemplates] = useState(false);
+  const [lastTemplateSync, setLastTemplateSync] =
+    useState<TemplateSyncResponse | null>(null);
+  const [socialWatchdog, setSocialWatchdog] =
+    useState<SocialWatchdogResponse | null>(null);
+  const [socialWatchdogLoading, setSocialWatchdogLoading] = useState(false);
+
+  // Triage & Queues state
+  const [queues, setQueues] = useState<QueuesResponse | null>(null);
+  const [queuesLoading, setQueuesLoading] = useState(false);
+  const [failures, setFailures] = useState<MessagingFailuresResponse | null>(
+    null
+  );
+  const [failuresLoading, setFailuresLoading] = useState(false);
+  const [failureAccountId, setFailureAccountId] = useState('');
+  const [failureCodeFilter, setFailureCodeFilter] = useState('');
+  const [failureDays, setFailureDays] = useState('7');
 
   // AI Ops state
   const [aiUsage, setAiUsage] = useState<AiUsageResponse | null>(null);
@@ -243,6 +269,68 @@ export function SuperAdminClient({
     }
   }, [t]);
 
+  const loadSocialWatchdog = useCallback(async () => {
+    setSocialWatchdogLoading(true);
+    try {
+      const res = await fetch(
+        '/api/super-admin/social/accounts?expiringWithinDays=7',
+        { cache: 'no-store' }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('loadFailed'));
+        return;
+      }
+      setSocialWatchdog(data as SocialWatchdogResponse);
+    } catch {
+      toast.error(t('loadFailed'));
+    } finally {
+      setSocialWatchdogLoading(false);
+    }
+  }, [t]);
+
+  const loadQueues = useCallback(async () => {
+    setQueuesLoading(true);
+    try {
+      const res = await fetch('/api/super-admin/queues', { cache: 'no-store' });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('loadFailed'));
+        return;
+      }
+      setQueues(data as QueuesResponse);
+    } catch {
+      toast.error(t('loadFailed'));
+    } finally {
+      setQueuesLoading(false);
+    }
+  }, [t]);
+
+  const loadFailures = useCallback(async () => {
+    setFailuresLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (failureAccountId) params.set('accountId', failureAccountId);
+      if (failureCodeFilter.trim())
+        params.set('code', failureCodeFilter.trim());
+      params.set('days', failureDays || '7');
+      const res = await fetch(
+        `/api/super-admin/messaging/failures?${params.toString()}`,
+        { cache: 'no-store' }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('loadFailed'));
+        return;
+      }
+      setFailures(data as MessagingFailuresResponse);
+    } catch {
+      toast.error(t('loadFailed'));
+    } finally {
+      setFailuresLoading(false);
+    }
+  }, [failureAccountId, failureCodeFilter, failureDays, t]);
+
   useEffect(() => {
     const timer = setTimeout(() => {
       void loadTenants();
@@ -254,10 +342,15 @@ export function SuperAdminClient({
     const timer = setTimeout(() => {
       if (tab === 'overview') {
         void loadAnalytics();
-      } else if (tab === 'whatsapp' && selectedWaAccountId) {
-        void loadWhatsApp(selectedWaAccountId, false);
+      } else if (tab === 'whatsapp') {
+        if (selectedWaAccountId) {
+          void loadWhatsApp(selectedWaAccountId, false);
+        }
+        void loadSocialWatchdog();
       } else if (tab === 'ai') {
         void loadAiUsage();
+      } else if (tab === 'queues') {
+        void Promise.all([loadQueues(), loadFailures()]);
       } else if (tab === 'health') {
         void loadHealth();
       }
@@ -268,7 +361,10 @@ export function SuperAdminClient({
     selectedWaAccountId,
     loadAnalytics,
     loadWhatsApp,
+    loadSocialWatchdog,
     loadAiUsage,
+    loadQueues,
+    loadFailures,
     loadHealth,
   ]);
 
@@ -438,6 +534,101 @@ export function SuperAdminClient({
     }
   };
 
+  const handleSyncTemplates = async (seedStarters: boolean) => {
+    if (!selectedWaAccountId) return;
+    setWaSyncingTemplates(true);
+    try {
+      const res = await fetch(
+        `/api/super-admin/whatsapp/${selectedWaAccountId}/sync-templates`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ seedStarters }),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('saveFailed'));
+        return;
+      }
+      setLastTemplateSync(data as TemplateSyncResponse);
+      toast.success(t('templatesSynced'));
+    } catch {
+      toast.error(t('saveFailed'));
+    } finally {
+      setWaSyncingTemplates(false);
+    }
+  };
+
+  const handleQueueAction = async (
+    kind:
+      | 'social_post'
+      | 'broadcast'
+      | 'flow_run'
+      | 'automation_pending'
+      | 'webhook_endpoint',
+    id: string,
+    action: string
+  ) => {
+    try {
+      const res = await fetch(`/api/super-admin/queues/${kind}/${id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('saveFailed'));
+        return;
+      }
+      toast.success(t('queueActionSuccess'));
+      await loadQueues();
+    } catch {
+      toast.error(t('saveFailed'));
+    }
+  };
+
+  const handleRunCron = async (
+    job: CronJobName
+  ): Promise<CronRunResponse | null> => {
+    try {
+      const res = await fetch('/api/super-admin/crons/run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ job }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('saveFailed'));
+        return null;
+      }
+      toast.success(t('cronRunSuccess', { job }));
+      return data as CronRunResponse;
+    } catch {
+      toast.error(t('saveFailed'));
+      return null;
+    }
+  };
+
+  const handleInspectFlowRun = async (
+    id: string
+  ): Promise<FlowRunDetailResponse | null> => {
+    try {
+      const res = await fetch(`/api/super-admin/queues/flow-runs/${id}`, {
+        cache: 'no-store',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('loadFailed'));
+        return null;
+      }
+      return data as FlowRunDetailResponse;
+    } catch {
+      toast.error(t('loadFailed'));
+      return null;
+    }
+  };
+
   const handleSaveAiSettings = async () => {
     setSavingAiSettings(true);
     try {
@@ -475,11 +666,13 @@ export function SuperAdminClient({
     { id: 'tenants', label: t('tabTenants'), icon: Building2 },
     { id: 'whatsapp', label: t('tabWhatsApp'), icon: MessageSquare },
     { id: 'ai', label: t('tabAi'), icon: Bot },
+    { id: 'queues', label: t('tabQueues'), icon: AlertOctagon },
     { id: 'health', label: t('tabHealth'), icon: Activity },
   ];
 
   const openWhatsAppForAccount = (accountId: string) => {
     setSelectedWaAccountId(accountId);
+    setLastTemplateSync(null);
     setTab('whatsapp');
   };
 
@@ -624,11 +817,18 @@ export function SuperAdminClient({
             <WhatsAppOpsTab
               tenants={tenants}
               selectedWaAccountId={selectedWaAccountId}
-              onSelectAccount={setSelectedWaAccountId}
+              onSelectAccount={(id) => {
+                setSelectedWaAccountId(id);
+                setLastTemplateSync(null);
+              }}
               waDetails={waDetails}
               waLoading={waLoading}
               waProbing={waProbing}
               waSaving={waSaving}
+              waSyncingTemplates={waSyncingTemplates}
+              lastTemplateSync={lastTemplateSync}
+              socialWatchdog={socialWatchdog}
+              socialWatchdogLoading={socialWatchdogLoading}
               waPhoneId={waPhoneId}
               onWaPhoneIdChange={setWaPhoneId}
               waWabaId={waWabaId}
@@ -644,6 +844,8 @@ export function SuperAdminClient({
               onRunProbe={() => void loadWhatsApp(selectedWaAccountId, true)}
               onSaveWhatsApp={() => void handleSaveWhatsApp()}
               onDeleteWhatsApp={() => void handleDeleteWhatsApp()}
+              onSyncTemplates={(seed) => void handleSyncTemplates(seed)}
+              onRefreshSocialWatchdog={() => void loadSocialWatchdog()}
             />
           )}
 
@@ -660,8 +862,34 @@ export function SuperAdminClient({
             />
           )}
 
+          {tab === 'queues' && (
+            <TriageQueuesTab
+              tenants={tenants}
+              queues={queues}
+              queuesLoading={queuesLoading}
+              failures={failures}
+              failuresLoading={failuresLoading}
+              failureAccountId={failureAccountId}
+              failureCodeFilter={failureCodeFilter}
+              failureDays={failureDays}
+              onFailureAccountChange={setFailureAccountId}
+              onFailureCodeChange={setFailureCodeFilter}
+              onFailureDaysChange={setFailureDays}
+              onRefreshAll={() =>
+                void Promise.all([loadQueues(), loadFailures()])
+              }
+              onQueueAction={handleQueueAction}
+              onRunCron={handleRunCron}
+              onInspectFlowRun={handleInspectFlowRun}
+            />
+          )}
+
           {tab === 'health' && (
-            <HealthTab health={health} loading={healthLoading} />
+            <HealthTab
+              health={health}
+              loading={healthLoading}
+              onOpenQueues={() => setTab('queues')}
+            />
           )}
         </main>
       </div>

@@ -1,16 +1,18 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { CheckCircle2, Loader2, XCircle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Loader2, XCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { HealthResponse } from './types';
 
 interface HealthTabProps {
   health: HealthResponse | null;
   loading: boolean;
+  onOpenQueues?: () => void;
 }
 
-export function HealthTab({ health, loading }: HealthTabProps) {
+export function HealthTab({ health, loading, onOpenQueues }: HealthTabProps) {
   const t = useTranslations('SuperAdmin');
 
   if (loading || !health) {
@@ -83,6 +85,85 @@ export function HealthTab({ health, loading }: HealthTabProps) {
           ))}
         </CardContent>
       </Card>
+
+      {health.queue_summary && (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
+            <CardTitle className="text-base">
+              {t('healthQueueSummaryTitle')}
+            </CardTitle>
+            {onOpenQueues && (
+              <Button variant="outline" size="sm" onClick={onOpenQueues}>
+                {t('openTriageQueuesBtn')}
+                <ArrowRight className="ml-1.5 size-3.5" />
+              </Button>
+            )}
+          </CardHeader>
+          <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                label: t('queueSummaryFlows'),
+                count:
+                  health.queue_summary.stalled_flow_runs +
+                  health.queue_summary.failed_flow_runs,
+                detail: t('queueSummaryFlowsDetail', {
+                  stalled: health.queue_summary.stalled_flow_runs,
+                  failed: health.queue_summary.failed_flow_runs,
+                }),
+              },
+              {
+                label: t('queueSummaryWebhooks'),
+                count:
+                  health.queue_summary.disabled_webhooks +
+                  health.queue_summary.degraded_webhooks,
+                detail: t('queueSummaryWebhooksDetail', {
+                  disabled: health.queue_summary.disabled_webhooks,
+                  degraded: health.queue_summary.degraded_webhooks,
+                }),
+              },
+              {
+                label: t('queueSummaryBroadcasts'),
+                count:
+                  health.queue_summary.stuck_broadcasts +
+                  health.queue_summary.failed_broadcasts,
+                detail: t('queueSummaryBroadcastsDetail', {
+                  stuck: health.queue_summary.stuck_broadcasts,
+                  failed: health.queue_summary.failed_broadcasts,
+                }),
+              },
+              {
+                label: t('queueSummaryAutomations'),
+                count:
+                  health.queue_summary.overdue_automations +
+                  health.queue_summary.failed_social_posts,
+                detail: t('queueSummaryAutomationsDetail', {
+                  automations: health.queue_summary.overdue_automations,
+                  social: health.queue_summary.failed_social_posts,
+                }),
+              },
+            ].map((q) => (
+              <div
+                key={q.label}
+                className="border-border rounded-lg border p-3 text-xs"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground font-medium">
+                    {q.label}
+                  </span>
+                  <span
+                    className={`font-mono text-sm font-bold tabular-nums ${
+                      q.count > 0 ? 'text-amber-500' : 'text-emerald-500'
+                    }`}
+                  >
+                    {q.count}
+                  </span>
+                </div>
+                <p className="text-muted-foreground mt-1">{q.detail}</p>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
