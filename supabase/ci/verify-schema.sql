@@ -96,6 +96,22 @@ BEGIN
       'whatsapp_config.onboarding_method/business_id/embedded_signup_completed_at are missing — migration 135 did not apply';
   END IF;
 
+  -- Gemini provider CHECK constraints (136)
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.ai_configs'::regclass
+      AND conname = 'ai_configs_provider_check'
+      AND pg_get_constraintdef(oid) LIKE '%gemini%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.ai_usage_log'::regclass
+      AND conname = 'ai_usage_log_provider_check'
+      AND pg_get_constraintdef(oid) LIKE '%gemini%'
+  ) THEN
+    RAISE EXCEPTION
+      'ai_configs/ai_usage_log provider CHECK constraints missing gemini — migration 136 did not apply';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

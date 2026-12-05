@@ -8,8 +8,8 @@ running fork where migrations may have been added since this was written.
 
 ## Current migration state
 
-- **Highest existing migration: `135_whatsapp_embedded_signup.sql`.**
-- **Every new migration in the implementation plan starts at `136` and increments strictly.** Never renumber or edit an existing migration file — see `AGENT_GUARDRAILS.md`.
+- **Highest existing migration: `136_ai_gemini_provider.sql`.**
+- **Every new migration in the implementation plan starts at `137` and increments strictly.** Never renumber or edit an existing migration file — see `AGENT_GUARDRAILS.md`.
 - Migration files live at `supabase/migrations/NNN_description.sql`, three-digit, snake_case description.
 - `supabase/ci/verify-schema.sql` exists as a schema-check script — any new table should keep it passing; extend it if it asserts against a fixed table list.
 
@@ -50,10 +50,10 @@ running fork where migrations may have been added since this was written.
 | `notifications`                 | 027                                   | in-app notification center                                                                                                                                                                     |
 | `member_presence`               | 024                                   | online/offline/away per user                                                                                                                                                                   |
 | `quick_replies`                 | 001 (approx.), extended 126           | canned replies seeded with RE defaults (126)                                                                                                                                                   |
-| `ai_configs`                    | 029, extended 033                     | per-account AI provider key + settings                                                                                                                                                         |
+| `ai_configs`                    | 029, extended 033/136                 | per-account AI provider key + settings (`openai`, `anthropic`, `gemini`)                                                                                                                       |
 | `ai_knowledge_documents`        | 030                                   |                                                                                                                                                                                                |
 | `ai_knowledge_chunks`           | 030                                   | pgvector/full-text retrieval                                                                                                                                                                   |
-| `ai_usage_log`                  | 029                                   | spend/usage tracking                                                                                                                                                                           |
+| `ai_usage_log`                  | 033, extended 136                     | spend/usage tracking (`openai`, `anthropic`, `gemini`)                                                                                                                                         |
 | `lead_details`                  | 100                                   | Real-estate 1-to-1 extension of contacts: budget_min, budget_max, location_preference, property_type, intent                                                                                   |
 | `properties`                    | 100, policy updated 130               | Real-estate property listings; admin/owner mutation only (130); read/share for agents                                                                                                          |
 | `site_visits`                   | 100                                   | Scheduled field visits, pickup logistics, status tracking (pending, confirmed, completed, no_show, rescheduled)                                                                                |
