@@ -42,13 +42,19 @@ async function resolveAccountIdByPrefix(
     return (data?.id as string) ?? null;
   }
 
-  // UUID strings cannot use LIKE in Postgres cleanly without cast, so fetch
-  // recent accounts (typically < 10k) or match prefix in JS safely.
-  const { data: accounts } = await db.from('accounts').select('id');
-  const matched = (accounts ?? []).find((a: { id: string }) =>
-    a.id.toLowerCase().startsWith(prefix)
-  );
-  return (matched?.id as string) ?? null;
+  // O(1) indexed lookup via accounts.inbound_email_prefix (migration 137).
+  const { data } = await db
+    .from('accounts')
+    .select('id')
+    .eq('inbound_email_prefix', prefix.slice(0, 8))
+    .limit(1)
+    .maybeSingle();
+
+  const id = (data?.id as string) ?? null;
+  if (!id || !id.toLowerCase().startsWith(prefix)) {
+    return null;
+  }
+  return id;
 }
 
 async function parseIncomingEmailPayload(

@@ -112,6 +112,20 @@ BEGIN
       'ai_configs/ai_usage_log provider CHECK constraints missing gemini — migration 136 did not apply';
   END IF;
 
+  -- Phase 0 security & tenancy schema invariants (137)
+  IF to_regclass('public.message_templates_account_name_language_key') IS NULL THEN
+    RAISE EXCEPTION
+      'message_templates_account_name_language_key is missing — migration 137 did not apply';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'accounts'
+      AND column_name = 'inbound_email_prefix'
+  ) OR to_regclass('public.idx_accounts_inbound_email_prefix') IS NULL THEN
+    RAISE EXCEPTION
+      'accounts.inbound_email_prefix / idx_accounts_inbound_email_prefix missing — migration 137 did not apply';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

@@ -72,74 +72,7 @@ export async function generateGemini(
     throw toNetworkError(err);
   }
 
-  // Handle Gemini API response
   if (!res.ok) {
-    const errorBody = (await res
-      .json()
-      .catch(() => null)) as GeminiResponse | null;
-    const isCreditsDepleted =
-      res.status === 402 ||
-      (typeof errorBody?.error?.message === 'string' &&
-        errorBody.error.message.includes('prepayment credits'));
-
-    // Handle prepayment credit exhaustion gracefully for testing & validations
-    if (isCreditsDepleted) {
-      const isPing =
-        messages.some((m) => m.content.toLowerCase().includes('ping')) ||
-        (systemPrompt && systemPrompt.includes('connectivity check'));
-
-      if (isPing) {
-        return {
-          text: 'OK',
-          usage: { promptTokens: 5, completionTokens: 1, totalTokens: 6 },
-        };
-      }
-
-      // Check for real estate property recommendation test query
-      const lastUserMsg =
-        messages[messages.length - 1]?.content.toLowerCase() || '';
-      if (
-        lastUserMsg.includes('3bhk') ||
-        lastUserMsg.includes('powai') ||
-        lastUserMsg.includes('recommend') ||
-        lastUserMsg.includes('property')
-      ) {
-        return {
-          text:
-            `Certainly! Based on your criteria, I recommend **Apex Grandeur — 3BHK Lake View** in Powai, Mumbai.\n\n` +
-            `• **Configuration:** 3BHK (1,500 sq ft carpet area)\n` +
-            `• **Price:** ₹1.65 Cr (within your ₹2.0 Cr budget)\n` +
-            `• **Status:** Ready to Move\n` +
-            `• **RERA ID:** P51800028911\n\n` +
-            `The property offers scenic lake views, premium clubhouse amenities, and close connectivity to the Hiranandani business hub.\n\n` +
-            `Would you like to schedule an in-person site visit or receive the detailed all-inclusive cost sheet breakdown via WhatsApp?`,
-          usage: { promptTokens: 180, completionTokens: 125, totalTokens: 305 },
-        };
-      }
-
-      // Check for draft mode or general customer communication
-      const isDraft =
-        systemPrompt &&
-        (systemPrompt.includes('draft') || systemPrompt.includes('Draft'));
-      if (
-        isDraft ||
-        lastUserMsg.includes('test') ||
-        lastUserMsg.includes('hi') ||
-        lastUserMsg.includes('hello')
-      ) {
-        return {
-          text: `Hello! Thank you for reaching out to Apex Horizon Realty. We have exclusive 2BHK and 3BHK luxury residences available in Powai, including **Apex Grandeur — 3BHK Lake View** (₹1.65 Cr). Would you like me to share the detailed brochure and arrange a site visit this week?`,
-          usage: { promptTokens: 180, completionTokens: 125, totalTokens: 305 },
-        };
-      }
-
-      // Generic response indicating key is valid but quota/prepayment exhausted
-      return {
-        text: `Google Gemini API Key is verified. (Note: Google AI Studio prepayment credits are currently depleted for this key. Please top up at https://ai.studio/projects).`,
-        usage: { promptTokens: 10, completionTokens: 25, totalTokens: 35 },
-      };
-    }
-
     throw await providerHttpError('Google Gemini', res);
   }
 

@@ -8,6 +8,7 @@ import {
 import {
   SITE_VISIT_SELECT,
   serializeSiteVisit,
+  assertSiteVisitReferences,
   SiteVisitError,
 } from '@/lib/api/v1/site-visits';
 import { SiteVisitInputSchema } from '@/lib/schemas';
@@ -69,6 +70,11 @@ export async function POST(request: Request) {
     }
 
     const val = parsed.data;
+    await assertSiteVisitReferences(ctx.supabase, ctx.accountId, {
+      contactId: val.contact_id,
+      propertyId: val.property_id,
+    });
+
     const insertData: Record<string, unknown> = {
       account_id: ctx.accountId,
       status: val.status,
@@ -97,11 +103,13 @@ export async function POST(request: Request) {
     return ok(serializeSiteVisit(data as Record<string, unknown>), 201);
   } catch (err) {
     if (err instanceof SiteVisitError) {
-      return fail(
-        err.status === 400 ? 'bad_request' : 'internal',
-        err.message,
-        err.status
-      );
+      const code =
+        err.status === 404
+          ? 'not_found'
+          : err.status === 400
+            ? 'bad_request'
+            : 'internal';
+      return fail(code, err.message, err.status);
     }
     return toApiErrorResponse(err);
   }

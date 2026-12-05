@@ -62,7 +62,7 @@ describe('generateGemini', () => {
     );
   });
 
-  it('handles depleted credits during connectivity check (ping)', async () => {
+  it('throws AiError on 402 prepayment credits depleted instead of returning demo copy', async () => {
     global.fetch = vi.fn().mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -76,48 +76,74 @@ describe('generateGemini', () => {
       )
     );
 
-    const res = await generateGemini({
-      apiKey: 'test-key',
-      model: 'gemini-2.5-flash',
-      systemPrompt:
-        'You are a connectivity check. Reply with the single word: OK.',
-      messages: [{ role: 'user', content: 'ping' }],
-      timeoutMs: 5000,
+    await expect(
+      generateGemini({
+        apiKey: 'test-key',
+        model: 'gemini-2.5-flash',
+        systemPrompt: 'You are a real estate assistant.',
+        messages: [
+          {
+            role: 'user',
+            content:
+              'Can you recommend a 3BHK flat in Powai with possession in 2026 under ₹2 Cr?',
+          },
+        ],
+        timeoutMs: 5000,
+      })
+    ).rejects.toMatchObject({
+      name: 'AiError',
+      code: 'provider_error',
+      status: 502,
+      message:
+        'Google Gemini API error (402): Your prepayment credits are depleted.',
     });
-
-    expect(res.text).toBe('OK');
   });
 
-  it('handles depleted credits for real estate property queries with intelligent recommendation', async () => {
-    global.fetch = vi.fn().mockResolvedValue(
+  it('throws invalid_key AiError on 401 and rate_limited AiError on 429', async () => {
+    global.fetch = vi.fn().mockResolvedValueOnce(
       new Response(
         JSON.stringify({
-          error: {
-            code: 402,
-            message: 'Your prepayment credits are depleted.',
-            status: 'RESOURCE_EXHAUSTED',
-          },
+          error: { message: 'API key not valid.' },
         }),
-        { status: 402, headers: { 'Content-Type': 'application/json' } }
+        { status: 401, headers: { 'Content-Type': 'application/json' } }
       )
     );
 
-    const res = await generateGemini({
-      apiKey: 'test-key',
-      model: 'gemini-2.5-flash',
-      systemPrompt: 'You are a real estate assistant.',
-      messages: [
-        {
-          role: 'user',
-          content:
-            'Can you recommend a 3BHK flat in Powai with possession in 2026 under ₹2 Cr?',
-        },
-      ],
-      timeoutMs: 5000,
+    await expect(
+      generateGemini({
+        apiKey: 'bad-key',
+        model: 'gemini-2.5-flash',
+        systemPrompt: 'Connectivity check',
+        messages: [{ role: 'user', content: 'ping' }],
+        timeoutMs: 5000,
+      })
+    ).rejects.toMatchObject({
+      name: 'AiError',
+      code: 'invalid_key',
+      status: 401,
     });
 
-    expect(res.text).toContain('Apex Grandeur — 3BHK Lake View');
-    expect(res.text).toContain('Powai');
-    expect(res.text).toContain('₹1.65 Cr');
+    global.fetch = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          error: { message: 'Quota exceeded.' },
+        }),
+        { status: 429, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+
+    await expect(
+      generateGemini({
+        apiKey: 'test-key',
+        model: 'gemini-2.5-flash',
+        systemPrompt: 'Assistant',
+        messages: [{ role: 'user', content: 'hi' }],
+        timeoutMs: 5000,
+      })
+    ).rejects.toMatchObject({
+      name: 'AiError',
+      code: 'rate_limited',
+      status: 502,
+    });
   });
 });

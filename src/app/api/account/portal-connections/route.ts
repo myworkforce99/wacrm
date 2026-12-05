@@ -5,6 +5,27 @@ import {
   toErrorResponse,
 } from '@/lib/auth/account';
 
+function sanitizePortalEntry(entry: Record<string, unknown> | undefined) {
+  if (!entry) return {};
+  const { api_key: legacyKey, ...rest } = entry;
+  return {
+    ...rest,
+    ...(typeof legacyKey === 'string' && legacyKey.length > 0
+      ? { has_key: true }
+      : {}),
+  };
+}
+
+function sanitizePortalConnections(
+  connections: Record<string, Record<string, unknown>>
+) {
+  const sanitized: Record<string, Record<string, unknown>> = {};
+  for (const [portal, entry] of Object.entries(connections)) {
+    sanitized[portal] = sanitizePortalEntry(entry);
+  }
+  return sanitized;
+}
+
 export async function GET() {
   try {
     const ctx = await getCurrentAccount();
@@ -14,7 +35,12 @@ export async function GET() {
     const capture_email = `leads+${ctx.accountId.slice(0, 8)}@${domain}`;
 
     return NextResponse.json({
-      portal_connections: ctx.account.portal_connections || {},
+      portal_connections: sanitizePortalConnections(
+        (ctx.account.portal_connections || {}) as Record<
+          string,
+          Record<string, unknown>
+        >
+      ),
       capture_email,
     });
   } catch (err) {
@@ -29,7 +55,6 @@ export async function PATCH(request: Request) {
     const body = (await request.json().catch(() => null)) as {
       portal?: string;
       connected?: boolean;
-      api_key?: string;
     } | null;
 
     if (
@@ -40,8 +65,13 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'Invalid body' }, { status: 400 });
     }
 
-    const { portal, connected, api_key } = body;
-    const currentConnections = ctx.account.portal_connections || {};
+    const { portal, connected } = body;
+    const currentConnections = sanitizePortalConnections(
+      (ctx.account.portal_connections || {}) as Record<
+        string,
+        Record<string, unknown>
+      >
+    );
 
     const updatedConnections = {
       ...currentConnections,
@@ -49,7 +79,6 @@ export async function PATCH(request: Request) {
         ...currentConnections[portal],
         connected,
         connected_at: new Date().toISOString(),
-        ...(typeof api_key === 'string' ? { api_key } : {}),
       },
     };
 
@@ -71,7 +100,14 @@ export async function PATCH(request: Request) {
       );
     }
 
-    return NextResponse.json({ portal_connections: data.portal_connections });
+    return NextResponse.json({
+      portal_connections: sanitizePortalConnections(
+        (data.portal_connections || {}) as Record<
+          string,
+          Record<string, unknown>
+        >
+      ),
+    });
   } catch (err) {
     return toErrorResponse(err);
   }

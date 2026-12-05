@@ -2,10 +2,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentAccount } from '@/lib/auth/account';
 import { canConnectSocialAccount } from '@/lib/auth/roles';
 import { META_OAUTH_DIALOG_BASE } from '@/lib/meta/constants';
+import {
+  createSocialOAuthState,
+  isSocialOAuthPlatform,
+  SOCIAL_OAUTH_STATE_COOKIE,
+} from '@/lib/social/oauth-state';
 
 export async function GET(request: NextRequest) {
   try {
-    const { role } = await getCurrentAccount();
+    const { userId, accountId, role } = await getCurrentAccount();
     if (!canConnectSocialAccount(role)) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
@@ -24,8 +29,13 @@ export async function GET(request: NextRequest) {
     ).replace(/\/+$/, '');
     const redirectUri = `${siteUrl}/api/social/callback`;
 
-    const platform =
+    const rawPlatform =
       request.nextUrl.searchParams.get('platform') ?? 'instagram';
+    if (!isSocialOAuthPlatform(rawPlatform)) {
+      return NextResponse.json({ error: 'Invalid platform' }, { status: 400 });
+    }
+    const platform = rawPlatform;
+
     const scopes =
       platform === 'instagram'
         ? 'instagram_basic,instagram_content_publish,pages_show_list,pages_read_engagement,business_management'
@@ -37,7 +47,21 @@ export async function GET(request: NextRequest) {
       process.env.NEXT_PUBLIC_META_SOCIAL_CONFIG_ID ||
       process.env.META_SOCIAL_CONFIG_ID;
 
-    const state = Buffer.from(JSON.stringify({ platform })).toString('base64');
+    let state: string;
+    let nonce: string;
+    try {
+      ({ state, nonce } = createSocialOAuthState({
+        platform,
+        userId,
+        accountId,
+      }));
+    } catch {
+      return NextResponse.json(
+        { error: 'OAuth state signing is not configured' },
+        { status: 500 }
+      );
+    }
+
     const url = new URL(META_OAUTH_DIALOG_BASE);
     url.searchParams.set('client_id', metaAppId);
     url.searchParams.set('redirect_uri', redirectUri);
@@ -53,7 +77,15 @@ export async function GET(request: NextRequest) {
       url.searchParams.set('auth_type', 'rerequest');
     }
 
-    return NextResponse.redirect(url.toString());
+    const response = NextResponse.redirect(url.toString());
+    response.cookies.set(SOCIAL_OAUTH_STATE_COOKIE, nonce, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/api/social/callback',
+      maxAge: 600,
+    });
+    return response;
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Unauthorized' },

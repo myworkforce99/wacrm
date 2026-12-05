@@ -1,6 +1,10 @@
 import { requireApiKey } from '@/lib/auth/api-context';
 import { ok, fail, toApiErrorResponse } from '@/lib/api/v1/respond';
-import { getSiteVisitById, SiteVisitError } from '@/lib/api/v1/site-visits';
+import {
+  getSiteVisitById,
+  assertSiteVisitReferences,
+  SiteVisitError,
+} from '@/lib/api/v1/site-visits';
 import { SiteVisitPatchSchema } from '@/lib/schemas';
 
 export async function GET(
@@ -48,6 +52,11 @@ export async function PATCH(
 
     const updates: Record<string, unknown> = {};
     const val = parsed.data;
+    await assertSiteVisitReferences(ctx.supabase, ctx.accountId, {
+      contactId: val.contact_id,
+      propertyId: val.property_id,
+    });
+
     if (val.contact_id !== undefined) updates.contact_id = val.contact_id;
     if (val.property_id !== undefined) updates.property_id = val.property_id;
     if (val.scheduled_at !== undefined) updates.scheduled_at = val.scheduled_at;
@@ -79,11 +88,13 @@ export async function PATCH(
     return ok(updatedSiteVisit);
   } catch (err) {
     if (err instanceof SiteVisitError) {
-      return fail(
-        err.status === 400 ? 'bad_request' : 'internal',
-        err.message,
-        err.status
-      );
+      const code =
+        err.status === 404
+          ? 'not_found'
+          : err.status === 400
+            ? 'bad_request'
+            : 'internal';
+      return fail(code, err.message, err.status);
     }
     return toApiErrorResponse(err);
   }

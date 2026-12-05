@@ -1,14 +1,25 @@
 import { NextResponse } from 'next/server';
-import Stripe from 'stripe';
+import type Stripe from 'stripe';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_dummy', {
-  apiVersion: '2026-08-26.dahlia',
-});
-
-const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || '';
+import {
+  BillingConfigError,
+  getStripeClient,
+  getStripeWebhookSecret,
+} from '@/lib/billing/stripe';
 
 export async function POST(request: Request) {
+  let stripe: Stripe;
+  let webhookSecret: string;
+  try {
+    stripe = getStripeClient();
+    webhookSecret = getStripeWebhookSecret();
+  } catch (err) {
+    if (err instanceof BillingConfigError) {
+      return NextResponse.json({ error: err.message }, { status: 500 });
+    }
+    throw err;
+  }
+
   const rawBody = await request.text();
   const signature = request.headers.get('stripe-signature');
 

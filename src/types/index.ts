@@ -79,7 +79,8 @@ export interface Account {
       connected: boolean;
       connected_at?: string;
       test_lead_received?: boolean;
-      api_key?: string;
+      key_prefix?: string;
+      has_key?: boolean;
     }
   >;
   settings?: Record<string, unknown> | null;

@@ -20,6 +20,8 @@ describe('GET /api/social/connect', () => {
       ...originalEnv,
       META_APP_ID: 'test-meta-app-id',
       NEXT_PUBLIC_SITE_URL: 'https://crm.example.com',
+      ENCRYPTION_KEY:
+        '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
     };
   });
 
@@ -27,6 +29,7 @@ describe('GET /api/social/connect', () => {
     mocks.getCurrentAccount.mockResolvedValue({
       role: 'agent',
       accountId: 'acc-1',
+      userId: 'user-1',
     });
 
     const req = new NextRequest(
@@ -40,6 +43,7 @@ describe('GET /api/social/connect', () => {
     mocks.getCurrentAccount.mockResolvedValue({
       role: 'viewer',
       accountId: 'acc-1',
+      userId: 'user-1',
     });
 
     const req = new NextRequest(
@@ -49,10 +53,11 @@ describe('GET /api/social/connect', () => {
     expect(res.status).toBe(403);
   });
 
-  it('redirects admin to facebook oauth dialog with instagram scopes', async () => {
+  it('redirects admin to facebook oauth dialog with instagram scopes and sets CSRF state cookie', async () => {
     mocks.getCurrentAccount.mockResolvedValue({
       role: 'admin',
       accountId: 'acc-1',
+      userId: 'user-1',
     });
 
     const req = new NextRequest(
@@ -69,12 +74,21 @@ describe('GET /api/social/connect', () => {
     expect(location).toContain('auth_type=rerequest');
     expect(location).toContain('instagram_content_publish');
     expect(location).toContain('business_management');
+
+    const stateParam = new URL(location!).searchParams.get('state');
+    expect(stateParam).toBeTruthy();
+    expect(stateParam).toContain('.');
+    const stateCookie = res.cookies.get('social_oauth_state');
+    expect(stateCookie?.value).toMatch(/^[a-f0-9]{64}$/);
+    expect(stateCookie?.httpOnly).toBe(true);
+    expect(stateCookie?.sameSite).toBe('lax');
   });
 
   it('redirects admin to facebook oauth dialog with facebook page scopes', async () => {
     mocks.getCurrentAccount.mockResolvedValue({
       role: 'owner',
       accountId: 'acc-1',
+      userId: 'user-1',
     });
 
     const req = new NextRequest(
@@ -97,6 +111,7 @@ describe('GET /api/social/connect', () => {
     mocks.getCurrentAccount.mockResolvedValue({
       role: 'admin',
       accountId: 'acc-1',
+      userId: 'user-1',
     });
 
     const req = new NextRequest(

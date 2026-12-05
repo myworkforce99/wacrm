@@ -1,5 +1,11 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import {
+  BLOCKED_SUBSCRIPTION_STATUSES,
+  SUB_CHECK_COOKIE_NAME,
+  signSubCheckCookie,
+  verifySubCheckCookie,
+} from '@/lib/billing/sub-cookie';
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -144,27 +150,25 @@ export async function middleware(request: NextRequest) {
     return withRefreshedCookies(NextResponse.redirect(url));
   }
 
-  // Billing gate - redirect to /billing if account is past_due or canceled.
-  // Cached in an HTTP-only cookie for 5 minutes to avoid two database queries
-  // (profiles then accounts) on every single page navigation.
+  // Billing gate - redirect to /billing if account is past_due, canceled, or paused.
+  // Cached in an HMAC-signed HTTP-only cookie for 5 minutes to avoid two database
+  // queries (profiles then accounts) on every single page navigation.
   if (
     user &&
     !request.nextUrl.pathname.startsWith('/billing') &&
     protectedPaths.some((path) => request.nextUrl.pathname.startsWith(path))
   ) {
-    const subCookie = request.cookies.get('wacrm_sub_check')?.value;
+    const subCookie = request.cookies.get(SUB_CHECK_COOKIE_NAME)?.value;
     let cachedActive = false;
 
     if (subCookie) {
-      const [cookieUserId, cookieStatus, cookieTimeStr] = subCookie.split(':');
-      const cookieTime = parseInt(cookieTimeStr, 10);
-      const isFresh =
-        !isNaN(cookieTime) && Date.now() - cookieTime < 5 * 60 * 1000;
+      const verified = await verifySubCheckCookie({
+        cookieValue: subCookie,
+        expectedUserId: user.id,
+      });
       if (
-        cookieUserId === user.id &&
-        isFresh &&
-        cookieStatus !== 'canceled' &&
-        cookieStatus !== 'past_due'
+        verified.valid &&
+        !BLOCKED_SUBSCRIPTION_STATUSES.has(verified.status)
       ) {
         cachedActive = true;
       }
@@ -185,25 +189,28 @@ export async function middleware(request: NextRequest) {
           .single();
 
         const status = account?.subscription_status || 'active';
-        if (status === 'canceled' || status === 'past_due') {
+        if (BLOCKED_SUBSCRIPTION_STATUSES.has(status)) {
           const url = request.nextUrl.clone();
           url.pathname = '/billing';
           const redirectResp = NextResponse.redirect(url);
-          redirectResp.cookies.delete('wacrm_sub_check');
+          redirectResp.cookies.delete(SUB_CHECK_COOKIE_NAME);
           return withRefreshedCookies(redirectResp);
         }
 
         // Cache the active subscription status for 5 minutes (300 seconds)
-        supabaseResponse.cookies.set(
-          'wacrm_sub_check',
-          `${user.id}:${status}:${Date.now()}`,
-          {
+        const signedCookie = await signSubCheckCookie({
+          userId: user.id,
+          status,
+        });
+        if (signedCookie) {
+          supabaseResponse.cookies.set(SUB_CHECK_COOKIE_NAME, signedCookie, {
             path: '/',
             httpOnly: true,
             sameSite: 'lax',
+            secure: process.env.NODE_ENV === 'production',
             maxAge: 300,
-          }
-        );
+          });
+        }
       }
     }
   }

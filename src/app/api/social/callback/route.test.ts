@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET } from './route';
 import { NextRequest } from 'next/server';
+import {
+  createSocialOAuthState,
+  SOCIAL_OAUTH_STATE_COOKIE,
+  type SocialOAuthPlatform,
+} from '@/lib/social/oauth-state';
 
 const mocks = vi.hoisted(() => ({
   getCurrentAccount: vi.fn(),
@@ -30,8 +35,26 @@ vi.mock('@/lib/supabase/server', () => ({
     .mockImplementation(() => Promise.resolve(mocks.supabase)),
 }));
 
-function encodeState(platform: string) {
-  return Buffer.from(JSON.stringify({ platform })).toString('base64');
+function buildCallbackRequest(
+  query: string,
+  platform: SocialOAuthPlatform = 'instagram',
+  overrides?: { userId?: string; accountId?: string; omitCookie?: boolean }
+) {
+  const { state, nonce } = createSocialOAuthState({
+    platform,
+    userId: overrides?.userId ?? 'user-1',
+    accountId: overrides?.accountId ?? 'acc-1',
+  });
+  return new NextRequest(
+    `http://localhost/api/social/callback?${query}&state=${encodeURIComponent(state)}`,
+    overrides?.omitCookie
+      ? undefined
+      : {
+          headers: {
+            cookie: `${SOCIAL_OAUTH_STATE_COOKIE}=${nonce}`,
+          },
+        }
+  );
 }
 
 describe('GET /api/social/callback', () => {
@@ -44,8 +67,11 @@ describe('GET /api/social/callback', () => {
       META_APP_ID: 'app-123',
       META_APP_SECRET: 'secret-456',
       NEXT_PUBLIC_SITE_URL: 'https://crm.example.com',
+      ENCRYPTION_KEY:
+        '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
     };
     mocks.getCurrentAccount.mockResolvedValue({
+      userId: 'user-1',
       accountId: 'acc-1',
       role: 'admin',
     });
@@ -55,15 +81,54 @@ describe('GET /api/social/callback', () => {
     });
   });
 
-  it('redirects to /integrations on oauth cancellation when platform is lead_ads', async () => {
-    const req = new NextRequest(
-      `http://localhost/api/social/callback?error=access_denied&state=${encodeState('lead_ads')}`
+  it('rejects forged or missing CSRF state cookie and clears cookie', async () => {
+    const reqNoCookie = buildCallbackRequest('code=code-abc', 'instagram', {
+      omitCookie: true,
+    });
+    const res1 = await GET(reqNoCookie);
+    expect(res1.status).toBe(307);
+    expect(res1.headers.get('location')).toBe(
+      'https://crm.example.com/social-media?error=invalid_state'
     );
+    expect(res1.cookies.get(SOCIAL_OAUTH_STATE_COOKIE)?.value).toBe('');
+
+    // Unsigned legacy base64 state with spoofed cookie should fail
+    const legacyState = Buffer.from(
+      JSON.stringify({ platform: 'instagram' })
+    ).toString('base64');
+    const reqUnsigned = new NextRequest(
+      `http://localhost/api/social/callback?code=code-abc&state=${encodeURIComponent(legacyState)}`,
+      {
+        headers: {
+          cookie: `${SOCIAL_OAUTH_STATE_COOKIE}=fake-nonce`,
+        },
+      }
+    );
+    const res2 = await GET(reqUnsigned);
+    expect(res2.status).toBe(307);
+    expect(res2.headers.get('location')).toBe(
+      'https://crm.example.com/social-media?error=invalid_state'
+    );
+
+    // State signed for another user/account should fail
+    const reqOtherUser = buildCallbackRequest('code=code-abc', 'instagram', {
+      userId: 'attacker-user',
+    });
+    const res3 = await GET(reqOtherUser);
+    expect(res3.status).toBe(307);
+    expect(res3.headers.get('location')).toBe(
+      'https://crm.example.com/social-media?error=invalid_state'
+    );
+  });
+
+  it('redirects to /integrations on oauth cancellation when platform is lead_ads', async () => {
+    const req = buildCallbackRequest('error=access_denied', 'lead_ads');
     const res = await GET(req);
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe(
       'https://crm.example.com/integrations?error=oauth_cancelled'
     );
+    expect(res.cookies.get(SOCIAL_OAUTH_STATE_COOKIE)?.value).toBe('');
   });
 
   it('exchanges short-lived token for long-lived token and finds instagram business account on a secondary page', async () => {
@@ -105,9 +170,7 @@ describe('GET /api/social/callback', () => {
       });
     vi.stubGlobal('fetch', fetchMock);
 
-    const req = new NextRequest(
-      `http://localhost/api/social/callback?code=code-abc&state=${encodeState('instagram')}`
-    );
+    const req = buildCallbackRequest('code=code-abc', 'instagram');
     const res = await GET(req);
 
     expect(res.status).toBe(307);
@@ -151,9 +214,7 @@ describe('GET /api/social/callback', () => {
       });
     vi.stubGlobal('fetch', fetchMock);
 
-    const req = new NextRequest(
-      `http://localhost/api/social/callback?code=code-xyz&state=${encodeState('facebook')}`
-    );
+    const req = buildCallbackRequest('code=code-xyz', 'facebook');
     const res = await GET(req);
 
     expect(res.status).toBe(307);
@@ -203,9 +264,7 @@ describe('GET /api/social/callback', () => {
       });
     vi.stubGlobal('fetch', fetchMock);
 
-    const req = new NextRequest(
-      `http://localhost/api/social/callback?code=code-biz&state=${encodeState('facebook')}`
-    );
+    const req = buildCallbackRequest('code=code-biz', 'facebook');
     const res = await GET(req);
 
     expect(res.status).toBe(307);
@@ -249,9 +308,7 @@ describe('GET /api/social/callback', () => {
       });
     vi.stubGlobal('fetch', fetchMock);
 
-    const req = new NextRequest(
-      `http://localhost/api/social/callback?code=code-conn&state=${encodeState('instagram')}`
-    );
+    const req = buildCallbackRequest('code=code-conn', 'instagram');
     const res = await GET(req);
 
     expect(res.status).toBe(307);
@@ -306,9 +363,7 @@ describe('GET /api/social/callback', () => {
       });
     vi.stubGlobal('fetch', fetchMock);
 
-    const req = new NextRequest(
-      `http://localhost/api/social/callback?code=code-biz-ig&state=${encodeState('instagram')}`
-    );
+    const req = buildCallbackRequest('code=code-biz-ig', 'instagram');
     const res = await GET(req);
 
     expect(res.status).toBe(307);
@@ -349,9 +404,7 @@ describe('GET /api/social/callback', () => {
       });
     vi.stubGlobal('fetch', fetchMock);
 
-    const req = new NextRequest(
-      `http://localhost/api/social/callback?code=code-lead&state=${encodeState('lead_ads')}`
-    );
+    const req = buildCallbackRequest('code=code-lead', 'lead_ads');
     const res = await GET(req);
 
     expect(res.status).toBe(307);

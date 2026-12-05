@@ -10,6 +10,8 @@ import { NextRequest } from 'next/server';
 //                      response the middleware returns — including redirects.
 let mockUser: { id: string } | null = null;
 let mockAuthError: { message: string } | null = null;
+let mockSubscriptionStatus = 'active';
+let accountQueryCount = 0;
 let refreshedCookies: Array<{
   name: string;
   value: string;
@@ -33,15 +35,24 @@ vi.mock('@supabase/ssr', () => ({
         return { data: { user: mockUser }, error: mockAuthError };
       },
     },
-    from: () => ({
+    from: (table: string) => ({
       select: () => ({
         eq: () => ({
           maybeSingle: async () => ({
-            data: { account_id: 'mock-account', subscription_status: 'active' },
+            data: {
+              account_id: 'mock-account',
+              subscription_status: mockSubscriptionStatus,
+            },
           }),
-          single: async () => ({
-            data: { account_id: 'mock-account', subscription_status: 'active' },
-          }),
+          single: async () => {
+            if (table === 'accounts') accountQueryCount++;
+            return {
+              data: {
+                account_id: 'mock-account',
+                subscription_status: mockSubscriptionStatus,
+              },
+            };
+          },
         }),
       }),
     }),
@@ -50,12 +61,18 @@ vi.mock('@supabase/ssr', () => ({
 
 // Imported after the mock is registered.
 const { middleware } = await import('./middleware');
+const { signSubCheckCookie, SUB_CHECK_COOKIE_NAME } =
+  await import('@/lib/billing/sub-cookie');
 
 beforeEach(() => {
   process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://test.supabase.co';
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-key';
+  process.env.ENCRYPTION_KEY =
+    '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
   mockUser = null;
   mockAuthError = null;
+  mockSubscriptionStatus = 'active';
+  accountQueryCount = 0;
   refreshedCookies = [];
 });
 
@@ -108,7 +125,7 @@ describe('middleware — refreshed auth cookies survive redirects', () => {
     expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
   });
 
-  it('passes through (no redirect) for a signed-in user on a protected page and caches subscription status', async () => {
+  it('passes through (no redirect) for a signed-in user on a protected page and caches HMAC-signed subscription status', async () => {
     mockUser = { id: 'user-1' };
     refreshedCookies = [ROTATED];
 
@@ -117,24 +134,77 @@ describe('middleware — refreshed auth cookies survive redirects', () => {
     // No redirect — the normal NextResponse.next() already carries cookies.
     expect(res.headers.get('location')).toBeNull();
     expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
-    expect(res.cookies.get('wacrm_sub_check')?.value).toContain(
-      'user-1:active:'
-    );
+    const subCookie = res.cookies.get(SUB_CHECK_COOKIE_NAME)?.value;
+    expect(subCookie).toMatch(/^user-1:active:\d+:[a-f0-9]{64}$/);
   });
 
-  it('bypasses database query when fresh wacrm_sub_check cookie is present', async () => {
+  it('bypasses database query when fresh signed wacrm_sub_check cookie is present', async () => {
     mockUser = { id: 'user-1' };
     refreshedCookies = [ROTATED];
 
+    const signed = await signSubCheckCookie({
+      userId: 'user-1',
+      status: 'active',
+    });
+
     const req = new NextRequest('https://app.test/dashboard', {
       headers: {
-        cookie: `wacrm_sub_check=user-1:active:${Date.now()}`,
+        cookie: `${SUB_CHECK_COOKIE_NAME}=${signed}`,
       },
     });
 
     const res = await middleware(req);
 
     expect(res.headers.get('location')).toBeNull();
+    expect(accountQueryCount).toBe(0);
+  });
+
+  it('rejects unsigned, tampered, or future-dated wacrm_sub_check cookies and falls back to DB', async () => {
+    mockUser = { id: 'user-1' };
+    mockSubscriptionStatus = 'paused';
+    refreshedCookies = [ROTATED];
+
+    // Unsigned legacy cookie
+    const resUnsigned = await middleware(
+      new NextRequest('https://app.test/dashboard', {
+        headers: {
+          cookie: `${SUB_CHECK_COOKIE_NAME}=user-1:active:${Date.now()}`,
+        },
+      })
+    );
+    expect(resUnsigned.status).toBe(307);
+    expect(resUnsigned.headers.get('location')).toContain('/billing');
+    expect(resUnsigned.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
+
+    // Future-dated signed cookie
+    const futureSigned = await signSubCheckCookie({
+      userId: 'user-1',
+      status: 'active',
+      now: Date.now() + 60_000,
+    });
+    const resFuture = await middleware(
+      new NextRequest('https://app.test/dashboard', {
+        headers: {
+          cookie: `${SUB_CHECK_COOKIE_NAME}=${futureSigned}`,
+        },
+      })
+    );
+    expect(resFuture.status).toBe(307);
+    expect(resFuture.headers.get('location')).toContain('/billing');
+    expect(accountQueryCount).toBe(2);
+  });
+
+  it('redirects paused accounts to /billing and preserves refreshed auth cookies', async () => {
+    mockUser = { id: 'user-1' };
+    mockSubscriptionStatus = 'paused';
+    refreshedCookies = [ROTATED];
+
+    const res = await middleware(new NextRequest('https://app.test/dashboard'));
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toContain('/billing');
+    expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
+    expect(res.cookies.get(SUB_CHECK_COOKIE_NAME)?.value).toBe('');
   });
 
   it('does not redirect to /login when transient authError occurs but auth cookie is present', async () => {

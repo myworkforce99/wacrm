@@ -5,6 +5,22 @@ import { createClient } from '@/lib/supabase/server';
 import { encryptToken } from '@/lib/social/encryption';
 import { META_SOCIAL_GRAPH_BASE } from '@/lib/meta/constants';
 import { subscribePageToLeadgen } from '@/lib/social/meta-api';
+import {
+  SOCIAL_OAUTH_STATE_COOKIE,
+  verifySocialOAuthState,
+} from '@/lib/social/oauth-state';
+
+function redirectClearingOAuthCookie(targetUrl: string): NextResponse {
+  const response = NextResponse.redirect(targetUrl);
+  response.cookies.set(SOCIAL_OAUTH_STATE_COOKIE, '', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/api/social/callback',
+    maxAge: 0,
+  });
+  return response;
+}
 
 interface MetaPageEntry {
   id: string;
@@ -105,42 +121,48 @@ export async function GET(request: NextRequest) {
 
   const code = request.nextUrl.searchParams.get('code');
   const rawState = request.nextUrl.searchParams.get('state');
+  const cookieNonce = request.cookies.get(SOCIAL_OAUTH_STATE_COOKIE)?.value;
   const oauthError = request.nextUrl.searchParams.get('error');
   const oauthErrorReason = request.nextUrl.searchParams.get('error_reason');
   const oauthErrorDesc = request.nextUrl.searchParams.get('error_description');
 
-  let platform = 'instagram';
-  if (rawState) {
-    try {
-      const parsed = JSON.parse(
-        Buffer.from(rawState, 'base64').toString('utf8')
-      ) as { platform?: string };
-      if (parsed.platform) platform = parsed.platform;
-    } catch {
-      // Default to instagram
-    }
-  }
-  const isLeadAds = platform === 'lead_ads';
-  const errorBasePath = isLeadAds ? '/integrations' : '/social-media';
-
-  if (oauthError || !code || !rawState) {
-    if (oauthError) {
-      console.error('[social/callback] OAuth error from Meta:', {
-        oauthError,
-        oauthErrorReason,
-        oauthErrorDesc,
-      });
-    }
-    return NextResponse.redirect(
-      `${siteUrl}${errorBasePath}?error=oauth_cancelled`
-    );
-  }
+  let errorBasePath = '/social-media';
 
   try {
-    const { accountId, role } = await getCurrentAccount();
+    const { userId, accountId, role } = await getCurrentAccount();
     if (!canConnectSocialAccount(role)) {
-      return NextResponse.redirect(
+      return redirectClearingOAuthCookie(
         `${siteUrl}${errorBasePath}?error=forbidden`
+      );
+    }
+
+    const verifiedState = verifySocialOAuthState({
+      rawState,
+      cookieNonce,
+      userId,
+      accountId,
+    });
+    if (!verifiedState.valid) {
+      console.warn('[social/callback] Invalid or missing OAuth CSRF state');
+      return redirectClearingOAuthCookie(
+        `${siteUrl}${errorBasePath}?error=invalid_state`
+      );
+    }
+
+    const platform = verifiedState.platform;
+    const isLeadAds = platform === 'lead_ads';
+    errorBasePath = isLeadAds ? '/integrations' : '/social-media';
+
+    if (oauthError || !code) {
+      if (oauthError) {
+        console.error('[social/callback] OAuth error from Meta:', {
+          oauthError,
+          oauthErrorReason,
+          oauthErrorDesc,
+        });
+      }
+      return redirectClearingOAuthCookie(
+        `${siteUrl}${errorBasePath}?error=oauth_cancelled`
       );
     }
 
@@ -165,7 +187,7 @@ export async function GET(request: NextRequest) {
         '[social/callback] Token exchange failed:',
         tokenData.error ?? tokenData
       );
-      return NextResponse.redirect(
+      return redirectClearingOAuthCookie(
         `${siteUrl}${errorBasePath}?error=token_exchange_failed`
       );
     }
@@ -314,7 +336,7 @@ export async function GET(request: NextRequest) {
           pageCount: pages.length,
           pages: pages.map((p) => ({ id: p.id, name: p.name })),
         });
-        return NextResponse.redirect(
+        return redirectClearingOAuthCookie(
           `${siteUrl}/social-media?error=${pages.length === 0 ? 'no_page_found' : 'no_ig_account'}`
         );
       }
@@ -335,7 +357,7 @@ export async function GET(request: NextRequest) {
     } else {
       const page = pages[0];
       if (!page) {
-        return NextResponse.redirect(
+        return redirectClearingOAuthCookie(
           `${siteUrl}${errorBasePath}?error=no_page_found`
         );
       }
@@ -355,7 +377,7 @@ export async function GET(request: NextRequest) {
             '[social/callback] Leadgen webhook subscribe failed:',
             subResult.error
           );
-          return NextResponse.redirect(
+          return redirectClearingOAuthCookie(
             `${siteUrl}/integrations?error=leadgen_subscribe_failed`
           );
         }
@@ -384,7 +406,7 @@ export async function GET(request: NextRequest) {
 
     if (error) {
       console.error('[social/callback] DB save failed:', error);
-      return NextResponse.redirect(
+      return redirectClearingOAuthCookie(
         `${siteUrl}${errorBasePath}?error=db_save_failed`
       );
     }
@@ -414,17 +436,17 @@ export async function GET(request: NextRequest) {
         })
         .eq('id', accountId);
 
-      return NextResponse.redirect(
+      return redirectClearingOAuthCookie(
         `${siteUrl}/integrations?connected=MetaLeadAds`
       );
     }
 
-    return NextResponse.redirect(
+    return redirectClearingOAuthCookie(
       `${siteUrl}/social-media?connected=${platform}`
     );
   } catch (err) {
     console.error('[social/callback] Unexpected error:', err);
-    return NextResponse.redirect(
+    return redirectClearingOAuthCookie(
       `${siteUrl}${errorBasePath}?error=unexpected_error`
     );
   }

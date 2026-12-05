@@ -103,6 +103,20 @@ describe('POST /api/v1/site-visits', () => {
       accountId: 'acc_1',
       supabase: {
         from: (table: string) => {
+          if (table === 'contacts') {
+            return {
+              select: () => ({
+                eq: () => ({
+                  eq: () => ({
+                    maybeSingle: vi.fn().mockResolvedValue({
+                      data: { id: validContactUuid },
+                      error: null,
+                    }),
+                  }),
+                }),
+              }),
+            };
+          }
           expect(table).toBe('site_visits');
           return { insert: mocks.insertMock };
         },
@@ -127,5 +141,87 @@ describe('POST /api/v1/site-visits', () => {
     expect(body.data.id).toBe('sv_123');
     expect(body.data.pickup_required).toBe(true);
     expect(body.data.pickup_location).toBe('Station road');
+  });
+
+  it('rejects cross-tenant contact_id with 404 without inserting', async () => {
+    const foreignContactUuid = '22222222-2222-4222-a222-222222222222';
+    const eqAccountMock = vi.fn().mockReturnValue({
+      maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+    });
+
+    mocks.requireApiKey.mockResolvedValue({
+      accountId: 'acc_1',
+      supabase: {
+        from: (table: string) => {
+          if (table === 'contacts') {
+            return {
+              select: () => ({
+                eq: () => ({
+                  eq: eqAccountMock,
+                }),
+              }),
+            };
+          }
+          return { insert: mocks.insertMock };
+        },
+      },
+    });
+
+    const req = new Request('http://localhost:3000/api/v1/site-visits', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contact_id: foreignContactUuid,
+        scheduled_at: '2026-11-20T10:00:00Z',
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(404);
+    const body = await res.json();
+    expect(body.error.code).toBe('not_found');
+    expect(eqAccountMock).toHaveBeenCalledWith('account_id', 'acc_1');
+    expect(mocks.insertMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects cross-tenant property_id with 404 without inserting', async () => {
+    const foreignPropertyUuid = '33333333-3333-4333-a333-333333333333';
+    const eqAccountMock = vi.fn().mockReturnValue({
+      maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+    });
+
+    mocks.requireApiKey.mockResolvedValue({
+      accountId: 'acc_1',
+      supabase: {
+        from: (table: string) => {
+          if (table === 'properties') {
+            return {
+              select: () => ({
+                eq: () => ({
+                  eq: eqAccountMock,
+                }),
+              }),
+            };
+          }
+          return { insert: mocks.insertMock };
+        },
+      },
+    });
+
+    const req = new Request('http://localhost:3000/api/v1/site-visits', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        property_id: foreignPropertyUuid,
+        scheduled_at: '2026-11-20T10:00:00Z',
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(404);
+    const body = await res.json();
+    expect(body.error.code).toBe('not_found');
+    expect(eqAccountMock).toHaveBeenCalledWith('account_id', 'acc_1');
+    expect(mocks.insertMock).not.toHaveBeenCalled();
   });
 });

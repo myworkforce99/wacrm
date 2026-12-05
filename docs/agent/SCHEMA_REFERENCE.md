@@ -8,8 +8,8 @@ running fork where migrations may have been added since this was written.
 
 ## Current migration state
 
-- **Highest existing migration: `136_ai_gemini_provider.sql`.**
-- **Every new migration in the implementation plan starts at `137` and increments strictly.** Never renumber or edit an existing migration file — see `AGENT_GUARDRAILS.md`.
+- **Highest existing migration: `137_phase0_security_and_tenancy.sql`.**
+- **Every new migration in the implementation plan starts at `138` and increments strictly.** Never renumber or edit an existing migration file — see `AGENT_GUARDRAILS.md`.
 - Migration files live at `supabase/migrations/NNN_description.sql`, three-digit, snake_case description.
 - `supabase/ci/verify-schema.sql` exists as a schema-check script — any new table should keep it passing; extend it if it asserts against a fixed table list.
 
@@ -17,7 +17,7 @@ running fork where migrations may have been added since this was written.
 
 | Table                           | Introduced in                         | Notes                                                                                                                                                                                          |
 | ------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `accounts`                      | 017, extended 122                     | Multi-tenant root. `owner_user_id` is immutable owner. `settings` JSONB (122).                                                                                                                 |
+| `accounts`                      | 017, extended 122/137                 | Multi-tenant root. `owner_user_id` is immutable owner. `settings` JSONB (122). `inbound_email_prefix` indexed 8-char prefix (137).                                                             |
 | `account_invitations`           | 017, extended 019/020                 | Invite-link flow, RPCs added later                                                                                                                                                             |
 | `profiles`                      | 001, extended 017/031/034/112         | `account_role` (017) is the live role column; `role` (001) is dead/legacy. `is_available` boolean (112).                                                                                       |
 | `contacts`                      | 001, extended 004/022/036/040/105/127 | `phone_normalized` generated column (022); `wa_user_id`/`wa_parent_user_id` (040); `lead_source` (105); unified lifecycle columns (127).                                                       |
@@ -29,7 +29,7 @@ running fork where migrations may have been added since this was written.
 | `conversations`                 | 001, extended 036/102                 | `status`: open/pending/closed; `assigned_agent_id` tracking (102)                                                                                                                              |
 | `messages`                      | 001, extended 009/042                 | `message_actions` (009), `failure_reason` (042)                                                                                                                                                |
 | `message_reactions`             | 009                                   |                                                                                                                                                                                                |
-| `message_templates`             | 001, extended 014/015                 | Meta template sync/lifecycle                                                                                                                                                                   |
+| `message_templates`             | 001, extended 014/015/137             | Meta template sync/lifecycle; unique on `(account_id, name, language)` (137)                                                                                                                   |
 | `pipelines`                     | 001                                   | Account-scoped pipeline container                                                                                                                                                              |
 | `pipeline_stages`               | 001, extended 002/100/129             | `position`, `color`; RE stages seeded on signup                                                                                                                                                |
 | `deals`                         | 001, extended 002/004/128/129         | `status`: open/won/lost; default currency INR (128); `closed_at`, `lost_reason_id`, `lost_note`, `lost_from_stage_id`, `won_value`, `reopened_count`, `last_activity_at`, `re_engage_on` (129) |

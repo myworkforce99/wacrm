@@ -1,10 +1,19 @@
 import { NextResponse, after } from 'next/server';
+import { timingSafeEqual } from 'crypto';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { verifyMetaWebhookSignature } from '@/lib/whatsapp/webhook-signature';
+import { decrypt } from '@/lib/whatsapp/encryption';
 import { decryptToken } from '@/lib/social/encryption';
 import { fetchMetaLeadDetails } from '@/lib/social/meta-api';
 import { normalizePortalPayload } from '@/lib/schemas/portal-lead';
 import { ingestPortalLead } from '@/lib/integrations/ingest-lead';
+
+function safeEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
+}
 
 interface MetaLeadgenChange {
   field: string;
@@ -35,18 +44,30 @@ export async function GET(request: Request) {
   }
 
   const envToken = process.env.META_LEADS_VERIFY_TOKEN;
-  if (envToken && verifyToken === envToken) {
+  if (envToken && safeEqual(verifyToken, envToken)) {
     return new NextResponse(challenge, { status: 200 });
   }
 
-  // Fallback: check account whatsapp_config verify tokens (same Meta App convention)
+  // Fallback: check decrypted account whatsapp_config verify tokens
+  // (encrypted at rest using AES-256-GCM in whatsapp_config).
   const db = supabaseAdmin();
   const { data: configs } = await db
     .from('whatsapp_config')
     .select('verify_token');
-  const matched = (configs ?? []).some(
-    (c: { verify_token?: string | null }) => c.verify_token === verifyToken
-  );
+  let matched = false;
+  for (const config of (configs ?? []) as Array<{
+    verify_token?: string | null;
+  }>) {
+    if (!config.verify_token) continue;
+    try {
+      if (safeEqual(decrypt(config.verify_token), verifyToken)) {
+        matched = true;
+        break;
+      }
+    } catch {
+      // Malformed / wrong-key token row — skip and keep checking.
+    }
+  }
 
   if (matched) {
     return new NextResponse(challenge, { status: 200 });
@@ -101,21 +122,42 @@ export async function processLeadgenEntries(
 
       if (!leadgenId || !pageId) continue;
 
-      const { data: socialAccount, error } = await db
+      const { data: socialAccounts, error } = await db
         .from('social_accounts')
         .select('account_id, access_token_enc')
         .eq('platform', 'facebook')
         .eq('platform_user_id', pageId)
-        .eq('is_active', true)
-        .maybeSingle();
+        .eq('is_active', true);
 
-      if (error || !socialAccount) {
+      if (error) {
+        console.error(
+          '[meta-leads] DB error looking up Facebook page connection:',
+          error
+        );
+        continue;
+      }
+
+      if (!socialAccounts || socialAccounts.length === 0) {
         console.warn(
           '[meta-leads] No active Facebook page connection for page_id:',
           pageId
         );
         continue;
       }
+
+      if (socialAccounts.length > 1) {
+        console.error(
+          '[meta-leads] Ambiguous multi-account Facebook page binding; skipping lead to prevent cross-tenant leakage:',
+          {
+            pageId,
+            leadgenId,
+            accountCount: socialAccounts.length,
+          }
+        );
+        continue;
+      }
+
+      const socialAccount = socialAccounts[0];
 
       let accessToken: string;
       try {

@@ -3,6 +3,7 @@ import { GET, POST, processLeadgenEntries } from './route';
 
 const mocks = vi.hoisted(() => ({
   verifyMetaWebhookSignature: vi.fn(),
+  decrypt: vi.fn(),
   decryptToken: vi.fn(),
   fetchMetaLeadDetails: vi.fn(),
   ingestPortalLead: vi.fn(),
@@ -21,6 +22,10 @@ vi.mock('next/server', async (importOriginal) => {
 
 vi.mock('@/lib/whatsapp/webhook-signature', () => ({
   verifyMetaWebhookSignature: mocks.verifyMetaWebhookSignature,
+}));
+
+vi.mock('@/lib/whatsapp/encryption', () => ({
+  decrypt: mocks.decrypt,
 }));
 
 vi.mock('@/lib/social/encryption', () => ({
@@ -57,6 +62,44 @@ describe('/api/webhooks/meta-leads', () => {
     expect(await res.text()).toBe('chal_999');
   });
 
+  it('verifies GET hub.challenge by decrypting whatsapp_config.verify_token', async () => {
+    delete process.env.META_LEADS_VERIFY_TOKEN;
+    mocks.fromMock.mockReturnValue({
+      select: () =>
+        Promise.resolve({
+          data: [{ verify_token: 'iv:cipher:tag' }],
+          error: null,
+        }),
+    });
+    mocks.decrypt.mockReturnValue('wa_verify_secret');
+
+    const req = new Request(
+      'http://localhost/api/webhooks/meta-leads?hub.mode=subscribe&hub.challenge=chal_dec&hub.verify_token=wa_verify_secret'
+    );
+    const res = await GET(req);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('chal_dec');
+    expect(mocks.decrypt).toHaveBeenCalledWith('iv:cipher:tag');
+  });
+
+  it('rejects GET with 403 when verify_token does not match', async () => {
+    delete process.env.META_LEADS_VERIFY_TOKEN;
+    mocks.fromMock.mockReturnValue({
+      select: () =>
+        Promise.resolve({
+          data: [{ verify_token: 'iv:cipher:tag' }],
+          error: null,
+        }),
+    });
+    mocks.decrypt.mockReturnValue('different_secret');
+
+    const req = new Request(
+      'http://localhost/api/webhooks/meta-leads?hub.mode=subscribe&hub.challenge=chal_dec&hub.verify_token=wrong_secret'
+    );
+    const res = await GET(req);
+    expect(res.status).toBe(403);
+  });
+
   it('rejects POST with invalid HMAC signature with 401', async () => {
     mocks.verifyMetaWebhookSignature.mockReturnValue(false);
     const req = new Request('http://localhost/api/webhooks/meta-leads', {
@@ -72,15 +115,16 @@ describe('/api/webhooks/meta-leads', () => {
       select: () => ({
         eq: () => ({
           eq: () => ({
-            eq: () => ({
-              maybeSingle: vi.fn().mockResolvedValue({
-                data: {
-                  account_id: 'acc-1',
-                  access_token_enc: 'enc_page_tok',
-                },
+            eq: () =>
+              Promise.resolve({
+                data: [
+                  {
+                    account_id: 'acc-1',
+                    access_token_enc: 'enc_page_tok',
+                  },
+                ],
                 error: null,
               }),
-            }),
           }),
         }),
       }),
@@ -131,5 +175,44 @@ describe('/api/webhooks/meta-leads', () => {
         }),
       })
     );
+  });
+
+  it('skips leadgen entry safely when multiple accounts bind the same Facebook page', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.fromMock.mockReturnValue({
+      select: () => ({
+        eq: () => ({
+          eq: () => ({
+            eq: () =>
+              Promise.resolve({
+                data: [
+                  { account_id: 'acc-1', access_token_enc: 'enc_1' },
+                  { account_id: 'acc-2', access_token_enc: 'enc_2' },
+                ],
+                error: null,
+              }),
+          }),
+        }),
+      }),
+    });
+
+    await processLeadgenEntries([
+      {
+        id: 'page_999',
+        changes: [
+          {
+            field: 'leadgen',
+            value: { leadgen_id: 'lead_222', page_id: 'page_999' },
+          },
+        ],
+      },
+    ]);
+
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('Ambiguous multi-account Facebook page binding'),
+      expect.objectContaining({ pageId: 'page_999', accountCount: 2 })
+    );
+    expect(mocks.fetchMetaLeadDetails).not.toHaveBeenCalled();
+    expect(mocks.ingestPortalLead).not.toHaveBeenCalled();
   });
 });

@@ -59,14 +59,21 @@ describe('POST /api/webhooks/inbound-email', () => {
   it('accepts JSON payload via INBOUND_EMAIL_WEBHOOK_SECRET + recipient prefix and stores Gmail confirmation', async () => {
     process.env.INBOUND_EMAIL_WEBHOOK_SECRET = 'inbound_sec_123';
     const accUpdateEq = vi.fn().mockResolvedValue({ error: null });
+    const prefixEq = vi.fn().mockReturnValue({
+      limit: () => ({
+        maybeSingle: vi.fn().mockResolvedValue({
+          data: { id: '46a92878-11b4-44ff-a137-77c59a7c6b8d' },
+        }),
+      }),
+    });
     mocks.fromMock.mockImplementation((table: string) => {
       if (table === 'accounts') {
         return {
           select: (cols: string) => {
             if (cols === 'id') {
-              return Promise.resolve({
-                data: [{ id: '46a92878-11b4-44ff-a137-77c59a7c6b8d' }],
-              });
+              return {
+                eq: prefixEq,
+              };
             }
             return {
               eq: () => ({
@@ -108,6 +115,7 @@ describe('POST /api/webhooks/inbound-email', () => {
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.kind).toBe('gmail_confirmation');
+    expect(prefixEq).toHaveBeenCalledWith('inbound_email_prefix', '46a92878');
     expect(accUpdateEq).toHaveBeenCalledWith(
       'id',
       '46a92878-11b4-44ff-a137-77c59a7c6b8d'
