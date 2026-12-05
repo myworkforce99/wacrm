@@ -40,22 +40,21 @@ import {
 //   1. `NEXT_PUBLIC_SITE_URL` — admin's explicit config. Trumps
 //      everything; if you set this, that's where links point.
 //   2. `X-Forwarded-Host` (+ `X-Forwarded-Proto`) — set by every
-//      reverse proxy in front of the app: Hostinger Managed
-//      Node.js, Vercel, Cloudflare, nginx. This is what makes
-//      invite links Just Work in production without forcing the
-//      operator to set an env var.
+//      reverse proxy in front of the app (Managed Node.js, Vercel,
+//      Cloudflare, nginx). This is what makes invite links Just Work
+//      in production without forcing the operator to set an env var.
 //   3. `Host` header + the protocol the request arrived on —
 //      bare deployments without a proxy.
-//   4. Last-resort marketing-site fallback. Only hit if the
-//      request has no Host header at all, which is essentially
-//      impossible from a real browser. Logs a warning so the
-//      operator can spot the misconfig.
+//   4. Fail-safe fallback: if `NEXT_PUBLIC_SITE_URL` is unset and no
+//      trusted host header is available, fail closed when an
+//      `ALLOWED_INVITE_HOSTS` allow-list rejected the host, or fall
+//      back to the request URL origin when permissible.
 //
 // Defense-in-depth: `ALLOWED_INVITE_HOSTS`
 //
 //   The request-header path (#2 and #3 above) trusts whatever
 //   hostname the client (or proxy) puts in the header. On a
-//   typical proxied deploy (Vercel / Hostinger / Cloudflare) the
+//   typical proxied deploy (Vercel / Managed VPS / Cloudflare) the
 //   proxy overwrites these so they're trustworthy. On a bare
 //   deployment exposed to the public internet, an attacker could
 //   POST directly with a crafted `Host: phishing.example` and
@@ -63,16 +62,10 @@ import {
 //
 //   When `ALLOWED_INVITE_HOSTS` is set (comma-separated hostnames),
 //   we validate the derived host against the list. Anything not
-//   on the list falls through to the wacrm.tech fallback with a
-//   loud console.warn. Operators who care about this attack
-//   surface should set this to their canonical hostnames; everyone
-//   else gets today's permissive behavior.
-//
-// Previous implementation hard-defaulted to `https://wacrm.tech`
-// (the docs/marketing site, a different repo). Forks that didn't
-// set `NEXT_PUBLIC_SITE_URL` got invite links pointing at the
-// marketing site, which 404s on `/join/<token>`. This resolution
-// chain removes the foot-gun.
+//   on the list is rejected (falling back to `NEXT_PUBLIC_SITE_URL`
+//   or failing closed with a loud console.warn). Operators who care
+//   about this attack surface should set this to their canonical
+//   hostnames; everyone else gets today's permissive behavior.
 function parseAllowedHosts(): readonly string[] | null {
   const raw = process.env.ALLOWED_INVITE_HOSTS?.trim();
   if (!raw) return null;
@@ -126,12 +119,25 @@ function getBaseUrl(request: Request): string {
       '[POST /api/account/invitations] rejected non-allow-listed host:',
       { forwardedHost, host, allowList }
     );
-  } else {
-    console.warn(
-      '[POST /api/account/invitations] could not derive base URL from request; falling back to marketing domain'
+    throw new Error(
+      'Unable to resolve invite base URL: host is not allow-listed and NEXT_PUBLIC_SITE_URL is unset.'
     );
   }
-  return 'https://wacrm.tech';
+
+  const reqOrigin = new URL(request.url).origin;
+  if (reqOrigin && reqOrigin !== 'null') {
+    const reqHostname = new URL(request.url).hostname;
+    if (isHostAllowed(reqHostname, allowList)) {
+      return reqOrigin;
+    }
+  }
+
+  console.warn(
+    '[POST /api/account/invitations] could not derive base URL from request and NEXT_PUBLIC_SITE_URL is unset'
+  );
+  throw new Error(
+    'Unable to resolve invite base URL: set NEXT_PUBLIC_SITE_URL.'
+  );
 }
 
 const MAX_LABEL_LEN = 80;

@@ -8,7 +8,7 @@ describe('TC-MAW-51: AI Co-Pilot Real Estate Assistant', () => {
     model: 'gemini-2.5-flash',
     apiKey: process.env.GEMINI_API_KEY || 'test-gemini-key',
     systemPrompt:
-      'You are an AI sales assistant for Apex Horizon Realty, a premier real estate firm in Mumbai. You help prospective buyers find their dream homes, schedule site visits, and share property brochures and cost breakdowns.',
+      'You are an AI sales assistant for Premier Realty, a real estate firm in Mumbai. You help prospective buyers find their dream homes, schedule site visits, and share property brochures and cost breakdowns.',
     isActive: true,
     autoReplyEnabled: true,
     autoReplyMaxPerConversation: 5,
@@ -16,14 +16,14 @@ describe('TC-MAW-51: AI Co-Pilot Real Estate Assistant', () => {
     embeddingsApiKey: null,
   };
 
-  it('matches Apex Grandeur — 3BHK Lake View for query in Powai under ₹2 Cr', async () => {
+  it('matches Skyview Residences — 3BHK Lake View for query in Powai under ₹2 Cr', async () => {
     const query =
       'Can you recommend a 3BHK flat in Powai with possession in 2026 under ₹2 Cr?';
     const propertyKnowledge = [
-      'Property 1: Apex Grandeur — 3BHK Lake View. Location: Powai, Mumbai. Price: ₹1.65 Cr. Configuration: 3BHK, 1500 sq ft. Ready to Move (2026). RERA: P51800028911.',
-      'Property 2: Horizon Bay Towers — 4BHK Seafront. Location: Worli, Mumbai. Price: ₹4.50 Cr.',
+      'Property 1: Skyview Residences — 3BHK Lake View. Location: Powai, Mumbai. Price: ₹1.65 Cr. Configuration: 3BHK, 1500 sq ft. Ready to Move (2026). RERA: P51800028911.',
+      'Property 2: Oceanview Towers — 4BHK Seafront. Location: Worli, Mumbai. Price: ₹4.50 Cr.',
     ];
-    const systemPrompt = `You are a real estate assistant for Apex Horizon Realty. Use this inventory:\n${propertyKnowledge.join('\n')}\nWhen recommending, explicitly name the property, price, and suggest a site visit.`;
+    const systemPrompt = `You are a real estate assistant for Premier Realty. Use this inventory:\n${propertyKnowledge.join('\n')}\nWhen recommending, explicitly name the property, price, and suggest a site visit.`;
 
     // Mock Gemini API generateContent response
     const originalFetch = global.fetch;
@@ -36,7 +36,7 @@ describe('TC-MAW-51: AI Co-Pilot Real Estate Assistant', () => {
                 parts: [
                   {
                     text:
-                      'Certainly! Based on your criteria, I recommend **Apex Grandeur — 3BHK Lake View** located in Powai, Mumbai.\n\n' +
+                      'Certainly! Based on your criteria, I recommend **Skyview Residences — 3BHK Lake View** located in Powai, Mumbai.\n\n' +
                       '• **Price:** ₹1.65 Cr (well within your ₹2 Cr budget)\n' +
                       '• **Configuration:** 3BHK with 1,500 sq ft carpet area\n' +
                       '• **Status:** Ready to Move in 2026\n' +
@@ -65,7 +65,7 @@ describe('TC-MAW-51: AI Co-Pilot Real Estate Assistant', () => {
       });
 
       expect(res.text).toBeTruthy();
-      expect(res.text).toContain('Apex Grandeur — 3BHK Lake View');
+      expect(res.text).toContain('Skyview Residences — 3BHK Lake View');
       expect(res.text).toContain('Powai');
       expect(res.text).toContain('₹1.65 Cr');
       expect(res.text.toLowerCase()).toContain('site visit');

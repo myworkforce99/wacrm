@@ -304,13 +304,7 @@ export function TemplateManager() {
       // immediately should not show a stale list.
       if (accountId) await fetchTemplates(accountId);
       toast.success(
-        data.dry_run
-          ? isEdit
-            ? t('toastSaveEditDry')
-            : t('toastSaveNewDry')
-          : isEdit
-            ? t('toastSubmitEditSuccess')
-            : t('toastSubmitNewSuccess')
+        t(isEdit ? 'toastSubmitEditSuccess' : 'toastSubmitNewSuccess')
       );
       setDialogOpen(false);
       setForm(emptyForm);

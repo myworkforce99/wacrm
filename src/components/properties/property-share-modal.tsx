@@ -14,6 +14,7 @@ import {
 import type { Property, Contact } from '@/types';
 import { formatINR } from '@/lib/currency';
 import { formatConfiguration } from '@/lib/properties/format-configuration';
+import { APP_DEFAULT_AGENCY_NAME } from '@/lib/brand';
 import {
   Dialog,
   DialogContent,
@@ -227,7 +228,7 @@ export function PropertyShareModal({
       const blob = await generatePropertyBrochurePdf({
         agencyName: profile?.full_name
           ? `${profile.full_name}'s Agency`
-          : 'WaCRM Real Estate',
+          : APP_DEFAULT_AGENCY_NAME,
         agentName: profile?.full_name || 'Property Advisor',
         agentPhone: user?.phone || '',
         propertyTitle: property.title,
@@ -264,7 +265,7 @@ export function PropertyShareModal({
       const blob = await generatePropertyBrochurePdf({
         agencyName: profile?.full_name
           ? `${profile.full_name}'s Agency`
-          : 'WaCRM Real Estate',
+          : APP_DEFAULT_AGENCY_NAME,
         agentName: profile?.full_name || 'Property Advisor',
         agentPhone: user?.phone || '',
         propertyTitle: property.title,

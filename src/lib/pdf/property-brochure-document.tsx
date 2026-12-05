@@ -3,6 +3,7 @@ import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 import type { PropertyBrochureProps } from './types';
 import { formatINR } from '@/lib/currency';
 import { formatConfiguration } from '@/lib/properties/format-configuration';
+import { APP_DEFAULT_AGENCY_NAME, APP_NAME } from '@/lib/brand';
 
 const styles = StyleSheet.create({
   page: {
@@ -255,7 +256,7 @@ export function PropertyBrochureDocument(props: PropertyBrochureProps) {
 
   const configText = formatConfiguration(props.configuration, props.bedrooms);
 
-  const agencyName = props.agencyName || 'WaCRM Real Estate';
+  const agencyName = props.agencyName || APP_DEFAULT_AGENCY_NAME;
   const agentName = props.agentName || 'Sales Consultant';
 
   const possessionLabel =
@@ -407,7 +408,7 @@ export function PropertyBrochureDocument(props: PropertyBrochureProps) {
             Prices subject to change without prior notice. Layouts and
             dimensions are approximate.
           </Text>
-          <Text style={styles.footerBranding}>Powered by WaCRM</Text>
+          <Text style={styles.footerBranding}>Powered by {APP_NAME}</Text>
         </View>
       </Page>
     </Document>

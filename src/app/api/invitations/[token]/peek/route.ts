@@ -33,7 +33,7 @@ import { createClient } from '@/lib/supabase/server';
 
 /**
  * Best-effort client IP. The `x-forwarded-for` header is what
- * every reverse proxy (Vercel, Hostinger, Cloudflare) sets when
+ * every reverse proxy (Vercel, Managed VPS, Cloudflare) sets when
  * forwarding a request; we take the leftmost entry, which is
  * the original client.
  *

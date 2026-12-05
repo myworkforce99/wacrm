@@ -35,13 +35,6 @@ interface Turn {
   handoff?: boolean;
 }
 
-const REAL_ESTATE_QUICK_PROMPTS = [
-  'Any 3BHK flats in Powai under ₹2.5 Cr?',
-  'Tell me about Apex Grandeur specs & pricing',
-  'Can I schedule a site visit this Saturday?',
-  'What are the stamp duty and GST charges?',
-];
-
 const AVAILABLE_MODELS = [
   {
     id: 'gemini-2.5-flash',
@@ -138,6 +131,13 @@ export function AiPlayground({
   const [systemPrompt, setSystemPrompt] = useState<string>('');
   const [promptOpen, setPromptOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const quickPrompts = [
+    t('quickPrompt1'),
+    t('quickPrompt2'),
+    t('quickPrompt3'),
+    t('quickPrompt4'),
+  ];
 
   useEffect(() => {
     // Load active config to initialize default model and prompt preview
@@ -292,9 +292,7 @@ export function AiPlayground({
                 instructions and real estate knowledge excerpts:
               </p>
               <div className="bg-muted border-border text-foreground max-h-48 overflow-y-auto rounded-md border p-2.5 font-mono text-[11px] whitespace-pre-wrap">
-                {systemPrompt
-                  ? systemPrompt
-                  : 'Apex Horizon Realty real estate sales co-pilot: qualifying budget (₹ INR), preferred BHK, Powai/Mumbai locations, RERA inventory, and scheduling site visits.'}
+                {systemPrompt || t('defaultSystemPrompt')}
               </div>
               {onGoToSetup && (
                 <Button
@@ -346,7 +344,7 @@ export function AiPlayground({
                 {t('quickPrompts')}
               </p>
               <div className="flex flex-wrap justify-center gap-2">
-                {REAL_ESTATE_QUICK_PROMPTS.map((q, idx) => (
+                {quickPrompts.map((q, idx) => (
                   <button
                     key={idx}
                     type="button"

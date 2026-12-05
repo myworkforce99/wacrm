@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { DashboardShell } from './dashboard-shell';
-import { AnnouncementBanner } from '@/components/layout/announcement-banner';
 import { QueryProvider } from '@/components/providers/query-provider';
 
 // Server layout whose only job is to declare "do not index" metadata
@@ -28,7 +27,6 @@ export default function DashboardLayout({
 }) {
   return (
     <div className="bg-background flex h-[100dvh] w-full flex-col overflow-hidden">
-      <AnnouncementBanner />
       <QueryProvider>
         <DashboardShell>{children}</DashboardShell>
       </QueryProvider>

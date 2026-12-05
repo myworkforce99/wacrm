@@ -6,6 +6,7 @@ import './globals.css';
 import { ThemeProvider } from '@/hooks/use-theme';
 import { ThemedToaster } from '@/components/themed-toaster';
 import { PwaRegistry } from '@/components/pwa-registry';
+import { APP_DESCRIPTION, APP_NAME } from '@/lib/brand';
 import {
   DEFAULT_MODE,
   DEFAULT_THEME,
@@ -24,10 +25,10 @@ const inter = localFont({
 
 export const metadata: Metadata = {
   title: {
-    default: 'wacrm',
-    template: '%s — wacrm',
+    default: APP_NAME,
+    template: `%s — ${APP_NAME}`,
   },
-  description: 'Self-hostable CRM template for WhatsApp.',
+  description: APP_DESCRIPTION,
   robots: {
     index: false,
     follow: false,

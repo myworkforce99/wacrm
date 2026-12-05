@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/use-auth';
 import { useTotalUnread } from '@/hooks/use-total-unread';
+import { APP_MONOGRAM, APP_NAME } from '@/lib/brand';
 
 import {
   Bot,
@@ -254,10 +255,10 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         <div className="border-border flex shrink-0 items-center justify-between gap-2 border-b px-4 py-5">
           <Link href="/dashboard" className="flex items-center gap-2">
             <div className="bg-primary flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold text-white">
-              W
+              {APP_MONOGRAM}
             </div>
             <span className="text-foreground text-base font-semibold">
-              WaCRM
+              {APP_NAME}
             </span>
           </Link>
           <button

@@ -3,6 +3,7 @@ import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 import { calculateCostSheet, type CostSheetProps } from './types';
 import { formatINR } from '@/lib/currency';
 import { formatConfiguration } from '@/lib/properties/format-configuration';
+import { APP_DEFAULT_AGENCY_NAME, APP_NAME } from '@/lib/brand';
 
 const styles = StyleSheet.create({
   page: {
@@ -317,7 +318,7 @@ export function CostSheetDocument(props: CostSheetProps) {
 
   const configText = formatConfiguration(props.configuration, props.bedrooms);
 
-  const agencyName = props.agencyName || 'WaCRM Real Estate';
+  const agencyName = props.agencyName || APP_DEFAULT_AGENCY_NAME;
   const agentName = props.agentName || 'Relationship Manager';
 
   return (
@@ -537,7 +538,7 @@ export function CostSheetDocument(props: CostSheetProps) {
           <Text style={styles.footerText}>
             Generated on {formattedDate} • Confidential & Proprietary
           </Text>
-          <Text style={styles.footerBranding}>Powered by WaCRM</Text>
+          <Text style={styles.footerBranding}>Powered by {APP_NAME}</Text>
         </View>
       </Page>
     </Document>

@@ -21,13 +21,11 @@ import {
   ArrowRight,
   Sparkles,
   Plus,
-  Settings2,
   Eye,
   EyeOff,
 } from 'lucide-react';
 import { WhatsAppConfig } from '@/components/settings/whatsapp-config';
 import { InviteMemberDialog } from '@/components/settings/invite-member-dialog';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 export function SignupWizard({ inviteToken }: { inviteToken: string | null }) {
   const t = useTranslations('SignupPage');
@@ -44,7 +42,7 @@ export function SignupWizard({ inviteToken }: { inviteToken: string | null }) {
   const [loading, setLoading] = useState(false);
   const supabase = createClient();
 
-  // Step 4 State
+  // Step 3 State
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [invitesSent, setInvitesSent] = useState(0);
 
@@ -106,7 +104,7 @@ export function SignupWizard({ inviteToken }: { inviteToken: string | null }) {
 
   const renderStepIndicators = () => (
     <div className="mb-8 flex items-center justify-center gap-2">
-      {[1, 2, 3, 4].map((i) => (
+      {[1, 2, 3].map((i) => (
         <div
           key={i}
           className={`h-2 rounded-full transition-all ${
@@ -340,80 +338,6 @@ export function SignupWizard({ inviteToken }: { inviteToken: string | null }) {
         )}
 
         {step === 3 && (
-          <div className="mx-auto flex max-w-2xl flex-col gap-6">
-            <div className="text-center">
-              <div className="bg-primary/10 mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl">
-                <Settings2 className="text-primary h-8 w-8" />
-              </div>
-              <h2 className="text-2xl font-semibold tracking-tight">
-                {t('step3Title')}
-              </h2>
-              <p className="text-muted-foreground mt-2">{t('step3Desc')}</p>
-            </div>
-
-            <Card className="border-border bg-card">
-              <CardContent className="pt-6">
-                <RadioGroup
-                  defaultValue="real-estate"
-                  className="flex flex-col gap-4"
-                >
-                  <div className="border-primary/50 bg-primary/5 flex items-start gap-4 rounded-lg border p-4">
-                    <RadioGroupItem
-                      value="real-estate"
-                      id="real-estate"
-                      className="mt-1"
-                    />
-                    <div className="flex-1">
-                      <Label
-                        htmlFor="real-estate"
-                        className="flex items-center gap-2 text-base font-medium"
-                      >
-                        {t('pipelineRealEstateTitle')}
-                        <span className="bg-primary/20 text-primary rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase">
-                          {t('recommended')}
-                        </span>
-                      </Label>
-                      <p className="text-muted-foreground mt-1 text-sm">
-                        {t('pipelineRealEstateDesc')}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-4 rounded-lg border p-4 opacity-75">
-                    <RadioGroupItem
-                      value="general"
-                      id="general"
-                      className="mt-1"
-                      disabled
-                    />
-                    <div className="flex-1">
-                      <Label
-                        htmlFor="general"
-                        className="text-muted-foreground flex items-center gap-2 text-base font-medium"
-                      >
-                        {t('pipelineGeneralTitle')}
-                        <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase">
-                          {t('comingSoon')}
-                        </span>
-                      </Label>
-                      <p className="text-muted-foreground mt-1 text-sm">
-                        {t('pipelineGeneralDesc')}
-                      </p>
-                    </div>
-                  </div>
-                </RadioGroup>
-              </CardContent>
-            </Card>
-
-            <div className="flex justify-end pt-4">
-              <Button onClick={() => setStep(4)} className="w-full sm:w-auto">
-                {t('continue')} <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {step === 4 && (
           <div className="mx-auto flex max-w-2xl flex-col gap-6 pt-8 text-center">
             <div className="bg-primary/10 mx-auto mb-2 flex h-20 w-20 items-center justify-center rounded-full">
               <Sparkles className="text-primary h-10 w-10" />

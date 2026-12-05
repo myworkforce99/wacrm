@@ -14,6 +14,7 @@ import { useTranslations } from 'next-intl';
 
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
+import { APP_DEFAULT_AGENCY_NAME } from '@/lib/brand';
 import { canManageMembers } from '@/lib/auth/roles';
 import {
   getAgentAssignedContactIds,
@@ -77,7 +78,7 @@ export function CostSheetModal({
     string | undefined
   >(propertyId);
   const [agentDetails, setAgentDetails] = useState({ name: '', phone: '' });
-  const [agencyName, setAgencyName] = useState('WaCRM Real Estate');
+  const [agencyName, setAgencyName] = useState(APP_DEFAULT_AGENCY_NAME);
 
   // 1. Fetch contacts if no initialContactId provided
   useEffect(() => {
@@ -172,7 +173,8 @@ export function CostSheetModal({
         if (!isMounted) return;
 
         // Fetch agent & agency info
-        const resolvedAgency = accountData.account?.name || 'WaCRM Real Estate';
+        const resolvedAgency =
+          accountData.account?.name || APP_DEFAULT_AGENCY_NAME;
         const agentName =
           accountData.role?.full_name || accountData.account?.name || 'Agent';
         const agentPhone =

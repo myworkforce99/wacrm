@@ -1336,33 +1336,6 @@ export function WhatsAppConfig() {
 
         {/* Setup Instructions Sidebar */}
         <div className="space-y-4">
-          <Card className="border-primary/40 bg-primary/5">
-            <CardHeader className="pb-2">
-              <div className="flex items-center gap-2">
-                <Sparkles className="text-primary size-4" />
-                <CardTitle className="text-foreground text-sm font-semibold">
-                  Interactive Onboarding Playbook
-                </CardTitle>
-              </div>
-              <CardDescription className="text-muted-foreground text-xs">
-                Need an interactive visual walkthrough, credential validator, or
-                simulated WhatsApp chatbot?
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <Link href="/onboarding-playbook" target="_blank">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="border-primary/30 hover:bg-primary/10 w-full gap-1.5 text-xs"
-                >
-                  <ExternalLink className="size-3.5" /> Launch Playbook (New
-                  Tab)
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
-
           <Card>
             <CardHeader>
               <CardTitle className="text-foreground text-base">
