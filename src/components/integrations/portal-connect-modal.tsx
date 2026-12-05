@@ -44,6 +44,7 @@ export interface PortalItem {
 interface PortalConnectModalProps {
   portal: PortalItem;
   captureEmail: string;
+  inboundDomainConfigured?: boolean;
   accountId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -52,6 +53,7 @@ interface PortalConnectModalProps {
 export function PortalConnectModal({
   portal,
   captureEmail,
+  inboundDomainConfigured = true,
   open,
   onOpenChange,
 }: PortalConnectModalProps) {
@@ -61,6 +63,7 @@ export function PortalConnectModal({
 
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [copiedWebhook, setCopiedWebhook] = useState(false);
+  const [copiedAuthHeader, setCopiedAuthHeader] = useState(false);
   const [mintedKey, setMintedKey] = useState<string | null>(null);
   const [keyPrefix, setKeyPrefix] = useState<string | undefined>(
     portal.keyPrefix
@@ -91,14 +94,13 @@ export function PortalConnectModal({
     return () => clearTimeout(timer);
   }, [portal]);
 
-  const baseOrigin = origin || 'http://localhost:3000';
   const sourceQuery =
     portal.slug === 'HousingCom' ? 'Housing.com' : portal.slug;
-  const webhookUrl = `${baseOrigin}/api/portal/webhook?source=${encodeURIComponent(
+  const webhookPath = `/api/portal/webhook?source=${encodeURIComponent(
     sourceQuery
-  )}&token=${mintedKey || 'YOUR_API_KEY'}`;
-
-  const metaLeadWebhookUrl = `${baseOrigin}/api/webhooks/meta-leads`;
+  )}`;
+  const webhookUrl = origin ? `${origin}${webhookPath}` : webhookPath;
+  const authHeaderValue = `Authorization: Bearer ${mintedKey}`;
 
   const copyText = async (
     value: string,
@@ -255,34 +257,36 @@ export function PortalConnectModal({
         )}
 
         {/* Integration Mode Switcher */}
-        <div className="border-border flex border-b text-xs sm:text-sm">
-          <button
-            type="button"
-            onClick={() => setActiveTab('webhook')}
-            className={`flex items-center gap-1.5 border-b-2 px-3 py-2 font-medium transition-colors ${
-              activeTab === 'webhook'
-                ? 'border-primary text-primary'
-                : 'text-muted-foreground hover:text-foreground border-transparent'
-            }`}
-          >
-            <Webhook className="size-3.5" />
-            {t('modal.tabWebhook')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('email')}
-            className={`flex items-center gap-1.5 border-b-2 px-3 py-2 font-medium transition-colors ${
-              activeTab === 'email'
-                ? 'border-primary text-primary'
-                : 'text-muted-foreground hover:text-foreground border-transparent'
-            }`}
-          >
-            <Mail className="size-3.5" />
-            {t('modal.tabEmail')}
-          </button>
-        </div>
+        {!isMetaLeadAds && (
+          <div className="border-border flex border-b text-xs sm:text-sm">
+            <button
+              type="button"
+              onClick={() => setActiveTab('webhook')}
+              className={`flex items-center gap-1.5 border-b-2 px-3 py-2 font-medium transition-colors ${
+                activeTab === 'webhook'
+                  ? 'border-primary text-primary'
+                  : 'text-muted-foreground hover:text-foreground border-transparent'
+              }`}
+            >
+              <Webhook className="size-3.5" />
+              {t('modal.tabWebhook')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('email')}
+              className={`flex items-center gap-1.5 border-b-2 px-3 py-2 font-medium transition-colors ${
+                activeTab === 'email'
+                  ? 'border-primary text-primary'
+                  : 'text-muted-foreground hover:text-foreground border-transparent'
+              }`}
+            >
+              <Mail className="size-3.5" />
+              {t('modal.tabEmail')}
+            </button>
+          </div>
+        )}
 
-        {activeTab === 'webhook' && (
+        {!isMetaLeadAds && activeTab === 'webhook' && (
           <div className="space-y-4 pt-1">
             {/* Live Webhook URL */}
             <div className="space-y-1.5">
@@ -317,11 +321,6 @@ export function PortalConnectModal({
                   {copiedWebhook ? t('ui.copied') : t('ui.copy')}
                 </Button>
               </div>
-              {isMetaLeadAds && (
-                <p className="text-muted-foreground text-[11px]">
-                  {t('modal.metaLeadWebhookHint', { url: metaLeadWebhookUrl })}
-                </p>
-              )}
             </div>
 
             {/* Scoped API Key Generator */}
@@ -347,79 +346,119 @@ export function PortalConnectModal({
                     : t('modal.generateKeyBtn')}
                 </Button>
               </div>
+              {mintedKey && (
+                <div className="bg-background border-border flex items-center justify-between gap-2 rounded-md border p-2">
+                  <code className="text-foreground min-w-0 flex-1 font-mono text-[11px] break-all select-all">
+                    {authHeaderValue}
+                  </code>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      copyText(
+                        authHeaderValue,
+                        setCopiedAuthHeader,
+                        t('modal.copyHeaderSuccess'),
+                        t('modal.copyHeaderFailed')
+                      )
+                    }
+                    className="h-7 shrink-0 px-2 text-[11px]"
+                  >
+                    {copiedAuthHeader ? (
+                      <Check className="mr-1 size-3 text-emerald-500" />
+                    ) : (
+                      <Copy className="mr-1 size-3" />
+                    )}
+                    {copiedAuthHeader ? t('ui.copied') : t('ui.copy')}
+                  </Button>
+                </div>
+              )}
               <p className="text-muted-foreground text-[11px]">
                 {mintedKey
-                  ? t('modal.keyRevealedHint')
+                  ? t('modal.keyRevealedHeaderHint')
                   : keyPrefix
                     ? t('modal.keyExistingHint', { prefix: keyPrefix })
-                    : t('modal.keyEmptyHint')}
+                    : t('modal.keyEmptyHeaderHint')}
               </p>
             </div>
           </div>
         )}
 
-        {activeTab === 'email' && (
+        {!isMetaLeadAds && activeTab === 'email' && (
           <div className="space-y-4 pt-1">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">
-                {t('ui.captureEmailTitle')}
-              </Label>
-              <div className="bg-muted/70 border-border flex items-center justify-between gap-2 rounded-lg border p-2.5">
-                <code className="text-foreground min-w-0 flex-1 font-mono text-xs break-all select-all">
-                  {captureEmail}
-                </code>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    copyText(
-                      captureEmail,
-                      setCopiedEmail,
-                      t('ui.copyEmailSuccess'),
-                      t('ui.copyEmailFailed')
-                    )
-                  }
-                  className="h-8 shrink-0 px-2.5 text-xs"
-                >
-                  {copiedEmail ? (
-                    <Check className="mr-1.5 size-3.5 text-emerald-500" />
-                  ) : (
-                    <Copy className="mr-1.5 size-3.5" />
-                  )}
-                  {copiedEmail ? t('ui.copied') : t('ui.copy')}
-                </Button>
-              </div>
-              <p className="text-muted-foreground text-[11px]">
-                {t('capture_email.subtitle')}
-              </p>
-            </div>
-
-            {(portal.gmailVerification?.confirmation_code ||
-              portal.gmailVerification?.confirmation_url) && (
-              <div className="space-y-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-300">
-                <p className="font-semibold">
-                  {t('ui.gmailVerificationReady')}
-                </p>
-                {portal.gmailVerification.confirmation_code && (
-                  <p className="font-mono">
-                    {t('ui.gmailCodeLabel', {
-                      code: portal.gmailVerification.confirmation_code,
-                    })}
-                  </p>
-                )}
-                {portal.gmailVerification.confirmation_url && (
-                  <a
-                    href={portal.gmailVerification.confirmation_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-semibold underline"
+            {inboundDomainConfigured ? (
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">
+                  {t('ui.captureEmailTitle')}
+                </Label>
+                <div className="bg-muted/70 border-border flex items-center justify-between gap-2 rounded-lg border p-2.5">
+                  <code className="text-foreground min-w-0 flex-1 font-mono text-xs break-all select-all">
+                    {captureEmail}
+                  </code>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      copyText(
+                        captureEmail,
+                        setCopiedEmail,
+                        t('ui.copyEmailSuccess'),
+                        t('ui.copyEmailFailed')
+                      )
+                    }
+                    className="h-8 shrink-0 px-2.5 text-xs"
                   >
-                    {t('ui.confirmGmailLink')}
-                    <ExternalLink className="size-3" />
-                  </a>
-                )}
+                    {copiedEmail ? (
+                      <Check className="mr-1.5 size-3.5 text-emerald-500" />
+                    ) : (
+                      <Copy className="mr-1.5 size-3.5" />
+                    )}
+                    {copiedEmail ? t('ui.copied') : t('ui.copy')}
+                  </Button>
+                </div>
+                <p className="text-muted-foreground text-[11px]">
+                  {t('capture_email.subtitle')}
+                </p>
+              </div>
+            ) : (
+              <div className="border-border bg-muted/40 rounded-lg border p-3 text-xs">
+                <p className="text-foreground font-medium">
+                  {t('ui.statusUnavailable')}
+                </p>
+                <p className="text-muted-foreground mt-1 text-[11px]">
+                  {t('ui.captureEmailUnavailable')}
+                </p>
               </div>
             )}
+
+            {inboundDomainConfigured &&
+              (portal.gmailVerification?.confirmation_code ||
+                portal.gmailVerification?.confirmation_url) && (
+                <div className="space-y-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-300">
+                  <p className="font-semibold">
+                    {t('ui.gmailVerificationReady')}
+                  </p>
+                  {portal.gmailVerification.confirmation_code && (
+                    <p className="font-mono">
+                      {t('ui.gmailCodeLabel', {
+                        code: portal.gmailVerification.confirmation_code,
+                      })}
+                    </p>
+                  )}
+                  {portal.gmailVerification.confirmation_url && (
+                    <a
+                      href={portal.gmailVerification.confirmation_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold underline"
+                    >
+                      {t('ui.confirmGmailLink')}
+                      <ExternalLink className="size-3" />
+                    </a>
+                  )}
+                </div>
+              )}
           </div>
         )}
 

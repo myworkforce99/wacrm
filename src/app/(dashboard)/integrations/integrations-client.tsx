@@ -14,13 +14,13 @@ import {
   Webhook,
   Layers,
   ShieldAlert,
-  AlertTriangle,
 } from 'lucide-react';
 import { Instagram } from '@/components/social/icons';
 import {
   PortalConnectModal,
   type PortalItem,
 } from '@/components/integrations/portal-connect-modal';
+import { PageSelectDialog } from '@/components/social/page-select-dialog';
 import Link from 'next/link';
 import { toast } from 'sonner';
 
@@ -61,10 +61,20 @@ export function IntegrationsClient({
   const [selectedPortal, setSelectedPortal] = useState<PortalConfig | null>(
     null
   );
+  const [pageSelectOpen, setPageSelectOpen] = useState(false);
 
   useEffect(() => {
     const connected = searchParams.get('connected');
     const error = searchParams.get('error');
+    const selectPage = searchParams.get('select_page');
+
+    if (selectPage === '1') {
+      const timer = setTimeout(() => {
+        setPageSelectOpen(true);
+      }, 0);
+      router.replace('/integrations');
+      return () => clearTimeout(timer);
+    }
 
     if (connected === 'MetaLeadAds') {
       toast.success(t('ui.metaLeadAdsConnected'));
@@ -129,67 +139,76 @@ export function IntegrationsClient({
           <h2 className="text-primary text-base font-semibold sm:text-lg">
             {t('ui.captureEmailTitle')}
           </h2>
-          <span className="text-muted-foreground font-mono text-xs">
-            {t('ui.directEmailIngestion')}
-          </span>
-        </div>
-        <p className="text-muted-foreground mb-4 text-xs sm:text-sm">
-          {t('capture_email.subtitle')}
-        </p>
-        <div className="bg-background border-border flex flex-col justify-between gap-3 rounded-lg border p-3 sm:flex-row sm:items-center">
-          <code className="text-foreground font-mono text-xs font-medium break-all select-all sm:text-sm">
-            {captureEmail}
-          </code>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={handleCopy}
-            className="min-h-[44px] shrink-0 text-xs sm:h-8 sm:min-h-0"
-          >
-            {copied ? (
-              <Check className="mr-1.5 size-3.5 text-emerald-500" />
-            ) : (
-              <Copy className="mr-1.5 size-3.5" />
-            )}
-            {copied ? t('ui.copied') : t('ui.copy')}
-          </Button>
+          {inboundDomainConfigured ? (
+            <span className="text-muted-foreground font-mono text-xs">
+              {t('ui.directEmailIngestion')}
+            </span>
+          ) : (
+            <span className="border-border bg-muted text-muted-foreground w-fit rounded-full border px-2.5 py-0.5 text-[10px] font-medium tracking-wider uppercase">
+              {t('ui.statusUnavailable')}
+            </span>
+          )}
         </div>
 
-        {!inboundDomainConfigured && (
-          <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-600 dark:text-amber-300">
-            <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-            <span>{t('ui.inboundDomainHint')}</span>
-          </div>
+        {inboundDomainConfigured ? (
+          <>
+            <p className="text-muted-foreground mb-4 text-xs sm:text-sm">
+              {t('capture_email.subtitle')}
+            </p>
+            <div className="bg-background border-border flex flex-col justify-between gap-3 rounded-lg border p-3 sm:flex-row sm:items-center">
+              <code className="text-foreground font-mono text-xs font-medium break-all select-all sm:text-sm">
+                {captureEmail}
+              </code>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={handleCopy}
+                className="min-h-[44px] shrink-0 text-xs sm:h-8 sm:min-h-0"
+              >
+                {copied ? (
+                  <Check className="mr-1.5 size-3.5 text-emerald-500" />
+                ) : (
+                  <Copy className="mr-1.5 size-3.5" />
+                )}
+                {copied ? t('ui.copied') : t('ui.copy')}
+              </Button>
+            </div>
+          </>
+        ) : (
+          <p className="text-muted-foreground text-xs sm:text-sm">
+            {t('ui.captureEmailUnavailable')}
+          </p>
         )}
 
-        {(gmailVerification?.confirmation_code ||
-          gmailVerification?.confirmation_url) && (
-          <div className="mt-3 flex flex-col justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-xs sm:flex-row sm:items-center">
-            <div className="text-emerald-700 dark:text-emerald-300">
-              <span className="font-semibold">
-                {t('ui.gmailVerificationReady')}
-              </span>
-              {gmailVerification.confirmation_code && (
-                <span className="ml-2 font-mono">
-                  {t('ui.gmailCodeLabel', {
-                    code: gmailVerification.confirmation_code,
-                  })}
+        {inboundDomainConfigured &&
+          (gmailVerification?.confirmation_code ||
+            gmailVerification?.confirmation_url) && (
+            <div className="mt-3 flex flex-col justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-xs sm:flex-row sm:items-center">
+              <div className="text-emerald-700 dark:text-emerald-300">
+                <span className="font-semibold">
+                  {t('ui.gmailVerificationReady')}
                 </span>
+                {gmailVerification.confirmation_code && (
+                  <span className="ml-2 font-mono">
+                    {t('ui.gmailCodeLabel', {
+                      code: gmailVerification.confirmation_code,
+                    })}
+                  </span>
+                )}
+              </div>
+              {gmailVerification.confirmation_url && (
+                <a
+                  href={gmailVerification.confirmation_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-emerald-700 underline dark:text-emerald-300"
+                >
+                  {t('ui.confirmGmailLink')}
+                  <ExternalLink className="size-3" />
+                </a>
               )}
             </div>
-            {gmailVerification.confirmation_url && (
-              <a
-                href={gmailVerification.confirmation_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-semibold text-emerald-700 underline dark:text-emerald-300"
-              >
-                {t('ui.confirmGmailLink')}
-                <ExternalLink className="size-3" />
-              </a>
-            )}
-          </div>
-        )}
+          )}
       </div>
 
       {/* Portal Cards Grid */}
@@ -319,6 +338,7 @@ export function IntegrationsClient({
         <PortalConnectModal
           portal={selectedPortal}
           captureEmail={captureEmail}
+          inboundDomainConfigured={inboundDomainConfigured}
           accountId={accountId}
           open={!!selectedPortal}
           onOpenChange={(open) => {
@@ -326,6 +346,16 @@ export function IntegrationsClient({
           }}
         />
       )}
+
+      {/* Multi-Page Selection Dialog for Meta Lead Ads */}
+      <PageSelectDialog
+        open={pageSelectOpen}
+        onOpenChange={setPageSelectOpen}
+        onConnected={() => {
+          toast.success(t('ui.metaLeadAdsConnected'));
+          router.refresh();
+        }}
+      />
     </div>
   );
 }

@@ -31,6 +31,7 @@ import {
   Share2,
 } from 'lucide-react';
 import type { AccountRole } from '@/lib/auth/roles';
+import { canEditSettings } from '@/lib/auth/roles';
 
 // Per-role chip metadata used in the sidebar's account strip + the
 // Members tab roster. Keeping this near both consumers in a single
@@ -80,12 +81,6 @@ interface NavItem {
   href: string;
   labelKey: string;
   icon: typeof LayoutDashboard;
-  emoji?: string;
-  /**
-   * When true, the nav row renders a small "Beta" chip after the label.
-   * Purely informational — doesn't affect routing or access.
-   */
-  beta?: boolean;
   /**
    * When true, only visible to owner and admin roles.
    */
@@ -97,46 +92,39 @@ const navItems: NavItem[] = [
     href: '/dashboard',
     labelKey: 'dashboard',
     icon: LayoutDashboard,
-    emoji: '📊',
   },
-  { href: '/contacts', labelKey: 'contacts', icon: Users, emoji: '👥' },
+  { href: '/contacts', labelKey: 'contacts', icon: Users },
   {
     href: '/site-visits',
     labelKey: 'visits',
     icon: CalendarCheck,
-    emoji: '🏠',
   },
-  { href: '/pipelines', labelKey: 'pipelines', icon: GitBranch, emoji: '📈' },
-  { href: '/inbox', labelKey: 'inbox', icon: MessageSquare, emoji: '💬' },
-  { href: '/broadcasts', labelKey: 'broadcasts', icon: Radio, emoji: '📣' },
+  { href: '/pipelines', labelKey: 'pipelines', icon: GitBranch },
+  { href: '/inbox', labelKey: 'inbox', icon: MessageSquare },
+  { href: '/broadcasts', labelKey: 'broadcasts', icon: Radio },
   {
     href: '/integrations',
     labelKey: 'integrations',
     icon: Plug,
-    emoji: '🔌',
     adminOnly: true,
   },
   {
     href: '/social-media',
     labelKey: 'socialMedia',
     icon: Share2,
-    emoji: '📱',
   },
-  { href: '/automations', labelKey: 'automations', icon: Zap, emoji: '⚡' },
+  { href: '/automations', labelKey: 'automations', icon: Zap },
   {
     href: '/flows',
     labelKey: 'flows',
     icon: Workflow,
-    emoji: '🔀',
-    beta: true,
   },
-  { href: '/agents', labelKey: 'aiAgents', icon: Bot, emoji: '🤖' },
-  { href: '/properties', labelKey: 'properties', icon: Building, emoji: '🏢' },
+  { href: '/agents', labelKey: 'aiAgents', icon: Bot },
+  { href: '/properties', labelKey: 'properties', icon: Building },
   {
     href: '/team',
     labelKey: 'team',
     icon: UsersRound,
-    emoji: '👤',
     adminOnly: true,
   },
 ];
@@ -217,12 +205,10 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
       if (!res.ok) throw new Error('Failed to update availability');
       await refreshProfile();
       toast.success(
-        isAvailable
-          ? 'You are now marked as available'
-          : 'You are now marked as unavailable'
+        isAvailable ? t('availabilityOnline') : t('availabilityOffline')
       );
     } catch {
-      toast.error('Failed to update availability');
+      toast.error(t('availabilityError'));
     } finally {
       setIsUpdatingAvailability(false);
     }
@@ -277,8 +263,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
             {navItems.map((item) => {
               if (
                 item.adminOnly &&
-                accountRole !== 'owner' &&
-                accountRole !== 'admin'
+                (!accountRole || !canEditSettings(accountRole))
               ) {
                 return null;
               }
@@ -298,18 +283,8 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                         : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                     )}
                   >
-                    <span className="text-base leading-none">
-                      {item.emoji ?? <item.icon className="h-4 w-4" />}
-                    </span>
+                    <item.icon className="h-4 w-4 shrink-0" />
                     <span>{t(item.labelKey as string)}</span>
-                    {item.beta && (
-                      <span
-                        aria-label={t('beta')}
-                        className="ml-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-amber-300 uppercase"
-                      >
-                        {t('beta')}
-                      </span>
-                    )}
                     {item.href === '/inbox' && totalUnread > 0 && (
                       <span className="bg-primary ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white">
                         {totalUnread > 99 ? '99+' : totalUnread}
@@ -327,8 +302,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
             {bottomNavItems.map((item) => {
               if (
                 item.adminOnly &&
-                accountRole !== 'owner' &&
-                accountRole !== 'admin'
+                (!accountRole || !canEditSettings(accountRole))
               ) {
                 return null;
               }
@@ -448,7 +422,9 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               </DropdownMenuItem>
               {accountRole === 'agent' && (
                 <div className="flex items-center justify-between px-2 py-1.5 hover:bg-transparent">
-                  <span className="pl-1 text-sm font-medium">Availability</span>
+                  <span className="pl-1 text-sm font-medium">
+                    {t('availability')}
+                  </span>
                   <Switch
                     checked={profile?.is_available}
                     disabled={isUpdatingAvailability}

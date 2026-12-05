@@ -728,7 +728,7 @@ export default function ContactsPage() {
               <GatedButton
                 variant="outline"
                 canAct={canEditSettings}
-                gateReason="add or import contacts"
+                gateReason={t('gateAddImportContacts')}
                 onClick={() => router.push('/contacts/import')}
                 className="border-border text-muted-foreground hover:bg-muted hidden rounded-full sm:flex"
               >
@@ -772,7 +772,7 @@ export default function ContactsPage() {
 
               <GatedButton
                 canAct={canEdit}
-                gateReason="add or import contacts"
+                gateReason={t('gateAddImportContacts')}
                 onClick={openAddForm}
                 className="bg-primary text-primary-foreground hover:bg-primary/90 flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium whitespace-nowrap shadow-xs sm:px-4 sm:text-sm"
               >
@@ -1133,7 +1133,7 @@ export default function ContactsPage() {
                 variant="destructive"
                 size="sm"
                 canAct={canEdit}
-                gateReason="delete contacts"
+                gateReason={t('gateDeleteContacts')}
                 onClick={() => setBulkDeleteOpen(true)}
                 className="text-xs"
               >
@@ -1144,7 +1144,7 @@ export default function ContactsPage() {
                 variant="outline"
                 size="sm"
                 canAct={canEditSettings}
-                gateReason="reassign contacts"
+                gateReason={t('gateReassignContacts')}
                 onClick={() => setBulkReassignOpen(true)}
                 className="text-xs"
               >
@@ -1194,7 +1194,7 @@ export default function ContactsPage() {
               {!hasActiveFilters && (
                 <GatedButton
                   canAct={canEdit}
-                  gateReason="add or import contacts"
+                  gateReason={t('gateAddImportContacts')}
                   variant="outline"
                   size="sm"
                   onClick={openAddForm}
@@ -1519,7 +1519,7 @@ export default function ContactsPage() {
                       {!hasActiveFilters && (
                         <GatedButton
                           canAct={canEdit}
-                          gateReason="add or import contacts"
+                          gateReason={t('gateAddImportContacts')}
                           variant="outline"
                           size="sm"
                           onClick={openAddForm}

@@ -152,6 +152,10 @@ export interface Contact {
   /** Hydrated by queries that embed `contact_tags(tags(*))` (e.g. the
    *  Inbox conversation list, for tag filtering). Absent otherwise. */
   tags?: Tag[];
+  /** Optional portal/source tag on contacts (migration 105). */
+  lead_source?: string | null;
+  /** Hydrated 1-to-1 real estate qualification details. */
+  lead_details?: Partial<LeadDetail> | null;
 }
 
 export interface Tag {

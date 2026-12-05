@@ -68,17 +68,17 @@ export interface FlowTemplate {
 }
 
 // ============================================================
-// 1. Welcome menu — the example from the owner's brief
+// 1. Project Inquiry Menu — routes inbound buyers to sales or site visits
 // ============================================================
 const WELCOME_MENU: FlowTemplate = {
   slug: 'welcome_menu',
-  name: 'Welcome menu',
+  name: 'Project Inquiry Menu',
   description:
-    "Greet customers who type a keyword and route them to the right agent based on whether they're new or existing.",
+    'Greet prospective buyers who message a keyword and route them to Book a Site Visit or Request Brochure & Pricing.',
   icon: 'MessageSquare',
   trigger_type: 'keyword',
   trigger_config: {
-    keywords: ['support', 'help', 'hi'],
+    keywords: ['hi', 'hello', 'property', 'price', 'visit', 'brochure'],
     match_type: 'contains',
   },
   entry_node_id: 'start',
@@ -92,51 +92,51 @@ const WELCOME_MENU: FlowTemplate = {
       node_key: 'welcome',
       node_type: 'send_buttons',
       config: {
-        text: 'Hi! 👋 Welcome to support. Are you an existing customer or new here?',
-        footer_text: 'Tap a button below to continue.',
+        text: 'Hi! 👋 Thanks for your interest in our residential projects. How can our property advisory team help you today?',
+        footer_text: 'Tap an option below to continue.',
         buttons: [
           {
-            reply_id: 'existing',
-            title: 'Existing customer',
-            next_node_key: 'existing_handoff',
+            reply_id: 'site_visit',
+            title: 'Book Site Visit',
+            next_node_key: 'visit_handoff',
           },
           {
-            reply_id: 'new',
-            title: 'New customer',
-            next_node_key: 'new_handoff',
+            reply_id: 'brochure_price',
+            title: 'Brochure & Pricing',
+            next_node_key: 'brochure_handoff',
           },
         ],
       } as SendButtonsNodeConfig,
     },
     {
-      node_key: 'existing_handoff',
+      node_key: 'visit_handoff',
       node_type: 'handoff',
       config: {
-        note: 'Existing customer needs assistance — please check account history before replying.',
+        note: 'Buyer requested a site visit — confirm preferred date, time, and pickup location.',
       } as HandoffNodeConfig,
     },
     {
-      node_key: 'new_handoff',
+      node_key: 'brochure_handoff',
       node_type: 'handoff',
       config: {
-        note: 'New customer — share pricing + onboarding link.',
+        note: 'Buyer requested project brochure and price sheet — share PDF brochure and floor plans.',
       } as HandoffNodeConfig,
     },
   ],
 };
 
 // ============================================================
-// 2. FAQ bot — list-message answers, fully automated
+// 2. Brochure & Price Sheet FAQ — automated project answers
 // ============================================================
 const FAQ_BOT: FlowTemplate = {
   slug: 'faq_bot',
-  name: 'FAQ bot',
+  name: 'Brochure & Price Sheet',
   description:
-    'Answer common questions automatically. Customer picks a topic from a list; the bot replies with the answer and ends.',
+    'Answer common buyer questions automatically — floor plans, starting prices, RERA details, or connect with an advisor.',
   icon: 'HelpCircle',
   trigger_type: 'keyword',
   trigger_config: {
-    keywords: ['faq', 'question', 'info'],
+    keywords: ['brochure', 'price', 'rera', 'floorplan', 'info'],
     match_type: 'contains',
   },
   entry_node_id: 'start',
@@ -150,35 +150,35 @@ const FAQ_BOT: FlowTemplate = {
       node_key: 'topics',
       node_type: 'send_list',
       config: {
-        text: 'What can I help you with?',
-        button_label: 'View topics',
+        text: 'What project information would you like to view?',
+        button_label: 'View details',
         sections: [
           {
-            title: 'Common questions',
+            title: 'Project Details',
             rows: [
               {
-                reply_id: 'hours',
-                title: 'Opening hours',
-                next_node_key: 'answer_hours',
-              },
-              {
                 reply_id: 'pricing',
-                title: 'Pricing',
+                title: 'Price & Payment Plan',
                 next_node_key: 'answer_pricing',
               },
               {
-                reply_id: 'refunds',
-                title: 'Refund policy',
-                next_node_key: 'answer_refunds',
+                reply_id: 'rera',
+                title: 'RERA & Possession',
+                next_node_key: 'answer_rera',
+              },
+              {
+                reply_id: 'visit_hours',
+                title: 'Site Visit Timings',
+                next_node_key: 'answer_hours',
               },
             ],
           },
           {
-            title: 'Other',
+            title: 'Speak with Team',
             rows: [
               {
-                reply_id: 'human',
-                title: 'Talk to a human',
+                reply_id: 'advisor',
+                title: 'Talk to an Advisor',
                 next_node_key: 'human_handoff',
               },
             ],
@@ -190,7 +190,7 @@ const FAQ_BOT: FlowTemplate = {
       node_key: 'answer_hours',
       node_type: 'send_message',
       config: {
-        text: "We're open Mon–Fri, 9am–6pm local time. Weekend support is limited to urgent issues.",
+        text: 'Our experience center and sample flats are open daily from 10:00 AM to 7:00 PM, including weekends. Complimentary cab pickup is available on request.',
         next_node_key: 'end',
       } as SendMessageNodeConfig,
     },
@@ -198,15 +198,15 @@ const FAQ_BOT: FlowTemplate = {
       node_key: 'answer_pricing',
       node_type: 'send_message',
       config: {
-        text: 'Our pricing starts at ₹999/mo. Visit https://example.com/pricing for the full breakdown.',
+        text: 'We offer 2BHK, 3BHK, and 4BHK residences with flexible construction-linked payment plans. Reply with your preferred configuration to receive the latest cost sheet.',
         next_node_key: 'end',
       } as SendMessageNodeConfig,
     },
     {
-      node_key: 'answer_refunds',
+      node_key: 'answer_rera',
       node_type: 'send_message',
       config: {
-        text: "Refunds are honored within 30 days of purchase. Reply with your order number and we'll process it.",
+        text: 'All our active projects are RERA-registered with transparent possession timelines. Reply with the project name and our advisor will send the RERA certificate and brochure.',
         next_node_key: 'end',
       } as SendMessageNodeConfig,
     },
@@ -214,7 +214,7 @@ const FAQ_BOT: FlowTemplate = {
       node_key: 'human_handoff',
       node_type: 'handoff',
       config: {
-        note: 'Customer asked to talk to a human from the FAQ bot.',
+        note: 'Buyer asked to speak with a property advisor from the Brochure & Price Sheet flow.',
       } as HandoffNodeConfig,
     },
     {
@@ -226,13 +226,13 @@ const FAQ_BOT: FlowTemplate = {
 };
 
 // ============================================================
-// 3. Lead capture — collect_input chain, ends in a handoff
+// 3. Site Visit & Buyer Qualifier — collect_input chain, ends in a handoff
 // ============================================================
 const LEAD_CAPTURE: FlowTemplate = {
   slug: 'lead_capture',
-  name: 'Lead capture',
+  name: 'Site Visit & Buyer Qualifier',
   description:
-    'Greet first-time inbounds, capture name + email + company, then hand off to sales with the answers in the note.',
+    'Qualify first-time buyers by capturing name, budget, preferred BHK, and location, then hand off to a sales advisor.',
   icon: 'UserPlus',
   trigger_type: 'first_inbound_message',
   trigger_config: {},
@@ -247,7 +247,7 @@ const LEAD_CAPTURE: FlowTemplate = {
       node_key: 'intro',
       node_type: 'send_message',
       config: {
-        text: "Welcome! 👋 I'll ask a few quick questions so we can get you to the right person.",
+        text: "Welcome! 👋 I'll ask a few quick questions so our property advisor can match you with the right homes.",
         next_node_key: 'ask_name',
       } as SendMessageNodeConfig,
     },
@@ -255,26 +255,28 @@ const LEAD_CAPTURE: FlowTemplate = {
       node_key: 'ask_name',
       node_type: 'collect_input',
       config: {
-        prompt_text: "What's your name?",
+        prompt_text: 'May I know your good name?',
         var_key: 'name',
-        next_node_key: 'ask_email',
+        next_node_key: 'ask_budget_bhk',
       } as CollectInputNodeConfig,
     },
     {
-      node_key: 'ask_email',
+      node_key: 'ask_budget_bhk',
       node_type: 'collect_input',
       config: {
-        prompt_text: "Thanks {{vars.name}}! What's your work email?",
-        var_key: 'email',
-        next_node_key: 'ask_company',
+        prompt_text:
+          'Thanks {{vars.name}}! What is your target budget and preferred BHK (e.g. ₹1.2 Cr, 3BHK)?',
+        var_key: 'budget_bhk',
+        next_node_key: 'ask_location',
       } as CollectInputNodeConfig,
     },
     {
-      node_key: 'ask_company',
+      node_key: 'ask_location',
       node_type: 'collect_input',
       config: {
-        prompt_text: "Almost done — what's your company name?",
-        var_key: 'company',
+        prompt_text:
+          'Almost done — which location or project are you looking at, and when would you like to visit?',
+        var_key: 'location_visit',
         next_node_key: 'handoff',
       } as CollectInputNodeConfig,
     },
@@ -282,7 +284,7 @@ const LEAD_CAPTURE: FlowTemplate = {
       node_key: 'handoff',
       node_type: 'handoff',
       config: {
-        note: 'New lead — name={{vars.name}}, email={{vars.email}}, company={{vars.company}}.',
+        note: 'Qualified buyer — name={{vars.name}}, budget_bhk={{vars.budget_bhk}}, location_visit={{vars.location_visit}}.',
       } as HandoffNodeConfig,
     },
   ],

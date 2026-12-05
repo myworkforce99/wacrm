@@ -47,7 +47,11 @@
     "menuSignOut": "로그아웃",
     "properties": "Properties",
     "integrations": "Integrations",
-    "socialMedia": "소셜 미디어"
+    "socialMedia": "소셜 미디어",
+    "availability": "응대 가능 여부",
+    "availabilityOnline": "응대 가능 상태로 변경되었습니다",
+    "availabilityOffline": "응대 불가 상태로 변경되었습니다",
+    "availabilityError": "상태 업데이트에 실패했습니다"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -72,7 +76,34 @@
     "integrations": "연동",
     "team": "팀",
     "socialMedia": "소셜 미디어",
-    "searchPlaceholder": "Search leads, properties..."
+    "searchPlaceholder": "Search leads, properties...",
+    "availability": "응대 가능 여부",
+    "availabilityOnline": "응대 가능 상태로 변경되었습니다",
+    "availabilityOffline": "응대 불가 상태로 변경되었습니다",
+    "availabilityError": "상태 업데이트에 실패했습니다",
+    "theme": "테마",
+    "commandNavDashboardDesc": "주요 지표 및 성과 요약",
+    "commandNavContactsDesc": "리드 및 매수자 데이터베이스 관리",
+    "commandNavPipelinesDesc": "거래 파이프라인 및 영업 단계",
+    "commandNavInboxDesc": "팀 공유 WhatsApp 채팅 워크스페이스",
+    "commandNavPropertiesDesc": "매물 목록, 프로젝트 사양 및 가격",
+    "commandNavVisitsDesc": "현장 방문 예약 및 이동 지원",
+    "commandNavBroadcastsDesc": "대량 캠페인 메시지 발송",
+    "commandNavIntegrationsDesc": "부동산 포털 및 리드 소스 연동",
+    "commandNavSocialMediaDesc": "인스타그램 및 페이스북 게시물 및 캘린더",
+    "commandNavAutomationsDesc": "트리거-액션 워크플로 규칙",
+    "commandNavFlowsDesc": "대화형 리드 검증 플로우",
+    "commandNavAgentsDesc": "AI 영업 어시스턴트 및 지식 베이스",
+    "commandNavTeamDesc": "팀 커맨드 센터, 목표 및 업무량",
+    "commandNavSettingsDesc": "워크스페이스 설정, WhatsApp 및 팀",
+    "commandUnnamedContact": "이름 없는 연락처",
+    "commandContactType": "연락처",
+    "commandUnnamedProperty": "매물 정보",
+    "commandPropertyType": "매물",
+    "commandSearchTitle": "명령어 검색",
+    "commandNoResults": "\"{query}\"에 대한 검색 결과가 없습니다",
+    "commandNavigateHint": "↑ 및 ↓ 키로 이동",
+    "commandSelectHint": "↵ 키로 선택"
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"
@@ -223,7 +254,17 @@
       "unknown": "알 수 없음",
       "tabAll": "전체",
       "tabMine": "내 대화",
-      "tabUnassigned": "미배정"
+      "tabUnassigned": "미배정",
+      "sourceFilter": "유입 경로",
+      "allSources": "모든 유입 경로",
+      "configFilter": "구성",
+      "allConfigs": "모든 구성",
+      "budgetFilter": "예산",
+      "allBudgets": "모든 예산",
+      "budget_under_50l": "₹50 L 미만",
+      "budget_50l_1cr": "₹50 L – ₹1 Cr",
+      "budget_1cr_2cr": "₹1 Cr – ₹2 Cr",
+      "budget_above_2cr": "₹2 Cr 초과"
     },
     "messageThread": {
       "backToConversations": "대화 목록으로 돌아가기",
@@ -311,7 +352,12 @@
       "send": "보내기",
       "quickReplyNamePrompt": "이 빠른 답장의 이름을 지정하세요:",
       "quickReplySaved": "빠른 답장으로 저장되었습니다.",
-      "quickReplySaveError": "빠른 답장을 저장하지 못했습니다."
+      "quickReplySaveError": "빠른 답장을 저장하지 못했습니다.",
+      "fileTooLarge": "파일 크기가 {size} MB입니다. 최대 허용 크기는 {limit} MB입니다.",
+      "uploadFailed": "업로드에 실패했습니다.",
+      "gateSendMessages": "메시지 보내기",
+      "quickReplyNamePlaceholder": "예: 현장 방문 안내",
+      "save": "저장"
     },
     "bubble": {
       "photo": "사진",
@@ -399,7 +445,50 @@
       "claimToSendCostSheet": "견적서를 발송하려면 리드를 배정받으세요",
       "claimToEditRequirements": "요구사항을 수정하려면 리드를 배정받으세요",
       "claimToAddNotes": "내부 메모를 작성하려면 리드를 배정받으세요",
-      "claimToManageTags": "태그를 관리하려면 리드를 배정받으세요"
+      "claimToManageTags": "태그를 관리하려면 리드를 배정받으세요",
+      "noteAdded": "내부 메모가 추가되었습니다",
+      "noteAddFailed": "메모 추가에 실패했습니다",
+      "requirementsSaved": "매수 조건이 업데이트되었습니다",
+      "requirementsSaveFailed": "매수 조건 저장에 실패했습니다",
+      "tagAdded": "태그가 추가되었습니다",
+      "tagAddFailed": "태그 추가에 실패했습니다",
+      "tagRemoved": "태그가 삭제되었습니다",
+      "tagRemoveFailed": "태그 삭제에 실패했습니다",
+      "scheduleVisit": "방문 예약",
+      "costSheet": "견적서",
+      "requirementsTitle": "매수 조건",
+      "edit": "편집",
+      "budgetLabel": "예산",
+      "bhkPreference": "선호 평형(BHK)",
+      "anyConfiguration": "전체 구성",
+      "locationLabel": "지역",
+      "notSpecified": "미지정",
+      "possessionLabel": "입주 시기",
+      "readyToMoveShort": "즉시 입주",
+      "underConstructionShort": "공사 중",
+      "anyPossession": "무관",
+      "sourceLabel": "유입 경로",
+      "addTag": "추가",
+      "editRequirementsTitle": "부동산 매수 조건 편집",
+      "minBudgetLabel": "최소 예산 (₹)",
+      "maxBudgetLabel": "최대 예산 (₹)",
+      "bhkConfigLabel": "BHK 구성",
+      "preferredLocationLabel": "선호 지역",
+      "preferredLocationPlaceholder": "예: 강남구 역삼동",
+      "possessionTimelineLabel": "입주 시기",
+      "anyTimeline": "전체 기간",
+      "readyToMove": "즉시 입주 가능",
+      "underConstructionOk": "신축 분양 가능",
+      "propertyTypeLabel": "매물 유형",
+      "typeApartment": "아파트",
+      "typeVilla": "빌라 / 단독주택",
+      "typePlot": "토지",
+      "typeCommercial": "상업용",
+      "buyerIntentLabel": "매수 목적",
+      "intentSelfUse": "실거주",
+      "intentInvestment": "투자",
+      "cancel": "취소",
+      "saveRequirements": "조건 저장"
     },
     "aiBanner": {
       "pausedTitle": "이 대화에서 AI 어시스턴트가 일시 중지됨",
@@ -481,7 +570,10 @@
       "location": "위치",
       "source": "유입 경로",
       "status": "상태",
-      "lastContact": "최근 연락"
+      "lastContact": "최근 연락",
+      "gateAddImportContacts": "연락처 추가 또는 가져오기",
+      "gateDeleteContacts": "연락처 삭제",
+      "gateReassignContacts": "연락처 재배정"
     },
     "form": {
       "addTitle": "연락처 추가",
@@ -724,7 +816,9 @@
       "toastCreated": "\"{name}\"을(를) 만들었습니다.",
       "toastRenameFailed": "필드 이름을 변경할 수 없습니다.",
       "toastDeleteFailed": "필드를 삭제할 수 없습니다.",
-      "toastDeleted": "\"{name}\"을(를) 삭제했습니다."
+      "toastDeleted": "\"{name}\"을(를) 삭제했습니다.",
+      "cancel": "취소",
+      "delete": "삭제"
     },
     "bulkReassign": {
       "title": "리드 재담당",
@@ -786,7 +880,10 @@
       "scheduleVisit": "방문 예약",
       "chatOnWhatsApp": "WhatsApp",
       "callBuyer": "전화 걸기",
-      "exportDeals": "내보내기"
+      "exportDeals": "내보내기",
+      "gateExportDeals": "거래 내보내기",
+      "gateCreatePipelines": "파이프라인 생성",
+      "gateCreateDeals": "거래 생성"
     },
     "table": {
       "deal": "딜 & 세부 정보",
@@ -947,7 +1044,8 @@
       },
       "errorLoad": "브로드캐스트를 불러오지 못했습니다",
       "broadcastInProgress": "브로드캐스트 진행 중",
-      "retry": "다시 시도"
+      "retry": "다시 시도",
+      "gateCreateBroadcasts": "브로드캐스트 생성"
     },
     "status": {
       "draft": "초안",
@@ -1167,7 +1265,8 @@
         "updateError": "업데이트하지 못했습니다",
         "duplicateError": "복제하지 못했습니다",
         "deleteError": "삭제하지 못했습니다"
-      }
+      },
+      "gateCreate": "자동화 생성"
     },
     "edit": {
       "loading": "불러오는 중...",
@@ -1378,8 +1477,29 @@
         "matchWord": "단어 단위 일치",
         "matchWordHint": "키워드가 독립된 단어일 때만 일치하므로 \"k\"가 \"thanks\"에서 실행되지 않습니다. 공백으로 단어를 구분하는 언어의 짧은 키워드에 적합하며, 공백 없이 표기하는 언어에는 \"포함\"을 사용하세요.",
         "matchExact": "정확히 일치",
-        "closeConversationHint": "대화 상태를 \"닫힘\"으로 설정합니다. 추가 설정이 필요 없습니다."
-      }
+        "closeConversationHint": "대화 상태를 \"닫힘\"으로 설정합니다. 추가 설정이 필요 없습니다.",
+        "webhookDefaultHint": "리드 및 대화 정보를 JSON 형식으로 자동 전송합니다.",
+        "showAdvancedPayload": "고급: JSON 페이로드 사용자 지정",
+        "hideAdvancedPayload": "사용자 지정 JSON 페이로드 숨기기"
+      },
+      "scheduleFrequencyLabel": "반복 주기",
+      "scheduleTimeLabel": "시간",
+      "scheduleFreqDaily": "매일",
+      "scheduleFreqWeekdays": "평일 (월–금)",
+      "scheduleFreqWeekends": "주말 (토–일)",
+      "scheduleFreqMon": "매주 월요일",
+      "scheduleFreqTue": "매주 화요일",
+      "scheduleFreqWed": "매주 수요일",
+      "scheduleFreqThu": "매주 목요일",
+      "scheduleFreqFri": "매주 금요일",
+      "scheduleFreqSat": "매주 토요일",
+      "scheduleFreqSun": "매주 일요일",
+      "scheduleUseVisual": "간편 시간 선택 사용",
+      "scheduleUseCustom": "사용자 지정 일정 (고급)",
+      "previewEmptyText": "메시지 내용 없음",
+      "previewEmptyBody": "본문 내용 없음",
+      "previewPickTemplate": "템플릿 선택",
+      "previewEmptyUrl": "URL이 설정되지 않음"
     }
   },
   "Flows": {
@@ -1399,7 +1519,7 @@
       "deleteError": "플로우를 삭제할 수 없습니다.",
       "updateError": "플로우를 업데이트할 수 없습니다.",
       "emptyTitle": "아직 플로우가 없습니다",
-      "emptyDesc": "첫 대화를 만들어보세요 — 환영 메뉴, 주문 조회, FAQ 봇 등. 고객이 버튼을 탭하면 봇이 알맞은 답변(또는 알맞은 상담원)으로 안내합니다.",
+      "emptyDesc": "첫 번째 대화 플로우를 만들어 보세요. 매물 문의 메뉴, 현장 방문 예약 봇, 브로셔 및 가격표 안내 봇을 손쉽게 구축할 수 있습니다.",
       "createFirst": "첫 플로우 만들기",
       "createTitle": "새 플로우 만들기",
       "createDesc": "템플릿에서 시작하거나 처음부터 만드세요.",
@@ -1417,7 +1537,9 @@
       "triggerFirstInbound": "연락처의 첫 수신 메시지에서 트리거됨",
       "triggerManual": "수동 트리거",
       "upgradeRequired": "자격 검증 플로우는 Growth 또는 Pro 플랜이 필요합니다.",
-      "upgradeAction": "업그레이드"
+      "upgradeAction": "업그레이드",
+      "deleteTitle": "플로우 삭제",
+      "gateCreate": "플로우 생성"
     },
     "edit": {
       "notFound": "플로우를 찾을 수 없습니다.",
@@ -1427,7 +1549,7 @@
     "logs": {
       "title": "실행 기록",
       "description": "이 플로우가 실행된 가장 최근 50건입니다. 행을 펼치면 엔진의 단계별 로그를 볼 수 있습니다.",
-      "emptyState": "아직 실행 기록이 없습니다. 개인 WhatsApp 번호로 플로우를 실행시켜 여기서 확인해보세요.",
+      "emptyState": "아직 실행 기록이 없습니다. 수신된 WhatsApp 메시지로 플로우를 트리거하면 여기에 표시됩니다.",
       "loadError": "실행 기록을 불러올 수 없습니다.",
       "unknownContact": "알 수 없는 연락처",
       "atNode": "{node}에서",
@@ -1441,7 +1563,17 @@
       "statusHandedOff": "인계됨",
       "statusTimedOut": "시간 초과",
       "statusPaused": "상담원이 일시 중지함",
-      "statusFailed": "실패"
+      "statusFailed": "실패",
+      "inProgress": "진행 중",
+      "eventStarted": "플로우 시작됨",
+      "eventStepReached": "단계 도달",
+      "eventMessageSent": "메시지 전송됨",
+      "eventReplyReceived": "응답 수신됨",
+      "eventFallback": "재안내 발송됨",
+      "eventHandoff": "담당자에게 전달됨",
+      "eventTimeout": "세션 시간 초과",
+      "eventError": "단계 오류",
+      "eventCompleted": "플로우 완료됨"
     },
     "builder": {
       "triggerTitle": "트리거",
@@ -1454,7 +1586,7 @@
       "entryNodeTitle": "시작 노드:",
       "entryNodePlaceholder": "첫 노드를 선택하세요…",
       "nodesTitle": "노드 ({count}개)",
-      "nodesEmpty": "<strong>시작</strong> 노드를 추가한 뒤 <strong>버튼 보내기</strong> 노드, 그다음 <strong>인계</strong> 노드를 추가하세요 — 브리프에 나온 환영 메뉴 구조입니다.",
+      "nodesEmpty": "<strong>시작</strong> 노드, <strong>버튼 보내기</strong> 노드, <strong>상담원 연결</strong> 노드를 추가하여 매수자를 즉시 안내하세요.",
       "addNode": "노드 추가",
       "setAsEntry": "시작 노드로 설정",
       "removeNode": "노드 제거",
@@ -1474,8 +1606,8 @@
         "advancesTo": "다음 진행",
         "textToCustomer": "고객에게 전송되는 텍스트",
         "promptToCustomer": "고객에게 전송되는 질문",
-        "varKeyLabel": "변수 키 (flow_runs.vars에 저장됨; 영숫자 + 밑줄만 사용)",
-        "varKeyPlaceholder": "예: name, email, company",
+        "varKeyLabel": "저장할 응답 이름",
+        "varKeyPlaceholder": "예: budget, bhk, location",
         "varKeyHelp": "다음과 같이 이후 프롬프트와 인계 메모에서 참조할 수 있습니다",
         "advanceAfterCapture": "수집 후 다음 진행",
         "internalNote": "내부 메모 (인계받는 상담원용)",
@@ -1512,7 +1644,7 @@
         "actionLabel": "액션",
         "addTag": "태그 추가",
         "removeTag": "태그 제거",
-        "tagUuidPlaceholder": "태그 UUID",
+        "tagUuidPlaceholder": "아직 태그가 없습니다 — 설정에서 태그를 만드세요",
         "thenAdvanceTo": "이후 다음 진행",
         "mediaTypeLabel": "미디어 유형",
         "imageLabel": "이미지 (PNG, JPEG, WebP)",
@@ -1524,7 +1656,7 @@
         "clickToUpload": "클릭하여 업로드 (최대 16MB)",
         "captionLabel": "캡션 (선택, 미디어 아래에 표시됨)",
         "filenameLabel": "고객에게 표시될 파일명 (문서 전용)",
-        "filenamePlaceholder": "invoice.pdf",
+        "filenamePlaceholder": "brochure.pdf",
         "advanceAfterSending": "전송 후 다음 진행",
         "pickNextNode": "다음 노드를 선택하세요…",
         "none": "— 없음 —",
@@ -1532,7 +1664,27 @@
         "fileUploaded": "파일이 업로드되었습니다.",
         "uploadFailed": "업로드에 실패했습니다.",
         "fileTooLarge": "파일이 {size}MB입니다 — 제한은 16MB입니다.",
-        "defaultOptionTitle": "옵션"
+        "defaultOptionTitle": "옵션",
+        "varKeyFriendlyHelp": "구매자의 답변을 이 이름으로 저장해 실행 기록에서 확인할 수 있습니다.",
+        "noTagsYet": "아직 태그가 없습니다. 설정에서 태그를 만들어 주세요.",
+        "updateFieldValuePlaceholder": "예: 강남, 3BHK 또는 매수자 이름",
+        "fieldOptionName": "연락처 이름",
+        "fieldOptionEmail": "이메일",
+        "fieldOptionCompany": "회사",
+        "fieldOptionBudgetMin": "최소 예산",
+        "fieldOptionBudgetMax": "최대 예산",
+        "fieldOptionLocation": "선호 지역",
+        "fieldOptionConfiguration": "구성 / 면적",
+        "fieldOptionPropertyType": "매물 유형",
+        "fieldOptionPossession": "입주 시기",
+        "fieldOptionIntent": "매수 목적",
+        "fieldOptionSource": "리드 유입 경로",
+        "assignModeLabel": "배정 방식",
+        "assignRoundRobin": "라운드 로빈 (여유 상담원 우선)",
+        "assignSpecific": "특정 팀원 지정",
+        "assignAgentLabel": "팀원",
+        "pickAgent": "팀원 선택…",
+        "noAgentsYet": "사용 가능한 팀원이 없습니다."
       },
       "categories": {
         "messaging": "메시징",
@@ -1619,7 +1771,9 @@
       "modeAdd": "추가",
       "modeRemove": "제거",
       "tagPicked": "{tag} 태그 {mode}…",
-      "tagNone": "태그 {mode} (선택된 태그 없음)"
+      "tagNone": "태그 {mode} (선택된 태그 없음)",
+      "roundRobin": "라운드 로빈",
+      "specificAgent": "특정 상담원"
     },
     "header": {
       "backToFlows": "플로우로 돌아가기",
@@ -2248,9 +2402,9 @@
       "keywordSearchOn": " 키워드 검색을 사용 중입니다 — 의미 기반 검색을 사용하려면 위에서 임베딩 키를 추가하세요.",
       "noDocs": "아직 문서가 없습니다.",
       "editDocTitle": "제목",
-      "editDocTitlePlaceholder": "예: 반품 & 환불 정책",
+      "editDocTitlePlaceholder": "예: 스카이라인 타워 브로셔 및 가격표",
       "editDocContent": "내용",
-      "editDocContentPlaceholder": "FAQ 답변, 정책 텍스트, 제품 정보를 붙여넣으세요…",
+      "editDocContentPlaceholder": "프로젝트 사양, 분양가, 인허가 정보 또는 자주 묻는 질문을 붙여넣으세요…",
       "cancel": "취소",
       "saveDoc": "문서 저장",
       "addDoc": "문서 추가",
@@ -2258,7 +2412,23 @@
       "reindexTooltip": "모든 문서를 다시 임베딩합니다 (예: 임베딩 키 추가 후)",
       "editDoc": "수정",
       "deleteDoc": "삭제",
-      "loading": "불러오는 중…"
+      "loading": "불러오는 중…",
+      "fileLoaded": "파일 불러옴: {name}",
+      "extractFailed": "이 파일에서 읽을 수 있는 텍스트를 추출할 수 없습니다",
+      "fileReadFailed": "파일 읽기에 실패했습니다",
+      "extractingPdf": "PDF에서 텍스트 추출 중…",
+      "uploadTitle": "매물 브로셔 또는 FAQ 문서 업로드",
+      "uploadHint": "PDF 브로셔, 프로젝트 사양서 또는 FAQ 문서(.txt, .md, .pdf, .json)를 끌어다 놓아 지식을 색인하세요.",
+      "emptyHint": "프로젝트 브로셔를 업로드하거나 \"+ 문서 추가\"를 클릭해 매물 및 가격 정보를 제공하세요.",
+      "indexedDocsCount": "지식 문서 ({count})",
+      "searchModeHeader": "검색 방식",
+      "chunkCount": "{count}개 청크",
+      "statusSemanticIndexed": "벡터 색인됨",
+      "statusKeywordIndexed": "키워드 검색",
+      "newDocHeading": "새 지식 문서",
+      "editDocHeading": "문서 편집",
+      "autoChunkSemanticHint": "내용은 AI 영업 어시스턴트를 위해 자동으로 분할되어 벡터 임베딩으로 색인됩니다.",
+      "autoChunkKeywordHint": "내용은 AI 영업 어시스턴트의 키워드 검색을 위해 자동으로 분할 및 색인됩니다."
     },
     "billingTab": {
       "accessRestrictedTitle": "접근 제한됨",
@@ -2595,7 +2765,8 @@
       "statusNoShow": "No Show",
       "statusRescheduled": "Rescheduled",
       "toastStatusUpdated": "Visit status updated.",
-      "toastStatusError": "Failed to update visit status."
+      "toastStatusError": "Failed to update visit status.",
+      "gateScheduleVisits": "방문 예약"
     },
     "schedule": {
       "title": "Schedule Visit",
@@ -2853,7 +3024,9 @@
       "addConfigureArrow": "+ 구성 →",
       "adminRequired": "관리자 권한 필요",
       "metaLeadAdsConnected": "Meta 잠재고객 광고가 성공적으로 연결되었습니다!",
-      "oauthFailed": "Meta 연결 실패: {error}"
+      "oauthFailed": "Meta 연결 실패: {error}",
+      "statusUnavailable": "사용 불가",
+      "captureEmailUnavailable": "이 워크스페이스에서는 이메일 전달 수집 기능이 활성화되어 있지 않습니다."
     },
     "modal": {
       "manageTitle": "{portal} 관리",
@@ -2894,7 +3067,11 @@
       "connecting": "연결 중…",
       "markedConnected": "{portal}이(가) 연결됨으로 표시되었습니다!",
       "disconnected": "{portal} 연결이 해제되었습니다.",
-      "updateFailed": "연동 업데이트에 실패했습니다"
+      "updateFailed": "연동 업데이트에 실패했습니다",
+      "copyHeaderSuccess": "인증 헤더가 클립보드에 복사되었습니다",
+      "copyHeaderFailed": "인증 헤더 복사에 실패했습니다",
+      "keyRevealedHeaderHint": "웹훅 POST 요청 시 이 Authorization: Bearer 헤더를 포함하세요. 보안상 다시 표시되지 않으므로 지금 복사하세요.",
+      "keyEmptyHeaderHint": "Authorization: Bearer 헤더로 요청을 인증할 수 있는 키를 생성하세요."
     },
     "portals": {
       "99acres": {
@@ -2907,10 +3084,10 @@
         "instructions": "1. Housing.com 대시보드에 로그인하세요.\n2. 계정 설정 > 커뮤니케이션으로 이동하세요.\n3. 'CC Email'에 수집 이메일을 추가하세요.\n4. 저장 후 테스트 리드 보내기를 클릭하세요."
       },
       "MetaLeadAds": {
-        "instructions": "1. 위 '페이지 연결'을 클릭하여 Facebook 페이지를 인증하세요.\n2. 또는 Zapier/Pabbly/Make로 위 웹훅 URL에 리드를 전송하세요.\n3. 이름, 전화번호, 이메일 및 BHK 필드를 매핑하세요.\n4. 테스트 리드 보내기를 클릭해 확인하세요."
+        "instructions": "1. 위의 페이지 연결을 클릭하여 Lead Ads용 Facebook 페이지를 승인하세요.\n2. Lead Ads 캠페인을 운영하는 Facebook 페이지를 선택하세요.\n3. 인스턴트 양식의 새 리드가 자동으로 리드 및 받은 편지함에 등록됩니다.\n4. 테스트 리드 보내기를 클릭해 라우팅을 확인하세요."
       },
       "CustomWebhooks": {
-        "instructions": "1. 위에서 웹훅 키를 생성하고 실시간 웹훅 URL을 복사하세요.\n2. 랜딩 페이지에서 phone, name, email을 POST JSON으로 전송하도록 설정하세요.\n3. 테스트 리드 보내기를 클릭하세요."
+        "instructions": "1. 위에서 웹훅 키를 생성하고 Authorization 헤더를 복사하세요.\n2. 랜딩 페이지 또는 양식에서 Authorization: Bearer 헤더와 함께 웹훅 엔드포인트로 JSON(또는 폼) 데이터를 POST하도록 설정하세요.\n3. 테스트 리드 보내기를 클릭해 확인하세요."
       },
       "Gmail": {
         "instructions": "1. Gmail 설정 > '전달 및 POP/IMAP'을 여세요.\n2. 통합 수집 이메일을 전달 주소로 추가하세요.\n3. Gmail 확인 메일의 코드/링크가 이곳에 자동으로 표시됩니다.\n4. 부동산 리드 메일 자동 전달 필터를 설정하세요."
@@ -3066,7 +3243,12 @@
       "noFilteredResults": "필터와 일치하는 게시물이 없습니다",
       "needsReviewBanner": "{count, plural, =1 {초안 1개} other {초안 {count}개}}가 관리자 검토 및 승인을 대기 중입니다",
       "viewAllDrafts": "초안 검토",
-      "scheduleOnDate": "이 날짜에 예약"
+      "scheduleOnDate": "이 날짜에 예약",
+      "gateConnectFirst": "먼저 계정을 연결하세요",
+      "gateCreatePosts": "게시물 작성",
+      "kpiTotalPosts": "전체 게시물",
+      "kpiDraftsReview": "초안 / 검토 대기",
+      "postsCount": "{total}개 중 {filtered}개 게시물"
     },
     "composer": {
       "title": "새 게시물",
@@ -3120,7 +3302,23 @@
       "schedulePresetTomorrow": "내일 오전 10시",
       "schedulePreset3d": "3일 후",
       "schedulePastError": "미래의 날짜와 시간을 선택해 주세요.",
-      "scheduleSummary": "{time}에 자동으로 게시됩니다"
+      "scheduleSummary": "{time}에 자동으로 게시됩니다",
+      "updateFailed": "업데이트 실패",
+      "enterPropertyDetails": "캡션을 생성하려면 매물 정보를 입력해 주세요",
+      "generateFailed": "캡션 생성에 실패했습니다",
+      "captionGenerated": "캡션이 생성되었습니다",
+      "aiGenerationFailed": "AI 생성에 실패했습니다",
+      "onlyImagesSupported": "이미지 파일(PNG, JPG, WebP)만 지원됩니다",
+      "selectAccountError": "계정을 선택해 주세요",
+      "draftSaved": "초안이 저장되었습니다",
+      "saveDraftFailed": "초안 저장에 실패했습니다",
+      "selectDateTimeError": "날짜와 시간을 선택해 주세요",
+      "scheduleFailed": "게시물 예약에 실패했습니다",
+      "createRecordFailed": "게시물 기록 생성에 실패했습니다",
+      "publishFailed": "게시에 실패했습니다",
+      "unknownError": "알 수 없는 오류",
+      "postPreviewAlt": "게시물 미리보기",
+      "charactersCount": "{count}자"
     },
     "preview": {
       "title": "게시물 미리보기",
@@ -3201,7 +3399,15 @@
       "disconnect": "연결 해제",
       "connectInstagram": "Instagram 연결",
       "connectFacebook": "Facebook 페이지 연결",
-      "tokenExpiresSoon": "토큰이 {days}일 후에 만료됩니다 — 곧 다시 연결하세요"
+      "tokenExpiresSoon": "토큰이 {days}일 후에 만료됩니다 — 곧 다시 연결하세요",
+      "disconnectSuccess": "계정 연결이 해제되었습니다",
+      "disconnectError": "계정 연결 해제에 실패했습니다",
+      "disconnectConfirmTitle": "소셜 계정 연결을 해제하시겠습니까?",
+      "disconnectConfirmDescription": "{name} 연결을 해제하시겠습니까? 다시 연결하기 전까지 예약된 게시물이 발행되지 않습니다.",
+      "cancel": "취소",
+      "connectedInstagramSuccess": "Instagram이 연결되었습니다!",
+      "connectedFacebookSuccess": "Facebook 페이지가 연결되었습니다!",
+      "oauthFailed": "연결 실패: {error}"
     },
     "errors": {
       "publishFailed": "게시 실패: {message}",
@@ -3209,6 +3415,15 @@
       "missingMedia": "게시하기 전에 이미지를 업로드해 주세요",
       "imageTooLarge": "Instagram 및 Facebook 이미지는 8MB 미만이어야 합니다",
       "instagramAspectRatioWarning": "Instagram 피드 게시물은 4:5~1.91:1 화면 비율이 필요하며, Meta에서 이 이미지를 거부할 수 있습니다."
+    },
+    "pageSelect": {
+      "title": "연결할 계정 선택",
+      "description": "이 워크스페이스에 연결할 페이지 또는 계정을 선택하세요.",
+      "loadError": "연결 가능한 계정을 불러오지 못했습니다. 다시 시도해 주세요.",
+      "saveError": "선택한 계정을 연결하지 못했습니다.",
+      "cancel": "취소",
+      "connecting": "연결 중…",
+      "confirm": "선택한 계정 연결"
     }
   },
   "SuperAdmin": {
@@ -3306,5 +3521,8 @@
     "tierPro": "Pro",
     "checkoutError": "결제를 시작하지 못했습니다",
     "portalError": "결제 포털을 열지 못했습니다"
+  },
+  "TemplateManager": {
+    "bodyPlaceholder": "안녕하세요 {{1}}님, {{2}} 현장 방문이 확정되었습니다."
   }
 }

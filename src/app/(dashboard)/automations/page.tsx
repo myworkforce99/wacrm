@@ -207,7 +207,7 @@ export default function AutomationsPage() {
           </div>
           <GatedButton
             canAct={canCreate}
-            gateReason="create automations"
+            gateReason={t('gateCreate')}
             onClick={() => router.push('/automations/new')}
             className="bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1.5"
           >
@@ -217,7 +217,7 @@ export default function AutomationsPage() {
         </div>
 
         {showTemplates && (
-          <section className="hidden md:block">
+          <section>
             <h2 className="text-muted-foreground mb-3 text-sm font-semibold">
               {t('templatesTitle')}
             </h2>
@@ -260,7 +260,7 @@ export default function AutomationsPage() {
             </p>
             <GatedButton
               canAct={canCreate}
-              gateReason="create automations"
+              gateReason={t('gateCreate')}
               onClick={() => router.push('/automations/new')}
               className="bg-primary text-primary-foreground hover:bg-primary/90 mt-4"
             >

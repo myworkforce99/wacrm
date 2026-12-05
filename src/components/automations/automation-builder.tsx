@@ -186,6 +186,11 @@ const TRIGGER_OPTIONS: { value: AutomationTriggerType }[] = [
   { value: 'new_contact_created' },
   { value: 'conversation_assigned' },
   { value: 'tag_added' },
+  { value: 'visit_reminder_24h' },
+  { value: 'visit_reminder_2h' },
+  { value: 'visit_no_show' },
+  { value: 'sla_breach' },
+  { value: 'stale_lead' },
   { value: 'time_based' },
 ];
 
@@ -767,9 +772,7 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
         const firstIssue: { path?: string; message?: string } | undefined =
           body?.issues?.[0];
         if (firstIssue?.message) {
-          toast.error(firstIssue.message, {
-            description: firstIssue.path ? `at ${firstIssue.path}` : undefined,
-          });
+          toast.error(firstIssue.message);
         } else {
           toast.error(body?.error ?? t('toasts.saveFailed'));
         }
@@ -938,7 +941,7 @@ function TriggerCard({
             {type === 'tag_added' && (
               <div>
                 <label className="text-muted-foreground mb-1 block text-xs font-medium">
-                  Tag
+                  {t('config.tagLabel')}
                 </label>
                 <TagSelect
                   value={(config.tag_id as string) ?? ''}
@@ -948,22 +951,11 @@ function TriggerCard({
               </div>
             )}
             {type === 'time_based' && (
-              <div>
-                <label className="text-muted-foreground mb-1 block text-xs font-medium">
-                  {t('schedule')}
-                </label>
-                <Input
-                  placeholder={t('schedulePlaceholder')}
-                  value={(config.schedule as string) ?? ''}
-                  onChange={(e) =>
-                    onConfigChange({ ...config, schedule: e.target.value })
-                  }
-                  className="bg-muted text-foreground"
-                />
-                <p className="text-muted-foreground mt-1 text-[11px]">
-                  {t('scheduleHint')}
-                </p>
-              </div>
+              <TimeBasedSchedulePicker
+                schedule={(config.schedule as string) ?? ''}
+                onChange={(schedule) => onConfigChange({ ...config, schedule })}
+                t={t}
+              />
             )}
           </div>
         )}
@@ -1232,7 +1224,7 @@ function StepRenderer({
                 {t(`steps.${meta.label}`)}
               </div>
               <div className="text-muted-foreground truncate text-[11px]">
-                {previewFor(step)}
+                {previewFor(step, t)}
               </div>
             </div>
             <ChevronDown
@@ -1599,24 +1591,7 @@ function StepEditor({
         </>
       );
     case 'send_webhook':
-      return (
-        <>
-          <FieldBlock label={t('config.urlLabel')}>
-            <Input
-              value={(cfg.url as string) ?? ''}
-              onChange={(e) => set({ url: e.target.value })}
-              className="bg-muted text-foreground"
-            />
-          </FieldBlock>
-          <FieldBlock label={t('config.bodyTemplateLabel')}>
-            <Textarea
-              value={(cfg.body_template as string) ?? ''}
-              onChange={(e) => set({ body_template: e.target.value })}
-              className="bg-muted text-foreground min-h-20 font-mono text-xs"
-            />
-          </FieldBlock>
-        </>
-      );
+      return <WebhookStepFields cfg={cfg} set={set} t={t} />;
     case 'close_conversation':
       return (
         <p className="text-muted-foreground text-xs">
@@ -1629,6 +1604,230 @@ function StepEditor({
     default:
       return null;
   }
+}
+
+function WebhookStepFields({
+  cfg,
+  set,
+  t,
+}: {
+  cfg: Record<string, unknown>;
+  set: (patch: Record<string, unknown>) => void;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  return (
+    <div className="space-y-2">
+      <FieldBlock label={t('config.urlLabel')}>
+        <Input
+          value={(cfg.url as string) ?? ''}
+          onChange={(e) => set({ url: e.target.value })}
+          placeholder="https://..."
+          className="bg-muted text-foreground"
+        />
+      </FieldBlock>
+      <p className="text-muted-foreground text-[11px]">
+        {t('config.webhookDefaultHint')}
+      </p>
+      <button
+        type="button"
+        onClick={() => setShowAdvanced((v) => !v)}
+        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs"
+      >
+        <ChevronDown
+          className={cn(
+            'h-3 w-3 transition-transform',
+            showAdvanced && 'rotate-180'
+          )}
+        />
+        {showAdvanced
+          ? t('config.hideAdvancedPayload')
+          : t('config.showAdvancedPayload')}
+      </button>
+      {showAdvanced && (
+        <FieldBlock label={t('config.bodyTemplateLabel')}>
+          <Textarea
+            value={(cfg.body_template as string) ?? ''}
+            onChange={(e) => set({ body_template: e.target.value })}
+            placeholder={t.raw('config.placeholderBody')}
+            className="bg-muted text-foreground min-h-20 font-mono text-xs"
+          />
+        </FieldBlock>
+      )}
+    </div>
+  );
+}
+
+type ScheduleFrequency =
+  | 'daily'
+  | 'weekdays'
+  | 'weekends'
+  | 'sun'
+  | 'mon'
+  | 'tue'
+  | 'wed'
+  | 'thu'
+  | 'fri'
+  | 'sat';
+
+const FREQ_TO_DOW: Record<ScheduleFrequency, string> = {
+  daily: '*',
+  weekdays: '1-5',
+  weekends: '0,6',
+  sun: '0',
+  mon: '1',
+  tue: '2',
+  wed: '3',
+  thu: '4',
+  fri: '5',
+  sat: '6',
+};
+
+const DOW_TO_FREQ: Record<string, ScheduleFrequency> = {
+  '*': 'daily',
+  '1-5': 'weekdays',
+  '0,6': 'weekends',
+  '0': 'sun',
+  '1': 'mon',
+  '2': 'tue',
+  '3': 'wed',
+  '4': 'thu',
+  '5': 'fri',
+  '6': 'sat',
+};
+
+function parseCronSchedule(raw: string): {
+  frequency: ScheduleFrequency;
+  time: string;
+  isCustom: boolean;
+} {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return { frequency: 'weekdays', time: '09:00', isCustom: false };
+  }
+  const parts = trimmed.split(/\s+/);
+  if (parts.length === 5 && parts[2] === '*' && parts[3] === '*') {
+    const min = Number(parts[0]);
+    const hour = Number(parts[1]);
+    const freq = DOW_TO_FREQ[parts[4]];
+    if (
+      freq &&
+      Number.isInteger(min) &&
+      min >= 0 &&
+      min <= 59 &&
+      Number.isInteger(hour) &&
+      hour >= 0 &&
+      hour <= 23
+    ) {
+      return {
+        frequency: freq,
+        time: `${String(hour).padStart(2, '0')}:${String(min).padStart(2, '0')}`,
+        isCustom: false,
+      };
+    }
+  }
+  return { frequency: 'weekdays', time: '09:00', isCustom: true };
+}
+
+function buildCronSchedule(frequency: ScheduleFrequency, time: string): string {
+  const [hRaw, mRaw] = time.split(':');
+  const h = Math.min(23, Math.max(0, Number(hRaw) || 9));
+  const m = Math.min(59, Math.max(0, Number(mRaw) || 0));
+  return `${m} ${h} * * ${FREQ_TO_DOW[frequency]}`;
+}
+
+function TimeBasedSchedulePicker({
+  schedule,
+  onChange,
+  t,
+}: {
+  schedule: string;
+  onChange: (schedule: string) => void;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  const parsed = parseCronSchedule(schedule);
+  const [showCustom, setShowCustom] = useState(parsed.isCustom);
+
+  useEffect(() => {
+    if (!schedule.trim()) {
+      onChange(buildCronSchedule('weekdays', '09:00'));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <div className="space-y-2">
+      {!showCustom ? (
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div>
+            <label className="text-muted-foreground mb-1 block text-xs font-medium">
+              {t('scheduleFrequencyLabel')}
+            </label>
+            <select
+              value={parsed.frequency}
+              onChange={(e) =>
+                onChange(
+                  buildCronSchedule(
+                    e.target.value as ScheduleFrequency,
+                    parsed.time
+                  )
+                )
+              }
+              className={SELECT_CLASS}
+            >
+              <option value="daily">{t('scheduleFreqDaily')}</option>
+              <option value="weekdays">{t('scheduleFreqWeekdays')}</option>
+              <option value="weekends">{t('scheduleFreqWeekends')}</option>
+              <option value="mon">{t('scheduleFreqMon')}</option>
+              <option value="tue">{t('scheduleFreqTue')}</option>
+              <option value="wed">{t('scheduleFreqWed')}</option>
+              <option value="thu">{t('scheduleFreqThu')}</option>
+              <option value="fri">{t('scheduleFreqFri')}</option>
+              <option value="sat">{t('scheduleFreqSat')}</option>
+              <option value="sun">{t('scheduleFreqSun')}</option>
+            </select>
+          </div>
+          <div>
+            <label className="text-muted-foreground mb-1 block text-xs font-medium">
+              {t('scheduleTimeLabel')}
+            </label>
+            <Input
+              type="time"
+              value={parsed.time}
+              onChange={(e) =>
+                onChange(
+                  buildCronSchedule(parsed.frequency, e.target.value || '09:00')
+                )
+              }
+              className="bg-muted text-foreground"
+            />
+          </div>
+        </div>
+      ) : (
+        <div>
+          <label className="text-muted-foreground mb-1 block text-xs font-medium">
+            {t('schedule')}
+          </label>
+          <Input
+            placeholder={t('schedulePlaceholder')}
+            value={schedule}
+            onChange={(e) => onChange(e.target.value)}
+            className="bg-muted text-foreground font-mono text-xs"
+          />
+          <p className="text-muted-foreground mt-1 text-[11px]">
+            {t('scheduleHint')}
+          </p>
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={() => setShowCustom((v) => !v)}
+        className="text-muted-foreground hover:text-foreground text-[11px] underline-offset-2 hover:underline"
+      >
+        {showCustom ? t('scheduleUseVisual') : t('scheduleUseCustom')}
+      </button>
+    </div>
+  );
 }
 
 function FieldBlock({
@@ -1648,24 +1847,31 @@ function FieldBlock({
   );
 }
 
-function previewFor(step: BuilderStep): string {
+function previewFor(
+  step: BuilderStep,
+  t: ReturnType<typeof useTranslations>
+): string {
   switch (step.step_type) {
     case 'send_message':
-      return (step.step_config.text as string) || 'no text yet';
+      return (step.step_config.text as string) || t('previewEmptyText');
     case 'send_buttons':
     case 'send_list':
       return (
         interactivePayloadPreviewText(asInteractive(step.step_config)) ||
-        'no body yet'
+        t('previewEmptyBody')
       );
     case 'send_template':
-      return (step.step_config.template_name as string) || 'pick a template';
+      return (
+        (step.step_config.template_name as string) || t('previewPickTemplate')
+      );
     case 'wait':
       return `${step.step_config.amount ?? '?'} ${step.step_config.unit ?? ''}`;
     case 'condition':
-      return `when ${step.step_config.subject ?? '?'}`;
+      return (step.step_config.subject as string)
+        ? t(`config.subjects.${step.step_config.subject as string}`)
+        : '';
     case 'send_webhook':
-      return (step.step_config.url as string) || 'no url';
+      return (step.step_config.url as string) || t('previewEmptyUrl');
     default:
       return '';
   }

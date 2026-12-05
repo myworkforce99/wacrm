@@ -1232,7 +1232,7 @@ export default function SiteVisitsPage() {
           action={
             <GatedButton
               canAct={canEdit}
-              gateReason="schedule visits"
+              gateReason={t('gateScheduleVisits')}
               onClick={() => {
                 setEditingVisit(null);
                 setScheduleOpen(true);
@@ -1564,7 +1564,7 @@ export default function SiteVisitsPage() {
             </p>
             <GatedButton
               canAct={canEdit}
-              gateReason="schedule visits"
+              gateReason={t('gateScheduleVisits')}
               onClick={() => {
                 setEditingVisit(null);
                 setScheduleOpen(true);

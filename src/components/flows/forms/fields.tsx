@@ -29,7 +29,7 @@ import {
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
-import { NODE_META, type BuilderNode } from '../shared';
+import { NODE_META, summarizeNode, type BuilderNode } from '../shared';
 
 export function TextRow({
   label,
@@ -110,6 +110,8 @@ export function NodeKeySelect({
   className?: string;
 }) {
   const t = useTranslations('Flows.builder.form');
+  const tNodes = useTranslations('Flows.builder.nodes');
+  const tSummary = useTranslations('Flows.summary');
   const options = nodes.filter((n) => n.node_key !== excludeKey);
   return (
     <Select
@@ -123,11 +125,14 @@ export function NodeKeySelect({
         <SelectItem value="__none__">{t('none')}</SelectItem>
         {options.map((n) => {
           const Icon = NODE_META[n.node_type].icon;
+          const nodeLabel = tNodes(`${n.node_type}.label`);
+          const summary = summarizeNode(n, tSummary);
+          const displayLabel = summary ? `${nodeLabel}: ${summary}` : nodeLabel;
           return (
             <SelectItem key={n.node_key} value={n.node_key}>
               <span className="inline-flex items-center gap-1.5">
                 <Icon className={cn('h-3 w-3', NODE_META[n.node_type].color)} />
-                {n.node_key}
+                <span className="truncate">{displayLabel}</span>
               </span>
             </SelectItem>
           );

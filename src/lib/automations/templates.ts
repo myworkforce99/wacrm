@@ -79,18 +79,28 @@ export const AUTOMATION_TEMPLATES: Record<
   },
   lead_qualifier: {
     slug: 'lead_qualifier',
-    name: 'Lead Qualifier',
-    description: 'Ask qualification questions to filter inbound leads.',
+    name: 'Buyer Lead Qualifier',
+    description:
+      'Ask budget, BHK configuration, location, and timeline to qualify inbound property leads.',
     trigger_type: 'keyword_match',
     trigger_config: {
-      keywords: ['pricing', 'quote', 'buy'],
+      keywords: [
+        'pricing',
+        'bhk',
+        'budget',
+        'flat',
+        'villa',
+        'property',
+        'brochure',
+        'visit',
+      ],
       match_type: 'contains',
     },
     steps: [
       {
         step_type: 'send_message',
         step_config: {
-          text: 'Great — happy to help with pricing! Quick question: roughly how many seats are you looking for?',
+          text: 'Great — happy to share project details and pricing! Quick question: what budget range, BHK configuration (e.g. 2BHK, 3BHK), preferred location, and possession timeline are you looking for?',
         },
       },
       {

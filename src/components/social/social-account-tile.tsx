@@ -5,6 +5,14 @@ import { useTranslations } from 'next-intl';
 import { SocialAccount } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Loader2, AlertCircle } from 'lucide-react';
 import { Instagram, Facebook } from '@/components/social/icons';
 import { toast } from 'sonner';
@@ -22,6 +30,7 @@ export function SocialAccountTile({
 }: SocialAccountTileProps) {
   const t = useTranslations('SocialMedia.accounts');
   const [disconnecting, setDisconnecting] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const isInstagram = account.platform === 'instagram';
 
@@ -33,18 +42,17 @@ export function SocialAccountTile({
   }
 
   const handleDisconnect = async () => {
-    if (!confirm(t('disconnect') + ` (${account.display_name})?`)) return;
-
     setDisconnecting(true);
     try {
       const res = await fetch(`/api/social/accounts/${account.id}`, {
         method: 'DELETE',
       });
       if (!res.ok) throw new Error('Failed to disconnect');
-      toast.success(t('disconnect') + ' successful');
+      toast.success(t('disconnectSuccess'));
+      setConfirmOpen(false);
       onDisconnected?.();
     } catch {
-      toast.error('Failed to disconnect account');
+      toast.error(t('disconnectError'));
     } finally {
       setDisconnecting(false);
     }
@@ -94,19 +102,55 @@ export function SocialAccountTile({
       </div>
 
       {canManage && (
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={disconnecting}
-          onClick={handleDisconnect}
-          className="text-muted-foreground hover:text-destructive h-8 px-2 text-xs"
-        >
-          {disconnecting ? (
-            <Loader2 className="size-3.5 animate-spin" />
-          ) : (
-            t('disconnect')
-          )}
-        </Button>
+        <>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={disconnecting}
+            onClick={() => setConfirmOpen(true)}
+            className="text-muted-foreground hover:text-destructive h-8 px-2 text-xs"
+          >
+            {disconnecting ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              t('disconnect')
+            )}
+          </Button>
+
+          <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+            <DialogContent className="w-full max-w-[95vw] p-4 sm:max-w-md sm:p-6">
+              <DialogHeader>
+                <DialogTitle>{t('disconnectConfirmTitle')}</DialogTitle>
+                <DialogDescription className="pt-1 text-sm">
+                  {t('disconnectConfirmDescription', {
+                    name: account.display_name,
+                  })}
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter className="gap-2 sm:gap-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setConfirmOpen(false)}
+                  disabled={disconnecting}
+                >
+                  {t('cancel')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={() => void handleDisconnect()}
+                  disabled={disconnecting}
+                >
+                  {disconnecting ? (
+                    <Loader2 className="mr-1.5 size-4 animate-spin" />
+                  ) : null}
+                  {t('disconnect')}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </>
       )}
     </div>
   );

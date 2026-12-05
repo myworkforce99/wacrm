@@ -54,6 +54,8 @@ export function QuickRepliesManager() {
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState<DraftState | null>(null);
   const [saving, setSaving] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -124,18 +126,23 @@ export function QuickRepliesManager() {
     }
   }, [draft, load]);
 
-  const remove = useCallback(
-    async (id: string) => {
-      if (!window.confirm('Delete this quick reply?')) return;
-      const res = await fetch(`/api/quick-replies/${id}`, { method: 'DELETE' });
+  const confirmRemove = useCallback(async () => {
+    if (!pendingDeleteId) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/quick-replies/${pendingDeleteId}`, {
+        method: 'DELETE',
+      });
       if (!res.ok) {
         toast.error("Couldn't delete the quick reply.");
         return;
       }
+      setPendingDeleteId(null);
       await load();
-    },
-    [load]
-  );
+    } finally {
+      setDeleting(false);
+    }
+  }, [pendingDeleteId, load]);
 
   return (
     <div>
@@ -191,7 +198,7 @@ export function QuickRepliesManager() {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  onClick={() => remove(qr.id)}
+                  onClick={() => setPendingDeleteId(qr.id)}
                   className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -266,6 +273,39 @@ export function QuickRepliesManager() {
             <Button onClick={save} disabled={saving}>
               {saving && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
               Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={!!pendingDeleteId}
+        onOpenChange={(o) => {
+          if (!o && !deleting) setPendingDeleteId(null);
+        }}
+      >
+        <DialogContent className="w-full max-w-[95vw] p-4 sm:max-w-sm sm:p-6">
+          <DialogHeader>
+            <DialogTitle>Delete quick reply?</DialogTitle>
+          </DialogHeader>
+          <p className="text-muted-foreground text-sm">
+            This action cannot be undone.
+          </p>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="outline"
+              onClick={() => setPendingDeleteId(null)}
+              disabled={deleting}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => void confirmRemove()}
+              disabled={deleting}
+            >
+              {deleting && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+              Delete
             </Button>
           </DialogFooter>
         </DialogContent>

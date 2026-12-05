@@ -2,13 +2,18 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentAccount } from '@/lib/auth/account';
 import { canConnectSocialAccount } from '@/lib/auth/roles';
 import { createClient } from '@/lib/supabase/server';
-import { encryptToken } from '@/lib/social/encryption';
 import { META_SOCIAL_GRAPH_BASE } from '@/lib/meta/constants';
-import { subscribePageToLeadgen } from '@/lib/social/meta-api';
 import {
   SOCIAL_OAUTH_STATE_COOKIE,
   verifySocialOAuthState,
 } from '@/lib/social/oauth-state';
+import {
+  encodePendingPagesCookie,
+  persistConnectedSocialAccount,
+  SOCIAL_OAUTH_PENDING_PAGES_COOKIE,
+  SOCIAL_OAUTH_PENDING_PAGES_TTL_MS,
+  type PendingPageCandidate,
+} from '@/lib/social/oauth-page-selection';
 
 function redirectClearingOAuthCookie(targetUrl: string): NextResponse {
   const response = NextResponse.redirect(targetUrl);
@@ -225,26 +230,31 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    let platformUserId: string;
-    let displayName: string;
-    let avatarUrl: string | null = null;
-    let tokenToPersist: string = resolvedAccessToken;
     const accessToken: string = resolvedAccessToken;
     const dbPlatform = isLeadAds ? 'facebook' : platform;
+    const tokenExpiresAt = resolvedExpiresIn
+      ? new Date(Date.now() + resolvedExpiresIn * 1000).toISOString()
+      : null;
 
     const pages = await fetchMetaPages(accessToken);
+    let candidates: PendingPageCandidate[] = [];
 
     if (platform === 'instagram') {
-      let igAccountId: string | null = null;
-      let igLookupToken = accessToken;
+      const igMatches: Array<{ igAccountId: string; lookupToken: string }> = [];
+      const seenIgIds = new Set<string>();
+
+      const pushIgMatch = (igAccountId: string, lookupToken: string) => {
+        if (seenIgIds.has(igAccountId)) return;
+        seenIgIds.add(igAccountId);
+        igMatches.push({ igAccountId, lookupToken });
+      };
 
       for (const page of pages) {
         const inlineIg =
           page.instagram_business_account ?? page.connected_instagram_account;
         if (inlineIg?.id) {
-          igAccountId = inlineIg.id;
-          igLookupToken = page.access_token || accessToken;
-          break;
+          pushIgMatch(inlineIg.id, page.access_token || accessToken);
+          continue;
         }
         const pageToken = page.access_token || accessToken;
         const igRes = await fetch(
@@ -265,9 +275,8 @@ export async function GET(request: NextRequest) {
           igData.instagram_business_account ??
           igData.connected_instagram_account;
         if (linkedIg?.id) {
-          igAccountId = linkedIg.id;
-          igLookupToken = pageToken;
-          break;
+          pushIgMatch(linkedIg.id, pageToken);
+          continue;
         }
 
         const pageIgEdgeRes = await fetch(
@@ -277,14 +286,12 @@ export async function GET(request: NextRequest) {
           data?: Array<{ id: string }>;
         };
         if (pageIgEdgeData.data?.[0]?.id) {
-          igAccountId = pageIgEdgeData.data[0].id;
-          igLookupToken = pageToken;
-          break;
+          pushIgMatch(pageIgEdgeData.data[0].id, pageToken);
         }
       }
 
       // Fallback for BISU tokens where Instagram accounts are assigned directly
-      if (!igAccountId) {
+      if (igMatches.length === 0) {
         const assignedIgRes = await fetch(
           `${META_SOCIAL_GRAPH_BASE}/me/assigned_instagram_accounts?fields=id,username,profile_pic&access_token=${encodeURIComponent(accessToken)}`
         );
@@ -298,15 +305,16 @@ export async function GET(request: NextRequest) {
             assignedIgData.error
           );
         }
-        const assignedIg = assignedIgData.data?.[0];
-        if (assignedIg?.id) {
-          igAccountId = assignedIg.id;
+        for (const assignedIg of assignedIgData.data ?? []) {
+          if (assignedIg?.id) {
+            pushIgMatch(assignedIg.id, accessToken);
+          }
         }
       }
 
       // Fallback for Business Portfolio-owned Instagram accounts when the
       // Page <-> IG link is not surfaced on /me/accounts.
-      if (!igAccountId) {
+      if (igMatches.length === 0) {
         const bizIgRes = await fetch(
           `${META_SOCIAL_GRAPH_BASE}/me/businesses?fields=id,name,owned_instagram_accounts{id,name,username,profile_picture_url}&access_token=${encodeURIComponent(accessToken)}`
         );
@@ -322,16 +330,16 @@ export async function GET(request: NextRequest) {
             bizIgData.error
           );
         }
-        const bizIg = (bizIgData.data ?? [])
-          .flatMap((b) => b.owned_instagram_accounts?.data ?? [])
-          .find((ig) => Boolean(ig?.id));
-        if (bizIg?.id) {
-          igAccountId = bizIg.id;
-          igLookupToken = accessToken;
+        for (const biz of bizIgData.data ?? []) {
+          for (const ig of biz.owned_instagram_accounts?.data ?? []) {
+            if (ig?.id) {
+              pushIgMatch(ig.id, accessToken);
+            }
+          }
         }
       }
 
-      if (!igAccountId) {
+      if (igMatches.length === 0) {
         console.warn('[social/callback] No Instagram account found on pages:', {
           pageCount: pages.length,
           pages: pages.map((p) => ({ id: p.id, name: p.name })),
@@ -341,101 +349,83 @@ export async function GET(request: NextRequest) {
         );
       }
 
-      const igDetailRes = await fetch(
-        `${META_SOCIAL_GRAPH_BASE}/${encodeURIComponent(igAccountId)}?fields=name,username,profile_picture_url&access_token=${encodeURIComponent(igLookupToken)}`
+      candidates = await Promise.all(
+        igMatches.slice(0, 15).map(async ({ igAccountId, lookupToken }) => {
+          const igDetailRes = await fetch(
+            `${META_SOCIAL_GRAPH_BASE}/${encodeURIComponent(igAccountId)}?fields=name,username,profile_picture_url&access_token=${encodeURIComponent(lookupToken)}`
+          );
+          const igDetail = (await igDetailRes.json()) as {
+            name?: string;
+            username?: string;
+            profile_picture_url?: string;
+          };
+          return {
+            id: igAccountId,
+            name:
+              igDetail.name ??
+              (igDetail.username
+                ? `@${igDetail.username}`
+                : '@instagram_account'),
+            accessToken: resolvedAccessToken,
+            avatarUrl: igDetail.profile_picture_url ?? null,
+          };
+        })
       );
-      const igDetail = (await igDetailRes.json()) as {
-        name?: string;
-        username?: string;
-        profile_picture_url?: string;
-      };
-      platformUserId = igAccountId;
-      displayName =
-        igDetail.name ??
-        (igDetail.username ? `@${igDetail.username}` : '@instagram_account');
-      avatarUrl = igDetail.profile_picture_url ?? null;
     } else {
-      const page = pages[0];
-      if (!page) {
+      if (pages.length === 0) {
         return redirectClearingOAuthCookie(
           `${siteUrl}${errorBasePath}?error=no_page_found`
         );
       }
-      platformUserId = page.id;
-      displayName = page.name ?? 'Facebook Page';
-      if (page.access_token) {
-        tokenToPersist = page.access_token;
-      }
-
-      if (isLeadAds && page.access_token) {
-        const subResult = await subscribePageToLeadgen({
-          pageId: page.id,
-          pageAccessToken: page.access_token,
-        });
-        if (!subResult.success) {
-          console.error(
-            '[social/callback] Leadgen webhook subscribe failed:',
-            subResult.error
-          );
-          return redirectClearingOAuthCookie(
-            `${siteUrl}/integrations?error=leadgen_subscribe_failed`
-          );
-        }
-      }
+      candidates = pages.slice(0, 15).map((page) => ({
+        id: page.id,
+        name: page.name ?? 'Facebook Page',
+        accessToken: page.access_token || resolvedAccessToken,
+        avatarUrl: null,
+      }));
     }
 
-    const tokenEncrypted = encryptToken(tokenToPersist);
-    const tokenExpiresAt = resolvedExpiresIn
-      ? new Date(Date.now() + resolvedExpiresIn * 1000).toISOString()
-      : null;
+    if (candidates.length > 1) {
+      const encodedPages = encodePendingPagesCookie({
+        platform,
+        dbPlatform: dbPlatform as 'instagram' | 'facebook',
+        isLeadAds,
+        accountId,
+        userId,
+        tokenExpiresAt,
+        iat: Date.now(),
+        candidates,
+      });
+      const response = redirectClearingOAuthCookie(
+        `${siteUrl}${errorBasePath}?select_page=1`
+      );
+      response.cookies.set(SOCIAL_OAUTH_PENDING_PAGES_COOKIE, encodedPages, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        path: '/',
+        maxAge: Math.floor(SOCIAL_OAUTH_PENDING_PAGES_TTL_MS / 1000),
+      });
+      return response;
+    }
 
     const db = await createClient();
-    const { error } = await db.from('social_accounts').upsert(
-      {
-        account_id: accountId,
-        platform: dbPlatform,
-        display_name: displayName,
-        platform_user_id: platformUserId,
-        access_token_enc: tokenEncrypted,
-        token_expires_at: tokenExpiresAt,
-        avatar_url: avatarUrl,
-        is_active: true,
-      },
-      { onConflict: 'account_id,platform', ignoreDuplicates: false }
-    );
+    const saveResult = await persistConnectedSocialAccount({
+      db,
+      accountId,
+      dbPlatform: dbPlatform as 'instagram' | 'facebook',
+      isLeadAds,
+      candidate: candidates[0],
+      tokenExpiresAt,
+    });
 
-    if (error) {
-      console.error('[social/callback] DB save failed:', error);
+    if (!saveResult.ok) {
       return redirectClearingOAuthCookie(
-        `${siteUrl}${errorBasePath}?error=db_save_failed`
+        `${siteUrl}${errorBasePath}?error=${saveResult.error}`
       );
     }
 
     if (isLeadAds) {
-      const { data: acc } = await db
-        .from('accounts')
-        .select('portal_connections')
-        .eq('id', accountId)
-        .maybeSingle();
-      const currentConns =
-        (acc?.portal_connections as Record<string, Record<string, unknown>>) ||
-        {};
-      await db
-        .from('accounts')
-        .update({
-          portal_connections: {
-            ...currentConns,
-            MetaLeadAds: {
-              ...(currentConns.MetaLeadAds || {}),
-              connected: true,
-              connected_at: new Date().toISOString(),
-              page_id: platformUserId,
-              page_name: displayName,
-            },
-          },
-        })
-        .eq('id', accountId);
-
       return redirectClearingOAuthCookie(
         `${siteUrl}/integrations?connected=MetaLeadAds`
       );

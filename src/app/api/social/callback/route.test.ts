@@ -413,4 +413,31 @@ describe('GET /api/social/callback', () => {
     );
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
+
+  it('redirects to ?select_page=1 and sets pending pages cookie when multiple Facebook pages exist', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        json: async () => ({ access_token: 'user-tok-1' }),
+      })
+      .mockResolvedValueOnce({
+        json: async () => ({
+          data: [
+            { id: 'page-1', name: 'Page One', access_token: 'ptok-1' },
+            { id: 'page-2', name: 'Page Two', access_token: 'ptok-2' },
+          ],
+        }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const req = buildCallbackRequest('code=code-multi', 'facebook');
+    const res = await GET(req);
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe(
+      'https://crm.example.com/social-media?select_page=1'
+    );
+    expect(res.cookies.get('social_oauth_pending_pages')?.value).toBeTruthy();
+    expect(mocks.upsert).not.toHaveBeenCalled();
+  });
 });

@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
-import { canManageMembers } from '@/lib/auth/roles';
+import { canEditSettings, canManageMembers } from '@/lib/auth/roles';
 import {
   getAgentAssignedContactIds,
   buildAgentContactFilter,
@@ -26,6 +26,8 @@ import {
   ArrowRight,
   Loader2,
   X,
+  Plug,
+  Share2,
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
@@ -38,6 +40,7 @@ interface SearchResult {
   category: 'navigation' | 'contacts' | 'properties';
   href: string;
   icon: typeof LayoutDashboard;
+  adminOnly?: boolean;
 }
 
 interface CommandPaletteProps {
@@ -56,13 +59,15 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const canAccessAdminNav = accountRole ? canEditSettings(accountRole) : false;
+
   // Core navigation items
-  const navItems: SearchResult[] = useMemo(
-    () => [
+  const navItems: SearchResult[] = useMemo(() => {
+    const items: SearchResult[] = [
       {
         id: 'nav-dashboard',
         title: t('dashboard'),
-        subtitle: 'Main metrics and performance overview',
+        subtitle: t('commandNavDashboardDesc'),
         category: 'navigation',
         href: '/dashboard',
         icon: LayoutDashboard,
@@ -70,7 +75,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       {
         id: 'nav-contacts',
         title: t('contacts'),
-        subtitle: 'Manage leads and buyer database',
+        subtitle: t('commandNavContactsDesc'),
         category: 'navigation',
         href: '/contacts',
         icon: Users,
@@ -78,7 +83,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       {
         id: 'nav-pipelines',
         title: t('pipelines'),
-        subtitle: 'Deal pipeline and sales stages',
+        subtitle: t('commandNavPipelinesDesc'),
         category: 'navigation',
         href: '/pipelines',
         icon: GitBranch,
@@ -86,7 +91,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       {
         id: 'nav-inbox',
         title: t('inbox'),
-        subtitle: 'Shared WhatsApp team chat workspace',
+        subtitle: t('commandNavInboxDesc'),
         category: 'navigation',
         href: '/inbox',
         icon: MessageSquare,
@@ -94,7 +99,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       {
         id: 'nav-properties',
         title: t('properties'),
-        subtitle: 'Inventory listings, project specs and pricing',
+        subtitle: t('commandNavPropertiesDesc'),
         category: 'navigation',
         href: '/properties',
         icon: Building,
@@ -102,7 +107,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       {
         id: 'nav-visits',
         title: t('visits'),
-        subtitle: 'Site visit bookings and logistics',
+        subtitle: t('commandNavVisitsDesc'),
         category: 'navigation',
         href: '/site-visits',
         icon: CalendarCheck,
@@ -110,15 +115,32 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       {
         id: 'nav-broadcasts',
         title: t('broadcasts'),
-        subtitle: 'Bulk campaign messaging',
+        subtitle: t('commandNavBroadcastsDesc'),
         category: 'navigation',
         href: '/broadcasts',
         icon: Radio,
       },
       {
+        id: 'nav-integrations',
+        title: t('integrations'),
+        subtitle: t('commandNavIntegrationsDesc'),
+        category: 'navigation',
+        href: '/integrations',
+        icon: Plug,
+        adminOnly: true,
+      },
+      {
+        id: 'nav-social-media',
+        title: t('socialMedia'),
+        subtitle: t('commandNavSocialMediaDesc'),
+        category: 'navigation',
+        href: '/social-media',
+        icon: Share2,
+      },
+      {
         id: 'nav-automations',
         title: t('automations'),
-        subtitle: 'Trigger-action workflow rules',
+        subtitle: t('commandNavAutomationsDesc'),
         category: 'navigation',
         href: '/automations',
         icon: Zap,
@@ -126,7 +148,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       {
         id: 'nav-flows',
         title: t('flows'),
-        subtitle: 'Interactive lead qualification flows',
+        subtitle: t('commandNavFlowsDesc'),
         category: 'navigation',
         href: '/flows',
         icon: Workflow,
@@ -134,30 +156,32 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       {
         id: 'nav-agents',
         title: t('aiAgents'),
-        subtitle: 'AI sales bots and knowledge base',
+        subtitle: t('commandNavAgentsDesc'),
         category: 'navigation',
         href: '/agents',
         icon: Bot,
       },
       {
         id: 'nav-team',
-        title: 'Team Command Center',
-        subtitle: 'Agent availability, quotas and permissions',
+        title: t('team'),
+        subtitle: t('commandNavTeamDesc'),
         category: 'navigation',
         href: '/team',
         icon: UsersRound,
+        adminOnly: true,
       },
       {
         id: 'nav-settings',
         title: t('settings'),
-        subtitle: 'Workspace preferences, WhatsApp and API keys',
+        subtitle: t('commandNavSettingsDesc'),
         category: 'navigation',
         href: '/settings',
         icon: Settings,
+        adminOnly: true,
       },
-    ],
-    [t]
-  );
+    ];
+    return items.filter((item) => !item.adminOnly || canAccessAdminNav);
+  }, [t, canAccessAdminNav]);
 
   // Search contacts and properties asynchronously with debounce
   useEffect(() => {
@@ -224,8 +248,10 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             const convId = convs[0]?.id;
             results.push({
               id: `contact-${c.id}`,
-              title: c.name || c.phone || 'Unnamed Contact',
-              subtitle: c.phone ? `Contact • ${c.phone}` : 'Contact',
+              title: c.name || c.phone || t('commandUnnamedContact'),
+              subtitle: c.phone
+                ? `${t('commandContactType')} • ${c.phone}`
+                : t('commandContactType'),
               category: 'contacts',
               href: convId
                 ? `/inbox?c=${convId}`
@@ -239,8 +265,10 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           for (const p of propsRes.data) {
             results.push({
               id: `prop-${p.id}`,
-              title: p.title || p.project_name || 'Property Listing',
-              subtitle: p.location ? `Property • ${p.location}` : 'Property',
+              title: p.title || p.project_name || t('commandUnnamedProperty'),
+              subtitle: p.location
+                ? `${t('commandPropertyType')} • ${p.location}`
+                : t('commandPropertyType'),
               category: 'properties',
               href: `/properties?search=${encodeURIComponent(p.title || '')}`,
               icon: Building,
@@ -260,7 +288,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       isCancelled = true;
       clearTimeout(timer);
     };
-  }, [query, open, accountId, isManager, user, profile]);
+  }, [query, open, accountId, isManager, user, profile, t]);
 
   // Combined filtered items
   const displayedItems = useMemo(() => {
@@ -335,7 +363,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         showCloseButton={false}
         className="border-border bg-card top-[25%] w-full max-w-[95vw] overflow-hidden rounded-2xl p-0 shadow-2xl sm:max-w-lg"
       >
-        <DialogTitle className="sr-only">Command Search</DialogTitle>
+        <DialogTitle className="sr-only">{t('commandSearchTitle')}</DialogTitle>
         <div className="border-border flex items-center border-b px-4 py-3">
           <Search className="text-muted-foreground mr-3 size-5 shrink-0" />
           <input
@@ -371,7 +399,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         <div className="max-h-[360px] overflow-y-auto p-2">
           {displayedItems.length === 0 ? (
             <div className="text-muted-foreground py-8 text-center text-sm">
-              No results found for &ldquo;{query}&rdquo;
+              {t('commandNoResults', { query })}
             </div>
           ) : (
             <div className="space-y-1">
@@ -424,8 +452,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         </div>
 
         <div className="border-border bg-muted/30 text-muted-foreground flex items-center justify-between border-t px-4 py-2 text-xs">
-          <span>Navigate with ↑ and ↓</span>
-          <span>Select with ↵</span>
+          <span>{t('commandNavigateHint')}</span>
+          <span>{t('commandSelectHint')}</span>
         </div>
       </DialogContent>
     </Dialog>

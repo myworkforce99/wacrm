@@ -99,6 +99,48 @@ describe('matchesContactFilters', () => {
       matchesContactFilters(conv, { tagIds: ['tX'], company: 'Acme' })
     ).toBe(false);
   });
+
+  it('filters by real estate source, configuration, and budget bracket', () => {
+    const conv = makeConversation({
+      lead_details: {
+        id: 'ld1',
+        account_id: 'a1',
+        contact_id: 'ct1',
+        source: '99acres',
+        configuration_preference: ['3BHK', '4BHK'],
+        budget_min: 12_000_000,
+        budget_max: 16_000_000,
+        created_at: '',
+        updated_at: '',
+      },
+    });
+    expect(
+      matchesContactFilters(conv, {
+        tagIds: [],
+        source: '99acres',
+        configuration: '3BHK',
+        budget: '1cr_2cr',
+      })
+    ).toBe(true);
+    expect(
+      matchesContactFilters(conv, {
+        tagIds: [],
+        source: 'MagicBricks',
+      })
+    ).toBe(false);
+    expect(
+      matchesContactFilters(conv, {
+        tagIds: [],
+        configuration: '1BHK',
+      })
+    ).toBe(false);
+    expect(
+      matchesContactFilters(conv, {
+        tagIds: [],
+        budget: 'under_50l',
+      })
+    ).toBe(false);
+  });
 });
 
 describe('normalizeConversation', () => {

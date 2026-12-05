@@ -51,6 +51,7 @@ export function AiKnowledgeCard({
   const [content, setContent] = useState('');
   const [saving, setSaving] = useState(false);
   const [reindexing, setReindexing] = useState(false);
+  const [extracting, setExtracting] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const loadedAccountIdRef = useRef<string | null>(null);
@@ -104,10 +105,44 @@ export function AiKnowledgeCard({
     setContent('');
   };
 
-  const handleFileUpload = (file: File) => {
+  const handleFileUpload = async (file: File) => {
     const fileNameWithoutExt = file.name
       .replace(/\.[^/.]+$/, '')
       .replace(/[-_]/g, ' ');
+    const isPdf =
+      file.type === 'application/pdf' ||
+      file.name.toLowerCase().endsWith('.pdf');
+
+    if (isPdf) {
+      setExtracting(true);
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+        const res = await fetch('/api/ai/knowledge/extract', {
+          method: 'POST',
+          body: formData,
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          title?: string;
+          content?: string;
+          error?: string;
+        };
+        if (!res.ok || !data.content) {
+          toast.error(data.error ?? t('extractFailed'));
+          return;
+        }
+        setTitle(data.title || fileNameWithoutExt);
+        setContent(data.content);
+        setEditing('new');
+        toast.success(t('fileLoaded', { name: file.name }));
+      } catch {
+        toast.error(t('extractFailed'));
+      } finally {
+        setExtracting(false);
+      }
+      return;
+    }
+
     const reader = new FileReader();
 
     reader.onload = (e) => {
@@ -116,14 +151,14 @@ export function AiKnowledgeCard({
         setTitle(fileNameWithoutExt);
         setContent(text);
         setEditing('new');
-        toast.success(`Loaded file: ${file.name}`);
+        toast.success(t('fileLoaded', { name: file.name }));
       } else {
-        toast.error('Could not extract text from file');
+        toast.error(t('extractFailed'));
       }
     };
 
     reader.onerror = () => {
-      toast.error('Failed to read file');
+      toast.error(t('fileReadFailed'));
     };
 
     // For plain text, markdown, json, csv
@@ -134,7 +169,7 @@ export function AiKnowledgeCard({
     e.preventDefault();
     setDragOver(false);
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      handleFileUpload(e.dataTransfer.files[0]);
+      void handleFileUpload(e.dataTransfer.files[0]);
     }
   };
 
@@ -265,11 +300,13 @@ export function AiKnowledgeCard({
             }}
             onDragLeave={() => setDragOver(false)}
             onDrop={onDrop}
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => !extracting && fileInputRef.current?.click()}
             className={`cursor-pointer rounded-xl border-2 border-dashed p-5 text-center transition-colors sm:p-6 ${
-              dragOver
-                ? 'border-primary bg-primary/5'
-                : 'border-border bg-muted/30 hover:border-primary/40 hover:bg-muted/50'
+              extracting
+                ? 'border-primary/40 bg-primary/5 cursor-wait'
+                : dragOver
+                  ? 'border-primary bg-primary/5'
+                  : 'border-border bg-muted/30 hover:border-primary/40 hover:bg-muted/50'
             }`}
           >
             <input
@@ -279,20 +316,24 @@ export function AiKnowledgeCard({
               className="hidden"
               onChange={(e) => {
                 if (e.target.files && e.target.files[0]) {
-                  handleFileUpload(e.target.files[0]);
+                  void handleFileUpload(e.target.files[0]);
+                  e.target.value = '';
                 }
               }}
             />
             <div className="flex flex-col items-center justify-center gap-2">
               <div className="bg-primary/10 text-primary rounded-full p-2.5">
-                <UploadCloud className="size-6" />
+                {extracting ? (
+                  <Loader2 className="size-6 animate-spin" />
+                ) : (
+                  <UploadCloud className="size-6" />
+                )}
               </div>
               <p className="text-foreground text-sm font-semibold">
-                Upload Property Brochure or FAQ Document
+                {extracting ? t('extractingPdf') : t('uploadTitle')}
               </p>
               <p className="text-muted-foreground max-w-sm text-xs">
-                Drag and drop PDF brochures, project specifications, or FAQ
-                documents (.txt, .md, .pdf, .json) to index knowledge.
+                {t('uploadHint')}
               </p>
             </div>
           </div>
@@ -312,8 +353,7 @@ export function AiKnowledgeCard({
                 <FileText className="text-muted-foreground/60 mb-2 size-8" />
                 <p className="text-foreground font-medium">{t('noDocs')}</p>
                 <p className="text-muted-foreground mt-1 max-w-sm text-xs">
-                  Upload project brochures or click &quot;+ Add Document&quot;
-                  to provide context on properties, pricing, and FAQs.
+                  {t('emptyHint')}
                 </p>
               </div>
             )}
@@ -322,8 +362,8 @@ export function AiKnowledgeCard({
             {docs.length > 0 && editing === null && (
               <div className="space-y-2">
                 <div className="text-muted-foreground flex items-center justify-between px-1 text-xs">
-                  <span>Indexed Documents ({docs.length})</span>
-                  <span>RAG Status</span>
+                  <span>{t('indexedDocsCount', { count: docs.length })}</span>
+                  <span>{t('searchModeHeader')}</span>
                 </div>
 
                 <div className="divide-border border-border bg-card divide-y overflow-hidden rounded-xl border">
@@ -358,16 +398,22 @@ export function AiKnowledgeCard({
                             </span>
                             <span>•</span>
                             <span className="text-muted-foreground font-mono">
-                              {estimatedChunks}{' '}
-                              {estimatedChunks === 1 ? 'chunk' : 'chunks'}
+                              {t('chunkCount', { count: estimatedChunks })}
                             </span>
                           </div>
                         </div>
 
                         <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
-                          <span className="flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-emerald-600 uppercase dark:text-emerald-400">
-                            <CheckCircle2 className="size-3" /> Indexed
-                          </span>
+                          {hasEmbeddingsKey ? (
+                            <span className="flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-emerald-600 uppercase dark:text-emerald-400">
+                              <CheckCircle2 className="size-3" />{' '}
+                              {t('statusSemanticIndexed')}
+                            </span>
+                          ) : (
+                            <span className="border-border bg-muted text-muted-foreground flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase">
+                              {t('statusKeywordIndexed')}
+                            </span>
+                          )}
 
                           {canEdit && (
                             <div className="flex items-center gap-1">
@@ -405,8 +451,8 @@ export function AiKnowledgeCard({
                 <div className="border-border flex items-center justify-between border-b pb-2">
                   <h4 className="text-foreground text-sm font-semibold">
                     {editing === 'new'
-                      ? 'New Knowledge Document'
-                      : 'Edit Document'}
+                      ? t('newDocHeading')
+                      : t('editDocHeading')}
                   </h4>
                   <Button
                     variant="ghost"
@@ -414,7 +460,7 @@ export function AiKnowledgeCard({
                     onClick={cancelEdit}
                     className="h-7 text-xs"
                   >
-                    Cancel
+                    {t('cancel')}
                   </Button>
                 </div>
 
@@ -446,8 +492,9 @@ export function AiKnowledgeCard({
                     className="font-mono text-xs leading-relaxed"
                   />
                   <p className="text-muted-foreground text-[11px]">
-                    Content will be automatically chunked and indexed into
-                    vector embeddings for the AI sales assistant.
+                    {hasEmbeddingsKey
+                      ? t('autoChunkSemanticHint')
+                      : t('autoChunkKeywordHint')}
                   </p>
                 </div>
 

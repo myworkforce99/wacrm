@@ -336,4 +336,18 @@ describe('POST /api/social/publish', () => {
     });
     expect(mocks.publishInstagramPost).not.toHaveBeenCalled();
   });
+
+  it('rejects mismatched internal secret length without throwing', async () => {
+    process.env.INTERNAL_API_SECRET = 'super-secret-123';
+    mocks.getCurrentAccount.mockRejectedValueOnce(new Error('no session'));
+
+    const req = new NextRequest('http://localhost/api/social/publish', {
+      method: 'POST',
+      headers: { 'x-internal-secret': 'short' },
+      body: JSON.stringify({ post_id: 'post-1' }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(401);
+  });
 });

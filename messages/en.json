@@ -47,7 +47,11 @@
     "menuSignOut": "Sign out",
     "properties": "Properties",
     "integrations": "Integrations",
-    "socialMedia": "Social Media"
+    "socialMedia": "Social Media",
+    "availability": "Availability",
+    "availabilityOnline": "You are now marked as available",
+    "availabilityOffline": "You are now marked as unavailable",
+    "availabilityError": "Failed to update availability"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -72,7 +76,34 @@
     "integrations": "Integrations",
     "team": "Team",
     "socialMedia": "Social Media",
-    "searchPlaceholder": "Search leads, properties..."
+    "searchPlaceholder": "Search leads, properties...",
+    "availability": "Availability",
+    "availabilityOnline": "You are now marked as available",
+    "availabilityOffline": "You are now marked as unavailable",
+    "availabilityError": "Failed to update availability",
+    "theme": "Theme",
+    "commandNavDashboardDesc": "Main metrics and performance overview",
+    "commandNavContactsDesc": "Manage leads and buyer database",
+    "commandNavPipelinesDesc": "Deal pipeline and sales stages",
+    "commandNavInboxDesc": "Shared WhatsApp team chat workspace",
+    "commandNavPropertiesDesc": "Inventory listings, project specs and pricing",
+    "commandNavVisitsDesc": "Site visit bookings and logistics",
+    "commandNavBroadcastsDesc": "Bulk campaign messaging",
+    "commandNavIntegrationsDesc": "Property portals and lead source connections",
+    "commandNavSocialMediaDesc": "Instagram and Facebook posts and calendar",
+    "commandNavAutomationsDesc": "Trigger-action workflow rules",
+    "commandNavFlowsDesc": "Interactive lead qualification flows",
+    "commandNavAgentsDesc": "AI sales assistants and knowledge base",
+    "commandNavTeamDesc": "Team command center, targets and capacity",
+    "commandNavSettingsDesc": "Workspace preferences, WhatsApp and team",
+    "commandUnnamedContact": "Unnamed Contact",
+    "commandContactType": "Contact",
+    "commandUnnamedProperty": "Property Listing",
+    "commandPropertyType": "Property",
+    "commandSearchTitle": "Command Search",
+    "commandNoResults": "No results found for \"{query}\"",
+    "commandNavigateHint": "Navigate with ↑ and ↓",
+    "commandSelectHint": "Select with ↵"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -223,7 +254,17 @@
       "unknown": "Unknown",
       "tabAll": "All",
       "tabMine": "Mine",
-      "tabUnassigned": "Unassigned"
+      "tabUnassigned": "Unassigned",
+      "sourceFilter": "Source",
+      "allSources": "All sources",
+      "configFilter": "Config",
+      "allConfigs": "All configurations",
+      "budgetFilter": "Budget",
+      "allBudgets": "All budgets",
+      "budget_under_50l": "Under ₹50 L",
+      "budget_50l_1cr": "₹50 L – ₹1 Cr",
+      "budget_1cr_2cr": "₹1 Cr – ₹2 Cr",
+      "budget_above_2cr": "Above ₹2 Cr"
     },
     "messageThread": {
       "backToConversations": "Back to conversations",
@@ -311,7 +352,12 @@
       "send": "Send",
       "quickReplyNamePrompt": "Name this quick reply:",
       "quickReplySaved": "Saved as a quick reply.",
-      "quickReplySaveError": "Couldn't save the quick reply."
+      "quickReplySaveError": "Couldn't save the quick reply.",
+      "fileTooLarge": "File is {size} MB — maximum allowed size is {limit} MB.",
+      "uploadFailed": "Upload failed.",
+      "gateSendMessages": "send messages",
+      "quickReplyNamePlaceholder": "e.g. Site visit confirmation",
+      "save": "Save"
     },
     "bubble": {
       "photo": "Photo",
@@ -399,7 +445,50 @@
       "claimToSendCostSheet": "Claim lead to send cost sheet",
       "claimToEditRequirements": "Claim lead to edit requirements",
       "claimToAddNotes": "Claim lead to add internal notes",
-      "claimToManageTags": "Claim lead to manage tags"
+      "claimToManageTags": "Claim lead to manage tags",
+      "noteAdded": "Internal note added",
+      "noteAddFailed": "Failed to add note",
+      "requirementsSaved": "Requirements updated",
+      "requirementsSaveFailed": "Failed to save requirements",
+      "tagAdded": "Tag added",
+      "tagAddFailed": "Failed to add tag",
+      "tagRemoved": "Tag removed",
+      "tagRemoveFailed": "Failed to remove tag",
+      "scheduleVisit": "Schedule Visit",
+      "costSheet": "Cost Sheet",
+      "requirementsTitle": "Requirements",
+      "edit": "Edit",
+      "budgetLabel": "Budget",
+      "bhkPreference": "BHK Preference",
+      "anyConfiguration": "Any configuration",
+      "locationLabel": "Location",
+      "notSpecified": "Not specified",
+      "possessionLabel": "Possession",
+      "readyToMoveShort": "Ready to move",
+      "underConstructionShort": "Under constr.",
+      "anyPossession": "Any",
+      "sourceLabel": "Source",
+      "addTag": "Add",
+      "editRequirementsTitle": "Edit Real Estate Requirements",
+      "minBudgetLabel": "Min Budget (₹)",
+      "maxBudgetLabel": "Max Budget (₹)",
+      "bhkConfigLabel": "BHK Configuration",
+      "preferredLocationLabel": "Preferred Location",
+      "preferredLocationPlaceholder": "e.g. Whitefield, Bengaluru",
+      "possessionTimelineLabel": "Possession Timeline",
+      "anyTimeline": "Any Timeline",
+      "readyToMove": "Ready to Move",
+      "underConstructionOk": "Under Construction OK",
+      "propertyTypeLabel": "Property Type",
+      "typeApartment": "Apartment",
+      "typeVilla": "Villa",
+      "typePlot": "Plot",
+      "typeCommercial": "Commercial",
+      "buyerIntentLabel": "Buyer Intent",
+      "intentSelfUse": "Self Use / End Use",
+      "intentInvestment": "Investment",
+      "cancel": "Cancel",
+      "saveRequirements": "Save Requirements"
     },
     "aiBanner": {
       "pausedTitle": "AI assistant is paused here",
@@ -481,7 +570,10 @@
       "location": "Location",
       "source": "Source",
       "status": "Status",
-      "lastContact": "Last Contact"
+      "lastContact": "Last Contact",
+      "gateAddImportContacts": "add or import contacts",
+      "gateDeleteContacts": "delete contacts",
+      "gateReassignContacts": "reassign contacts"
     },
     "form": {
       "addTitle": "Add Contact",
@@ -724,7 +816,9 @@
       "toastCreated": "Created \"{name}\".",
       "toastRenameFailed": "Could not rename field.",
       "toastDeleteFailed": "Could not delete field.",
-      "toastDeleted": "Deleted \"{name}\"."
+      "toastDeleted": "Deleted \"{name}\".",
+      "cancel": "Cancel",
+      "delete": "Delete"
     },
     "bulkReassign": {
       "title": "Reassign Leads",
@@ -786,7 +880,10 @@
       "scheduleVisit": "Schedule Visit",
       "chatOnWhatsApp": "WhatsApp",
       "callBuyer": "Call",
-      "exportDeals": "Export"
+      "exportDeals": "Export",
+      "gateExportDeals": "export deals",
+      "gateCreatePipelines": "create pipelines",
+      "gateCreateDeals": "create deals"
     },
     "table": {
       "deal": "Deal & Details",
@@ -947,7 +1044,8 @@
       },
       "errorLoad": "Failed to load broadcasts",
       "broadcastInProgress": "Broadcast in progress",
-      "retry": "Retry"
+      "retry": "Retry",
+      "gateCreateBroadcasts": "create broadcasts"
     },
     "status": {
       "draft": "Draft",
@@ -1167,7 +1265,8 @@
         "updateError": "Failed to update",
         "duplicateError": "Failed to duplicate",
         "deleteError": "Failed to delete"
-      }
+      },
+      "gateCreate": "create automations"
     },
     "edit": {
       "loading": "Loading...",
@@ -1378,8 +1477,29 @@
         "matchWord": "Whole word",
         "matchWordHint": "Matches the keyword only as a standalone word, so \"k\" no longer fires on \"thanks\". Best for short keywords in space-separated languages; use Contains for languages written without spaces.",
         "matchExact": "Exact",
-        "closeConversationHint": "Sets the conversation status to \"closed\". No configuration needed."
-      }
+        "closeConversationHint": "Sets the conversation status to \"closed\". No configuration needed.",
+        "webhookDefaultHint": "Sends lead and conversation details automatically as JSON.",
+        "showAdvancedPayload": "Advanced: Customize JSON payload",
+        "hideAdvancedPayload": "Hide custom JSON payload"
+      },
+      "scheduleFrequencyLabel": "Repeat",
+      "scheduleTimeLabel": "Time",
+      "scheduleFreqDaily": "Every day",
+      "scheduleFreqWeekdays": "Weekdays (Mon–Fri)",
+      "scheduleFreqWeekends": "Weekends (Sat–Sun)",
+      "scheduleFreqMon": "Every Monday",
+      "scheduleFreqTue": "Every Tuesday",
+      "scheduleFreqWed": "Every Wednesday",
+      "scheduleFreqThu": "Every Thursday",
+      "scheduleFreqFri": "Every Friday",
+      "scheduleFreqSat": "Every Saturday",
+      "scheduleFreqSun": "Every Sunday",
+      "scheduleUseVisual": "Use simple time picker",
+      "scheduleUseCustom": "Custom schedule (advanced)",
+      "previewEmptyText": "No message text yet",
+      "previewEmptyBody": "No body text yet",
+      "previewPickTemplate": "Select a template",
+      "previewEmptyUrl": "No URL configured"
     }
   },
   "Flows": {
@@ -1399,7 +1519,7 @@
       "deleteError": "Couldn't delete flow.",
       "updateError": "Couldn't update flow.",
       "emptyTitle": "No flows yet",
-      "emptyDesc": "Build your first conversation — a welcome menu, an order lookup, an FAQ bot. Customers tap buttons; the bot routes them to the right answer (or the right agent).",
+      "emptyDesc": "Build your first conversation — a property inquiry menu, site visit booking bot, or brochure & price-sheet assistant. Buyers tap buttons; the bot routes them to the right answer or advisor.",
       "createFirst": "Create your first flow",
       "createTitle": "Create a new flow",
       "createDesc": "Start from a template or build from scratch.",
@@ -1417,7 +1537,9 @@
       "triggerFirstInbound": "Triggers on a contact's first-ever inbound message",
       "triggerManual": "Manual trigger",
       "upgradeRequired": "Qualifier Flows require the Growth or Pro plan.",
-      "upgradeAction": "Upgrade"
+      "upgradeAction": "Upgrade",
+      "deleteTitle": "Delete flow",
+      "gateCreate": "create flows"
     },
     "edit": {
       "notFound": "Flow not found.",
@@ -1427,7 +1549,7 @@
     "logs": {
       "title": "Runs",
       "description": "The 50 most recent times this flow ran. Expand a row to see the engine's per-step log.",
-      "emptyState": "No runs yet. Trigger the flow from a personal WhatsApp number to see it appear here.",
+      "emptyState": "No runs yet. Trigger this flow from an incoming WhatsApp message to see runs appear here.",
       "loadError": "Couldn't load runs.",
       "unknownContact": "Unknown contact",
       "atNode": "at {node}",
@@ -1441,7 +1563,17 @@
       "statusHandedOff": "Handed off",
       "statusTimedOut": "Timed out",
       "statusPaused": "Paused by agent",
-      "statusFailed": "Failed"
+      "statusFailed": "Failed",
+      "inProgress": "In progress",
+      "eventStarted": "Flow started",
+      "eventStepReached": "Step reached",
+      "eventMessageSent": "Message sent",
+      "eventReplyReceived": "Reply received",
+      "eventFallback": "Reprompted buyer",
+      "eventHandoff": "Handed off to agent",
+      "eventTimeout": "Session timed out",
+      "eventError": "Step error",
+      "eventCompleted": "Flow completed"
     },
     "builder": {
       "triggerTitle": "Trigger",
@@ -1454,7 +1586,7 @@
       "entryNodeTitle": "Entry node:",
       "entryNodePlaceholder": "Pick the first node…",
       "nodesTitle": "Nodes ({count})",
-      "nodesEmpty": "Add a <strong>Start</strong> node, then a <strong>Send buttons</strong> node, then a <strong>Handoff</strong> — that's the welcome-menu shape from the brief.",
+      "nodesEmpty": "Add a <strong>Start</strong> node, then a <strong>Send buttons</strong> node, then a <strong>Handoff</strong> — buyers tap an option and get routed right away.",
       "addNode": "Add node",
       "setAsEntry": "Set as entry",
       "removeNode": "Remove node",
@@ -1474,8 +1606,8 @@
         "advancesTo": "Advances to",
         "textToCustomer": "Text sent to the customer",
         "promptToCustomer": "Prompt sent to the customer",
-        "varKeyLabel": "Variable key (stored in flow_runs.vars; alphanumeric + underscore)",
-        "varKeyPlaceholder": "e.g. name, email, company",
+        "varKeyLabel": "Saved answer label",
+        "varKeyPlaceholder": "e.g. budget, bhk, location",
         "varKeyHelp": "Interpolate in downstream prompts and handoff notes with",
         "advanceAfterCapture": "After capturing, advance to",
         "internalNote": "Internal note (for the agent picking up)",
@@ -1512,7 +1644,7 @@
         "actionLabel": "Action",
         "addTag": "Add tag",
         "removeTag": "Remove tag",
-        "tagUuidPlaceholder": "Tag UUID",
+        "tagUuidPlaceholder": "No tags created yet — create tags in Settings",
         "thenAdvanceTo": "Then advance to",
         "mediaTypeLabel": "Media type",
         "imageLabel": "Image (PNG, JPEG, WebP)",
@@ -1524,7 +1656,7 @@
         "clickToUpload": "Click to upload (max 16 MB)",
         "captionLabel": "Caption (optional, shown under the media)",
         "filenameLabel": "Filename shown to the customer (documents only)",
-        "filenamePlaceholder": "invoice.pdf",
+        "filenamePlaceholder": "brochure.pdf",
         "advanceAfterSending": "After sending, advance to",
         "pickNextNode": "Pick a next node…",
         "none": "— None —",
@@ -1532,7 +1664,27 @@
         "fileUploaded": "File uploaded.",
         "uploadFailed": "Upload failed.",
         "fileTooLarge": "File is {size} MB — limit is 16 MB.",
-        "defaultOptionTitle": "Option"
+        "defaultOptionTitle": "Option",
+        "varKeyFriendlyHelp": "Saves the buyer reply under this label so your team can review it in run history.",
+        "noTagsYet": "No tags created yet — create tags in Settings.",
+        "updateFieldValuePlaceholder": "e.g. Whitefield, 3BHK, or buyer name",
+        "fieldOptionName": "Contact Name",
+        "fieldOptionEmail": "Email",
+        "fieldOptionCompany": "Company",
+        "fieldOptionBudgetMin": "Min Budget",
+        "fieldOptionBudgetMax": "Max Budget",
+        "fieldOptionLocation": "Preferred Location",
+        "fieldOptionConfiguration": "BHK / Configuration",
+        "fieldOptionPropertyType": "Property Type",
+        "fieldOptionPossession": "Possession Timeline",
+        "fieldOptionIntent": "Buyer Intent",
+        "fieldOptionSource": "Lead Source",
+        "assignModeLabel": "Assignment mode",
+        "assignRoundRobin": "Round-robin (least busy agent)",
+        "assignSpecific": "Specific team member",
+        "assignAgentLabel": "Team member",
+        "pickAgent": "Pick a team member…",
+        "noAgentsYet": "No team members available."
       },
       "categories": {
         "messaging": "Messaging",
@@ -1619,7 +1771,9 @@
       "modeAdd": "Add",
       "modeRemove": "Remove",
       "tagPicked": "{mode} tag {tag}…",
-      "tagNone": "{mode} tag (none picked)"
+      "tagNone": "{mode} tag (none picked)",
+      "roundRobin": "Round Robin",
+      "specificAgent": "Specific Agent"
     },
     "header": {
       "backToFlows": "Back to Flows",
@@ -2248,9 +2402,9 @@
       "keywordSearchOn": " Using keyword search — add an embeddings key above for semantic search.",
       "noDocs": "No documents yet.",
       "editDocTitle": "Title",
-      "editDocTitlePlaceholder": "e.g. Returns & refunds policy",
+      "editDocTitlePlaceholder": "e.g. Skyline Towers brochure & pricing",
       "editDocContent": "Content",
-      "editDocContentPlaceholder": "Paste the FAQ answer, policy text, or product details…",
+      "editDocContentPlaceholder": "Paste project specifications, pricing, RERA details, or buyer FAQs…",
       "cancel": "Cancel",
       "saveDoc": "Save document",
       "addDoc": "Add document",
@@ -2258,7 +2412,23 @@
       "reindexTooltip": "Re-embed all documents (e.g. after adding an embeddings key)",
       "editDoc": "Edit",
       "deleteDoc": "Delete",
-      "loading": "Loading…"
+      "loading": "Loading…",
+      "fileLoaded": "Loaded file: {name}",
+      "extractFailed": "Could not extract readable text from this file",
+      "fileReadFailed": "Failed to read file",
+      "extractingPdf": "Extracting text from PDF…",
+      "uploadTitle": "Upload Property Brochure or FAQ Document",
+      "uploadHint": "Drag and drop PDF brochures, project specifications, or FAQ documents (.txt, .md, .pdf, .json) to index knowledge.",
+      "emptyHint": "Upload project brochures or click \"+ Add document\" to provide context on properties, pricing, and FAQs.",
+      "indexedDocsCount": "Knowledge Documents ({count})",
+      "searchModeHeader": "Search Mode",
+      "chunkCount": "{count} {count, plural, =1 {chunk} other {chunks}}",
+      "statusSemanticIndexed": "Vector Indexed",
+      "statusKeywordIndexed": "Keyword Search",
+      "newDocHeading": "New Knowledge Document",
+      "editDocHeading": "Edit Document",
+      "autoChunkSemanticHint": "Content will be automatically chunked and indexed into vector embeddings for the AI sales assistant.",
+      "autoChunkKeywordHint": "Content will be automatically chunked and indexed for keyword search by the AI sales assistant."
     },
     "billingTab": {
       "accessRestrictedTitle": "Access Restricted",
@@ -2595,7 +2765,8 @@
       "statusNoShow": "No Show",
       "statusRescheduled": "Rescheduled",
       "toastStatusUpdated": "Visit status updated.",
-      "toastStatusError": "Failed to update visit status."
+      "toastStatusError": "Failed to update visit status.",
+      "gateScheduleVisits": "schedule visits"
     },
     "schedule": {
       "title": "Schedule Visit",
@@ -2853,7 +3024,9 @@
       "addConfigureArrow": "+ Configure →",
       "adminRequired": "Admin permissions required",
       "metaLeadAdsConnected": "Meta Lead Ads connected successfully!",
-      "oauthFailed": "Meta connection failed: {error}"
+      "oauthFailed": "Meta connection failed: {error}",
+      "statusUnavailable": "Unavailable",
+      "captureEmailUnavailable": "Email forwarding capture is not enabled on this workspace."
     },
     "modal": {
       "manageTitle": "Manage {portal}",
@@ -2894,7 +3067,11 @@
       "connecting": "Connecting…",
       "markedConnected": "{portal} marked as connected!",
       "disconnected": "{portal} disconnected.",
-      "updateFailed": "Failed to update integration"
+      "updateFailed": "Failed to update integration",
+      "copyHeaderSuccess": "Authorization header copied to clipboard",
+      "copyHeaderFailed": "Failed to copy Authorization header",
+      "keyRevealedHeaderHint": "Send this Authorization: Bearer header with your webhook POST requests. Copy it now — it will not be shown again.",
+      "keyEmptyHeaderHint": "Generate a scoped key to authenticate requests using the Authorization: Bearer header."
     },
     "portals": {
       "99acres": {
@@ -2907,10 +3084,10 @@
         "instructions": "1. Log in to your Housing.com dashboard.\n2. Navigate to Account Settings > Communications.\n3. Add the capture email above to the 'CC Email' field.\n4. Save settings and click Send Test Lead."
       },
       "MetaLeadAds": {
-        "instructions": "1. Click Connect Page above to authorize your Facebook Page for Lead Ads.\n2. Or use Zapier / Pabbly / Make to POST form leads to the Webhook URL above.\n3. Map Full Name, Phone Number, Email, and BHK fields.\n4. Click Send Test Lead to verify routing."
+        "instructions": "1. Click Connect Page above to authorize your Facebook Page for Lead Ads.\n2. Select the Facebook Page running your Lead Ads campaigns.\n3. New leads from your Instant Forms will automatically appear in Leads & Inbox.\n4. Click Send Test Lead to verify routing."
       },
       "CustomWebhooks": {
-        "instructions": "1. Generate a Webhook Key above and copy the live Webhook URL.\n2. Configure your landing page or form to POST JSON (or form-encoded) payloads with phone, name, email, and location.\n3. Click Send Test Lead to verify."
+        "instructions": "1. Generate a Webhook Key above and copy the Authorization header.\n2. Configure your landing page or form to POST JSON (or form-encoded) payloads to the Webhook Endpoint with the Authorization: Bearer header.\n3. Click Send Test Lead to verify."
       },
       "Gmail": {
         "instructions": "1. Open Gmail settings > 'Forwarding and POP/IMAP'.\n2. Click 'Add a forwarding address' and enter the Universal Capture Email.\n3. Gmail will send a confirmation link/code — it will appear right here automatically so you can verify in 1 click.\n4. Create a filter to forward real estate portal alert emails."
@@ -3066,7 +3243,12 @@
       "noFilteredResults": "No posts match your filters",
       "needsReviewBanner": "{count} {count, plural, =1 {draft is} other {drafts are}} awaiting admin review & approval",
       "viewAllDrafts": "Review Drafts",
-      "scheduleOnDate": "Schedule on this Day"
+      "scheduleOnDate": "Schedule on this Day",
+      "gateConnectFirst": "connect an account first",
+      "gateCreatePosts": "create posts",
+      "kpiTotalPosts": "Total Posts",
+      "kpiDraftsReview": "Drafts / Review",
+      "postsCount": "{filtered} of {total} posts"
     },
     "composer": {
       "title": "New Post",
@@ -3120,7 +3302,23 @@
       "schedulePresetTomorrow": "Tomorrow 10 AM",
       "schedulePreset3d": "In 3 days",
       "schedulePastError": "Please choose a future date and time.",
-      "scheduleSummary": "Will publish automatically on {time}"
+      "scheduleSummary": "Will publish automatically on {time}",
+      "updateFailed": "Update failed",
+      "enterPropertyDetails": "Please enter property details to generate a caption",
+      "generateFailed": "Failed to generate caption",
+      "captionGenerated": "Caption generated",
+      "aiGenerationFailed": "AI generation failed",
+      "onlyImagesSupported": "Only image files (PNG, JPG, WebP) are supported",
+      "selectAccountError": "Please select an account",
+      "draftSaved": "Draft saved",
+      "saveDraftFailed": "Failed to save draft",
+      "selectDateTimeError": "Please select a date and time",
+      "scheduleFailed": "Failed to schedule post",
+      "createRecordFailed": "Failed to create post record",
+      "publishFailed": "Publish failed",
+      "unknownError": "Unknown error",
+      "postPreviewAlt": "Post preview",
+      "charactersCount": "{count} chars"
     },
     "preview": {
       "title": "Post Preview",
@@ -3201,7 +3399,15 @@
       "disconnect": "Disconnect",
       "connectInstagram": "Connect Instagram",
       "connectFacebook": "Connect Facebook Page",
-      "tokenExpiresSoon": "Token expires in {days} days — reconnect soon"
+      "tokenExpiresSoon": "Token expires in {days} days — reconnect soon",
+      "disconnectSuccess": "Account disconnected successfully",
+      "disconnectError": "Failed to disconnect account",
+      "disconnectConfirmTitle": "Disconnect social account?",
+      "disconnectConfirmDescription": "Are you sure you want to disconnect {name}? Scheduled posts for this account will not publish until reconnected.",
+      "cancel": "Cancel",
+      "connectedInstagramSuccess": "Instagram connected successfully!",
+      "connectedFacebookSuccess": "Facebook Page connected successfully!",
+      "oauthFailed": "Connection failed: {error}"
     },
     "errors": {
       "publishFailed": "Failed to publish post: {message}",
@@ -3209,6 +3415,15 @@
       "missingMedia": "Please upload an image before publishing",
       "imageTooLarge": "Image must be under 8 MB for Instagram and Facebook",
       "instagramAspectRatioWarning": "Instagram feed posts require an aspect ratio between 4:5 and 1.91:1; this image may be rejected by Meta."
+    },
+    "pageSelect": {
+      "title": "Choose Account to Connect",
+      "description": "Select which Page or account you want to connect to this workspace.",
+      "loadError": "Could not load available accounts. Please try connecting again.",
+      "saveError": "Failed to connect the selected account.",
+      "cancel": "Cancel",
+      "connecting": "Connecting…",
+      "confirm": "Connect Selected"
     }
   },
   "SuperAdmin": {
@@ -3306,5 +3521,8 @@
     "tierPro": "Pro",
     "checkoutError": "Failed to start checkout",
     "portalError": "Failed to open billing portal"
+  },
+  "TemplateManager": {
+    "bodyPlaceholder": "Hi {{1}}, your site visit for {{2}} is confirmed."
   }
 }

@@ -30,10 +30,12 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { useCan } from '@/hooks/use-can';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -170,6 +172,8 @@ export function MessageComposer({
   const [interactivePayload, setInteractivePayload] =
     useState<InteractiveMessagePayload>(blankButtonsPayload);
   const [savingQuickReply, setSavingQuickReply] = useState(false);
+  const [saveQuickReplyOpen, setSaveQuickReplyOpen] = useState(false);
+  const [quickReplyName, setQuickReplyName] = useState('');
   const [quickReplyOpen, setQuickReplyOpen] = useState(false);
 
   // Media attachment state. `draft` holds an uploaded-but-not-yet-sent
@@ -338,13 +342,18 @@ export function MessageComposer({
   }, [interactivePayload, onSendInteractive, replyTo?.id, onClearReply]);
 
   // Persist the current builder payload as a reusable interactive snippet.
-  const saveAsQuickReply = useCallback(async () => {
+  const openSaveQuickReplyDialog = useCallback(() => {
     const result = validateInteractivePayload(interactivePayload);
     if (!result.ok) {
       toast.error(result.error);
       return;
     }
-    const title = window.prompt(t('quickReplyNamePrompt'))?.trim();
+    setQuickReplyName('');
+    setSaveQuickReplyOpen(true);
+  }, [interactivePayload]);
+
+  const confirmSaveQuickReply = useCallback(async () => {
+    const title = quickReplyName.trim();
     if (!title) return;
     setSavingQuickReply(true);
     try {
@@ -363,12 +372,14 @@ export function MessageComposer({
         return;
       }
       toast.success(t('quickReplySaved'));
+      setSaveQuickReplyOpen(false);
+      setQuickReplyName('');
     } catch {
       toast.error(t('quickReplySaveError'));
     } finally {
       setSavingQuickReply(false);
     }
-  }, [interactivePayload, t]);
+  }, [interactivePayload, quickReplyName, t]);
 
   // A picked quick reply: text fills the composer; interactive opens the
   // builder pre-filled so the agent can tweak before sending.
@@ -411,9 +422,10 @@ export function MessageComposer({
         const max = MEDIA_MAX_BYTES_BY_KIND[kind];
         if (file.size > max) {
           toast.error(
-            `File is ${(file.size / 1024 / 1024).toFixed(1)} MB — ${kind} limit is ${Math.round(
-              max / 1024 / 1024
-            )} MB.`
+            t('fileTooLarge', {
+              size: (file.size / 1024 / 1024).toFixed(1),
+              limit: Math.round(max / 1024 / 1024),
+            })
           );
           return;
         }
@@ -432,12 +444,12 @@ export function MessageComposer({
           caption: '',
         });
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : 'Upload failed.');
+        toast.error(err instanceof Error ? err.message : t('uploadFailed'));
       } finally {
         setBusy(false);
       }
     },
-    [removeStaged]
+    [removeStaged, t]
   );
 
   const handlePicked = useCallback(
@@ -797,7 +809,7 @@ export function MessageComposer({
             variant="ghost"
             size="sm"
             canAct={!readOnly && !isLocked}
-            gateReason="send messages"
+            gateReason={t('gateSendMessages')}
             title={readOnly ? undefined : t('sendTemplate')}
             className="text-muted-foreground hover:text-foreground hidden h-9 w-9 shrink-0 p-0 sm:inline-flex"
             onClick={onOpenTemplates}
@@ -809,7 +821,7 @@ export function MessageComposer({
             variant="ghost"
             size="sm"
             canAct={!readOnly && !isLocked}
-            gateReason="send messages"
+            gateReason={t('gateSendMessages')}
             disabled={drafting || isLocked}
             title={readOnly ? undefined : t('draftWithAI')}
             className="text-muted-foreground hover:text-primary hidden h-9 w-9 shrink-0 p-0 sm:inline-flex"
@@ -854,7 +866,7 @@ export function MessageComposer({
           <GatedButton
             size="sm"
             canAct={!readOnly && !isLocked}
-            gateReason="send messages"
+            gateReason={t('gateSendMessages')}
             disabled={!text.trim() || sessionExpired || sending || isLocked}
             onClick={handleSend}
             className="bg-primary hover:bg-primary/90 h-9 w-9 shrink-0 p-0 disabled:opacity-40"
@@ -889,7 +901,7 @@ export function MessageComposer({
             <Button
               variant="outline"
               disabled={savingQuickReply}
-              onClick={saveAsQuickReply}
+              onClick={openSaveQuickReplyDialog}
             >
               {savingQuickReply ? (
                 <Loader2 className="mr-1 h-4 w-4 animate-spin" />
@@ -901,6 +913,53 @@ export function MessageComposer({
             <Button onClick={sendInteractive}>
               <Send className="mr-1 h-4 w-4" />
               {t('send')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Save quick-reply name dialog (replaces native window.prompt). */}
+      <Dialog
+        open={saveQuickReplyOpen}
+        onOpenChange={(open) => {
+          if (!savingQuickReply) setSaveQuickReplyOpen(open);
+        }}
+      >
+        <DialogContent className="w-full max-w-[95vw] p-4 sm:max-w-sm sm:p-6">
+          <DialogHeader>
+            <DialogTitle>{t('saveAsQuickReply')}</DialogTitle>
+            <DialogDescription>{t('quickReplyNamePrompt')}</DialogDescription>
+          </DialogHeader>
+          <Input
+            value={quickReplyName}
+            onChange={(e) => setQuickReplyName(e.target.value)}
+            placeholder={t('quickReplyNamePlaceholder')}
+            autoFocus
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && quickReplyName.trim()) {
+                e.preventDefault();
+                void confirmSaveQuickReply();
+              }
+            }}
+          />
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={savingQuickReply}
+              onClick={() => setSaveQuickReplyOpen(false)}
+            >
+              {t('cancel')}
+            </Button>
+            <Button
+              type="button"
+              disabled={!quickReplyName.trim() || savingQuickReply}
+              onClick={() => void confirmSaveQuickReply()}
+            >
+              {savingQuickReply && (
+                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+              )}
+              {t('save')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -997,7 +1056,7 @@ function MediaDraftPreview({
         <GatedButton
           size="sm"
           canAct={!readOnly}
-          gateReason="send messages"
+          gateReason={t('gateSendMessages')}
           disabled={busy}
           onClick={onSend}
           className={cn(

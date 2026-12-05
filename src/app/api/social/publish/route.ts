@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentAccount } from '@/lib/auth/account';
 import { canPublishSocialPost } from '@/lib/auth/roles';
@@ -14,9 +15,13 @@ export async function POST(request: NextRequest) {
   const internalSecret = request.headers.get('x-internal-secret');
   const configuredSecret = process.env.INTERNAL_API_SECRET;
 
-  const isInternal = Boolean(
-    configuredSecret && internalSecret && internalSecret === configuredSecret
-  );
+  const isInternal = (() => {
+    if (!configuredSecret || !internalSecret) return false;
+    const bufA = Buffer.from(internalSecret, 'utf8');
+    const bufB = Buffer.from(configuredSecret, 'utf8');
+    if (bufA.length !== bufB.length) return false;
+    return crypto.timingSafeEqual(bufA, bufB);
+  })();
 
   if (!isInternal) {
     try {

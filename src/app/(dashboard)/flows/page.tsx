@@ -98,6 +98,8 @@ export default function FlowsPage() {
   const [newName, setNewName] = useState('');
   const [creating, setCreating] = useState(false);
   const [templates, setTemplates] = useState<TemplateSummary[]>([]);
+  const [pendingDelete, setPendingDelete] = useState<FlowRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -204,18 +206,23 @@ export default function FlowsPage() {
     }
   }
 
-  async function handleDelete(flow: FlowRow) {
-    const yes = window.confirm(t('deleteConfirm', { name: flow.name }));
-    if (!yes) return;
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setDeleting(true);
     try {
-      const res = await fetch(`/api/flows/${flow.id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/flows/${pendingDelete.id}`, {
+        method: 'DELETE',
+      });
       if (!res.ok) throw new Error(`Delete failed: ${res.status}`);
-      setFlows((prev) => prev.filter((f) => f.id !== flow.id));
+      setFlows((prev) => prev.filter((f) => f.id !== pendingDelete.id));
       toast.success(t('deleteSuccess'));
       vibrate([50, 100, 50]);
+      setPendingDelete(null);
     } catch (err) {
       console.error(err);
       toast.error(t('deleteError'));
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -268,21 +275,16 @@ export default function FlowsPage() {
       <div className="space-y-6 p-6">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-foreground text-2xl font-semibold">
-                {t('title')}
-              </h1>
-              <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-amber-300 uppercase">
-                {t('beta')}
-              </span>
-            </div>
+            <h1 className="text-foreground text-2xl font-semibold">
+              {t('title')}
+            </h1>
             <p className="text-muted-foreground mt-1 text-sm">
               {t('description')}
             </p>
           </div>
           <GatedButton
             canAct={canCreate}
-            gateReason="create flows"
+            gateReason={t('gateCreate')}
             onClick={() => setCreateOpen(true)}
             className="inline-flex"
           >
@@ -306,7 +308,7 @@ export default function FlowsPage() {
                 key={flow.id}
                 flow={flow}
                 onEdit={() => router.push(`/flows/${flow.id}`)}
-                onDelete={() => handleDelete(flow)}
+                onDelete={() => setPendingDelete(flow)}
                 onToggle={(next) => toggleActive(flow, next)}
                 t={t}
               />
@@ -393,6 +395,41 @@ export default function FlowsPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        <Dialog
+          open={!!pendingDelete}
+          onOpenChange={(v) => !v && !deleting && setPendingDelete(null)}
+        >
+          <DialogContent className="w-full max-w-[95vw] p-4 sm:max-w-md sm:p-6">
+            <DialogHeader>
+              <DialogTitle>{t('deleteTitle')}</DialogTitle>
+              <DialogDescription>
+                {t('deleteConfirm', { name: pendingDelete?.name ?? '' })}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button
+                variant="ghost"
+                onClick={() => setPendingDelete(null)}
+                disabled={deleting}
+              >
+                {t('cancel')}
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => void confirmDelete()}
+                disabled={deleting}
+              >
+                {deleting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Trash2 className="h-4 w-4" />
+                )}
+                {t('delete')}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </PullToRefresh>
   );
@@ -420,7 +457,7 @@ function EmptyState({
       </p>
       <GatedButton
         canAct={canCreate}
-        gateReason="create flows"
+        gateReason={t('gateCreate')}
         onClick={onCreate}
         className="mt-5"
       >

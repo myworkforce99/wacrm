@@ -41,6 +41,7 @@ const pageTitles: Record<string, string> = {
   '/properties': 'properties',
   '/team': 'team',
   '/integrations': 'integrations',
+  '/social-media': 'socialMedia',
 };
 
 function getPageTitleKey(pathname: string): string {
@@ -92,12 +93,10 @@ export function Header({ onOpenSidebar }: HeaderProps) {
       if (!res.ok) throw new Error('Failed to update availability');
       await refreshProfile();
       toast.success(
-        isAvailable
-          ? 'You are now marked as available'
-          : 'You are now marked as unavailable'
+        isAvailable ? t('availabilityOnline') : t('availabilityOffline')
       );
     } catch {
-      toast.error('Failed to update availability');
+      toast.error(t('availabilityError'));
     } finally {
       setIsUpdatingAvailability(false);
     }
@@ -202,7 +201,9 @@ export function Header({ onOpenSidebar }: HeaderProps) {
             </DropdownMenuItem>
             {accountRole === 'agent' && (
               <div className="flex items-center justify-between px-2 py-1.5 hover:bg-transparent">
-                <span className="pl-1 text-sm font-medium">Availability</span>
+                <span className="pl-1 text-sm font-medium">
+                  {t('availability')}
+                </span>
                 <Switch
                   checked={profile?.is_available}
                   disabled={isUpdatingAvailability}
@@ -212,7 +213,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
             )}
             <DropdownMenuSeparator className="bg-border" />
             <div className="flex items-center justify-between px-2 py-1.5 hover:bg-transparent">
-              <span className="pl-1 text-sm font-medium">Theme</span>
+              <span className="pl-1 text-sm font-medium">{t('theme')}</span>
               <ModeToggle />
             </div>
             <DropdownMenuSeparator className="bg-border" />

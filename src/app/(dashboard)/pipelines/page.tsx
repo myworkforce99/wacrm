@@ -679,7 +679,7 @@ export default function PipelinesPage() {
                 variant="outline"
                 size="sm"
                 canAct={canEditSettings}
-                gateReason="export deals"
+                gateReason={t('gateExportDeals')}
                 onClick={() => {
                   window.open('/api/deals/export', '_self');
                 }}
@@ -693,7 +693,7 @@ export default function PipelinesPage() {
                 variant="outline"
                 size="sm"
                 canAct={canEditSettings}
-                gateReason="create pipelines"
+                gateReason={t('gateCreatePipelines')}
                 onClick={() => setNewPipelineOpen(true)}
                 className="border-border bg-card text-foreground hover:bg-muted text-xs shadow-xs"
               >
@@ -704,7 +704,7 @@ export default function PipelinesPage() {
               <GatedButton
                 size="sm"
                 canAct={canCreateDeals}
-                gateReason="create deals"
+                gateReason={t('gateCreateDeals')}
                 disabled={!selectedPipelineId || stages.length === 0}
                 onClick={() => handleAddDeal()}
                 className="bg-primary text-primary-foreground hover:bg-primary/90 text-xs shadow-xs"
@@ -966,7 +966,7 @@ export default function PipelinesPage() {
             </p>
             <GatedButton
               canAct={canEditSettings}
-              gateReason="create pipelines"
+              gateReason={t('gateCreatePipelines')}
               onClick={() => setNewPipelineOpen(true)}
               className="bg-primary text-primary-foreground hover:bg-primary/90 mt-4"
             >

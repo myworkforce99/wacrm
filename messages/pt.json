@@ -47,7 +47,11 @@
     "menuSignOut": "Sair",
     "properties": "Properties",
     "integrations": "Integrations",
-    "socialMedia": "Mídias sociais"
+    "socialMedia": "Mídias sociais",
+    "availability": "Disponibilidade",
+    "availabilityOnline": "Você agora está marcado como disponível",
+    "availabilityOffline": "Você agora está marcado como indisponível",
+    "availabilityError": "Falha ao atualizar a disponibilidade"
   },
   "Header": {
     "dashboard": "Painel",
@@ -72,7 +76,34 @@
     "integrations": "Integrações",
     "team": "Equipe",
     "socialMedia": "Mídias sociais",
-    "searchPlaceholder": "Search leads, properties..."
+    "searchPlaceholder": "Search leads, properties...",
+    "availability": "Disponibilidade",
+    "availabilityOnline": "Você agora está marcado como disponível",
+    "availabilityOffline": "Você agora está marcado como indisponível",
+    "availabilityError": "Falha ao atualizar a disponibilidade",
+    "theme": "Tema",
+    "commandNavDashboardDesc": "Métricas principais e visão geral de desempenho",
+    "commandNavContactsDesc": "Gerenciar leads e base de compradores",
+    "commandNavPipelinesDesc": "Funil de negócios e etapas de venda",
+    "commandNavInboxDesc": "Caixa de entrada compartilhada do WhatsApp",
+    "commandNavPropertiesDesc": "Inventário de imóveis, detalhes e preços",
+    "commandNavVisitsDesc": "Agendamentos e logística de visitas",
+    "commandNavBroadcastsDesc": "Campanhas de mensagens em massa",
+    "commandNavIntegrationsDesc": "Portais imobiliários e fontes de leads",
+    "commandNavSocialMediaDesc": "Publicações e calendário do Instagram e Facebook",
+    "commandNavAutomationsDesc": "Regras de fluxo gatilho-ação",
+    "commandNavFlowsDesc": "Fluxos interativos de qualificação de leads",
+    "commandNavAgentsDesc": "Assistentes de vendas com IA e base de conhecimento",
+    "commandNavTeamDesc": "Centro de comando da equipe, metas e capacidade",
+    "commandNavSettingsDesc": "Preferências do espaço, WhatsApp e equipe",
+    "commandUnnamedContact": "Contato sem nome",
+    "commandContactType": "Contato",
+    "commandUnnamedProperty": "Imóvel",
+    "commandPropertyType": "Imóvel",
+    "commandSearchTitle": "Busca rápida",
+    "commandNoResults": "Nenhum resultado encontrado para \"{query}\"",
+    "commandNavigateHint": "Navegue com ↑ e ↓",
+    "commandSelectHint": "Selecione com ↵"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
@@ -223,7 +254,17 @@
       "unknown": "Desconhecido",
       "tabAll": "Todos",
       "tabMine": "Meus",
-      "tabUnassigned": "Não atribuídos"
+      "tabUnassigned": "Não atribuídos",
+      "sourceFilter": "Origem",
+      "allSources": "Todas as origens",
+      "configFilter": "Tipo",
+      "allConfigs": "Todas as configurações",
+      "budgetFilter": "Orçamento",
+      "allBudgets": "Todos os orçamentos",
+      "budget_under_50l": "Abaixo de ₹50 L",
+      "budget_50l_1cr": "₹50 L – ₹1 Cr",
+      "budget_1cr_2cr": "₹1 Cr – ₹2 Cr",
+      "budget_above_2cr": "Acima de ₹2 Cr"
     },
     "messageThread": {
       "backToConversations": "Voltar às conversas",
@@ -311,7 +352,12 @@
       "send": "Enviar",
       "quickReplyNamePrompt": "Dê um nome a esta resposta rápida:",
       "quickReplySaved": "Salva como resposta rápida.",
-      "quickReplySaveError": "Não foi possível salvar a resposta rápida."
+      "quickReplySaveError": "Não foi possível salvar a resposta rápida.",
+      "fileTooLarge": "O arquivo tem {size} MB — o tamanho máximo permitido é {limit} MB.",
+      "uploadFailed": "Falha no envio.",
+      "gateSendMessages": "enviar mensagens",
+      "quickReplyNamePlaceholder": "ex: Confirmação de visita",
+      "save": "Salvar"
     },
     "bubble": {
       "photo": "Foto",
@@ -399,7 +445,50 @@
       "claimToSendCostSheet": "Reivindique o lead para enviar a planilha de custos",
       "claimToEditRequirements": "Reivindique o lead para editar requisitos",
       "claimToAddNotes": "Reivindique o lead para adicionar notas internas",
-      "claimToManageTags": "Reivindique o lead para gerenciar tags"
+      "claimToManageTags": "Reivindique o lead para gerenciar tags",
+      "noteAdded": "Nota interna adicionada",
+      "noteAddFailed": "Falha ao adicionar nota",
+      "requirementsSaved": "Requisitos atualizados",
+      "requirementsSaveFailed": "Falha ao salvar requisitos",
+      "tagAdded": "Tag adicionada",
+      "tagAddFailed": "Falha ao adicionar tag",
+      "tagRemoved": "Tag removida",
+      "tagRemoveFailed": "Falha ao remover tag",
+      "scheduleVisit": "Agendar visita",
+      "costSheet": "Planilha de custos",
+      "requirementsTitle": "Requisitos",
+      "edit": "Editar",
+      "budgetLabel": "Orçamento",
+      "bhkPreference": "Preferência de quartos",
+      "anyConfiguration": "Qualquer configuração",
+      "locationLabel": "Localização",
+      "notSpecified": "Não especificado",
+      "possessionLabel": "Entrega",
+      "readyToMoveShort": "Pronto para morar",
+      "underConstructionShort": "Em construção",
+      "anyPossession": "Qualquer",
+      "sourceLabel": "Origem",
+      "addTag": "Adicionar",
+      "editRequirementsTitle": "Editar requisitos do imóvel",
+      "minBudgetLabel": "Orçamento mín. (₹)",
+      "maxBudgetLabel": "Orçamento máx. (₹)",
+      "bhkConfigLabel": "Configuração",
+      "preferredLocationLabel": "Localização preferida",
+      "preferredLocationPlaceholder": "ex: Jardins, São Paulo",
+      "possessionTimelineLabel": "Prazo de entrega",
+      "anyTimeline": "Qualquer prazo",
+      "readyToMove": "Pronto para morar",
+      "underConstructionOk": "Em construção OK",
+      "propertyTypeLabel": "Tipo de imóvel",
+      "typeApartment": "Apartamento",
+      "typeVilla": "Casa / Vila",
+      "typePlot": "Terreno",
+      "typeCommercial": "Comercial",
+      "buyerIntentLabel": "Intenção do comprador",
+      "intentSelfUse": "Uso próprio",
+      "intentInvestment": "Investimento",
+      "cancel": "Cancelar",
+      "saveRequirements": "Salvar requisitos"
     },
     "aiBanner": {
       "pausedTitle": "O assistente de IA está pausado aqui",
@@ -481,7 +570,10 @@
       "location": "Localização",
       "source": "Origem",
       "status": "Status",
-      "lastContact": "Último contato"
+      "lastContact": "Último contato",
+      "gateAddImportContacts": "adicionar ou importar contatos",
+      "gateDeleteContacts": "excluir contatos",
+      "gateReassignContacts": "reatribuir contatos"
     },
     "form": {
       "addTitle": "Adicionar contato",
@@ -724,7 +816,9 @@
       "toastCreated": "\"{name}\" criado.",
       "toastRenameFailed": "Não foi possível renomear o campo.",
       "toastDeleteFailed": "Não foi possível excluir o campo.",
-      "toastDeleted": "\"{name}\" excluído."
+      "toastDeleted": "\"{name}\" excluído.",
+      "cancel": "Cancelar",
+      "delete": "Excluir"
     },
     "bulkReassign": {
       "title": "Reatribuir Leads",
@@ -786,7 +880,10 @@
       "scheduleVisit": "Agendar visita",
       "chatOnWhatsApp": "WhatsApp",
       "callBuyer": "Ligar",
-      "exportDeals": "Exportar"
+      "exportDeals": "Exportar",
+      "gateExportDeals": "exportar negócios",
+      "gateCreatePipelines": "criar funis",
+      "gateCreateDeals": "criar negócios"
     },
     "table": {
       "deal": "Negócio e detalhes",
@@ -947,7 +1044,8 @@
       },
       "errorLoad": "Falha ao carregar os disparos",
       "broadcastInProgress": "Disparo em andamento",
-      "retry": "Tentar novamente"
+      "retry": "Tentar novamente",
+      "gateCreateBroadcasts": "criar transmissões"
     },
     "status": {
       "draft": "Rascunho",
@@ -1167,7 +1265,8 @@
         "updateError": "Falha ao atualizar",
         "duplicateError": "Falha ao duplicar",
         "deleteError": "Falha ao excluir"
-      }
+      },
+      "gateCreate": "criar automações"
     },
     "edit": {
       "loading": "Carregando...",
@@ -1378,8 +1477,29 @@
         "matchWord": "Palavra inteira",
         "matchWordHint": "Corresponde à palavra-chave apenas como palavra isolada, então \"k\" não dispara mais em \"thanks\". Ideal para palavras-chave curtas em idiomas com espaços; use Contém para idiomas escritos sem espaços.",
         "matchExact": "Exata",
-        "closeConversationHint": "Define o status da conversa como \"fechada\". Nenhuma configuração necessária."
-      }
+        "closeConversationHint": "Define o status da conversa como \"fechada\". Nenhuma configuração necessária.",
+        "webhookDefaultHint": "Envia detalhes do lead e da conversa automaticamente em JSON.",
+        "showAdvancedPayload": "Avançado: Personalizar payload JSON",
+        "hideAdvancedPayload": "Ocultar payload JSON personalizado"
+      },
+      "scheduleFrequencyLabel": "Repetir",
+      "scheduleTimeLabel": "Horário",
+      "scheduleFreqDaily": "Todos os dias",
+      "scheduleFreqWeekdays": "Dias úteis (Seg–Sex)",
+      "scheduleFreqWeekends": "Fins de semana (Sáb–Dom)",
+      "scheduleFreqMon": "Toda segunda",
+      "scheduleFreqTue": "Toda terça",
+      "scheduleFreqWed": "Toda quarta",
+      "scheduleFreqThu": "Toda quinta",
+      "scheduleFreqFri": "Toda sexta",
+      "scheduleFreqSat": "Todo sábado",
+      "scheduleFreqSun": "Todo domingo",
+      "scheduleUseVisual": "Usar seletor simples",
+      "scheduleUseCustom": "Agendamento personalizado (avançado)",
+      "previewEmptyText": "Sem texto ainda",
+      "previewEmptyBody": "Sem corpo ainda",
+      "previewPickTemplate": "Selecione um modelo",
+      "previewEmptyUrl": "Nenhuma URL configurada"
     }
   },
   "Flows": {
@@ -1399,7 +1519,7 @@
       "deleteError": "Não foi possível excluir o fluxo.",
       "updateError": "Não foi possível atualizar o fluxo.",
       "emptyTitle": "Nenhum fluxo ainda",
-      "emptyDesc": "Crie sua primeira conversa — um menu de boas-vindas, uma consulta de pedido, um bot de FAQ. Os clientes tocam em botões; o bot os leva à resposta certa (ou ao agente certo).",
+      "emptyDesc": "Crie sua primeira conversa — um menu de consulta de imóveis, bot de agendamento de visitas ou assistente de folhetos e tabelas de preço.",
       "createFirst": "Crie seu primeiro fluxo",
       "createTitle": "Criar um novo fluxo",
       "createDesc": "Comece a partir de um modelo ou do zero.",
@@ -1417,7 +1537,9 @@
       "triggerFirstInbound": "Acionado pela primeira mensagem recebida de um contato",
       "triggerManual": "Acionamento manual",
       "upgradeRequired": "Os fluxos de qualificação exigem o plano Growth ou Pro.",
-      "upgradeAction": "Upgrade"
+      "upgradeAction": "Upgrade",
+      "deleteTitle": "Excluir fluxo",
+      "gateCreate": "criar fluxos"
     },
     "edit": {
       "notFound": "Fluxo não encontrado.",
@@ -1427,7 +1549,7 @@
     "logs": {
       "title": "Execuções",
       "description": "As 50 execuções mais recentes deste fluxo. Expanda uma linha para ver o log do motor etapa por etapa.",
-      "emptyState": "Nenhuma execução ainda. Acione o fluxo a partir de um número pessoal de WhatsApp para vê-lo aparecer aqui.",
+      "emptyState": "Nenhuma execução ainda. Acione este fluxo a partir de uma mensagem recebida no WhatsApp para vê-lo aqui.",
       "loadError": "Não foi possível carregar as execuções.",
       "unknownContact": "Contato desconhecido",
       "atNode": "em {node}",
@@ -1441,7 +1563,17 @@
       "statusHandedOff": "Transferida",
       "statusTimedOut": "Tempo esgotado",
       "statusPaused": "Pausada pelo agente",
-      "statusFailed": "Falhou"
+      "statusFailed": "Falhou",
+      "inProgress": "Em andamento",
+      "eventStarted": "Fluxo iniciado",
+      "eventStepReached": "Etapa alcançada",
+      "eventMessageSent": "Mensagem enviada",
+      "eventReplyReceived": "Resposta recebida",
+      "eventFallback": "Nova solicitação enviada",
+      "eventHandoff": "Transferido para corretor",
+      "eventTimeout": "Sessão expirada",
+      "eventError": "Erro na etapa",
+      "eventCompleted": "Fluxo concluído"
     },
     "builder": {
       "triggerTitle": "Gatilho",
@@ -1454,7 +1586,7 @@
       "entryNodeTitle": "Nó de entrada:",
       "entryNodePlaceholder": "Escolha o primeiro nó…",
       "nodesTitle": "Nós ({count})",
-      "nodesEmpty": "Adicione um nó <strong>Início</strong>, depois um nó <strong>Enviar botões</strong> e então um <strong>Transferência</strong> — esse é o formato do menu de boas-vindas do briefing.",
+      "nodesEmpty": "Adicione um nó <strong>Início</strong>, depois <strong>Enviar botões</strong> e depois <strong>Transferir</strong> para direcionar compradores na hora.",
       "addNode": "Adicionar nó",
       "setAsEntry": "Definir como entrada",
       "removeNode": "Remover nó",
@@ -1474,8 +1606,8 @@
         "advancesTo": "Avança para",
         "textToCustomer": "Texto enviado ao cliente",
         "promptToCustomer": "Pergunta enviada ao cliente",
-        "varKeyLabel": "Chave da variável (armazenada em flow_runs.vars; alfanumérico + underscore)",
-        "varKeyPlaceholder": "ex.: name, email, company",
+        "varKeyLabel": "Rótulo da resposta salva",
+        "varKeyPlaceholder": "ex: orcamento, quartos, localizacao",
         "varKeyHelp": "Interpole em perguntas seguintes e notas de transferência com",
         "advanceAfterCapture": "Após capturar, avançar para",
         "internalNote": "Nota interna (para o agente que assumir)",
@@ -1512,7 +1644,7 @@
         "actionLabel": "Ação",
         "addTag": "Adicionar tag",
         "removeTag": "Remover tag",
-        "tagUuidPlaceholder": "UUID da tag",
+        "tagUuidPlaceholder": "Nenhuma tag criada ainda — crie tags em Configurações",
         "thenAdvanceTo": "Depois avançar para",
         "mediaTypeLabel": "Tipo de mídia",
         "imageLabel": "Imagem (PNG, JPEG, WebP)",
@@ -1524,7 +1656,7 @@
         "clickToUpload": "Clique para enviar (máx. 16 MB)",
         "captionLabel": "Legenda (opcional, exibida abaixo da mídia)",
         "filenameLabel": "Nome do arquivo exibido ao cliente (somente documentos)",
-        "filenamePlaceholder": "fatura.pdf",
+        "filenamePlaceholder": "folheto.pdf",
         "advanceAfterSending": "Após enviar, avançar para",
         "pickNextNode": "Escolha o próximo nó…",
         "none": "— Nenhum —",
@@ -1532,7 +1664,27 @@
         "fileUploaded": "Arquivo enviado.",
         "uploadFailed": "Falha no upload.",
         "fileTooLarge": "O arquivo tem {size} MB — o limite é 16 MB.",
-        "defaultOptionTitle": "Opção"
+        "defaultOptionTitle": "Opção",
+        "varKeyFriendlyHelp": "Salva a resposta do comprador com este rótulo para consulta no histórico.",
+        "noTagsYet": "Nenhuma tag criada ainda — crie tags em Configurações.",
+        "updateFieldValuePlaceholder": "ex: Jardins, 3 quartos ou nome",
+        "fieldOptionName": "Nome do contato",
+        "fieldOptionEmail": "E-mail",
+        "fieldOptionCompany": "Empresa",
+        "fieldOptionBudgetMin": "Orçamento mínimo",
+        "fieldOptionBudgetMax": "Orçamento máximo",
+        "fieldOptionLocation": "Localização preferida",
+        "fieldOptionConfiguration": "Configuração / Quartos",
+        "fieldOptionPropertyType": "Tipo de imóvel",
+        "fieldOptionPossession": "Prazo de entrega",
+        "fieldOptionIntent": "Intenção de compra",
+        "fieldOptionSource": "Origem do lead",
+        "assignModeLabel": "Modo de atribuição",
+        "assignRoundRobin": "Rodízio (corretor disponível)",
+        "assignSpecific": "Membro específico da equipe",
+        "assignAgentLabel": "Membro da equipe",
+        "pickAgent": "Escolha um membro…",
+        "noAgentsYet": "Nenhum membro disponível."
       },
       "categories": {
         "messaging": "Mensagens",
@@ -1619,7 +1771,9 @@
       "modeAdd": "Adicionar",
       "modeRemove": "Remover",
       "tagPicked": "{mode} tag {tag}…",
-      "tagNone": "{mode} tag (nenhuma escolhida)"
+      "tagNone": "{mode} tag (nenhuma escolhida)",
+      "roundRobin": "Rodízio",
+      "specificAgent": "Corretor específico"
     },
     "header": {
       "backToFlows": "Voltar aos fluxos",
@@ -2248,9 +2402,9 @@
       "keywordSearchOn": " Usando busca por palavras-chave — adicione uma chave de embeddings acima para busca semântica.",
       "noDocs": "Nenhum documento ainda.",
       "editDocTitle": "Título",
-      "editDocTitlePlaceholder": "ex.: Política de trocas e devoluções",
+      "editDocTitlePlaceholder": "ex: Folheto e preços do Skyline Towers",
       "editDocContent": "Conteúdo",
-      "editDocContentPlaceholder": "Cole a resposta da FAQ, o texto da política ou os detalhes do produto…",
+      "editDocContentPlaceholder": "Cole especificações do projeto, preços, detalhes ou perguntas frequentes…",
       "cancel": "Cancelar",
       "saveDoc": "Salvar documento",
       "addDoc": "Adicionar documento",
@@ -2258,7 +2412,23 @@
       "reindexTooltip": "Gerar novamente os embeddings de todos os documentos (ex.: após adicionar uma chave de embeddings)",
       "editDoc": "Editar",
       "deleteDoc": "Excluir",
-      "loading": "Carregando…"
+      "loading": "Carregando…",
+      "fileLoaded": "Arquivo carregado: {name}",
+      "extractFailed": "Não foi possível extrair texto legível deste arquivo",
+      "fileReadFailed": "Falha ao ler o arquivo",
+      "extractingPdf": "Extraindo texto do PDF…",
+      "uploadTitle": "Enviar folheto de imóvel ou documento de FAQ",
+      "uploadHint": "Arraste e solte folhetos PDF, especificações ou FAQs (.txt, .md, .pdf, .json) para indexar.",
+      "emptyHint": "Envie folhetos do projeto ou clique em \"+ Adicionar documento\" para fornecer contexto sobre imóveis e preços.",
+      "indexedDocsCount": "Documentos de conhecimento ({count})",
+      "searchModeHeader": "Modo de busca",
+      "chunkCount": "{count} {count, plural, =1 {bloco} other {blocos}}",
+      "statusSemanticIndexed": "Indexado vetorialmente",
+      "statusKeywordIndexed": "Busca por palavra-chave",
+      "newDocHeading": "Novo documento de conhecimento",
+      "editDocHeading": "Editar documento",
+      "autoChunkSemanticHint": "O conteúdo será dividido e indexado automaticamente em embeddings vetoriais para o assistente de vendas.",
+      "autoChunkKeywordHint": "O conteúdo será dividido e indexado automaticamente para busca por palavra-chave."
     },
     "billingTab": {
       "accessRestrictedTitle": "Acesso restrito",
@@ -2595,7 +2765,8 @@
       "statusNoShow": "No Show",
       "statusRescheduled": "Rescheduled",
       "toastStatusUpdated": "Visit status updated.",
-      "toastStatusError": "Failed to update visit status."
+      "toastStatusError": "Failed to update visit status.",
+      "gateScheduleVisits": "agendar visitas"
     },
     "schedule": {
       "title": "Schedule Visit",
@@ -2853,7 +3024,9 @@
       "addConfigureArrow": "+ Configurar →",
       "adminRequired": "Permissão de administrador necessária",
       "metaLeadAdsConnected": "Meta Lead Ads conectado com sucesso!",
-      "oauthFailed": "Falha ao conectar com a Meta: {error}"
+      "oauthFailed": "Falha ao conectar com a Meta: {error}",
+      "statusUnavailable": "Indisponível",
+      "captureEmailUnavailable": "A captura por encaminhamento de e-mail não está habilitada neste espaço."
     },
     "modal": {
       "manageTitle": "Gerenciar {portal}",
@@ -2894,7 +3067,11 @@
       "connecting": "Conectando…",
       "markedConnected": "{portal} marcado como conectado!",
       "disconnected": "{portal} desconectado.",
-      "updateFailed": "Falha ao atualizar integração"
+      "updateFailed": "Falha ao atualizar integração",
+      "copyHeaderSuccess": "Cabeçalho Authorization copiado para a área de transferência",
+      "copyHeaderFailed": "Falha ao copiar cabeçalho Authorization",
+      "keyRevealedHeaderHint": "Envie este cabeçalho Authorization: Bearer nas requisições POST do webhook. Copie agora — não será exibido novamente.",
+      "keyEmptyHeaderHint": "Gere uma chave com escopo para autenticar requisições usando o cabeçalho Authorization: Bearer."
     },
     "portals": {
       "99acres": {
@@ -2907,10 +3084,10 @@
         "instructions": "1. Entre no painel Housing.com.\n2. Vá em Configurações > Comunicações.\n3. Adicione o e-mail de captura em 'CC Email'.\n4. Salve e clique em Enviar Lead de Teste."
       },
       "MetaLeadAds": {
-        "instructions": "1. Clique em Conectar Página acima para autorizar sua Página do Facebook.\n2. Ou use Zapier / Pabbly / Make para enviar leads à URL do Webhook acima.\n3. Mapeie Nome, Telefone, E-mail e BHK.\n4. Clique em Enviar Lead de Teste."
+        "instructions": "1. Clique em Conectar página acima para autorizar sua página do Facebook para Lead Ads.\n2. Selecione a página do Facebook que executa suas campanhas.\n3. Novos leads dos seus formulários aparecerão automaticamente em Leads e Caixa de entrada.\n4. Clique em Enviar lead de teste para verificar o roteamento."
       },
       "CustomWebhooks": {
-        "instructions": "1. Gere uma Chave Webhook acima e copie a URL ao vivo.\n2. Configure seu formulário para enviar POST JSON com telefone, nome e e-mail.\n3. Clique em Enviar Lead de Teste."
+        "instructions": "1. Gere uma chave de webhook acima e copie o cabeçalho Authorization.\n2. Configure sua página ou formulário para enviar payloads JSON (ou form-encoded) ao endpoint com o cabeçalho Authorization: Bearer.\n3. Clique em Enviar lead de teste para verificar."
       },
       "Gmail": {
         "instructions": "1. Abra Configurações do Gmail > 'Encaminhamento e POP/IMAP'.\n2. Adicione o E-mail de Captura Universal.\n3. O código/link de confirmação do Gmail aparecerá aqui automaticamente.\n4. Crie um filtro para encaminhar alertas imobiliários."
@@ -3066,7 +3243,12 @@
       "noFilteredResults": "Nenhuma publicação corresponde aos filtros",
       "needsReviewBanner": "{count} {count, plural, =1 {rascunho está} other {rascunhos estão}} aguardando revisão e aprovação do administrador",
       "viewAllDrafts": "Revisar rascunhos",
-      "scheduleOnDate": "Agendar neste dia"
+      "scheduleOnDate": "Agendar neste dia",
+      "gateConnectFirst": "conecte uma conta primeiro",
+      "gateCreatePosts": "criar publicações",
+      "kpiTotalPosts": "Total de publicações",
+      "kpiDraftsReview": "Rascunhos / Revisão",
+      "postsCount": "{filtered} de {total} publicações"
     },
     "composer": {
       "title": "Nova publicação",
@@ -3120,7 +3302,23 @@
       "schedulePresetTomorrow": "Amanhã 10h",
       "schedulePreset3d": "Em 3 dias",
       "schedulePastError": "Escolha uma data e hora futuras.",
-      "scheduleSummary": "Será publicado automaticamente em {time}"
+      "scheduleSummary": "Será publicado automaticamente em {time}",
+      "updateFailed": "Falha ao atualizar",
+      "enterPropertyDetails": "Informe os detalhes do imóvel para gerar uma legenda",
+      "generateFailed": "Falha ao gerar legenda",
+      "captionGenerated": "Legenda gerada",
+      "aiGenerationFailed": "Falha na geração com IA",
+      "onlyImagesSupported": "Apenas arquivos de imagem (PNG, JPG, WebP) são suportados",
+      "selectAccountError": "Por favor, selecione uma conta",
+      "draftSaved": "Rascunho salvo",
+      "saveDraftFailed": "Falha ao salvar rascunho",
+      "selectDateTimeError": "Por favor, selecione uma data e hora",
+      "scheduleFailed": "Falha ao agendar publicação",
+      "createRecordFailed": "Falha ao criar registro da publicação",
+      "publishFailed": "Falha ao publicar",
+      "unknownError": "Erro desconhecido",
+      "postPreviewAlt": "Prévia da publicação",
+      "charactersCount": "{count} caracteres"
     },
     "preview": {
       "title": "Pré-visualização",
@@ -3201,7 +3399,15 @@
       "disconnect": "Desconectar",
       "connectInstagram": "Conectar Instagram",
       "connectFacebook": "Conectar Página do Facebook",
-      "tokenExpiresSoon": "O token expira em {days} dias — reconecte em breve"
+      "tokenExpiresSoon": "O token expira em {days} dias — reconecte em breve",
+      "disconnectSuccess": "Conta desconectada com sucesso",
+      "disconnectError": "Falha ao desconectar a conta",
+      "disconnectConfirmTitle": "Desconectar conta social?",
+      "disconnectConfirmDescription": "Tem certeza de que deseja desconectar {name}? Publicações agendadas para esta conta não serão publicadas até reconectar.",
+      "cancel": "Cancelar",
+      "connectedInstagramSuccess": "Instagram conectado com sucesso!",
+      "connectedFacebookSuccess": "Página do Facebook conectada com sucesso!",
+      "oauthFailed": "Falha na conexão: {error}"
     },
     "errors": {
       "publishFailed": "Falha ao publicar: {message}",
@@ -3209,6 +3415,15 @@
       "missingMedia": "Por favor, carregue uma imagem antes de publicar",
       "imageTooLarge": "A imagem deve ter menos de 8 MB para Instagram e Facebook",
       "instagramAspectRatioWarning": "O feed do Instagram exige proporção entre 4:5 e 1,91:1; esta imagem pode ser rejeitada pela Meta."
+    },
+    "pageSelect": {
+      "title": "Escolha a conta para conectar",
+      "description": "Selecione qual página ou conta deseja conectar a este espaço de trabalho.",
+      "loadError": "Não foi possível carregar as contas disponíveis. Tente conectar novamente.",
+      "saveError": "Falha ao conectar a conta selecionada.",
+      "cancel": "Cancelar",
+      "connecting": "Conectando…",
+      "confirm": "Conectar selecionada"
     }
   },
   "SuperAdmin": {
@@ -3306,5 +3521,8 @@
     "tierPro": "Pro",
     "checkoutError": "Falha ao iniciar checkout",
     "portalError": "Falha ao abrir portal de cobrança"
+  },
+  "TemplateManager": {
+    "bodyPlaceholder": "Olá {{1}}, sua visita ao {{2}} está confirmada."
   }
 }

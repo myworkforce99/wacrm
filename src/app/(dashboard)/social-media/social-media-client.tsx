@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { SocialAccount, SocialPost } from '@/types';
@@ -18,6 +18,7 @@ import { PostCalendar } from '@/components/social/post-calendar';
 import { PostComposerSheet } from '@/components/social/post-composer-sheet';
 import { PostPreviewDialog } from '@/components/social/post-preview-dialog';
 import { PostDeleteDialog } from '@/components/social/post-delete-dialog';
+import { PageSelectDialog } from '@/components/social/page-select-dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import {
   DropdownMenu,
@@ -97,23 +98,34 @@ export function SocialMediaClient({
   const [deleteTargetPost, setDeleteTargetPost] = useState<SocialPost | null>(
     null
   );
-  const dispatchedDueIdsRef = useRef<Set<string>>(new Set());
+  const [pageSelectOpen, setPageSelectOpen] = useState(false);
 
   // Check URL query parameters for OAuth results
   useEffect(() => {
     const connected = searchParams.get('connected');
     const error = searchParams.get('error');
+    const selectPage = searchParams.get('select_page');
+
+    if (selectPage === '1') {
+      const timer = setTimeout(() => {
+        setPageSelectOpen(true);
+      }, 0);
+      router.replace('/social-media');
+      return () => clearTimeout(timer);
+    }
 
     if (connected) {
       toast.success(
-        `${connected === 'instagram' ? 'Instagram' : 'Facebook Page'} connected successfully!`
+        connected === 'instagram'
+          ? t('accounts.connectedInstagramSuccess')
+          : t('accounts.connectedFacebookSuccess')
       );
       router.replace('/social-media');
     } else if (error) {
-      toast.error(`OAuth connection failed: ${error}`);
+      toast.error(t('accounts.oauthFailed', { error }));
       router.replace('/social-media');
     }
-  }, [searchParams, router]);
+  }, [searchParams, router, t]);
 
   const fetchAccounts = useCallback(async () => {
     try {
@@ -169,73 +181,21 @@ export function SocialMediaClient({
     }
   }, [accountId, t]);
 
-  // Lightweight auto-dispatcher for due scheduled posts while dashboard is open.
-  // Sleeps via a single timer until the earliest scheduled post is due (idle when none).
+  // Passive UI status refresh after a scheduled post's publish time passes
+  // (actual publishing runs server-side via social-post-scheduler / cron).
   useEffect(() => {
-    if (!canPublish) return;
-    const scheduled = posts.filter(
-      (p) => p.status === 'scheduled' && Boolean(p.scheduled_at)
-    );
-    if (scheduled.length === 0) return;
-
     const nowMs = Date.now();
-    const dueNow = scheduled.filter((p) => {
-      const dueMs = new Date(p.scheduled_at!).getTime();
-      return (
-        !Number.isNaN(dueMs) &&
-        dueMs <= nowMs &&
-        !dispatchedDueIdsRef.current.has(p.id)
-      );
-    });
-
-    if (dueNow.length > 0) {
-      let cancelled = false;
-      (async () => {
-        for (const post of dueNow) {
-          if (cancelled) break;
-          dispatchedDueIdsRef.current.add(post.id);
-          try {
-            const res = await fetch('/api/social/publish', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                post_id: post.id,
-                only_if_scheduled: true,
-              }),
-            });
-            const data = (await res.json().catch(() => ({}))) as {
-              skipped?: boolean;
-              error?: string;
-            };
-            if (!res.ok) {
-              toast.error(
-                t('errors.publishFailed', {
-                  message: data.error ?? 'Scheduled publish failed',
-                })
-              );
-            } else if (!data.skipped) {
-              toast.success(t('status.published'));
-            }
-          } catch {
-            dispatchedDueIdsRef.current.delete(post.id);
-          }
-        }
-        if (!cancelled) {
-          await fetchPosts();
-        }
-      })();
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    const futureTimes = scheduled
+    const futureTimes = posts
+      .filter((p) => p.status === 'scheduled' && Boolean(p.scheduled_at))
       .map((p) => new Date(p.scheduled_at!).getTime())
       .filter((ms) => !Number.isNaN(ms) && ms > nowMs);
     if (futureTimes.length === 0) return;
 
     const nextDueMs = Math.min(...futureTimes);
-    const delayMs = Math.min(Math.max(nextDueMs - nowMs + 500, 1000), 3600_000);
+    const delayMs = Math.min(
+      Math.max(nextDueMs - nowMs + 5000, 5000),
+      3600_000
+    );
     const timer = window.setTimeout(() => {
       void fetchPosts();
     }, delayMs);
@@ -243,7 +203,7 @@ export function SocialMediaClient({
     return () => {
       window.clearTimeout(timer);
     };
-  }, [posts, canPublish, fetchPosts, t]);
+  }, [posts, fetchPosts]);
 
   // Statistics for Situational Awareness Strip
   const stats = useMemo(() => {
@@ -386,8 +346,8 @@ export function SocialMediaClient({
               canAct={canManagePosts && accounts.length > 0}
               gateReason={
                 accounts.length === 0
-                  ? 'connect an account first'
-                  : 'create posts'
+                  ? t('page.gateConnectFirst')
+                  : t('page.gateCreatePosts')
               }
               onClick={() => handleOpenNewPost()}
               className="bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm"
@@ -500,7 +460,7 @@ export function SocialMediaClient({
             }`}
           >
             <div className="text-muted-foreground flex items-center justify-between text-xs">
-              <span>Total Posts</span>
+              <span>{t('page.kpiTotalPosts')}</span>
               <Layers className="size-4" />
             </div>
             <p className="text-foreground mt-2 text-2xl font-bold">
@@ -515,7 +475,7 @@ export function SocialMediaClient({
             }`}
           >
             <div className="text-muted-foreground flex items-center justify-between text-xs">
-              <span>Published</span>
+              <span>{t('status.published')}</span>
               <CheckCircle2 className="size-4 text-emerald-500" />
             </div>
             <p className="text-foreground mt-2 text-2xl font-bold">
@@ -530,7 +490,7 @@ export function SocialMediaClient({
             }`}
           >
             <div className="text-muted-foreground flex items-center justify-between text-xs">
-              <span>Scheduled</span>
+              <span>{t('status.scheduled')}</span>
               <Clock className="text-primary size-4" />
             </div>
             <p className="text-foreground mt-2 text-2xl font-bold">
@@ -545,7 +505,7 @@ export function SocialMediaClient({
             }`}
           >
             <div className="text-muted-foreground flex items-center justify-between text-xs">
-              <span>Drafts / Review</span>
+              <span>{t('page.kpiDraftsReview')}</span>
               <FileText className="size-4 text-amber-500" />
             </div>
             <p className="text-foreground mt-2 text-2xl font-bold">
@@ -560,7 +520,7 @@ export function SocialMediaClient({
             }`}
           >
             <div className="text-muted-foreground flex items-center justify-between text-xs">
-              <span>Failed</span>
+              <span>{t('status.failed')}</span>
               <AlertCircle className="text-destructive size-4" />
             </div>
             <p className="text-foreground mt-2 text-2xl font-bold">
@@ -674,7 +634,10 @@ export function SocialMediaClient({
             </TabsList>
 
             <span className="text-muted-foreground hidden text-xs sm:inline-block">
-              {filteredPosts.length} of {posts.length} posts
+              {t('page.postsCount', {
+                filtered: filteredPosts.length,
+                total: posts.length,
+              })}
             </span>
           </div>
 
@@ -730,6 +693,20 @@ export function SocialMediaClient({
           }}
           post={deleteTargetPost}
           onDeleted={fetchPosts}
+        />
+
+        {/* Meta Page / Account Selection Dialog */}
+        <PageSelectDialog
+          open={pageSelectOpen}
+          onOpenChange={setPageSelectOpen}
+          onConnected={async (platform) => {
+            toast.success(
+              platform === 'instagram'
+                ? t('accounts.connectedInstagramSuccess')
+                : t('accounts.connectedFacebookSuccess')
+            );
+            await Promise.all([fetchAccounts(), fetchPosts()]);
+          }}
         />
 
         {/* Post Composer Sheet (handles both create and edit mode) */}

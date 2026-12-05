@@ -4,10 +4,12 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import {
   CONVERSATION_SELECT,
+  getContactSource,
   matchesAssigneeFilter,
   matchesContactFilters,
   normalizeConversations,
   type AssigneeFilter,
+  type BudgetFilterRange,
 } from '@/lib/inbox/conversations';
 import { cn } from '@/lib/utils';
 import type { Conversation, ConversationStatus, Tag } from '@/types';
@@ -151,7 +153,10 @@ export function ConversationList({
   // Broadcast audience filtering. Company is an exact match on the field.
   const [tags, setTags] = useState<Tag[]>([]);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
-  const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
+  const [selectedSource, setSelectedSource] = useState<string | null>(null);
+  const [selectedConfig, setSelectedConfig] = useState<string | null>(null);
+  const [selectedBudget, setSelectedBudget] =
+    useState<BudgetFilterRange | null>(null);
 
   // Keep the latest callback in a ref so the fetch effect below can
   // have a stable, empty-dep identity. Previously the fetch useCallback
@@ -220,17 +225,36 @@ export function ConversationList({
     };
   }, []);
 
-  // Company options are derived from the loaded conversations — there's no
-  // separate companies table, and only companies with a live conversation
-  // are worth offering as an inbox filter.
-  const companies = useMemo(() => {
+  // Real estate filter facets derived from loaded conversations.
+  const sources = useMemo(() => {
     const set = new Set<string>();
     for (const c of conversations) {
-      const co = c.contact?.company?.trim();
-      if (co) set.add(co);
+      const src = getContactSource(c.contact);
+      if (src) set.add(src);
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [conversations]);
+
+  const configurations = useMemo(() => {
+    const set = new Set<string>();
+    for (const c of conversations) {
+      for (const cfg of c.contact?.lead_details?.configuration_preference ??
+        []) {
+        if (cfg) set.add(cfg);
+      }
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [conversations]);
+
+  const hasBudgetData = useMemo(
+    () =>
+      conversations.some(
+        (c) =>
+          c.contact?.lead_details?.budget_min != null ||
+          c.contact?.lead_details?.budget_max != null
+      ),
+    [conversations]
+  );
 
   const tagsById = useMemo(() => {
     const m = new Map<string, Tag>();
@@ -271,12 +295,19 @@ export function ConversationList({
       result = result.filter((c) => c.status === filter);
     }
 
-    // Contact-based filters (tags via OR logic, exact company match).
-    if (selectedTagIds.length > 0 || selectedCompany !== null) {
+    // Contact-based filters (tags via OR logic, plus Real Estate source/config/budget).
+    if (
+      selectedTagIds.length > 0 ||
+      selectedSource !== null ||
+      selectedConfig !== null ||
+      selectedBudget !== null
+    ) {
       result = result.filter((c) =>
         matchesContactFilters(c, {
           tagIds: selectedTagIds,
-          company: selectedCompany,
+          source: selectedSource,
+          configuration: selectedConfig,
+          budget: selectedBudget,
         })
       );
     }
@@ -299,7 +330,9 @@ export function ConversationList({
     filter,
     search,
     selectedTagIds,
-    selectedCompany,
+    selectedSource,
+    selectedConfig,
+    selectedBudget,
   ]);
 
   const toggleTag = useCallback((id: string) => {
@@ -310,14 +343,22 @@ export function ConversationList({
 
   const clearContactFilters = useCallback(() => {
     setSelectedTagIds([]);
-    setSelectedCompany(null);
+    setSelectedSource(null);
+    setSelectedConfig(null);
+    setSelectedBudget(null);
   }, []);
 
   const hasContactFilters =
-    selectedTagIds.length > 0 || selectedCompany !== null;
+    selectedTagIds.length > 0 ||
+    selectedSource !== null ||
+    selectedConfig !== null ||
+    selectedBudget !== null;
 
   const activeFiltersCount =
-    selectedTagIds.length + (selectedCompany !== null ? 1 : 0);
+    selectedTagIds.length +
+    (selectedSource !== null ? 1 : 0) +
+    (selectedConfig !== null ? 1 : 0) +
+    (selectedBudget !== null ? 1 : 0);
 
   const handleSearchChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -520,48 +561,148 @@ export function ConversationList({
             </DropdownMenu>
           )}
 
-          {companies.length > 0 && (
+          {sources.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger
                 className={cn(
-                  'hover:bg-muted inline-flex h-7 max-w-40 items-center justify-center gap-1 rounded-md px-2 text-xs',
-                  selectedCompany
+                  'hover:bg-muted inline-flex h-7 max-w-36 items-center justify-center gap-1 rounded-md px-2 text-xs',
+                  selectedSource
                     ? 'text-primary'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
                 <span className="truncate">
-                  {selectedCompany ?? t('company')}
+                  {selectedSource ?? t('sourceFilter')}
                 </span>
                 <ChevronDown className="h-3 w-3 shrink-0" />
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="start"
-                className="border-border bg-popover max-h-64 w-56"
+                className="border-border bg-popover max-h-64 w-52"
               >
                 <DropdownMenuItem
-                  onClick={() => setSelectedCompany(null)}
+                  onClick={() => setSelectedSource(null)}
                   className={cn(
                     'text-sm',
-                    selectedCompany === null
+                    selectedSource === null
                       ? 'text-primary'
                       : 'text-popover-foreground'
                   )}
                 >
-                  {t('allCompanies')}
+                  {t('allSources')}
                 </DropdownMenuItem>
-                {companies.map((co) => (
+                {sources.map((src) => (
                   <DropdownMenuItem
-                    key={co}
-                    onClick={() => setSelectedCompany(co)}
+                    key={src}
+                    onClick={() => setSelectedSource(src)}
                     className={cn(
                       'text-sm',
-                      selectedCompany === co
+                      selectedSource === src
                         ? 'text-primary'
                         : 'text-popover-foreground'
                     )}
                   >
-                    <span className="truncate">{co}</span>
+                    <span className="truncate">{src}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+
+          {configurations.length > 0 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className={cn(
+                  'hover:bg-muted inline-flex h-7 max-w-32 items-center justify-center gap-1 rounded-md px-2 text-xs',
+                  selectedConfig
+                    ? 'text-primary'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                <span className="truncate">
+                  {selectedConfig ?? t('configFilter')}
+                </span>
+                <ChevronDown className="h-3 w-3 shrink-0" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                className="border-border bg-popover max-h-64 w-44"
+              >
+                <DropdownMenuItem
+                  onClick={() => setSelectedConfig(null)}
+                  className={cn(
+                    'text-sm',
+                    selectedConfig === null
+                      ? 'text-primary'
+                      : 'text-popover-foreground'
+                  )}
+                >
+                  {t('allConfigs')}
+                </DropdownMenuItem>
+                {configurations.map((cfg) => (
+                  <DropdownMenuItem
+                    key={cfg}
+                    onClick={() => setSelectedConfig(cfg)}
+                    className={cn(
+                      'text-sm',
+                      selectedConfig === cfg
+                        ? 'text-primary'
+                        : 'text-popover-foreground'
+                    )}
+                  >
+                    <span className="truncate">{cfg}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+
+          {hasBudgetData && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className={cn(
+                  'hover:bg-muted inline-flex h-7 max-w-36 items-center justify-center gap-1 rounded-md px-2 text-xs',
+                  selectedBudget
+                    ? 'text-primary'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                <span className="truncate">
+                  {selectedBudget
+                    ? t(`budget_${selectedBudget}`)
+                    : t('budgetFilter')}
+                </span>
+                <ChevronDown className="h-3 w-3 shrink-0" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                className="border-border bg-popover max-h-64 w-48"
+              >
+                <DropdownMenuItem
+                  onClick={() => setSelectedBudget(null)}
+                  className={cn(
+                    'text-sm',
+                    selectedBudget === null
+                      ? 'text-primary'
+                      : 'text-popover-foreground'
+                  )}
+                >
+                  {t('allBudgets')}
+                </DropdownMenuItem>
+                {(
+                  ['under_50l', '50l_1cr', '1cr_2cr', 'above_2cr'] as const
+                ).map((range) => (
+                  <DropdownMenuItem
+                    key={range}
+                    onClick={() => setSelectedBudget(range)}
+                    className={cn(
+                      'text-sm',
+                      selectedBudget === range
+                        ? 'text-primary'
+                        : 'text-popover-foreground'
+                    )}
+                  >
+                    {t(`budget_${range}`)}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
@@ -592,12 +733,32 @@ export function ConversationList({
                 </button>
               );
             })}
-            {selectedCompany && (
+            {selectedSource && (
               <button
-                onClick={() => setSelectedCompany(null)}
+                onClick={() => setSelectedSource(null)}
                 className="bg-muted text-foreground hover:bg-muted/70 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]"
               >
-                <span className="max-w-24 truncate">{selectedCompany}</span>
+                <span className="max-w-24 truncate">{selectedSource}</span>
+                <X className="h-3 w-3" />
+              </button>
+            )}
+            {selectedConfig && (
+              <button
+                onClick={() => setSelectedConfig(null)}
+                className="bg-muted text-foreground hover:bg-muted/70 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]"
+              >
+                <span className="max-w-24 truncate">{selectedConfig}</span>
+                <X className="h-3 w-3" />
+              </button>
+            )}
+            {selectedBudget && (
+              <button
+                onClick={() => setSelectedBudget(null)}
+                className="bg-muted text-foreground hover:bg-muted/70 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]"
+              >
+                <span className="max-w-28 truncate">
+                  {t(`budget_${selectedBudget}`)}
+                </span>
                 <X className="h-3 w-3" />
               </button>
             )}

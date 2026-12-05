@@ -267,7 +267,9 @@ export function PostComposerSheet({
         onOpenChange(false);
         onPostCreated?.();
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : 'Update failed');
+        toast.error(
+          err instanceof Error ? err.message : t('composer.updateFailed')
+        );
       }
     });
   };
@@ -287,7 +289,7 @@ export function PostComposerSheet({
   ) => {
     const details = (overrideDetails ?? propertyDetails).trim();
     if (!details) {
-      toast.error('Please enter property details to generate a caption');
+      toast.error(t('composer.enterPropertyDetails'));
       setShowAiAssist(true);
       return;
     }
@@ -306,7 +308,7 @@ export function PostComposerSheet({
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error ?? 'Failed to generate caption');
+        throw new Error(data.error ?? t('composer.generateFailed'));
       }
 
       let generated = (data.caption as string) || '';
@@ -318,9 +320,11 @@ export function PostComposerSheet({
       }
 
       setCaption(generated);
-      toast.success('Caption generated');
+      toast.success(t('composer.captionGenerated'));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'AI generation failed');
+      toast.error(
+        err instanceof Error ? err.message : t('composer.aiGenerationFailed')
+      );
     } finally {
       setIsGenerating(false);
     }
@@ -444,7 +448,7 @@ export function PostComposerSheet({
     if (!rawFile) return;
 
     if (!rawFile.type.startsWith('image/')) {
-      toast.error('Only image files (PNG, JPG, WebP) are supported');
+      toast.error(t('composer.onlyImagesSupported'));
       return;
     }
 
@@ -485,7 +489,7 @@ export function PostComposerSheet({
 
   const handleSaveDraft = () => {
     if (!selectedAccount) {
-      toast.error('Please select an account');
+      toast.error(t('composer.selectAccountError'));
       return;
     }
 
@@ -507,13 +511,13 @@ export function PostComposerSheet({
         });
 
         if (error) throw error;
-        toast.success(t('status.draft') + ' saved');
+        toast.success(t('composer.draftSaved'));
         resetForm();
         onOpenChange(false);
         onPostCreated?.();
       } catch (err) {
         toast.error(
-          err instanceof Error ? err.message : 'Failed to save draft'
+          err instanceof Error ? err.message : t('composer.saveDraftFailed')
         );
       }
     });
@@ -521,7 +525,7 @@ export function PostComposerSheet({
 
   const handleSchedule = () => {
     if (!selectedAccount) {
-      toast.error('Please select an account');
+      toast.error(t('composer.selectAccountError'));
       return;
     }
 
@@ -531,7 +535,7 @@ export function PostComposerSheet({
     }
 
     if (!scheduledAt) {
-      toast.error('Please select a date and time');
+      toast.error(t('composer.selectDateTimeError'));
       return;
     }
 
@@ -570,7 +574,7 @@ export function PostComposerSheet({
         onPostCreated?.();
       } catch (err) {
         toast.error(
-          err instanceof Error ? err.message : 'Failed to schedule post'
+          err instanceof Error ? err.message : t('composer.scheduleFailed')
         );
       }
     });
@@ -578,7 +582,7 @@ export function PostComposerSheet({
 
   const handlePublishNow = () => {
     if (!selectedAccount) {
-      toast.error('Please select an account');
+      toast.error(t('composer.selectAccountError'));
       return;
     }
 
@@ -610,7 +614,9 @@ export function PostComposerSheet({
           .single();
 
         if (insertErr || !newPost) {
-          throw new Error(insertErr?.message ?? 'Failed to create post record');
+          throw new Error(
+            insertErr?.message ?? t('composer.createRecordFailed')
+          );
         }
 
         // Step 2: Trigger publish endpoint
@@ -622,7 +628,7 @@ export function PostComposerSheet({
 
         const data = await res.json();
         if (!res.ok) {
-          throw new Error(data.error ?? 'Publish failed');
+          throw new Error(data.error ?? t('composer.publishFailed'));
         }
 
         toast.success(t('status.published'));
@@ -632,7 +638,8 @@ export function PostComposerSheet({
       } catch (err) {
         toast.error(
           t('errors.publishFailed', {
-            message: err instanceof Error ? err.message : 'Unknown error',
+            message:
+              err instanceof Error ? err.message : t('composer.unknownError'),
           })
         );
         onPostCreated?.();
@@ -773,7 +780,7 @@ export function PostComposerSheet({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={mediaUrl}
-                    alt="Post preview"
+                    alt={t('composer.postPreviewAlt')}
                     className="h-full w-full object-contain"
                   />
                   {stagedDimensions && (
@@ -858,7 +865,9 @@ export function PostComposerSheet({
                 </label>
                 <div className="flex items-center gap-2 text-xs">
                   <span className="text-muted-foreground text-[11px]">
-                    {caption ? `${caption.length} chars` : ''}
+                    {caption
+                      ? t('composer.charactersCount', { count: caption.length })
+                      : ''}
                   </span>
                   <span
                     className={

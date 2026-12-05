@@ -221,12 +221,12 @@ export function ContactSidebar({
     if (!error && data) {
       setNotes((prev) => [data, ...prev]);
       setNewNote('');
-      toast.success('Internal note added');
+      toast.success(tSidebar('noteAdded'));
     } else {
-      toast.error('Failed to add note');
+      toast.error(tSidebar('noteAddFailed'));
     }
     setAddingNote(false);
-  }, [contact, newNote, accountId]);
+  }, [contact, newNote, accountId, tSidebar]);
 
   const handleToggleConfig = (cfg: string) => {
     setSelectedConfigs((prev) =>
@@ -264,13 +264,13 @@ export function ContactSidebar({
       if (error) throw error;
 
       setLeadDetail(data as LeadDetail);
-      toast.success('Requirements updated! ✓');
+      toast.success(tSidebar('requirementsSaved'));
       setEditRequirementsOpen(false);
       onUpdated?.();
       void queryClient.invalidateQueries({ queryKey: ['contacts'] });
     } catch (err) {
       console.error(err);
-      toast.error('Failed to save requirements');
+      toast.error(tSidebar('requirementsSaveFailed'));
     } finally {
       setSavingRequirements(false);
     }
@@ -287,12 +287,14 @@ export function ContactSidebar({
           { ...targetTag, contact_tag_id: `temp_${Date.now()}` },
         ]);
       }
-      toast.success('Tag added');
+      toast.success(tSidebar('tagAdded'));
       fetchContactData();
       void queryClient.invalidateQueries({ queryKey: ['contacts'] });
       void queryClient.invalidateQueries({ queryKey: ['tags'] });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to add tag');
+      toast.error(
+        err instanceof Error ? err.message : tSidebar('tagAddFailed')
+      );
     }
   };
 
@@ -301,11 +303,13 @@ export function ContactSidebar({
     try {
       await deleteContactTag(contact.id, tagId);
       setTags((prev) => prev.filter((t) => t.id !== tagId));
-      toast.success('Tag removed');
+      toast.success(tSidebar('tagRemoved'));
       void queryClient.invalidateQueries({ queryKey: ['contacts'] });
       void queryClient.invalidateQueries({ queryKey: ['tags'] });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to remove tag');
+      toast.error(
+        err instanceof Error ? err.message : tSidebar('tagRemoveFailed')
+      );
     }
   };
 
@@ -410,7 +414,7 @@ export function ContactSidebar({
                 className="border-border hover:bg-muted flex h-8 items-center justify-center gap-1.5 px-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Calendar className="text-primary h-3.5 w-3.5" />
-                <span>Schedule Visit</span>
+                <span>{tSidebar('scheduleVisit')}</span>
               </Button>
               <Button
                 variant="outline"
@@ -423,7 +427,7 @@ export function ContactSidebar({
                 className="border-border hover:bg-muted flex h-8 items-center justify-center gap-1.5 px-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Zap className="h-3.5 w-3.5 text-emerald-500" />
-                <span>Cost Sheet</span>
+                <span>{tSidebar('costSheet')}</span>
               </Button>
             </div>
           </div>
@@ -433,7 +437,7 @@ export function ContactSidebar({
             <div className="flex items-center justify-between">
               <div className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase">
                 <Home className="text-primary h-3.5 w-3.5" />
-                <span>Requirements</span>
+                <span>{tSidebar('requirementsTitle')}</span>
               </div>
               {canManage ? (
                 <Button
@@ -443,7 +447,7 @@ export function ContactSidebar({
                   className="text-muted-foreground hover:text-foreground h-6 px-1.5 text-xs"
                 >
                   <Pencil className="text-primary mr-1 h-3 w-3" />
-                  Edit
+                  {tSidebar('edit')}
                 </Button>
               ) : (
                 <span
@@ -459,7 +463,7 @@ export function ContactSidebar({
             <div className="bg-background border-border/60 flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-xs">
               <span className="text-muted-foreground flex items-center gap-1 font-medium">
                 <IndianRupee className="text-primary h-3 w-3" />
-                Budget
+                {tSidebar('budgetLabel')}
               </span>
               <span className="text-primary bg-primary/10 rounded-full px-2 py-0.5 text-xs font-bold">
                 {formatINRRange(leadDetail?.budget_min, leadDetail?.budget_max)}
@@ -469,7 +473,7 @@ export function ContactSidebar({
             {/* Configuration / BHK Preferences */}
             <div className="text-xs">
               <span className="text-muted-foreground text-[10px] font-semibold tracking-wider uppercase">
-                BHK Preference
+                {tSidebar('bhkPreference')}
               </span>
               <div className="mt-1 flex flex-wrap gap-1">
                 {leadDetail?.configuration_preference &&
@@ -484,7 +488,7 @@ export function ContactSidebar({
                   ))
                 ) : (
                   <span className="text-muted-foreground text-[11px] italic">
-                    Any configuration
+                    {tSidebar('anyConfiguration')}
                   </span>
                 )}
               </div>
@@ -495,24 +499,24 @@ export function ContactSidebar({
               <div>
                 <span className="text-muted-foreground flex items-center gap-1 text-[10px] font-semibold uppercase">
                   <MapPin className="text-primary h-3 w-3" />
-                  Location
+                  {tSidebar('locationLabel')}
                 </span>
                 <p className="text-foreground mt-0.5 truncate text-[11px] font-medium">
-                  {leadDetail?.location_preference || 'Not specified'}
+                  {leadDetail?.location_preference || tSidebar('notSpecified')}
                 </p>
               </div>
               <div>
                 <span className="text-muted-foreground flex items-center gap-1 text-[10px] font-semibold uppercase">
                   <Clock className="text-primary h-3 w-3" />
-                  Possession
+                  {tSidebar('possessionLabel')}
                 </span>
                 <p className="text-foreground mt-0.5 truncate text-[11px] font-medium">
                   {leadDetail?.possession_preference === 'ready_to_move_only'
-                    ? 'Ready to move'
+                    ? tSidebar('readyToMoveShort')
                     : leadDetail?.possession_preference ===
                         'under_construction_ok'
-                      ? 'Under constr.'
-                      : 'Any'}
+                      ? tSidebar('underConstructionShort')
+                      : tSidebar('anyPossession')}
                 </p>
               </div>
             </div>
@@ -521,7 +525,7 @@ export function ContactSidebar({
             {leadDetail?.source && (
               <div className="border-border/50 flex items-center justify-between border-t pt-1.5 text-xs">
                 <span className="text-muted-foreground text-[10px] font-semibold uppercase">
-                  Source
+                  {tSidebar('sourceLabel')}
                 </span>
                 <SourceBadge source={leadDetail.source} />
               </div>
@@ -539,7 +543,7 @@ export function ContactSidebar({
                 <DropdownMenu>
                   <DropdownMenuTrigger className="text-muted-foreground hover:text-foreground hover:bg-muted inline-flex h-6 items-center justify-center rounded-md px-1.5 text-xs transition-colors">
                     <Plus className="mr-0.5 h-3 w-3" />
-                    Add
+                    {tSidebar('addTag')}
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-36">
                     {availableTags.map((at) => (
@@ -705,27 +709,27 @@ export function ContactSidebar({
       >
         <DialogContent className="w-full max-w-[95vw] p-4 sm:max-w-md sm:p-6">
           <DialogHeader>
-            <DialogTitle>Edit Real Estate Requirements</DialogTitle>
+            <DialogTitle>{tSidebar('editRequirementsTitle')}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-3 py-2">
             {/* Budget Range */}
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <Label className="text-xs">Min Budget (₹)</Label>
+                <Label className="text-xs">{tSidebar('minBudgetLabel')}</Label>
                 <Input
                   type="number"
-                  placeholder="e.g. 12000000"
+                  placeholder="12000000"
                   value={budgetMin}
                   onChange={(e) => setBudgetMin(e.target.value)}
                   className="mt-1 h-8 text-xs"
                 />
               </div>
               <div>
-                <Label className="text-xs">Max Budget (₹)</Label>
+                <Label className="text-xs">{tSidebar('maxBudgetLabel')}</Label>
                 <Input
                   type="number"
-                  placeholder="e.g. 18000000"
+                  placeholder="18000000"
                   value={budgetMax}
                   onChange={(e) => setBudgetMax(e.target.value)}
                   className="mt-1 h-8 text-xs"
@@ -735,7 +739,7 @@ export function ContactSidebar({
 
             {/* BHK Preferences */}
             <div>
-              <Label className="text-xs">BHK Configuration</Label>
+              <Label className="text-xs">{tSidebar('bhkConfigLabel')}</Label>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {CONFIG_OPTIONS.map((cfg) => {
                   const selected = selectedConfigs.includes(cfg);
@@ -759,9 +763,11 @@ export function ContactSidebar({
 
             {/* Location Preference */}
             <div>
-              <Label className="text-xs">Preferred Location</Label>
+              <Label className="text-xs">
+                {tSidebar('preferredLocationLabel')}
+              </Label>
               <Input
-                placeholder="e.g. Powai, Mumbai"
+                placeholder={tSidebar('preferredLocationPlaceholder')}
                 value={locationPref}
                 onChange={(e) => setLocationPref(e.target.value)}
                 className="mt-1 h-8 text-xs"
@@ -771,7 +777,9 @@ export function ContactSidebar({
             {/* Possession Timeline & Property Type */}
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <Label className="text-xs">Possession Timeline</Label>
+                <Label className="text-xs">
+                  {tSidebar('possessionTimelineLabel')}
+                </Label>
                 <Select
                   value={possessionPref}
                   onValueChange={(val) => {
@@ -782,19 +790,23 @@ export function ContactSidebar({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="any">Any Timeline</SelectItem>
+                    <SelectItem value="any">
+                      {tSidebar('anyTimeline')}
+                    </SelectItem>
                     <SelectItem value="ready_to_move_only">
-                      Ready to Move
+                      {tSidebar('readyToMove')}
                     </SelectItem>
                     <SelectItem value="under_construction_ok">
-                      Under Construction OK
+                      {tSidebar('underConstructionOk')}
                     </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div>
-                <Label className="text-xs">Property Type</Label>
+                <Label className="text-xs">
+                  {tSidebar('propertyTypeLabel')}
+                </Label>
                 <Select
                   value={propertyType}
                   onValueChange={(val) => {
@@ -805,10 +817,16 @@ export function ContactSidebar({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Apartment">Apartment</SelectItem>
-                    <SelectItem value="Villa">Villa</SelectItem>
-                    <SelectItem value="Plot">Plot</SelectItem>
-                    <SelectItem value="Commercial">Commercial</SelectItem>
+                    <SelectItem value="Apartment">
+                      {tSidebar('typeApartment')}
+                    </SelectItem>
+                    <SelectItem value="Villa">
+                      {tSidebar('typeVilla')}
+                    </SelectItem>
+                    <SelectItem value="Plot">{tSidebar('typePlot')}</SelectItem>
+                    <SelectItem value="Commercial">
+                      {tSidebar('typeCommercial')}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -816,7 +834,7 @@ export function ContactSidebar({
 
             {/* Buyer Intent */}
             <div>
-              <Label className="text-xs">Buyer Intent</Label>
+              <Label className="text-xs">{tSidebar('buyerIntentLabel')}</Label>
               <Select
                 value={intent}
                 onValueChange={(val) => {
@@ -827,8 +845,12 @@ export function ContactSidebar({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Self Use">Self Use / End Use</SelectItem>
-                  <SelectItem value="Investment">Investment</SelectItem>
+                  <SelectItem value="Self Use">
+                    {tSidebar('intentSelfUse')}
+                  </SelectItem>
+                  <SelectItem value="Investment">
+                    {tSidebar('intentInvestment')}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -840,7 +862,7 @@ export function ContactSidebar({
               size="sm"
               onClick={() => setEditRequirementsOpen(false)}
             >
-              Cancel
+              {tSidebar('cancel')}
             </Button>
             <Button
               size="sm"
@@ -850,7 +872,7 @@ export function ContactSidebar({
               {savingRequirements && (
                 <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
               )}
-              Save Requirements
+              {tSidebar('saveRequirements')}
             </Button>
           </DialogFooter>
         </DialogContent>
