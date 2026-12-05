@@ -350,4 +350,30 @@ describe('POST /api/social/publish', () => {
     const res = await POST(req);
     expect(res.status).toBe(401);
   });
+
+  it('returns 503 when global social_publishing_enabled kill-switch is off', async () => {
+    mocks.getCurrentAccount.mockResolvedValue({
+      role: 'admin',
+      accountId: 'acc-1',
+    });
+    const statusMod = await import('@/lib/platform/status');
+    const spy = vi
+      .spyOn(statusMod, 'loadPlatformControlStatus')
+      .mockResolvedValueOnce({
+        ...statusMod.DEFAULT_PLATFORM_CONTROL_STATUS,
+        social_publishing_enabled: false,
+        maintenance_banner_message: 'Social publishing paused during outage',
+      });
+
+    const req = new NextRequest('http://localhost/api/social/publish', {
+      method: 'POST',
+      body: JSON.stringify({ post_id: 'post-1' }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(503);
+    const json = await res.json();
+    expect(json.code).toBe('service_paused_by_operator');
+    spy.mockRestore();
+  });
 });

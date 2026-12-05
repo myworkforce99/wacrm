@@ -30,6 +30,7 @@ export function useMobileNav() {
 import { Sidebar } from '@/components/layout/sidebar';
 import { Header } from '@/components/layout/header';
 import { AccountAccessAlert } from '@/components/layout/account-access-alert';
+import { MaintenanceBanner } from '@/components/layout/maintenance-banner';
 import { PresenceHeartbeat } from '@/components/presence/presence-heartbeat';
 import { BrowserNotificationsListener } from '@/components/notifications/browser-notifications-listener';
 import { BottomNav } from '@/components/layout/bottom-nav';
@@ -193,6 +194,8 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
                   : 'mx-auto w-full max-w-7xl'
               )}
             >
+              {/* Platform incident/maintenance banner (silent when inactive) */}
+              <MaintenanceBanner />
               {/* Above every page: writes are being rejected and here's why.
                   Renders nothing unless the account/role failed to resolve. */}
               <AccountAccessAlert />

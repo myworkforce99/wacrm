@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { toErrorResponse } from '@/lib/auth/account';
 import { requireSuperAdmin } from '@/lib/auth/super-admin';
+import { recordSuperAdminAudit } from '@/lib/super-admin/audit';
 import {
   getPlanDefinition,
   isPlanTier,
@@ -40,9 +41,9 @@ type Params = { params: Promise<{ accountId: string }> };
  * current_period_end directly from Stripe's live Subscription object.
  * Useful when a Stripe webhook was missed or delayed.
  */
-export async function POST(_request: Request, { params }: Params) {
+export async function POST(request: Request, { params }: Params) {
   try {
-    const { admin } = await requireSuperAdmin();
+    const { admin, userId, email } = await requireSuperAdmin();
     const { accountId } = await params;
 
     const { data: account, error: fetchErr } = await admin
@@ -134,6 +135,22 @@ export async function POST(_request: Request, { params }: Params) {
         { status: 500 }
       );
     }
+
+    await recordSuperAdminAudit({
+      admin,
+      operatorUserId: userId,
+      operatorEmail: email,
+      action: 'tenant.stripe_synced',
+      targetAccountId: accountId,
+      targetEntity: 'account',
+      targetId: accountId,
+      metadata: {
+        stripe_subscription_id: account.stripe_subscription_id,
+        stripe_status: subscription.status,
+        ...updatePayload,
+      },
+      request,
+    });
 
     return NextResponse.json({
       tenant: updated,

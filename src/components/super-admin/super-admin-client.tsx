@@ -11,9 +11,11 @@ import {
   BarChart3,
   Bot,
   Building2,
+  LifeBuoy,
   Loader2,
   MessageSquare,
   Search,
+  Shield,
   ShieldCheck,
 } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -36,9 +38,11 @@ import {
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { AiOpsTab, DEFAULT_PROVIDER_SENTINEL } from './ai-ops-tab';
+import { GovernanceTab } from './governance-tab';
 import { HealthTab } from './health-tab';
 import { OpsCommandPalette } from './ops-command-palette';
 import { OverviewAnalyticsTab } from './overview-analytics-tab';
+import { SupportRescueTab } from './support-rescue-tab';
 import { TenantDetailDrawer } from './tenant-detail-drawer';
 import { TenantsTab } from './tenants-tab';
 import { TriageQueuesTab } from './triage-queues-tab';
@@ -48,12 +52,18 @@ import type {
   AnalyticsResponse,
   CronJobName,
   CronRunResponse,
+  DataDeletionRequestItem,
   FlowRunDetailResponse,
   HealthResponse,
   MessagingFailuresResponse,
+  PlatformAdminItem,
+  PlatformSettingsState,
+  PortalDebuggerResponse,
   QueuesResponse,
   SocialWatchdogResponse,
+  SuperAdminAuditLogItem,
   SuperAdminTab,
+  SupportUsersResponse,
   TemplateSyncResponse,
   TenantItem,
   WhatsAppDetailsResponse,
@@ -139,6 +149,31 @@ export function SuperAdminClient({
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthLoading, setHealthLoading] = useState(false);
 
+  // Support Rescue state
+  const [supportUsers, setSupportUsers] = useState<SupportUsersResponse | null>(
+    null
+  );
+  const [supportUsersLoading, setSupportUsersLoading] = useState(false);
+  const [supportUserQuery, setSupportUserQuery] = useState('');
+  const [selectedPortalAccountId, setSelectedPortalAccountId] = useState('');
+  const [portalDebug, setPortalDebug] = useState<PortalDebuggerResponse | null>(
+    null
+  );
+  const [portalDebugLoading, setPortalDebugLoading] = useState(false);
+
+  // Governance state
+  const [platformSettings, setPlatformSettings] =
+    useState<PlatformSettingsState | null>(null);
+  const [platformAdmins, setPlatformAdmins] = useState<PlatformAdminItem[]>([]);
+  const [superAuditLogs, setSuperAuditLogs] = useState<
+    SuperAdminAuditLogItem[]
+  >([]);
+  const [gdprDeletions, setGdprDeletions] = useState<DataDeletionRequestItem[]>(
+    []
+  );
+  const [governanceLoading, setGovernanceLoading] = useState(false);
+  const [savingPlatformSettings, setSavingPlatformSettings] = useState(false);
+
   const loadAnalytics = useCallback(async () => {
     setAnalyticsLoading(true);
     try {
@@ -182,6 +217,7 @@ export function SuperAdminClient({
         typeof data.total_count === 'number' ? data.total_count : list.length
       );
       setSelectedWaAccountId((prev) => prev || list[0]?.id || '');
+      setSelectedPortalAccountId((prev) => prev || list[0]?.id || '');
     } catch {
       toast.error(t('loadFailed'));
     } finally {
@@ -331,6 +367,89 @@ export function SuperAdminClient({
     }
   }, [failureAccountId, failureCodeFilter, failureDays, t]);
 
+  const loadSupportUsers = useCallback(async () => {
+    setSupportUsersLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (supportUserQuery.trim()) params.set('q', supportUserQuery.trim());
+      const res = await fetch(
+        `/api/super-admin/support/users?${params.toString()}`,
+        { cache: 'no-store' }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('loadFailed'));
+        return;
+      }
+      setSupportUsers(data as SupportUsersResponse);
+    } catch {
+      toast.error(t('loadFailed'));
+    } finally {
+      setSupportUsersLoading(false);
+    }
+  }, [supportUserQuery, t]);
+
+  const loadPortalDebug = useCallback(
+    async (acctId: string) => {
+      if (!acctId) return;
+      setPortalDebugLoading(true);
+      try {
+        const res = await fetch(`/api/super-admin/support/portals/${acctId}`, {
+          cache: 'no-store',
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          toast.error(data.error || t('loadFailed'));
+          return;
+        }
+        setPortalDebug(data as PortalDebuggerResponse);
+      } catch {
+        toast.error(t('loadFailed'));
+      } finally {
+        setPortalDebugLoading(false);
+      }
+    },
+    [t]
+  );
+
+  const loadGovernance = useCallback(async () => {
+    setGovernanceLoading(true);
+    try {
+      const [settingsRes, adminsRes, auditRes, deletionsRes] =
+        await Promise.all([
+          fetch('/api/super-admin/platform-settings', { cache: 'no-store' }),
+          fetch('/api/super-admin/admins', { cache: 'no-store' }),
+          fetch('/api/super-admin/audit-logs?limit=50', { cache: 'no-store' }),
+          fetch('/api/super-admin/compliance/deletions', {
+            cache: 'no-store',
+          }),
+        ]);
+      const [settingsData, adminsData, auditData, deletionsData] =
+        await Promise.all([
+          settingsRes.json(),
+          adminsRes.json(),
+          auditRes.json(),
+          deletionsRes.json(),
+        ]);
+      if (settingsRes.ok && settingsData.settings) {
+        setPlatformSettings(settingsData.settings as PlatformSettingsState);
+      }
+      if (adminsRes.ok && Array.isArray(adminsData.admins)) {
+        setPlatformAdmins(adminsData.admins as PlatformAdminItem[]);
+      }
+      if (auditRes.ok && Array.isArray(auditData.logs)) {
+        setSuperAuditLogs(auditData.logs as SuperAdminAuditLogItem[]);
+      }
+      if (deletionsRes.ok && Array.isArray(deletionsData.requests)) {
+        setGdprDeletions(deletionsData.requests as DataDeletionRequestItem[]);
+      }
+    } catch {
+      toast.error(t('loadFailed'));
+    } finally {
+      setGovernanceLoading(false);
+    }
+  }, [t]);
+
   useEffect(() => {
     const timer = setTimeout(() => {
       void loadTenants();
@@ -353,12 +472,20 @@ export function SuperAdminClient({
         void Promise.all([loadQueues(), loadFailures()]);
       } else if (tab === 'health') {
         void loadHealth();
+      } else if (tab === 'support') {
+        void loadSupportUsers();
+        if (selectedPortalAccountId) {
+          void loadPortalDebug(selectedPortalAccountId);
+        }
+      } else if (tab === 'governance') {
+        void loadGovernance();
       }
     }, 0);
     return () => clearTimeout(timer);
   }, [
     tab,
     selectedWaAccountId,
+    selectedPortalAccountId,
     loadAnalytics,
     loadWhatsApp,
     loadSocialWatchdog,
@@ -366,6 +493,9 @@ export function SuperAdminClient({
     loadQueues,
     loadFailures,
     loadHealth,
+    loadSupportUsers,
+    loadPortalDebug,
+    loadGovernance,
   ]);
 
   const openEditTenant = (tenant: TenantItem) => {
@@ -657,6 +787,123 @@ export function SuperAdminClient({
     }
   };
 
+  const handleRescueUser = async (payload: Record<string, unknown>) => {
+    try {
+      const res = await fetch('/api/super-admin/support/users/rescue', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('saveFailed'));
+        return null;
+      }
+      toast.success(t('rescueSuccess'));
+      await Promise.all([loadSupportUsers(), loadTenants()]);
+      return data as { invite_url?: string; expires_at?: string };
+    } catch {
+      toast.error(t('saveFailed'));
+      return null;
+    }
+  };
+
+  const handleInjectTestLead = async (payload: {
+    source: string;
+    name: string;
+    phone: string;
+    configuration?: string;
+    budget_max?: number;
+  }) => {
+    if (!selectedPortalAccountId) return;
+    try {
+      const res = await fetch(
+        `/api/super-admin/support/portals/${selectedPortalAccountId}/test-lead`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('saveFailed'));
+        return;
+      }
+      toast.success(t('testLeadInjected'));
+      await loadPortalDebug(selectedPortalAccountId);
+    } catch {
+      toast.error(t('saveFailed'));
+    }
+  };
+
+  const handleSavePlatformSettings = async (
+    patch: Partial<PlatformSettingsState>
+  ) => {
+    setSavingPlatformSettings(true);
+    try {
+      const res = await fetch('/api/super-admin/platform-settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('saveFailed'));
+        return;
+      }
+      setPlatformSettings(data.settings as PlatformSettingsState);
+      toast.success(t('platformSettingsSaved'));
+      await loadGovernance();
+    } catch {
+      toast.error(t('saveFailed'));
+    } finally {
+      setSavingPlatformSettings(false);
+    }
+  };
+
+  const handleAddAdmin = async (
+    adminEmail: string,
+    note: string
+  ): Promise<boolean> => {
+    try {
+      const res = await fetch('/api/super-admin/admins', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: adminEmail, note: note || null }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('saveFailed'));
+        return false;
+      }
+      toast.success(t('adminAdded'));
+      await loadGovernance();
+      return true;
+    } catch {
+      toast.error(t('saveFailed'));
+      return false;
+    }
+  };
+
+  const handleRemoveAdmin = async (targetUserId: string) => {
+    try {
+      const res = await fetch(
+        `/api/super-admin/admins?userId=${encodeURIComponent(targetUserId)}`,
+        { method: 'DELETE' }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('saveFailed'));
+        return;
+      }
+      toast.success(t('adminRemoved'));
+      await loadGovernance();
+    } catch {
+      toast.error(t('saveFailed'));
+    }
+  };
+
   const navItems: Array<{
     id: SuperAdminTab;
     label: string;
@@ -667,6 +914,8 @@ export function SuperAdminClient({
     { id: 'whatsapp', label: t('tabWhatsApp'), icon: MessageSquare },
     { id: 'ai', label: t('tabAi'), icon: Bot },
     { id: 'queues', label: t('tabQueues'), icon: AlertOctagon },
+    { id: 'support', label: t('tabSupport'), icon: LifeBuoy },
+    { id: 'governance', label: t('tabGovernance'), icon: Shield },
     { id: 'health', label: t('tabHealth'), icon: Activity },
   ];
 
@@ -881,6 +1130,41 @@ export function SuperAdminClient({
               onQueueAction={handleQueueAction}
               onRunCron={handleRunCron}
               onInspectFlowRun={handleInspectFlowRun}
+            />
+          )}
+
+          {tab === 'support' && (
+            <SupportRescueTab
+              tenants={tenants}
+              supportUsers={supportUsers}
+              supportUsersLoading={supportUsersLoading}
+              userQuery={supportUserQuery}
+              onUserQueryChange={setSupportUserQuery}
+              onSearchUsers={() => void loadSupportUsers()}
+              onRescueUser={handleRescueUser}
+              selectedPortalAccountId={selectedPortalAccountId}
+              onSelectPortalAccount={setSelectedPortalAccountId}
+              portalDebug={portalDebug}
+              portalDebugLoading={portalDebugLoading}
+              onRefreshPortalDebug={() =>
+                void loadPortalDebug(selectedPortalAccountId)
+              }
+              onInjectTestLead={handleInjectTestLead}
+            />
+          )}
+
+          {tab === 'governance' && (
+            <GovernanceTab
+              settings={platformSettings}
+              admins={platformAdmins}
+              auditLogs={superAuditLogs}
+              deletions={gdprDeletions}
+              loading={governanceLoading}
+              savingSettings={savingPlatformSettings}
+              onRefresh={() => void loadGovernance()}
+              onSaveSettings={handleSavePlatformSettings}
+              onAddAdmin={handleAddAdmin}
+              onRemoveAdmin={handleRemoveAdmin}
             />
           )}
 

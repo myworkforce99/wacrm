@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { toErrorResponse } from '@/lib/auth/account';
 import { requireSuperAdmin } from '@/lib/auth/super-admin';
+import { recordSuperAdminAudit } from '@/lib/super-admin/audit';
 import { scrubSecrets } from '@/lib/super-admin/scrub';
 import { GET as runSiteVisitsCron } from '@/app/api/cron/site-visits/route';
 import { GET as runSocialPostsCron } from '@/app/api/cron/social-posts/route';
@@ -31,7 +32,7 @@ const CRON_HANDLERS: Record<
  */
 export async function POST(request: Request) {
   try {
-    await requireSuperAdmin();
+    const { admin, userId, email } = await requireSuperAdmin();
 
     const rawBody = await request.json().catch(() => null);
     const parsed = CronRunSchema.safeParse(rawBody);
@@ -71,6 +72,21 @@ export async function POST(request: Request) {
     } catch {
       // keep raw text fallback
     }
+
+    await recordSuperAdminAudit({
+      admin,
+      operatorUserId: userId,
+      operatorEmail: email,
+      action: 'cron.triggered',
+      targetEntity: 'cron_job',
+      targetId: job,
+      metadata: {
+        status: cronRes.status,
+        ok: cronRes.ok,
+        duration_ms: durationMs,
+      },
+      request,
+    });
 
     return NextResponse.json(
       scrubSecrets({

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { toErrorResponse } from '@/lib/auth/account';
 import { requireSuperAdmin } from '@/lib/auth/super-admin';
+import { recordSuperAdminAudit } from '@/lib/super-admin/audit';
 
 const UpdatePlatformAiSchema = z.object({
   ai_provider: z.enum(['openai', 'anthropic', 'gemini']).nullable(),
@@ -15,7 +16,7 @@ const UpdatePlatformAiSchema = z.object({
  */
 export async function PATCH(request: Request) {
   try {
-    const { admin, userId } = await requireSuperAdmin();
+    const { admin, userId, email } = await requireSuperAdmin();
 
     const body = await request.json().catch(() => null);
     const parsed = UpdatePlatformAiSchema.safeParse(body);
@@ -54,6 +55,17 @@ export async function PATCH(request: Request) {
         { status: 500 }
       );
     }
+
+    await recordSuperAdminAudit({
+      admin,
+      operatorUserId: userId,
+      operatorEmail: email,
+      action: 'ai.settings_updated',
+      targetEntity: 'platform_settings',
+      targetId: 'default',
+      metadata: { ai_provider: aiProvider, ai_model: aiModel },
+      request,
+    });
 
     return NextResponse.json({ settings: data });
   } catch (err) {

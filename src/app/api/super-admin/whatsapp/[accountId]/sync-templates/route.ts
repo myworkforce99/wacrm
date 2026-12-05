@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { toErrorResponse } from '@/lib/auth/account';
 import { requireSuperAdmin } from '@/lib/auth/super-admin';
+import { recordSuperAdminAudit } from '@/lib/super-admin/audit';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import {
   MetaTemplateSyncError,
@@ -25,7 +26,7 @@ type Params = { params: Promise<{ accountId: string }> };
  */
 export async function POST(request: Request, { params }: Params) {
   try {
-    const { admin, userId } = await requireSuperAdmin();
+    const { admin, userId, email } = await requireSuperAdmin();
     const { accountId } = await params;
 
     const rawBody = await request.json().catch(() => ({}));
@@ -120,6 +121,23 @@ export async function POST(request: Request, { params }: Params) {
           dryRun,
         })
       : null;
+
+    await recordSuperAdminAudit({
+      admin,
+      operatorUserId: userId,
+      operatorEmail: email,
+      action: 'whatsapp.templates_synced',
+      targetAccountId: accountId,
+      targetEntity: 'message_templates',
+      targetId: config.waba_id,
+      metadata: {
+        seed_starters: seedStarters,
+        total: sync.total,
+        inserted: sync.inserted,
+        updated: sync.updated,
+      },
+      request,
+    });
 
     return NextResponse.json({
       success: sync.success && (starters ? starters.failed.length === 0 : true),

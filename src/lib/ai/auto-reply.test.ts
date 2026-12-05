@@ -297,4 +297,19 @@ describe('dispatchInboundToAiReply — handoff', () => {
       assigned_agent_id: 'agent-7',
     });
   });
+
+  it('skips auto-reply cleanly when global ai_auto_reply_enabled kill-switch is off', async () => {
+    const statusMod = await import('@/lib/platform/status');
+    const spy = vi
+      .spyOn(statusMod, 'loadPlatformControlStatus')
+      .mockResolvedValueOnce({
+        ...statusMod.DEFAULT_PLATFORM_CONTROL_STATUS,
+        ai_auto_reply_enabled: false,
+      });
+
+    await dispatchInboundToAiReply(ARGS);
+    expect(h.loadAiConfig).not.toHaveBeenCalled();
+    expect(h.generateReply).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
 });

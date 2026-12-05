@@ -16,6 +16,7 @@ import {
   rateLimitResponse,
   RATE_LIMITS,
 } from '@/lib/rate-limit';
+import { loadPlatformControlStatus } from '@/lib/platform/status';
 
 interface BroadcastResult {
   phone: string;
@@ -75,6 +76,19 @@ export async function POST(request: Request) {
     // to happen here.
     const { supabase, accountId, userId, account } = await requireRole('admin');
     requireFeature(account, 'broadcasts');
+
+    const platformStatus = await loadPlatformControlStatus();
+    if (!platformStatus.broadcasts_enabled) {
+      return NextResponse.json(
+        {
+          error:
+            platformStatus.maintenance_banner_message ||
+            'WhatsApp broadcasts are temporarily paused for platform maintenance.',
+          code: 'service_paused_by_operator',
+        },
+        { status: 503 }
+      );
+    }
 
     // Per-user broadcast budget. Note: this limits how often a user
     // can *start* a campaign, not how many messages go out inside

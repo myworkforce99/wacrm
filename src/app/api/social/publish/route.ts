@@ -9,6 +9,7 @@ import {
   publishInstagramPost,
   publishFacebookPost,
 } from '@/lib/social/meta-api';
+import { loadPlatformControlStatus } from '@/lib/platform/status';
 
 export async function POST(request: NextRequest) {
   let accountId: string | null = null;
@@ -41,6 +42,19 @@ export async function POST(request: NextRequest) {
   const postId = body.post_id;
   if (!postId) {
     return NextResponse.json({ error: 'MISSING_POST_ID' }, { status: 400 });
+  }
+
+  const platformStatus = await loadPlatformControlStatus();
+  if (!platformStatus.social_publishing_enabled) {
+    return NextResponse.json(
+      {
+        error:
+          platformStatus.maintenance_banner_message ||
+          'Social publishing is temporarily paused for platform maintenance.',
+        code: 'service_paused_by_operator',
+      },
+      { status: 503 }
+    );
   }
 
   const db = isInternal

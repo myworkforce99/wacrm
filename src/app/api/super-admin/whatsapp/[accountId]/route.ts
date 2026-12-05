@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { toErrorResponse } from '@/lib/auth/account';
 import { requireSuperAdmin } from '@/lib/auth/super-admin';
+import { recordSuperAdminAudit } from '@/lib/super-admin/audit';
 import { decrypt, encrypt } from '@/lib/whatsapp/encryption';
 import {
   getSubscribedApps,
@@ -194,7 +195,7 @@ export async function GET(request: Request, { params }: Params) {
  */
 export async function POST(request: Request, { params }: Params) {
   try {
-    const { admin, userId } = await requireSuperAdmin();
+    const { admin, userId, email } = await requireSuperAdmin();
     const { accountId } = await params;
 
     const { data: account } = await admin
@@ -448,6 +449,23 @@ export async function POST(request: Request, { params }: Params) {
       }
     }
 
+    await recordSuperAdminAudit({
+      admin,
+      operatorUserId: userId,
+      operatorEmail: email,
+      action: 'whatsapp.provisioned',
+      targetAccountId: accountId,
+      targetEntity: 'whatsapp_config',
+      targetId: phoneNumberId,
+      metadata: {
+        phone_number_id: phoneNumberId,
+        waba_id: wabaId,
+        registered: registeredAt != null && !registrationError,
+        mirror_inbound_media: mirrorInboundMedia,
+      },
+      request,
+    });
+
     return NextResponse.json({
       success: !registrationError,
       registered: registeredAt != null && !registrationError,
@@ -467,7 +485,7 @@ export async function POST(request: Request, { params }: Params) {
  */
 export async function PATCH(request: Request, { params }: Params) {
   try {
-    const { admin } = await requireSuperAdmin();
+    const { admin, userId, email } = await requireSuperAdmin();
     const { accountId } = await params;
 
     const body = (await request.json().catch(() => null)) as {
@@ -502,6 +520,18 @@ export async function PATCH(request: Request, { params }: Params) {
       );
     }
 
+    await recordSuperAdminAudit({
+      admin,
+      operatorUserId: userId,
+      operatorEmail: email,
+      action: 'whatsapp.updated',
+      targetAccountId: accountId,
+      targetEntity: 'whatsapp_config',
+      targetId: data.id,
+      metadata: { mirror_inbound_media: body.mirror_inbound_media },
+      request,
+    });
+
     return NextResponse.json({ success: true, config: data });
   } catch (err) {
     return toErrorResponse(err);
@@ -513,9 +543,9 @@ export async function PATCH(request: Request, { params }: Params) {
  *
  * Remove a workspace's WhatsApp config row.
  */
-export async function DELETE(_request: Request, { params }: Params) {
+export async function DELETE(request: Request, { params }: Params) {
   try {
-    const { admin } = await requireSuperAdmin();
+    const { admin, userId, email } = await requireSuperAdmin();
     const { accountId } = await params;
 
     const { error } = await admin
@@ -530,6 +560,17 @@ export async function DELETE(_request: Request, { params }: Params) {
         { status: 500 }
       );
     }
+
+    await recordSuperAdminAudit({
+      admin,
+      operatorUserId: userId,
+      operatorEmail: email,
+      action: 'whatsapp.reset',
+      targetAccountId: accountId,
+      targetEntity: 'whatsapp_config',
+      targetId: accountId,
+      request,
+    });
 
     return NextResponse.json({ success: true });
   } catch (err) {

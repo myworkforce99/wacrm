@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { toErrorResponse } from '@/lib/auth/account';
 import { requireSuperAdmin } from '@/lib/auth/super-admin';
+import { recordSuperAdminAudit } from '@/lib/super-admin/audit';
 import { scrubSecrets } from '@/lib/super-admin/scrub';
 
 const UpdateTenantSchema = z.object({
@@ -264,7 +265,7 @@ export async function GET(request: Request, { params }: Params) {
  */
 export async function PATCH(request: Request, { params }: Params) {
   try {
-    const { admin } = await requireSuperAdmin();
+    const { admin, userId, email } = await requireSuperAdmin();
     const { accountId } = await params;
 
     const body = await request.json().catch(() => null);
@@ -307,6 +308,23 @@ export async function PATCH(request: Request, { params }: Params) {
         { status: 404 }
       );
     }
+
+    const isTrialExtension =
+      updates.subscription_status === 'trialing' &&
+      Boolean(updates.current_period_end) &&
+      Object.keys(updates).length === 2;
+
+    await recordSuperAdminAudit({
+      admin,
+      operatorUserId: userId,
+      operatorEmail: email,
+      action: isTrialExtension ? 'tenant.trial_extended' : 'tenant.updated',
+      targetAccountId: accountId,
+      targetEntity: 'account',
+      targetId: accountId,
+      metadata: updates,
+      request,
+    });
 
     return NextResponse.json({ tenant: data });
   } catch (err) {

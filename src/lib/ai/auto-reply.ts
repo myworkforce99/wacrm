@@ -18,6 +18,7 @@ import {
 } from '@/lib/flows/meta-send';
 import { sendTypingIndicator } from '@/lib/whatsapp/meta-api';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
+import { loadPlatformControlStatus } from '@/lib/platform/status';
 
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
@@ -64,6 +65,9 @@ export async function dispatchInboundToAiReply(
   } = args;
 
   try {
+    const platformStatus = await loadPlatformControlStatus();
+    if (!platformStatus.ai_auto_reply_enabled) return;
+
     const db = supabaseAdmin();
 
     const config = await loadAiConfig(db, accountId);

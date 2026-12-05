@@ -2,6 +2,7 @@ import { after, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { toErrorResponse } from '@/lib/auth/account';
 import { requireSuperAdmin } from '@/lib/auth/super-admin';
+import { recordSuperAdminAudit } from '@/lib/super-admin/audit';
 import {
   BroadcastError,
   deliverBroadcast,
@@ -53,7 +54,7 @@ export async function POST(request: Request, { params }: Params) {
   let claimedBroadcastId: string | null = null;
 
   try {
-    const { admin } = await requireSuperAdmin();
+    const { admin, userId, email } = await requireSuperAdmin();
     const { kind, id } = await params;
 
     if (!SUPPORTED_KINDS.has(kind)) {
@@ -115,6 +116,16 @@ export async function POST(request: Request, { params }: Params) {
           { status: 404 }
         );
       }
+      await recordSuperAdminAudit({
+        admin,
+        operatorUserId: userId,
+        operatorEmail: email,
+        action: 'queue.remediated',
+        targetEntity: kind,
+        targetId: id,
+        metadata: { remediation_action: action },
+        request,
+      });
       return NextResponse.json({ success: true, kind, item: data });
     }
 
@@ -143,6 +154,16 @@ export async function POST(request: Request, { params }: Params) {
             { status: 404 }
           );
         }
+        await recordSuperAdminAudit({
+          admin,
+          operatorUserId: userId,
+          operatorEmail: email,
+          action: 'queue.remediated',
+          targetEntity: kind,
+          targetId: id,
+          metadata: { remediation_action: action },
+          request,
+        });
         return NextResponse.json({ success: true, kind, item: data });
       }
 
@@ -212,6 +233,22 @@ export async function POST(request: Request, { params }: Params) {
             } finally {
               await releaseBroadcastDelivery(admin, id);
             }
+          });
+
+          await recordSuperAdminAudit({
+            admin,
+            operatorUserId: userId,
+            operatorEmail: email,
+            action: 'queue.remediated',
+            targetAccountId: broadcast.account_id,
+            targetEntity: kind,
+            targetId: id,
+            metadata: {
+              remediation_action: action,
+              scope: resumeScope,
+              resuming: plan.planned.length,
+            },
+            request,
           });
 
           return NextResponse.json(
@@ -298,6 +335,17 @@ export async function POST(request: Request, { params }: Params) {
           }
         });
 
+      await recordSuperAdminAudit({
+        admin,
+        operatorUserId: userId,
+        operatorEmail: email,
+        action: 'queue.remediated',
+        targetEntity: kind,
+        targetId: id,
+        metadata: { remediation_action: action },
+        request,
+      });
+
       return NextResponse.json({ success: true, kind, item: data });
     }
 
@@ -333,6 +381,16 @@ export async function POST(request: Request, { params }: Params) {
           { status: 404 }
         );
       }
+      await recordSuperAdminAudit({
+        admin,
+        operatorUserId: userId,
+        operatorEmail: email,
+        action: 'queue.remediated',
+        targetEntity: kind,
+        targetId: id,
+        metadata: { remediation_action: action },
+        request,
+      });
       return NextResponse.json({ success: true, kind, item: data });
     }
 
@@ -363,6 +421,17 @@ export async function POST(request: Request, { params }: Params) {
         { status: 404 }
       );
     }
+
+    await recordSuperAdminAudit({
+      admin,
+      operatorUserId: userId,
+      operatorEmail: email,
+      action: 'queue.remediated',
+      targetEntity: kind,
+      targetId: id,
+      metadata: { remediation_action: action },
+      request,
+    });
 
     return NextResponse.json({ success: true, kind, item: data });
   } catch (err) {

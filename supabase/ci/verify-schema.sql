@@ -163,6 +163,26 @@ BEGIN
     RAISE EXCEPTION 'profiles.preferred_locale is missing — migration 139 did not apply';
   END IF;
 
+  -- Super Admin ops & governance schema invariants (140)
+  IF to_regclass('public.super_admin_audit_logs') IS NULL THEN
+    RAISE EXCEPTION 'public.super_admin_audit_logs is missing — migration 140 did not apply';
+  END IF;
+  IF (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'platform_settings'
+      AND column_name IN (
+        'ai_auto_reply_enabled',
+        'broadcasts_enabled',
+        'social_publishing_enabled',
+        'maintenance_banner_message',
+        'maintenance_banner_tone',
+        'maintenance_banner_active'
+      )
+  ) <> 6 THEN
+    RAISE EXCEPTION
+      'platform_settings kill-switch/banner columns are missing — migration 140 did not apply';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

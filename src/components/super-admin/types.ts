@@ -1,5 +1,12 @@
 export type SuperAdminTab =
-  'overview' | 'tenants' | 'whatsapp' | 'ai' | 'queues' | 'health';
+  | 'overview'
+  | 'tenants'
+  | 'whatsapp'
+  | 'ai'
+  | 'queues'
+  | 'health'
+  | 'support'
+  | 'governance';
 
 export interface TenantItem {
   id: string;
@@ -500,4 +507,119 @@ export interface CronRunResponse {
   status: number;
   duration_ms: number;
   result: unknown;
+}
+
+export interface SupportUsersResponse {
+  unlinked_count: number;
+  users: Array<{
+    user_id: string;
+    email: string | null;
+    full_name: string | null;
+    email_confirmed: boolean;
+    last_sign_in_at: string | null;
+    created_at: string;
+    is_unlinked: boolean;
+    account_id: string | null;
+    account_name: string | null;
+    account_role: string | null;
+    is_available: boolean | null;
+  }>;
+  pending_invitations: Array<{
+    id: string;
+    account_id: string;
+    account_name: string;
+    role: string;
+    label: string | null;
+    created_at: string;
+    expires_at: string;
+    is_expired: boolean;
+  }>;
+}
+
+export interface PortalDebuggerResponse {
+  account: {
+    id: string;
+    name: string;
+    inbound_email_prefix: string | null;
+    capture_email: string | null;
+    portal_connections: Record<
+      string,
+      {
+        connected?: boolean;
+        connected_at?: string;
+        test_lead_received?: boolean;
+        last_lead_at?: string;
+        key_prefix?: string;
+      }
+    >;
+  };
+  api_keys: Array<{
+    id: string;
+    name: string;
+    key_prefix: string;
+    scopes: string[];
+    last_used_at: string | null;
+    expires_at: string | null;
+    revoked_at: string | null;
+    created_at: string;
+  }>;
+  routing_rules: Array<{
+    id: string;
+    name: string;
+    priority: number;
+    is_active: boolean;
+    condition_type: string;
+    condition_value: string;
+    action_type: string;
+    target_agent_id: string | null;
+    target_role: string | null;
+  }>;
+}
+
+export interface PlatformAdminItem {
+  user_id: string | null;
+  email: string | null;
+  note: string | null;
+  created_at: string | null;
+  source: 'db' | 'env';
+  removable: boolean;
+  also_in_env: boolean;
+}
+
+export interface PlatformSettingsState {
+  id: string;
+  ai_provider: 'openai' | 'anthropic' | 'gemini' | null;
+  ai_model: string | null;
+  ai_auto_reply_enabled: boolean;
+  broadcasts_enabled: boolean;
+  social_publishing_enabled: boolean;
+  maintenance_banner_active: boolean;
+  maintenance_banner_message: string | null;
+  maintenance_banner_tone: 'info' | 'warning' | 'critical' | null;
+  updated_at: string | null;
+}
+
+export interface SuperAdminAuditLogItem {
+  id: string;
+  operator_user_id: string | null;
+  operator_email: string | null;
+  action: string;
+  target_account_id: string | null;
+  target_account_name: string | null;
+  target_entity: string | null;
+  target_id: string | null;
+  metadata: Record<string, unknown>;
+  ip_address: string | null;
+  created_at: string;
+}
+
+export interface DataDeletionRequestItem {
+  id: string;
+  confirmation_code: string;
+  platform: string;
+  platform_user_id: string;
+  status: string;
+  affected_accounts: number;
+  requested_at: string;
+  completed_at: string | null;
 }
