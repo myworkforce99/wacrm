@@ -21,6 +21,8 @@ export type PlanFeature =
 export interface PlanDefinition {
   id: PlanTier;
   name: string;
+  /** Catalog monthly USD price used for pricing display and MRR estimation. */
+  monthlyPriceUsd: number;
   seatLimit: number;
   monthlyAiTokens: number;
   maxBroadcastRecipients: number;
@@ -32,6 +34,7 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
   starter: {
     id: 'starter',
     name: 'Starter',
+    monthlyPriceUsd: 49,
     seatLimit: 3,
     monthlyAiTokens: 50_000,
     maxBroadcastRecipients: 0,
@@ -48,6 +51,7 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
   growth: {
     id: 'growth',
     name: 'Growth',
+    monthlyPriceUsd: 129,
     seatLimit: 10,
     monthlyAiTokens: 500_000,
     maxBroadcastRecipients: 500,
@@ -64,6 +68,7 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
   pro: {
     id: 'pro',
     name: 'Pro',
+    monthlyPriceUsd: 299,
     seatLimit: 25,
     monthlyAiTokens: 2_000_000,
     maxBroadcastRecipients: 1000,

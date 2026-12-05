@@ -11,15 +11,23 @@ interface AccountRow {
   seat_limit: number;
   current_period_end: string | null;
   ai_monthly_token_limit: number | null;
+  stripe_customer_id: string | null;
+  stripe_subscription_id: string | null;
   created_at: string;
 }
 
+const DEFAULT_LIMIT = 50;
+const MAX_LIMIT = 200;
+const MAX_SCAN_ROWS = 1000;
+
 /**
- * GET /api/super-admin/tenants?q=&status=&tier=
+ * GET /api/super-admin/tenants?q=&status=&tier=&limit=50&offset=0
  *
  * Lists workspaces for Super Admin billing & support operations,
- * hydrated with member counts, owner info, WhatsApp status, and
- * current-month AI token usage.
+ * hydrated with member counts, owner info, WhatsApp status, Stripe IDs,
+ * and current-month AI token usage. Supports pagination (`limit`/`offset`,
+ * returning `total_count`) and search across workspace name, ID, owner
+ * email/name, `phone_number_id`, `waba_id`, and `stripe_customer_id`.
  */
 export async function GET(request: Request) {
   try {
@@ -30,13 +38,23 @@ export async function GET(request: Request) {
     const statusFilter = (url.searchParams.get('status') ?? '').trim();
     const tierFilter = (url.searchParams.get('tier') ?? '').trim();
 
+    const rawLimit = Number(url.searchParams.get('limit'));
+    const limit =
+      Number.isFinite(rawLimit) && rawLimit >= 1
+        ? Math.min(MAX_LIMIT, Math.floor(rawLimit))
+        : DEFAULT_LIMIT;
+
+    const rawOffset = Number(url.searchParams.get('offset'));
+    const offset =
+      Number.isFinite(rawOffset) && rawOffset >= 0 ? Math.floor(rawOffset) : 0;
+
     let query = admin
       .from('accounts')
       .select(
-        'id, name, owner_user_id, subscription_status, plan_tier, seat_limit, current_period_end, ai_monthly_token_limit, created_at'
+        'id, name, owner_user_id, subscription_status, plan_tier, seat_limit, current_period_end, ai_monthly_token_limit, stripe_customer_id, stripe_subscription_id, created_at'
       )
       .order('created_at', { ascending: false })
-      .limit(200);
+      .limit(MAX_SCAN_ROWS);
 
     if (statusFilter && statusFilter !== 'all') {
       query = query.eq('subscription_status', statusFilter);
@@ -58,15 +76,15 @@ export async function GET(request: Request) {
     const accountIds = accountRows.map((a) => a.id);
 
     if (accountIds.length === 0) {
-      return NextResponse.json({ tenants: [] });
+      return NextResponse.json({
+        tenants: [],
+        total_count: 0,
+        limit,
+        offset,
+      });
     }
 
-    const now = new Date();
-    const monthStart = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)
-    ).toISOString();
-
-    const [profilesRes, waRes, aiUsageRes] = await Promise.all([
+    const [profilesRes, waRes] = await Promise.all([
       admin
         .from('profiles')
         .select('account_id, user_id, full_name, email, account_role')
@@ -77,11 +95,6 @@ export async function GET(request: Request) {
           'account_id, phone_number_id, waba_id, status, onboarding_method, registered_at, last_registration_error, mirror_inbound_media'
         )
         .in('account_id', accountIds),
-      admin
-        .from('ai_usage_log')
-        .select('account_id, total_tokens')
-        .in('account_id', accountIds)
-        .gte('created_at', monthStart),
     ]);
 
     const memberCountByAccount = new Map<string, number>();
@@ -120,15 +133,7 @@ export async function GET(request: Request) {
       waByAccount.set(w.account_id, w);
     }
 
-    const tokensByAccount = new Map<string, number>();
-    for (const u of aiUsageRes.data ?? []) {
-      tokensByAccount.set(
-        u.account_id,
-        (tokensByAccount.get(u.account_id) ?? 0) + (u.total_tokens ?? 0)
-      );
-    }
-
-    const tenants = accountRows
+    const filtered = accountRows
       .map((a) => {
         const owner = ownerByAccount.get(a.id) ?? null;
         const wa = waByAccount.get(a.id) ?? null;
@@ -137,7 +142,6 @@ export async function GET(request: Request) {
           owner_name: owner?.full_name ?? null,
           owner_email: owner?.email ?? null,
           member_count: memberCountByAccount.get(a.id) ?? 0,
-          ai_tokens_this_month: tokensByAccount.get(a.id) ?? 0,
           whatsapp: wa
             ? {
                 configured: true,
@@ -158,11 +162,51 @@ export async function GET(request: Request) {
           item.name.toLowerCase().includes(q) ||
           item.id.toLowerCase().includes(q) ||
           (item.owner_email ?? '').toLowerCase().includes(q) ||
-          (item.owner_name ?? '').toLowerCase().includes(q)
+          (item.owner_name ?? '').toLowerCase().includes(q) ||
+          (item.whatsapp.configured &&
+            ((item.whatsapp.phone_number_id ?? '').toLowerCase().includes(q) ||
+              (item.whatsapp.waba_id ?? '').toLowerCase().includes(q))) ||
+          (item.stripe_customer_id ?? '').toLowerCase().includes(q) ||
+          (item.stripe_subscription_id ?? '').toLowerCase().includes(q)
         );
       });
 
-    return NextResponse.json({ tenants });
+    const totalCount = filtered.length;
+    const paged = filtered.slice(offset, offset + limit);
+    const pagedIds = paged.map((t) => t.id);
+
+    const tokensByAccount = new Map<string, number>();
+    if (pagedIds.length > 0) {
+      const now = new Date();
+      const monthStart = new Date(
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)
+      ).toISOString();
+
+      const aiUsageRes = await admin
+        .from('ai_usage_log')
+        .select('account_id, total_tokens')
+        .in('account_id', pagedIds)
+        .gte('created_at', monthStart);
+
+      for (const u of aiUsageRes.data ?? []) {
+        tokensByAccount.set(
+          u.account_id,
+          (tokensByAccount.get(u.account_id) ?? 0) + (u.total_tokens ?? 0)
+        );
+      }
+    }
+
+    const tenants = paged.map((item) => ({
+      ...item,
+      ai_tokens_this_month: tokensByAccount.get(item.id) ?? 0,
+    }));
+
+    return NextResponse.json({
+      tenants,
+      total_count: totalCount,
+      limit,
+      offset,
+    });
   } catch (err) {
     return toErrorResponse(err);
   }
