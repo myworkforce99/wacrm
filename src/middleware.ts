@@ -6,6 +6,7 @@ import {
   signSubCheckCookie,
   verifySubCheckCookie,
 } from '@/lib/billing/sub-cookie';
+import { isSuperAdminEmail } from '@/lib/auth/super-admin-edge';
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -213,6 +214,52 @@ export async function middleware(request: NextRequest) {
         }
       }
     }
+  }
+
+  const isSuperAdminPage =
+    request.nextUrl.pathname === '/super-admin' ||
+    request.nextUrl.pathname.startsWith('/super-admin/');
+  const isSuperAdminApi =
+    request.nextUrl.pathname.startsWith('/api/super-admin');
+
+  if (isSuperAdminPage || isSuperAdminApi) {
+    if (!user) {
+      if (isSuperAdminApi) {
+        return withRefreshedCookies(
+          NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+        );
+      }
+      if (isPrefetch) {
+        return new NextResponse(null, { status: 204 });
+      }
+      const url = request.nextUrl.clone();
+      url.pathname = '/login';
+      return withRefreshedCookies(NextResponse.redirect(url));
+    }
+
+    let allowed = isSuperAdminEmail(user.email, user.email_confirmed_at);
+    if (!allowed) {
+      const { data: adminRow } = await supabase
+        .from('platform_admins')
+        .select('user_id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      allowed = Boolean(adminRow?.user_id);
+    }
+
+    if (!allowed) {
+      if (isSuperAdminApi) {
+        return withRefreshedCookies(
+          NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+        );
+      }
+      const url = request.nextUrl.clone();
+      url.pathname = '/dashboard';
+      url.search = '';
+      return withRefreshedCookies(NextResponse.redirect(url));
+    }
+
+    return withRefreshedCookies(supabaseResponse);
   }
 
   // API routes that need auth (not webhooks)

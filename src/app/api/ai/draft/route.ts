@@ -6,6 +6,7 @@ import {
   RATE_LIMITS,
 } from '@/lib/rate-limit';
 import { loadAiConfig } from '@/lib/ai/config';
+import { assertAccountWithinAiQuota } from '@/lib/ai/platform';
 import { buildConversationContext } from '@/lib/ai/context';
 import { retrieveKnowledge } from '@/lib/ai/knowledge';
 import { generateReply } from '@/lib/ai/generate';
@@ -70,7 +71,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const config = await loadAiConfig(supabase, accountId).catch((err) => {
+    const config = await loadAiConfig(supabase, accountId, {
+      allowDefaultActive: true,
+    }).catch((err) => {
       // Decrypt failure — surface distinctly from "not configured".
       console.error('[ai/draft] loadAiConfig error:', err);
       throw new AiError('Stored API key could not be decrypted.', {
@@ -82,12 +85,14 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            'AI assistant is not set up. Enable it in Settings → AI Assistant.',
+            'AI assistant is not enabled. Turn it on in AI Agents → Assistant Settings.',
           code: 'ai_not_configured',
         },
         { status: 400 }
       );
     }
+
+    await assertAccountWithinAiQuota(supabaseAdmin(), accountId);
 
     const messages = await buildConversationContext(supabase, conversationId);
     // Nothing to draft from — a brand-new thread with no customer text

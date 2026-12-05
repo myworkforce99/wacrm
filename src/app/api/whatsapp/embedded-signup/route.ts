@@ -288,6 +288,7 @@ export async function POST(request: Request) {
       access_token: encryptedAccessToken,
       pin_enc: encryptedPin,
       onboarding_method: 'embedded_signup',
+      mirror_inbound_media: true,
       status: registrationError ? 'disconnected' : 'connected',
       connected_at: registrationError ? null : now,
       registered_at: registeredAt,

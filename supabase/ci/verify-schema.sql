@@ -126,6 +126,28 @@ BEGIN
       'accounts.inbound_email_prefix / idx_accounts_inbound_email_prefix missing — migration 137 did not apply';
   END IF;
 
+  -- Phase 2 platform AI & super admin schema invariants (138)
+  IF to_regclass('public.platform_admins') IS NULL THEN
+    RAISE EXCEPTION 'public.platform_admins is missing — migration 138 did not apply';
+  END IF;
+  IF to_regclass('public.platform_settings') IS NULL THEN
+    RAISE EXCEPTION 'public.platform_settings is missing — migration 138 did not apply';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'accounts'
+      AND column_name = 'ai_monthly_token_limit'
+  ) THEN
+    RAISE EXCEPTION 'accounts.ai_monthly_token_limit is missing — migration 138 did not apply';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'ai_configs'
+      AND column_name = 'api_key' AND is_nullable = 'NO'
+  ) THEN
+    RAISE EXCEPTION 'ai_configs.api_key is still NOT NULL — migration 138 did not apply';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

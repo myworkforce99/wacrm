@@ -12,32 +12,41 @@ import {
 import { encrypt, decrypt } from '@/lib/whatsapp/encryption';
 import { validateAiCredentials } from '@/lib/ai/validate';
 import { embedTexts } from '@/lib/ai/embeddings';
+import {
+  resolvePlatformAiCredentialsWithSettings,
+  resolvePlatformEmbeddingsKey,
+} from '@/lib/ai/platform';
 import { AiError, type AiProvider } from '@/lib/ai/types';
 
 function bad(message: string) {
   return NextResponse.json({ error: message }, { status: 400 });
 }
 
+function isProvider(v: unknown): v is AiProvider {
+  return v === 'openai' || v === 'anthropic' || v === 'gemini';
+}
+
 /**
  * GET /api/ai/config
  *
- * Any member may read the config so the inbox/settings can reflect
- * whether AI is set up. The encrypted key is NEVER returned — only a
- * `has_key` flag; the settings form shows a masked placeholder.
+ * Any member may read the config so the inbox/settings/agents page can
+ * reflect whether AI is set up. Encrypted keys are NEVER returned —
+ * only boolean flags (`has_key`, `has_embeddings_key`, `platform_managed`).
  */
 export async function GET() {
   try {
     const { supabase, accountId } = await getCurrentAccount();
 
-    const { data, error } = await supabase
-      .from('ai_configs')
-      // `api_key` is selected only to derive `has_key` — it is stripped
-      // out below and never returned to the client.
-      .select(
-        'provider, model, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, api_key, embeddings_api_key'
-      )
-      .eq('account_id', accountId)
-      .maybeSingle();
+    const [{ data, error }, platformCreds] = await Promise.all([
+      supabase
+        .from('ai_configs')
+        .select(
+          'provider, model, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, api_key, embeddings_api_key'
+        )
+        .eq('account_id', accountId)
+        .maybeSingle(),
+      resolvePlatformAiCredentialsWithSettings(),
+    ]);
 
     if (error) {
       console.error('[ai/config GET] fetch error:', error);
@@ -47,15 +56,36 @@ export async function GET() {
       );
     }
 
-    if (!data) return NextResponse.json({ configured: false });
-    // The keys are selected only to derive the has_* flags; neither is
-    // returned to the client.
+    const hasPlatformEmbeddings = Boolean(resolvePlatformEmbeddingsKey());
+
+    if (!data) {
+      if (platformCreds) {
+        return NextResponse.json({
+          configured: true,
+          platform_managed: true,
+          has_key: false,
+          has_embeddings_key: hasPlatformEmbeddings,
+          provider: platformCreds.provider,
+          model: platformCreds.model,
+          system_prompt: null,
+          is_active: true,
+          auto_reply_enabled: false,
+          auto_reply_max_per_conversation: 3,
+          handoff_agent_id: null,
+        });
+      }
+      return NextResponse.json({ configured: false, platform_managed: false });
+    }
+
     const { api_key, embeddings_api_key, ...safe } = data;
     return NextResponse.json({
       configured: true,
+      platform_managed: Boolean(platformCreds),
       has_key: !!api_key,
-      has_embeddings_key: !!embeddings_api_key,
+      has_embeddings_key: Boolean(embeddings_api_key || hasPlatformEmbeddings),
       ...safe,
+      provider: platformCreds?.provider ?? safe.provider,
+      model: platformCreds?.model ?? safe.model,
     });
   } catch (err) {
     return toErrorResponse(err);
@@ -65,11 +95,11 @@ export async function GET() {
 /**
  * POST /api/ai/config  (admin+)
  *
- * Upsert the account's AI config. Validates the key with the provider
- * before persisting (mirrors the WhatsApp config verifying with Meta
- * first), then stores the key AES-256-GCM-encrypted. When `api_key` is
- * omitted the existing stored key is reused (the form sends it only
- * when the user re-enters it).
+ * Upsert the account's AI assistant settings (`system_prompt`,
+ * `is_active`, `auto_reply_enabled`, `auto_reply_max_per_conversation`,
+ * `handoff_agent_id`). In platform-managed SaaS mode, tenants do not
+ * supply an API key, provider, or model — those resolve centrally from
+ * `.env` / `platform_settings`.
  */
 export async function POST(request: Request) {
   try {
@@ -84,17 +114,6 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') return bad('Invalid request body');
 
-    const provider = body.provider as AiProvider;
-    if (
-      provider !== 'openai' &&
-      provider !== 'anthropic' &&
-      provider !== 'gemini'
-    ) {
-      return bad('provider must be "openai", "anthropic", or "gemini"');
-    }
-    const model = typeof body.model === 'string' ? body.model.trim() : '';
-    if (!model) return bad('model is required');
-
     const systemPrompt =
       typeof body.system_prompt === 'string' && body.system_prompt.trim()
         ? body.system_prompt.trim()
@@ -106,10 +125,6 @@ export async function POST(request: Request) {
     if (!Number.isFinite(maxPer)) maxPer = 3;
     maxPer = Math.min(20, Math.max(1, Math.floor(maxPer)));
 
-    // Handoff routing target for auto-reply. A non-empty string must be a
-    // member of this account (else the conversation would be assigned to a
-    // stranger); an empty string / null means "leave unassigned" (the
-    // shared queue). Absent → left unchanged on update below.
     const rawHandoff =
       typeof body.handoff_agent_id === 'string'
         ? body.handoff_agent_id.trim()
@@ -128,55 +143,43 @@ export async function POST(request: Request) {
       handoffAgentId = rawHandoff;
     }
 
-    const rawKey = typeof body.api_key === 'string' ? body.api_key.trim() : '';
+    const [platformCreds, { data: existing }] = await Promise.all([
+      resolvePlatformAiCredentialsWithSettings(),
+      supabase
+        .from('ai_configs')
+        .select('id, provider, model, api_key')
+        .eq('account_id', accountId)
+        .maybeSingle(),
+    ]);
 
-    // Embeddings key (optional, for semantic KB search): a non-empty
-    // string sets/replaces it; an explicit null clears it; absent leaves
-    // it unchanged. The form only sends it when the admin edits it.
+    const rawKey = typeof body.api_key === 'string' ? body.api_key.trim() : '';
     const rawEmbeddingsKey =
       typeof body.embeddings_api_key === 'string'
         ? body.embeddings_api_key.trim()
         : '';
     const clearEmbeddingsKey = body.embeddings_api_key === null;
 
-    // Reuse the stored key when the form didn't send a fresh one.
-    const { data: existing } = await supabase
-      .from('ai_configs')
-      .select('id, provider, model, api_key')
-      .eq('account_id', accountId)
-      .maybeSingle();
+    let provider: AiProvider | null = isProvider(body.provider)
+      ? body.provider
+      : (platformCreds?.provider ?? (existing?.provider as AiProvider | null));
+    let model: string | null =
+      typeof body.model === 'string' && body.model.trim()
+        ? body.model.trim()
+        : (platformCreds?.model ?? existing?.model ?? null);
 
-    let apiKeyPlain: string;
+    // If a caller supplied an explicit BYO api_key (or updated legacy
+    // provider/model without platform AI), validate it against the provider.
+    let encryptedKey: string | null = null;
     if (rawKey) {
-      apiKeyPlain = rawKey;
-    } else if (existing?.api_key) {
-      try {
-        apiKeyPlain = decrypt(existing.api_key);
-      } catch {
-        return bad(
-          'Stored API key could not be decrypted — re-enter your key.'
-        );
+      if (!provider) {
+        return bad('provider must be "openai", "anthropic", or "gemini"');
       }
-    } else {
-      return bad('api_key is required');
-    }
-
-    // Only spend a provider round-trip when the credentials that affect
-    // reachability actually changed. A save that just flips a toggle or
-    // edits the system prompt on an existing, already-validated config
-    // skips the call — no wasted token/latency on the account's key.
-    const credentialsChanged =
-      !existing ||
-      rawKey !== '' ||
-      provider !== existing.provider ||
-      model !== existing.model;
-
-    if (credentialsChanged) {
+      if (!model) return bad('model is required');
       try {
         await validateAiCredentials({
           provider,
           model,
-          apiKey: apiKeyPlain,
+          apiKey: rawKey,
           systemPrompt,
           isActive,
           autoReplyEnabled,
@@ -194,10 +197,58 @@ export async function POST(request: Request) {
         console.error('[ai/config POST] validation error:', err);
         return bad('Could not validate the API key with the provider.');
       }
+      encryptedKey = encrypt(rawKey);
+    } else if (!platformCreds) {
+      // No platform key in .env — require an existing stored BYO key.
+      if (!existing?.api_key) {
+        return bad(
+          'Platform AI is not configured on this server. Contact your administrator.'
+        );
+      }
+      if (!provider || !model) {
+        return bad('provider and model are required');
+      }
+      const credentialsChanged =
+        provider !== existing.provider || model !== existing.model;
+      if (credentialsChanged) {
+        let apiKeyPlain: string;
+        try {
+          apiKeyPlain = decrypt(existing.api_key);
+        } catch {
+          return bad(
+            'Stored API key could not be decrypted — contact your administrator.'
+          );
+        }
+        try {
+          await validateAiCredentials({
+            provider,
+            model,
+            apiKey: apiKeyPlain,
+            systemPrompt,
+            isActive,
+            autoReplyEnabled,
+            autoReplyMaxPerConversation: maxPer,
+            handoffAgentId: null,
+            embeddingsApiKey: null,
+          });
+        } catch (err) {
+          if (err instanceof AiError) {
+            return NextResponse.json(
+              { error: err.message, code: err.code },
+              { status: 400 }
+            );
+          }
+          console.error('[ai/config POST] validation error:', err);
+          return bad('Could not validate the API key with the provider.');
+        }
+      }
+    } else {
+      // Platform-managed mode: align provider/model with platform config
+      // (or keep null so loadAiConfig always resolves dynamically).
+      provider = platformCreds.provider;
+      model = platformCreds.model;
     }
 
-    // Validate a new embeddings key before storing (a cheap 1-input
-    // embed), same "verify before save" discipline as the chat key.
     if (rawEmbeddingsKey) {
       try {
         await embedTexts(rawEmbeddingsKey, ['ping']);
@@ -213,7 +264,6 @@ export async function POST(request: Request) {
       }
     }
 
-    const encryptedKey = rawKey ? encrypt(rawKey) : null;
     const shared: Record<string, unknown> = {
       provider,
       model,
@@ -222,8 +272,6 @@ export async function POST(request: Request) {
       auto_reply_enabled: autoReplyEnabled,
       auto_reply_max_per_conversation: maxPer,
     };
-    // Only touch the handoff target when the form actually sent the field,
-    // so a partial save (e.g. flipping a toggle) doesn't wipe it.
     if (handoffProvided) shared.handoff_agent_id = handoffAgentId;
     if (rawEmbeddingsKey) {
       shared.embeddings_api_key = encrypt(rawEmbeddingsKey);
@@ -247,7 +295,7 @@ export async function POST(request: Request) {
       const { error: insErr } = await supabase.from('ai_configs').insert({
         account_id: accountId,
         created_by: userId,
-        api_key: encryptedKey, // guaranteed non-null: rawKey required when no existing row
+        api_key: encryptedKey,
         ...shared,
       });
       if (insErr) {
@@ -268,8 +316,7 @@ export async function POST(request: Request) {
 /**
  * DELETE /api/ai/config  (admin+)
  *
- * Removes the account's AI config (turns everything off and forgets the
- * key). Also used to recover from a corrupted encrypted key.
+ * Resets the account's AI assistant customizations back to platform defaults.
  */
 export async function DELETE() {
   try {
@@ -281,7 +328,7 @@ export async function DELETE() {
     if (error) {
       console.error('[ai/config DELETE] error:', error);
       return NextResponse.json(
-        { error: 'Failed to delete AI configuration' },
+        { error: 'Failed to reset AI configuration' },
         { status: 500 }
       );
     }

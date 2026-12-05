@@ -1,17 +1,21 @@
 // ============================================================
-// Shared types for the AI reply assistant (bring-your-own-key).
+// Shared types for the AI reply assistant.
 //
-// One small provider-agnostic surface so the inbox draft route and the
-// inbound auto-reply bot both talk to `generateReply` without caring
-// whether the account is on OpenAI or Anthropic.
+// One small provider-agnostic surface so the inbox draft route,
+// playground, social caption generator, inbound email parser, and
+// inbound auto-reply bot all talk to `generateReply` without caring
+// which provider is backing the platform or workspace.
 // ============================================================
 
 export type AiProvider = 'openai' | 'anthropic' | 'gemini';
 
+export type AiUsageMode =
+  'auto_reply' | 'draft' | 'inbound_email' | 'social_caption' | 'playground';
+
 /**
- * Account AI setup, decrypted and ready to use. Produced by
- * `loadAiConfig` — `apiKey` is the plaintext BYO provider key
- * (stored AES-256-GCM-encrypted at rest).
+ * Account AI setup, decrypted/resolved and ready to use. Produced by
+ * `loadAiConfig` — either from platform-managed `.env` /
+ * `platform_settings` credentials or a legacy encrypted BYO key.
  */
 export interface AiConfig {
   provider: AiProvider;
@@ -29,6 +33,8 @@ export interface AiConfig {
    *  knowledge base is embedded and semantic retrieval turns on; when
    *  null, retrieval falls back to lexical full-text search. */
   embeddingsApiKey: string | null;
+  /** True when credentials come from platform `.env` / `platform_settings`. */
+  isPlatformManaged?: boolean;
 }
 
 /** A single conversation turn in the shape both providers accept. */

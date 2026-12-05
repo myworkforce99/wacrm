@@ -8,16 +8,16 @@ running fork where migrations may have been added since this was written.
 
 ## Current migration state
 
-- **Highest existing migration: `137_phase0_security_and_tenancy.sql`.**
-- **Every new migration in the implementation plan starts at `138` and increments strictly.** Never renumber or edit an existing migration file — see `AGENT_GUARDRAILS.md`.
+- **Highest existing migration: `138_phase2_platform_ai_and_super_admin.sql`.**
+- **Every new migration in the implementation plan starts at `139` and increments strictly.** Never renumber or edit an existing migration file — see `AGENT_GUARDRAILS.md`.
 - Migration files live at `supabase/migrations/NNN_description.sql`, three-digit, snake_case description.
 - `supabase/ci/verify-schema.sql` exists as a schema-check script — any new table should keep it passing; extend it if it asserts against a fixed table list.
 
-## Full table inventory (73 migrations, 48 tables, as of this document)
+## Full table inventory (74 migrations, 50 tables, as of this document)
 
 | Table                           | Introduced in                         | Notes                                                                                                                                                                                          |
 | ------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `accounts`                      | 017, extended 122/137                 | Multi-tenant root. `owner_user_id` is immutable owner. `settings` JSONB (122). `inbound_email_prefix` indexed 8-char prefix (137).                                                             |
+| `accounts`                      | 017, extended 122/137/138             | Multi-tenant root. `owner_user_id` is immutable owner. `settings` JSONB (122). `inbound_email_prefix` indexed 8-char prefix (137). `ai_monthly_token_limit` (138).                             |
 | `account_invitations`           | 017, extended 019/020                 | Invite-link flow, RPCs added later                                                                                                                                                             |
 | `profiles`                      | 001, extended 017/031/034/112         | `account_role` (017) is the live role column; `role` (001) is dead/legacy. `is_available` boolean (112).                                                                                       |
 | `contacts`                      | 001, extended 004/022/036/040/105/127 | `phone_normalized` generated column (022); `wa_user_id`/`wa_parent_user_id` (040); `lead_source` (105); unified lifecycle columns (127).                                                       |
@@ -50,10 +50,10 @@ running fork where migrations may have been added since this was written.
 | `notifications`                 | 027                                   | in-app notification center                                                                                                                                                                     |
 | `member_presence`               | 024                                   | online/offline/away per user                                                                                                                                                                   |
 | `quick_replies`                 | 001 (approx.), extended 126           | canned replies seeded with RE defaults (126)                                                                                                                                                   |
-| `ai_configs`                    | 029, extended 033/136                 | per-account AI provider key + settings (`openai`, `anthropic`, `gemini`)                                                                                                                       |
+| `ai_configs`                    | 029, extended 033/136/138             | per-account AI assistant config (`provider`, `model`, `api_key` nullable post-138 for platform-managed AI)                                                                                     |
 | `ai_knowledge_documents`        | 030                                   |                                                                                                                                                                                                |
 | `ai_knowledge_chunks`           | 030                                   | pgvector/full-text retrieval                                                                                                                                                                   |
-| `ai_usage_log`                  | 033, extended 136                     | spend/usage tracking (`openai`, `anthropic`, `gemini`)                                                                                                                                         |
+| `ai_usage_log`                  | 033, extended 136/138                 | spend/usage tracking (`openai`, `anthropic`, `gemini`; modes `auto_reply`, `draft`, `inbound_email`, `social_caption`, `playground`)                                                           |
 | `lead_details`                  | 100                                   | Real-estate 1-to-1 extension of contacts: budget_min, budget_max, location_preference, property_type, intent                                                                                   |
 | `properties`                    | 100, policy updated 130               | Real-estate property listings; admin/owner mutation only (130); read/share for agents                                                                                                          |
 | `site_visits`                   | 100                                   | Scheduled field visits, pickup logistics, status tracking (pending, confirmed, completed, no_show, rescheduled)                                                                                |
@@ -65,6 +65,8 @@ running fork where migrations may have been added since this was written.
 | `tasks`                         | 121                                   | Account-scoped to-do items linked to contacts and/or site visits                                                                                                                               |
 | `social_accounts`               | 131                                   | Account-scoped social connections (Instagram/Facebook); access tokens encrypted at rest                                                                                                        |
 | `social_posts`                  | 132                                   | Account-scoped social posts (draft, scheduled, publishing, published, failed)                                                                                                                  |
+| `platform_admins`               | 138                                   | Platform-level super-admin user IDs (service-role/SQL managed; self-SELECT RLS only)                                                                                                           |
+| `platform_settings`             | 138                                   | Singleton (`id = 'default'`) storing platform-wide AI provider/model overrides (service-role only)                                                                                             |
 
 Not yet present — these are the additions still planned: **`deals_history`** (deal-stage audit trail, Section F of the implementation plan).
 

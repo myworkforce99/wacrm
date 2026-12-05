@@ -16,11 +16,13 @@
 // ============================================================
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { toast } from 'sonner';
-import { Copy, KeyRound, Loader2, Plus, Trash2 } from 'lucide-react';
+import { Copy, KeyRound, Loader2, Lock, Plus, Trash2 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -35,6 +37,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RequireRole } from '@/components/auth/require-role';
 import { useAuth } from '@/hooks/use-auth';
+import { hasApiAccess } from '@/lib/billing/entitlements';
 import {
   API_SCOPES,
   SCOPE_DESCRIPTIONS,
@@ -70,8 +73,9 @@ function keyStatus(k: ApiKey): 'active' | 'revoked' | 'expired' {
 }
 
 export function ApiKeysSettings() {
-  const { canEditSettings } = useAuth();
+  const { canEditSettings, account, profileLoading } = useAuth();
   const t = useTranslations('Settings.apiKeys');
+  const apiEnabled = hasApiAccess(account?.plan_tier);
 
   const [keys, setKeys] = useState<ApiKey[]>([]);
   const [loading, setLoading] = useState(true);
@@ -79,6 +83,10 @@ export function ApiKeysSettings() {
   const [revoking, setRevoking] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    if (!apiEnabled) {
+      setLoading(false);
+      return;
+    }
     try {
       const res = await fetch('/api/account/api-keys', { cache: 'no-store' });
       if (!res.ok) {
@@ -94,11 +102,15 @@ export function ApiKeysSettings() {
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [apiEnabled, t]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (profileLoading) return;
+    const timer = setTimeout(() => {
+      void load();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [load, profileLoading]);
 
   async function handleRevoke(key: ApiKey) {
     setRevoking(key.id);
@@ -126,11 +138,41 @@ export function ApiKeysSettings() {
     }
   }
 
-  if (loading) {
+  if (loading || profileLoading) {
     return (
       <div className="flex items-center justify-center py-12">
         <Loader2 className="text-primary size-6 animate-spin" />
       </div>
+    );
+  }
+
+  if (!apiEnabled) {
+    return (
+      <section className="animate-in fade-in-50 space-y-6 duration-200">
+        <SettingsPanelHead
+          title={t('title')}
+          description={t('proRequiredDesc')}
+        />
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">
+            <div className="bg-primary/10 text-primary flex size-11 items-center justify-center rounded-full">
+              <Lock className="size-5" />
+            </div>
+            <h3 className="text-foreground text-base font-semibold">
+              {t('proRequiredTitle')}
+            </h3>
+            <p className="text-muted-foreground max-w-md text-sm">
+              {t('proRequiredBody')}
+            </p>
+            <Link
+              href="/settings?tab=billing"
+              className={cn(buttonVariants({ size: 'sm' }), 'mt-2')}
+            >
+              {t('upgradeToPro')}
+            </Link>
+          </CardContent>
+        </Card>
+      </section>
     );
   }
 

@@ -81,3 +81,9 @@ D6 → (C6 + J3) → S → R → (J4 + J5 + J6) → T → U → L → O → P �
 - [x] **UI (`Settings > WhatsApp`):** Implemented FB SDK singleton loader (`fb-sdk.ts`), `Connect WhatsApp` button with `FB.login` configuration, post-signup payment setup prompt, and collapsible Base UI `<Accordion>` for manual credentials fallback. Added 4-locale i18n strings and component unit tests.
 - [x] **Webhooks:** Added safe handling for `account_update` and non-messaging events (200 OK + clean logging).
 - [x] **Social Login:** Added support for `NEXT_PUBLIC_META_SOCIAL_CONFIG_ID` alongside existing scope fallback.
+
+## Commercial SaaS Hardening (`COMMERCIAL_SAAS_IMPLEMENTATION_PLAN.md`)
+
+- [x] **Phase 0:** Security, multi-tenancy, and production bug fixes (commit `440f8db`, migration `137_phase0_security_and_tenancy.sql`).
+- [x] **Phase 1:** Complete removal and rebranding of template/demo artifacts (commit `d9a3909`, `src/lib/brand.ts`).
+- [x] **Phase 2:** Platform-managed AI (`.env` + `platform_settings`, quota checks, all-surface usage logging), Embedded-only tenant WhatsApp onboarding (`EmbeddedWhatsAppConnect`), dedicated `/super-admin` console (migration `138_phase2_platform_ai_and_super_admin.sql`), Pro-plan API key gating, and `mcp-server/` rebrand & real estate tools.

@@ -1,5 +1,6 @@
 import { supabaseAdmin } from './admin-client';
 import { loadAiConfig } from './config';
+import { assertAccountWithinAiQuota } from './platform';
 import { buildConversationContext } from './context';
 import { retrieveKnowledge } from './knowledge';
 import { generateReply } from './generate';
@@ -120,6 +121,17 @@ export async function dispatchInboundToAiReply(
     // best-effort: a failed indicator must never cost us the reply.
     if (inboundMessageId) {
       await showTypingIndicator(db, accountId, inboundMessageId);
+    }
+
+    // Enforce per-tenant monthly AI token cap (if configured by Super Admin).
+    try {
+      await assertAccountWithinAiQuota(db, accountId);
+    } catch (quotaErr) {
+      console.warn(
+        `[ai auto-reply] account ${accountId} exceeded monthly AI quota — skipping:`,
+        quotaErr instanceof Error ? quotaErr.message : quotaErr
+      );
+      return;
     }
 
     // Ground the reply in the account's knowledge base (best-effort).

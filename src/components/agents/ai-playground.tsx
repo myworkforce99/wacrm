@@ -17,13 +17,6 @@ import {
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -34,27 +27,6 @@ interface Turn {
   content: string;
   handoff?: boolean;
 }
-
-const AVAILABLE_MODELS = [
-  {
-    id: 'gemini-2.5-flash',
-    name: 'Gemini 2.5 Flash',
-    provider: 'Google Gemini',
-  },
-  { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', provider: 'Google Gemini' },
-  { id: 'gpt-4o', name: 'GPT-4o', provider: 'OpenAI' },
-  { id: 'gpt-4o-mini', name: 'GPT-4o Mini', provider: 'OpenAI' },
-  {
-    id: 'claude-3-5-sonnet-20241022',
-    name: 'Claude 3.5 Sonnet',
-    provider: 'Anthropic',
-  },
-  {
-    id: 'claude-3-5-haiku-20241022',
-    name: 'Claude 3.5 Haiku',
-    provider: 'Anthropic',
-  },
-];
 
 /** Renders bold text (**text**), bullet lines (* / - / •), and INR amounts cleanly */
 function FormattedMessage({ content }: { content: string }) {
@@ -70,7 +42,6 @@ function FormattedMessage({ content }: { content: string }) {
           trimmed.startsWith('- ');
         const textContent = isBullet ? trimmed.replace(/^[•*-]\s+/, '') : line;
 
-        // Parse **bold** and currency inside the line
         const parts = textContent.split(
           /(\*\*[^*]+\*\*|₹[\d,.]+(?:\s*(?:Cr|Lakh|k))?)/g
         );
@@ -126,8 +97,6 @@ export function AiPlayground({
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
-  const [selectedModel, setSelectedModel] =
-    useState<string>('gemini-2.5-flash');
   const [systemPrompt, setSystemPrompt] = useState<string>('');
   const [promptOpen, setPromptOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -140,19 +109,20 @@ export function AiPlayground({
   ];
 
   useEffect(() => {
-    // Load active config to initialize default model and prompt preview
-    (async () => {
-      try {
-        const res = await fetch('/api/ai/config');
-        if (res.ok) {
-          const data = await res.json();
-          if (data.model) setSelectedModel(data.model);
-          if (data.system_prompt) setSystemPrompt(data.system_prompt);
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          const res = await fetch('/api/ai/config');
+          if (res.ok) {
+            const data = await res.json();
+            if (data.system_prompt) setSystemPrompt(data.system_prompt);
+          }
+        } catch {
+          // Fallback to default prompt preview
         }
-      } catch {
-        // Fallback to defaults
-      }
-    })();
+      })();
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -176,8 +146,10 @@ export function AiPlayground({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          messages: next.map((t) => ({ role: t.role, content: t.content })),
-          model: selectedModel,
+          messages: next.map((turn) => ({
+            role: turn.role,
+            content: turn.content,
+          })),
           systemPrompt: systemPrompt || undefined,
         }),
       });
@@ -228,54 +200,25 @@ export function AiPlayground({
       <div className="border-border flex flex-wrap items-center justify-between gap-2 border-b p-3 sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
           <Bot className="text-primary size-5 shrink-0" />
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-foreground text-sm font-semibold tracking-tight">
-                {t('title')}
-              </span>
-              <span className="border-primary/20 bg-primary/10 text-primary rounded-full border px-2 py-0.5 text-[10px] font-medium">
-                Co-Pilot Simulation
-              </span>
-            </div>
+          <div className="flex items-center gap-2">
+            <span className="text-foreground text-sm font-semibold tracking-tight">
+              {t('title')}
+            </span>
+            <span className="border-primary/20 bg-primary/10 text-primary rounded-full border px-2 py-0.5 text-[10px] font-medium">
+              {t('simulationBadge')}
+            </span>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Model Selector Dropdown */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-muted-foreground hidden text-xs sm:inline-block">
-              {t('modelSelector')}:
-            </span>
-            <Select
-              value={selectedModel}
-              onValueChange={(val) => {
-                if (val) setSelectedModel(val);
-              }}
-            >
-              <SelectTrigger className="h-8 w-[160px] font-mono text-xs sm:w-[190px]">
-                <SelectValue placeholder="Select Model" />
-              </SelectTrigger>
-              <SelectContent>
-                {AVAILABLE_MODELS.map((m) => (
-                  <SelectItem key={m.id} value={m.id} className="text-xs">
-                    <span className="font-medium">{m.name}</span>{' '}
-                    <span className="text-muted-foreground text-[10px]">
-                      ({m.provider})
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
           {/* System Prompt Preview Popover */}
           <Popover open={promptOpen} onOpenChange={setPromptOpen}>
             <PopoverTrigger
               className="border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted inline-flex h-8 items-center justify-center rounded-lg border px-2.5 py-1 text-xs transition-colors"
-              title="System Prompt Preview"
+              title={t('systemPromptPreview')}
             >
               <Info className="size-3.5 sm:mr-1.5" />
-              <span className="hidden sm:inline">Prompt</span>
+              <span className="hidden sm:inline">{t('promptButton')}</span>
             </PopoverTrigger>
             <PopoverContent
               className="border-border bg-popover w-80 space-y-2 p-4 text-xs sm:w-96"
@@ -284,12 +227,11 @@ export function AiPlayground({
               <div className="border-border flex items-center justify-between border-b pb-1.5">
                 <h4 className="text-foreground flex items-center gap-1.5 font-semibold">
                   <Sparkles className="text-primary size-3.5" />
-                  Active System Prompt Preview
+                  {t('systemPromptPreview')}
                 </h4>
               </div>
               <p className="text-muted-foreground text-[11px] leading-relaxed">
-                Appended to the foundational WhatsApp customer assistant
-                instructions and real estate knowledge excerpts:
+                {t('systemPromptHint')}
               </p>
               <div className="bg-muted border-border text-foreground max-h-48 overflow-y-auto rounded-md border p-2.5 font-mono text-[11px] whitespace-pre-wrap">
                 {systemPrompt || t('defaultSystemPrompt')}
@@ -304,7 +246,7 @@ export function AiPlayground({
                   }}
                   className="text-primary h-auto p-0 text-xs"
                 >
-                  Edit Prompt in Setup →
+                  {t('editPromptLink')}
                 </Button>
               )}
             </PopoverContent>
@@ -351,7 +293,7 @@ export function AiPlayground({
                     onClick={() => void sendMessage(q)}
                     className="border-border bg-muted/60 hover:bg-muted hover:border-primary/40 text-foreground rounded-full border px-3 py-1.5 text-left text-xs transition-all"
                   >
-                    💬 {q}
+                    {q}
                   </button>
                 ))}
               </div>
@@ -365,7 +307,8 @@ export function AiPlayground({
                   onClick={onGoToKnowledge}
                   className="text-primary h-auto p-0 text-xs"
                 >
-                  Manage Knowledge Base <ArrowRight className="ml-1 size-3" />
+                  {t('manageKnowledgeLink')}{' '}
+                  <ArrowRight className="ml-1 size-3" />
                 </Button>
               )}
             </div>
@@ -440,7 +383,7 @@ export function AiPlayground({
           onClick={() => void sendMessage()}
           disabled={!input.trim() || sending}
           className="h-10 w-10 shrink-0 rounded-xl p-0"
-          aria-label="Send message"
+          aria-label={t('sendAriaLabel')}
         >
           {sending ? (
             <Loader2 className="size-4 animate-spin" />

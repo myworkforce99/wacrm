@@ -24,7 +24,7 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react';
-import { WhatsAppConfig } from '@/components/settings/whatsapp-config';
+import { EmbeddedWhatsAppConnect } from '@/components/settings/embedded-whatsapp-connect';
 import { InviteMemberDialog } from '@/components/settings/invite-member-dialog';
 
 export function SignupWizard({ inviteToken }: { inviteToken: string | null }) {
@@ -324,7 +324,7 @@ export function SignupWizard({ inviteToken }: { inviteToken: string | null }) {
               <p className="text-muted-foreground">{t('step2Desc')}</p>
             </div>
 
-            <WhatsAppConfig />
+            <EmbeddedWhatsAppConnect compact />
 
             <div className="flex justify-end gap-3 pt-4">
               <Button variant="outline" onClick={() => setStep(3)}>

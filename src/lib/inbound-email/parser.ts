@@ -1,10 +1,11 @@
 import { loadAiConfig } from '@/lib/ai/config';
+import { logAiUsage } from '@/lib/ai/usage';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { generateOpenAi } from '@/lib/ai/providers/openai';
 import { generateAnthropic } from '@/lib/ai/providers/anthropic';
 import { generateGemini } from '@/lib/ai/providers/gemini';
 import { parseBudget } from '@/lib/contacts/parse-budget';
-import type { ChatMessage } from '@/lib/ai/types';
+import type { AiUsage, ChatMessage } from '@/lib/ai/types';
 import type { NormalizedPortalLead } from '@/lib/schemas/portal-lead';
 
 export type InboundEmailEvent =
@@ -164,6 +165,7 @@ export async function parseInboundEmailEvent(
   ];
 
   let jsonText = '';
+  let usage: AiUsage | null = null;
   try {
     if (provider === 'gemini') {
       const res = await generateGemini({
@@ -174,6 +176,7 @@ export async function parseInboundEmailEvent(
         timeoutMs: 15000,
       });
       jsonText = res.text;
+      usage = res.usage;
     } else if (provider === 'openai') {
       const res = await generateOpenAi({
         apiKey,
@@ -183,6 +186,7 @@ export async function parseInboundEmailEvent(
         timeoutMs: 15000,
       });
       jsonText = res.text;
+      usage = res.usage;
     } else if (provider === 'anthropic') {
       const res = await generateAnthropic({
         apiKey,
@@ -192,6 +196,20 @@ export async function parseInboundEmailEvent(
         timeoutMs: 15000,
       });
       jsonText = res.text;
+      usage = res.usage;
+    }
+
+    try {
+      void logAiUsage(supabaseAdmin(), {
+        accountId,
+        conversationId: null,
+        mode: 'inbound_email',
+        provider,
+        model,
+        usage,
+      });
+    } catch (logErr) {
+      console.error('[inbound-email] usage log skipped:', logErr);
     }
 
     jsonText = jsonText

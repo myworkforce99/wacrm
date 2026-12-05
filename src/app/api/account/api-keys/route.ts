@@ -26,6 +26,7 @@ import {
 } from '@/lib/auth/account';
 import { generateApiKey } from '@/lib/api-keys/keys';
 import { normalizeScopes } from '@/lib/api-keys/scopes';
+import { hasApiAccess } from '@/lib/billing/entitlements';
 import {
   checkRateLimit,
   rateLimitResponse,
@@ -71,6 +72,16 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const ctx = await requireRole('admin');
+
+    if (!hasApiAccess(ctx.account.plan_tier)) {
+      return NextResponse.json(
+        {
+          error: 'Developer API access requires the Pro plan.',
+          code: 'plan_upgrade_required',
+        },
+        { status: 403 }
+      );
+    }
 
     const limit = checkRateLimit(
       `admin:apiKeyCreate:${ctx.userId}`,

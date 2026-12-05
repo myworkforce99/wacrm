@@ -45,6 +45,7 @@ interface AccountSummary {
    *  DB (migration 021); narrowed to DEFAULT_CURRENCY when absent. */
   default_currency: string;
   cost_sheet_template_id: string | null;
+  plan_tier: 'starter' | 'growth' | 'pro';
 }
 
 /**
@@ -242,7 +243,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             .from('accounts')
             // default_currency added in migration 021; narrowed to the
             // INR fallback below for older schemas where it reads null.
-            .select('id, name, default_currency, cost_sheet_template_id')
+            .select(
+              'id, name, default_currency, cost_sheet_template_id, plan_tier'
+            )
             .eq('id', data.account_id)
             .maybeSingle();
           if (accountErr) {
@@ -253,11 +256,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               code: accountErr.code,
             });
           } else if (account) {
+            const rawTier = account.plan_tier;
+            const planTier =
+              rawTier === 'starter' || rawTier === 'growth' || rawTier === 'pro'
+                ? rawTier
+                : 'starter';
             accountRow = {
               id: account.id,
               name: account.name,
               default_currency: account.default_currency ?? DEFAULT_CURRENCY,
               cost_sheet_template_id: account.cost_sheet_template_id ?? null,
+              plan_tier: planTier,
             };
           }
         }

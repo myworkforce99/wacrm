@@ -45,13 +45,17 @@ describe('WhatsAppConfig UI component', () => {
     authMock.canEditSettings = true;
   });
 
-  it('renders loading state initially or panel head', () => {
+  it('renders loading state initially or panel head without manual developer forms', () => {
     const html = renderToStaticMarkup(
       <NextIntlClientProvider locale="en" messages={enMessages}>
         <WhatsAppConfig />
       </NextIntlClientProvider>
     );
     expect(html).toContain('WhatsApp connection');
+    expect(html).not.toContain('Advanced: Connect manually');
+    expect(html).not.toContain('Setup Instructions');
+    expect(html).not.toContain('Webhook Callback URL');
+    expect(html).not.toContain('Mirror inbound media');
   });
 
   it('hides the Connect WhatsApp button when user lacks edit permissions', () => {

@@ -6,6 +6,9 @@ import {
   RATE_LIMITS,
 } from '@/lib/rate-limit';
 import { loadAiConfig } from '@/lib/ai/config';
+import { assertAccountWithinAiQuota } from '@/lib/ai/platform';
+import { logAiUsage } from '@/lib/ai/usage';
+import { supabaseAdmin } from '@/lib/ai/admin-client';
 import { retrieveKnowledge } from '@/lib/ai/knowledge';
 import { generateReply } from '@/lib/ai/generate';
 import { buildSystemPrompt } from '@/lib/ai/defaults';
@@ -75,14 +78,21 @@ export async function POST(request: Request) {
     if (!config) {
       return NextResponse.json(
         {
-          error: 'No agent configured yet. Add your provider key in Setup.',
+          error:
+            'AI assistant is not configured on this server. Please contact support.',
           code: 'ai_not_configured',
         },
         { status: 400 }
       );
     }
 
-    if (typeof body?.model === 'string' && body.model.trim()) {
+    await assertAccountWithinAiQuota(supabaseAdmin(), accountId);
+
+    if (
+      !config.isPlatformManaged &&
+      typeof body?.model === 'string' &&
+      body.model.trim()
+    ) {
       config.model = body.model.trim();
     }
     if (typeof body?.systemPrompt === 'string') {
@@ -101,11 +111,25 @@ export async function POST(request: Request) {
       knowledge,
     });
 
-    const { text, handoff } = await generateReply({
+    const { text, handoff, usage } = await generateReply({
       config,
       systemPrompt,
       messages,
     });
+
+    try {
+      void logAiUsage(supabaseAdmin(), {
+        accountId,
+        conversationId: null,
+        mode: 'playground',
+        provider: config.provider,
+        model: config.model,
+        usage,
+      });
+    } catch (logErr) {
+      console.error('[ai/playground] usage log skipped:', logErr);
+    }
+
     return NextResponse.json({ reply: text, handoff });
   } catch (err) {
     if (err instanceof AiError) {

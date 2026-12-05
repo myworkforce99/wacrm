@@ -3,6 +3,7 @@ import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account';
 import { canManageSocialPosts } from '@/lib/auth/roles';
 import { generateReply } from '@/lib/ai/generate';
 import { loadAiConfig } from '@/lib/ai/config';
+import { assertAccountWithinAiQuota } from '@/lib/ai/platform';
 import { createClient } from '@/lib/supabase/server';
 import {
   checkRateLimit,
@@ -78,11 +79,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error:
-            'AI assistant is not configured. Please add an API key in Settings → AI Assistant.',
+            'AI assistant is not available right now. Please contact support.',
           code: 'ai_not_configured',
         },
         { status: 400 }
       );
+    }
+
+    try {
+      await assertAccountWithinAiQuota(supabaseAdmin(), accountId);
+    } catch (quotaErr) {
+      if (quotaErr instanceof AiError) throw quotaErr;
     }
 
     const userPrompt = `Platform: ${platform}\nProperty: ${propertyDetails}\nTone: ${tone}`;
@@ -97,7 +104,7 @@ export async function POST(request: NextRequest) {
       void logAiUsage(supabaseAdmin(), {
         accountId,
         conversationId: null,
-        mode: 'draft',
+        mode: 'social_caption',
         provider: config.provider,
         model: config.model,
         usage,
