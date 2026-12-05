@@ -4,6 +4,15 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useAuth } from '@/hooks/use-auth';
 import { createClient } from '@/lib/supabase/client';
+import {
+  getPlanDefinition,
+  isSubscriptionBlocked,
+  PLAN_TIERS,
+  PLANS,
+  resolvePlanTier,
+  type PlanTier,
+} from '@/lib/billing/entitlements';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -12,21 +21,35 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Loader2 } from 'lucide-react';
+import { AlertTriangle, Check, Loader2, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
+
+function formatTokenCount(count: number): string {
+  if (count >= 1_000_000) {
+    const millions = count / 1_000_000;
+    return `${Number.isInteger(millions) ? millions : millions.toFixed(1)}M`;
+  }
+  if (count >= 1_000) {
+    return `${Math.round(count / 1_000)}K`;
+  }
+  return count.toLocaleString();
+}
 
 export function BillingTab() {
   const t = useTranslations('Settings.billingTab');
   const { isOwner, accountId } = useAuth();
 
   const [loading, setLoading] = useState(true);
-  const [actionLoading, setActionLoading] = useState(false);
+  const [actionTier, setActionTier] = useState<string | null>(null);
   const [data, setData] = useState<{
     subscription_status: string;
-    plan_tier: string;
+    plan_tier: PlanTier;
     current_period_end: string | null;
     seat_limit: number;
     seat_usage: number;
+    has_stripe_subscription: boolean;
+    ai_tokens_used: number;
+    ai_tokens_limit: number;
   } | null>(null);
 
   useEffect(() => {
@@ -40,11 +63,16 @@ export function BillingTab() {
     async function loadData() {
       setLoading(true);
       try {
-        const [accountRes, profilesRes] = await Promise.all([
+        const now = new Date();
+        const monthStart = new Date(
+          Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)
+        ).toISOString();
+
+        const [accountRes, profilesRes, aiUsageRes] = await Promise.all([
           supabase
             .from('accounts')
             .select(
-              'subscription_status, plan_tier, current_period_end, seat_limit'
+              'subscription_status, plan_tier, current_period_end, seat_limit, stripe_subscription_id, ai_monthly_token_limit'
             )
             .eq('id', accountId)
             .single(),
@@ -52,25 +80,51 @@ export function BillingTab() {
             .from('profiles')
             .select('*', { count: 'exact', head: true })
             .eq('account_id', accountId),
+          supabase
+            .from('ai_usage_log')
+            .select('total_tokens')
+            .eq('account_id', accountId)
+            .gte('created_at', monthStart),
         ]);
 
         if (accountRes.error) throw accountRes.error;
         if (profilesRes.error) throw profilesRes.error;
 
+        const planTier = resolvePlanTier(accountRes.data.plan_tier);
+        const planDef = getPlanDefinition(planTier);
+        const aiTokensUsed = (aiUsageRes.data ?? []).reduce(
+          (sum, row) =>
+            sum + (typeof row.total_tokens === 'number' ? row.total_tokens : 0),
+          0
+        );
+        const aiTokensLimit =
+          typeof accountRes.data.ai_monthly_token_limit === 'number' &&
+          Number.isFinite(accountRes.data.ai_monthly_token_limit)
+            ? accountRes.data.ai_monthly_token_limit
+            : planDef.monthlyAiTokens;
+
         setData({
-          ...accountRes.data,
+          subscription_status: accountRes.data.subscription_status,
+          plan_tier: planTier,
+          current_period_end: accountRes.data.current_period_end,
+          seat_limit: accountRes.data.seat_limit ?? planDef.seatLimit,
           seat_usage: profilesRes.count || 0,
+          has_stripe_subscription: Boolean(
+            accountRes.data.stripe_subscription_id
+          ),
+          ai_tokens_used: aiTokensUsed,
+          ai_tokens_limit: aiTokensLimit,
         });
       } catch (err: unknown) {
         console.error('Failed to load billing info:', err);
-        toast.error('Failed to load billing info');
+        toast.error(t('loadFailed'));
       } finally {
         setLoading(false);
       }
     }
 
-    loadData();
-  }, [accountId]);
+    void loadData();
+  }, [accountId, t]);
 
   if (!isOwner) {
     return (
@@ -92,20 +146,20 @@ export function BillingTab() {
   }
 
   const handlePortal = async () => {
-    setActionLoading(true);
+    setActionTier('portal');
     try {
       const res = await fetch('/api/billing/portal', { method: 'POST' });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || 'Failed to open portal');
+      if (!res.ok) throw new Error(body.error || t('actionError'));
       window.location.href = body.url;
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'An error occurred');
-      setActionLoading(false);
+      toast.error(err instanceof Error ? err.message : t('actionError'));
+      setActionTier(null);
     }
   };
 
-  const handleUpgrade = async (tier: string) => {
-    setActionLoading(true);
+  const handleCheckout = async (tier: PlanTier) => {
+    setActionTier(tier);
     try {
       const res = await fetch('/api/billing/checkout', {
         method: 'POST',
@@ -113,27 +167,63 @@ export function BillingTab() {
         body: JSON.stringify({ plan_tier: tier }),
       });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || 'Failed to start checkout');
+      if (!res.ok) throw new Error(body.error || t('actionError'));
       window.location.href = body.url;
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'An error occurred');
-      setActionLoading(false);
+      toast.error(err instanceof Error ? err.message : t('actionError'));
+      setActionTier(null);
     }
   };
 
+  const trialExpired =
+    data.subscription_status === 'trialing' &&
+    isSubscriptionBlocked(data.subscription_status, data.current_period_end);
+
+  const statusKey = trialExpired
+    ? 'trialExpired'
+    : data.subscription_status === 'past_due'
+      ? 'pastDue'
+      : (data.subscription_status as
+          'active' | 'trialing' | 'canceled' | 'paused');
+
   const statusColors: Record<string, string> = {
-    active: 'bg-green-500/10 text-green-500',
+    active: 'bg-emerald-500/10 text-emerald-500',
     trialing: 'bg-blue-500/10 text-blue-500',
-    past_due: 'bg-red-500/10 text-red-500',
-    canceled: 'bg-gray-500/10 text-gray-500',
-    paused: 'bg-yellow-500/10 text-yellow-500',
+    trialExpired: 'bg-red-500/10 text-red-500',
+    pastDue: 'bg-red-500/10 text-red-500',
+    canceled: 'bg-muted text-muted-foreground',
+    paused: 'bg-amber-500/10 text-amber-500',
   };
 
   const renewalText = data.current_period_end
-    ? t('renewsOn', {
-        date: new Date(data.current_period_end).toLocaleDateString(),
-      })
+    ? trialExpired
+      ? t('trialExpiredOn', {
+          date: new Date(data.current_period_end).toLocaleDateString(),
+        })
+      : data.subscription_status === 'trialing'
+        ? t('trialEndsOn', {
+            date: new Date(data.current_period_end).toLocaleDateString(),
+          })
+        : t('renewsOn', {
+            date: new Date(data.current_period_end).toLocaleDateString(),
+          })
     : t('noActiveRenewal');
+
+  const seatPct =
+    data.seat_limit > 0
+      ? Math.min(100, (data.seat_usage / data.seat_limit) * 100)
+      : 100;
+  const seatLimitReached = data.seat_usage >= data.seat_limit;
+
+  const aiPct =
+    data.ai_tokens_limit > 0
+      ? Math.min(100, (data.ai_tokens_used / data.ai_tokens_limit) * 100)
+      : 100;
+  const aiLimitReached =
+    data.ai_tokens_limit > 0 && data.ai_tokens_used >= data.ai_tokens_limit;
+
+  const currentTierIndex = PLAN_TIERS.indexOf(data.plan_tier);
+  const actionBusy = actionTier !== null;
 
   return (
     <div className="space-y-6">
@@ -144,37 +234,27 @@ export function BillingTab() {
 
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <span className="capitalize">
-                  {data.plan_tier} {t('planSuffix')}
+                <span>
+                  {t(`tierNames.${data.plan_tier}`)} {t('planSuffix')}
                 </span>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusColors[data.subscription_status] || statusColors.canceled}`}
+                  className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusColors[statusKey] || statusColors.canceled}`}
                 >
-                  {data.subscription_status.replace('_', ' ')}
+                  {t(`statusLabels.${statusKey}`)}
                 </span>
               </CardTitle>
               <CardDescription className="mt-1">{renewalText}</CardDescription>
             </div>
-            {data.plan_tier === 'starter' ? (
-              <Button
-                onClick={() => handleUpgrade('growth')}
-                disabled={actionLoading}
-              >
-                {actionLoading ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : null}
-                {t('upgradePlan')}
-              </Button>
-            ) : (
+            {data.has_stripe_subscription && (
               <Button
                 onClick={handlePortal}
                 variant="outline"
-                disabled={actionLoading}
+                disabled={actionBusy}
               >
-                {actionLoading ? (
+                {actionTier === 'portal' ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : null}
                 {t('managePlan')}
@@ -182,16 +262,14 @@ export function BillingTab() {
             )}
           </div>
         </CardHeader>
-        <CardContent>
-          <div className="mt-4 border-t pt-4">
+        <CardContent className="space-y-5">
+          <div className="border-border border-t pt-4">
             <h3 className="mb-2 text-sm font-medium">{t('seatUsage')}</h3>
             <div className="flex items-center gap-4">
               <div className="bg-muted h-2 flex-1 overflow-hidden rounded-full">
                 <div
-                  className="bg-primary h-full"
-                  style={{
-                    width: `${Math.min(100, (data.seat_usage / data.seat_limit) * 100)}%`,
-                  }}
+                  className={`h-full transition-all ${seatLimitReached ? 'bg-amber-500' : 'bg-primary'}`}
+                  style={{ width: `${seatPct}%` }}
                 />
               </div>
               <span className="text-muted-foreground text-sm whitespace-nowrap">
@@ -201,9 +279,192 @@ export function BillingTab() {
                 })}
               </span>
             </div>
+            {seatLimitReached && (
+              <p className="mt-2 flex items-center gap-1.5 text-xs text-amber-500">
+                <AlertTriangle className="size-3.5 shrink-0" />
+                {t('seatLimitWarning')}
+              </p>
+            )}
+          </div>
+
+          <div className="border-border border-t pt-4">
+            <h3 className="mb-2 text-sm font-medium">{t('aiUsage')}</h3>
+            <div className="flex items-center gap-4">
+              <div className="bg-muted h-2 flex-1 overflow-hidden rounded-full">
+                <div
+                  className={`h-full transition-all ${aiLimitReached ? 'bg-amber-500' : 'bg-primary'}`}
+                  style={{ width: `${aiPct}%` }}
+                />
+              </div>
+              <span className="text-muted-foreground text-sm whitespace-nowrap">
+                {t('aiTokensUsed', {
+                  used: formatTokenCount(data.ai_tokens_used),
+                  limit: formatTokenCount(data.ai_tokens_limit),
+                })}
+              </span>
+            </div>
+            {aiLimitReached && (
+              <p className="mt-2 flex items-center gap-1.5 text-xs text-amber-500">
+                <AlertTriangle className="size-3.5 shrink-0" />
+                {t('aiLimitWarning')}
+              </p>
+            )}
           </div>
         </CardContent>
       </Card>
+
+      <div className="space-y-4">
+        <div>
+          <h3 className="text-base font-medium">{t('comparePlansTitle')}</h3>
+          <p className="text-muted-foreground text-sm">
+            {t('comparePlansDesc')}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {PLAN_TIERS.map((tier, idx) => {
+            const plan = PLANS[tier];
+            const isCurrent =
+              data.plan_tier === tier &&
+              !trialExpired &&
+              data.subscription_status !== 'canceled';
+            const isUpgrade = idx > currentTierIndex;
+            const usePortalToSwitch =
+              data.has_stripe_subscription &&
+              data.subscription_status === 'active';
+
+            const tierName = t(`tierNames.${tier}`);
+
+            const featureRows = [
+              {
+                included: true,
+                label: t('seatsLabel', { count: plan.seatLimit }),
+              },
+              {
+                included: true,
+                label: t('aiAllowanceLabel', {
+                  tokens: formatTokenCount(plan.monthlyAiTokens),
+                }),
+              },
+              {
+                included: plan.features.broadcasts,
+                label: plan.features.broadcasts
+                  ? t('broadcastIncluded', {
+                      count: plan.maxBroadcastRecipients,
+                    })
+                  : t('broadcastExcluded'),
+              },
+              {
+                included: plan.features.social_media,
+                label: plan.features.social_media
+                  ? t('socialIncluded', { count: plan.maxSocialAccounts })
+                  : t('socialExcluded'),
+              },
+              {
+                included: plan.features.ai_drafts,
+                label: t('featureAiDrafts'),
+              },
+              {
+                included: plan.features.ai_auto_reply,
+                label: t('featureAutoReply'),
+              },
+              {
+                included: plan.features.flows,
+                label: t('featureFlows'),
+              },
+              {
+                included: plan.features.api_access,
+                label: t('featureApiAccess'),
+              },
+            ];
+
+            return (
+              <Card
+                key={tier}
+                className={`flex flex-col ${
+                  isCurrent ? 'border-primary ring-primary/20 ring-1' : ''
+                }`}
+              >
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <CardTitle className="flex items-center gap-2 text-base">
+                      {tier === 'growth' && (
+                        <Sparkles className="text-primary size-4" />
+                      )}
+                      {tierName}
+                    </CardTitle>
+                    {isCurrent && (
+                      <Badge variant="secondary">{t('currentPlanBadge')}</Badge>
+                    )}
+                  </div>
+                  <CardDescription className="text-xs">
+                    {t(`tierDescriptions.${tier}`)}
+                  </CardDescription>
+                </CardHeader>
+
+                <CardContent className="flex flex-1 flex-col justify-between gap-4">
+                  <ul className="space-y-2 text-xs">
+                    {featureRows.map((item, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        {item.included ? (
+                          <Check className="mt-0.5 size-3.5 shrink-0 text-emerald-500" />
+                        ) : (
+                          <X className="text-muted-foreground/50 mt-0.5 size-3.5 shrink-0" />
+                        )}
+                        <span
+                          className={
+                            item.included
+                              ? 'text-foreground'
+                              : 'text-muted-foreground/70 line-through'
+                          }
+                        >
+                          {item.label}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {isCurrent ? (
+                    <Button variant="outline" disabled className="w-full">
+                      {t('currentPlanBtn')}
+                    </Button>
+                  ) : usePortalToSwitch ? (
+                    <Button
+                      variant={isUpgrade ? 'default' : 'outline'}
+                      onClick={handlePortal}
+                      disabled={actionBusy}
+                      className="w-full"
+                    >
+                      {actionTier === 'portal' && (
+                        <Loader2 className="mr-2 size-4 animate-spin" />
+                      )}
+                      {t('switchInPortal')}
+                    </Button>
+                  ) : (
+                    <Button
+                      variant={
+                        isUpgrade || tier === 'growth' ? 'default' : 'outline'
+                      }
+                      onClick={() => handleCheckout(tier)}
+                      disabled={actionBusy}
+                      className="w-full"
+                    >
+                      {actionTier === tier && (
+                        <Loader2 className="mr-2 size-4 animate-spin" />
+                      )}
+                      {data.subscription_status === 'canceled'
+                        ? t('reactivatePlan', { plan: tierName })
+                        : isUpgrade
+                          ? t('upgradeTo', { plan: tierName })
+                          : t('choosePlan', { plan: tierName })}
+                    </Button>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

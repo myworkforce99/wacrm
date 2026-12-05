@@ -9,6 +9,7 @@
 // ============================================================
 
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { getPlanDefinition } from '@/lib/billing/plans';
 import { AI_PROVIDER_DEFAULT_MODEL } from './defaults';
 import { AiError, type AiProvider } from './types';
 import { supabaseAdmin } from './admin-client';
@@ -168,8 +169,9 @@ export function getPlatformAiEnvStatus() {
 }
 
 /**
- * Enforce per-tenant monthly AI token cap (`accounts.ai_monthly_token_limit`)
- * when configured by a Super Admin. Null limit = no cap enforced here.
+ * Enforce per-tenant monthly AI token cap (`accounts.ai_monthly_token_limit`
+ * when configured by a Super Admin, or the account's `plan_tier` monthly
+ * allowance from `plans.ts`).
  *
  * Throws `AiError` (status 429, code `ai_quota_exceeded`) if the workspace
  * has exhausted its monthly allowance.
@@ -181,13 +183,19 @@ export async function assertAccountWithinAiQuota(
   try {
     const { data: acct, error: acctErr } = await db
       .from('accounts')
-      .select('ai_monthly_token_limit')
+      .select('ai_monthly_token_limit, plan_tier')
       .eq('id', accountId)
       .maybeSingle();
 
     if (acctErr || !acct) return;
-    const limit = acct.ai_monthly_token_limit;
-    if (typeof limit !== 'number' || !Number.isFinite(limit)) return;
+    const explicitLimit = acct.ai_monthly_token_limit;
+    const limit =
+      typeof explicitLimit === 'number' && Number.isFinite(explicitLimit)
+        ? explicitLimit
+        : typeof acct.plan_tier === 'string'
+          ? getPlanDefinition(acct.plan_tier).monthlyAiTokens
+          : null;
+    if (limit === null) return;
 
     if (limit <= 0) {
       throw new AiError(

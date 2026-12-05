@@ -19,6 +19,28 @@ export const BLOCKED_SUBSCRIPTION_STATUSES = new Set([
   'paused',
 ]);
 
+/**
+ * Determine whether an account's subscription state blocks dashboard/API usage.
+ * Blocks `canceled`, `past_due`, `paused`, and expired trials (`trialing`
+ * whose `current_period_end` timestamp is strictly in the past).
+ */
+export function isSubscriptionBlocked(
+  status: string | null | undefined,
+  currentPeriodEnd: string | null | undefined,
+  nowMs = Date.now()
+): boolean {
+  if (status && BLOCKED_SUBSCRIPTION_STATUSES.has(status)) {
+    return true;
+  }
+  if (status === 'trialing' && currentPeriodEnd) {
+    const endMs = Date.parse(currentPeriodEnd);
+    if (Number.isFinite(endMs) && endMs < nowMs) {
+      return true;
+    }
+  }
+  return false;
+}
+
 const encoder = new TextEncoder();
 
 function getCookieSecret(): string | null {

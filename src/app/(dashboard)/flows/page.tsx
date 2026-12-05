@@ -147,7 +147,19 @@ export default function FlowsPage() {
           trigger_config: { keywords: [] },
         }),
       });
-      if (!res.ok) throw new Error(`Create failed: ${res.status}`);
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        if (json?.code === 'plan_upgrade_required') {
+          toast.error(t('upgradeRequired'), {
+            action: {
+              label: t('upgradeAction'),
+              onClick: () => router.push('/settings?tab=billing'),
+            },
+          });
+          return;
+        }
+        throw new Error(json?.error ?? `Create failed: ${res.status}`);
+      }
       const json = (await res.json()) as { flow: FlowRow };
       setCreateOpen(false);
       setNewName('');
@@ -170,6 +182,15 @@ export default function FlowsPage() {
       });
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
+        if (json?.code === 'plan_upgrade_required') {
+          toast.error(t('upgradeRequired'), {
+            action: {
+              label: t('upgradeAction'),
+              onClick: () => router.push('/settings?tab=billing'),
+            },
+          });
+          return;
+        }
         throw new Error(json.error ?? `Clone failed: ${res.status}`);
       }
       const json = (await res.json()) as { flow: FlowRow };

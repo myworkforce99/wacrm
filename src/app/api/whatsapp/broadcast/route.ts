@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
+import { getPlanDefinition, requireFeature } from '@/lib/billing/entitlements';
 import { sendTemplateMessage } from '@/lib/whatsapp/meta-api';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import type { SendTimeParams } from '@/lib/whatsapp/template-send-builder';
@@ -72,7 +73,8 @@ export async function POST(request: Request) {
     // to arbitrary phone numbers from the account's WhatsApp number.
     // Nothing about that is recoverable after the fact, so the check has
     // to happen here.
-    const { supabase, accountId, userId } = await requireRole('admin');
+    const { supabase, accountId, userId, account } = await requireRole('admin');
+    requireFeature(account, 'broadcasts');
 
     // Per-user broadcast budget. Note: this limits how often a user
     // can *start* a campaign, not how many messages go out inside
@@ -117,6 +119,20 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: 'template_name is required' },
         { status: 400 }
+      );
+    }
+
+    const maxRecipients = getPlanDefinition(
+      account.plan_tier
+    ).maxBroadcastRecipients;
+    if (recipients.length > maxRecipients) {
+      return NextResponse.json(
+        {
+          error: `Your plan allows up to ${maxRecipients} recipients per broadcast. Upgrade to reach larger audiences.`,
+          code: 'broadcast_limit_exceeded',
+          limit: maxRecipients,
+        },
+        { status: 403 }
       );
     }
 

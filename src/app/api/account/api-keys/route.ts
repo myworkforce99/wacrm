@@ -26,7 +26,7 @@ import {
 } from '@/lib/auth/account';
 import { generateApiKey } from '@/lib/api-keys/keys';
 import { normalizeScopes } from '@/lib/api-keys/scopes';
-import { hasApiAccess } from '@/lib/billing/entitlements';
+import { PlanGateError, requireFeature } from '@/lib/billing/entitlements';
 import {
   checkRateLimit,
   rateLimitResponse,
@@ -73,14 +73,16 @@ export async function POST(request: Request) {
   try {
     const ctx = await requireRole('admin');
 
-    if (!hasApiAccess(ctx.account.plan_tier)) {
-      return NextResponse.json(
-        {
-          error: 'Developer API access requires the Pro plan.',
-          code: 'plan_upgrade_required',
-        },
-        { status: 403 }
-      );
+    try {
+      requireFeature(ctx.account, 'api_access');
+    } catch (err) {
+      if (err instanceof PlanGateError) {
+        return NextResponse.json(
+          { error: err.message, code: err.code },
+          { status: err.status }
+        );
+      }
+      throw err;
     }
 
     const limit = checkRateLimit(

@@ -4,6 +4,7 @@ import {
   requireRole,
   toErrorResponse,
 } from '@/lib/auth/account';
+import { requireFeature } from '@/lib/billing/entitlements';
 import {
   checkRateLimit,
   rateLimitResponse,
@@ -103,7 +104,7 @@ export async function GET() {
  */
 export async function POST(request: Request) {
   try {
-    const { supabase, accountId, userId } = await requireRole('admin');
+    const { supabase, accountId, userId, account } = await requireRole('admin');
 
     const limit = checkRateLimit(
       `ai-config:${userId}`,
@@ -120,6 +121,10 @@ export async function POST(request: Request) {
         : null;
     const isActive = body.is_active === true;
     const autoReplyEnabled = body.auto_reply_enabled === true;
+
+    if (autoReplyEnabled) {
+      requireFeature(account, 'ai_auto_reply');
+    }
 
     let maxPer = Number(body.auto_reply_max_per_conversation);
     if (!Number.isFinite(maxPer)) maxPer = 3;

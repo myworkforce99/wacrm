@@ -1415,7 +1415,9 @@
       "triggerKeywordNone": "Triggers on keyword (none set)",
       "triggerKeyword": "Triggers on: {keywords}",
       "triggerFirstInbound": "Triggers on a contact's first-ever inbound message",
-      "triggerManual": "Manual trigger"
+      "triggerManual": "Manual trigger",
+      "upgradeRequired": "Qualifier Flows require the Growth or Pro plan.",
+      "upgradeAction": "Upgrade"
     },
     "edit": {
       "notFound": "Flow not found.",
@@ -1724,7 +1726,11 @@
       "labelTooLong": "Label must be {max} characters or fewer",
       "copied": "Invite link copied",
       "clipboardBlocked": "Clipboard blocked — copy the link manually",
-      "whatsappMessage": "Join {accountName} using this link (valid for {expiresInDays} days): {url}"
+      "whatsappMessage": "Join {accountName} using this link (valid for {expiresInDays} days): {url}",
+      "seatLimitReached": "Seat limit reached on your current plan.",
+      "seatLimitReachedDesc": "Your workspace has used all available seats. Upgrade your plan to invite more team members.",
+      "upgradePlan": "Upgrade Plan",
+      "createFailed": "Failed to create invitation"
     },
     "tagsAndFields": {
       "title": "Fields & tags",
@@ -2221,7 +2227,9 @@
       "saveFailed": "Failed to save.",
       "removeSuccess": "AI configuration removed.",
       "removeFailed": "Failed to remove.",
-      "loading": "Loading assistant settings..."
+      "loading": "Loading assistant settings...",
+      "autoReplyUpgradeHint": "AI auto-reply is included on Growth and Pro plans.",
+      "upgradePlan": "Upgrade plan"
     },
     "aiKnowledge": {
       "loadFailed": "Failed to load knowledge base",
@@ -2263,7 +2271,51 @@
       "upgradePlan": "Upgrade Plan",
       "managePlan": "Manage Plan",
       "seatUsage": "Seat Usage",
-      "seatsUsed": "{usage} of {limit} seats used"
+      "seatsUsed": "{usage} of {limit} seats used",
+      "loadFailed": "Failed to load billing info",
+      "actionError": "Could not open billing session",
+      "trialEndsOn": "Trial ends on {date}",
+      "trialExpiredOn": "Trial expired on {date}",
+      "statusLabels": {
+        "active": "Active",
+        "trialing": "Trialing",
+        "trialExpired": "Trial Expired",
+        "pastDue": "Past Due",
+        "canceled": "Canceled",
+        "paused": "Paused"
+      },
+      "seatLimitWarning": "You have reached your seat limit. Upgrade your plan to invite more teammates.",
+      "aiUsage": "Monthly AI Token Usage",
+      "aiTokensUsed": "{used} of {limit} tokens used this month",
+      "aiLimitWarning": "Monthly AI token allowance reached. Upgrade your plan for higher limits.",
+      "comparePlansTitle": "Choose a Plan",
+      "comparePlansDesc": "Scale seats, AI capacity, broadcasts, and automation as your brokerage grows.",
+      "currentPlanBadge": "Current",
+      "currentPlanBtn": "Current Plan",
+      "switchInPortal": "Switch in Billing Portal",
+      "reactivatePlan": "Reactivate {plan}",
+      "upgradeTo": "Upgrade to {plan}",
+      "choosePlan": "Choose {plan}",
+      "seatsLabel": "{count} team {count, plural, =1 {seat} other {seats}}",
+      "aiAllowanceLabel": "{tokens} AI tokens / month",
+      "broadcastIncluded": "Up to {count} broadcast recipients / send",
+      "broadcastExcluded": "WhatsApp broadcasts not included",
+      "socialIncluded": "Up to {count} social channels",
+      "socialExcluded": "Social Media & Lead Ads not included",
+      "featureAiDrafts": "AI Drafts & Playground",
+      "featureAutoReply": "AI Auto-Reply Bot",
+      "featureFlows": "Visual Qualifier Flows",
+      "featureApiAccess": "Public REST API & Keys",
+      "tierNames": {
+        "starter": "Starter",
+        "growth": "Growth",
+        "pro": "Pro"
+      },
+      "tierDescriptions": {
+        "starter": "For small teams getting started with WhatsApp inbox & CRM.",
+        "growth": "For active brokerages automating follow-ups, broadcasts & social.",
+        "pro": "For scaling teams needing full API access and maximum capacity."
+      }
     }
   },
   "SignupPage": {
@@ -3233,5 +3285,26 @@
     "healthSocialFailures": "Recent Failed Social Posts",
     "healthAutomationFailures": "Recent Failed Automations",
     "healthNone": "No recent failures recorded."
+  },
+  "BillingPage": {
+    "titlePastDue": "Account Past Due",
+    "titlePaused": "Subscription Paused",
+    "titleTrialExpired": "Free Trial Ended",
+    "titleCanceled": "Subscription Canceled",
+    "descPastDue": "{name} has an unpaid invoice. Update your payment method to restore access.",
+    "descPaused": "{name}’s subscription is currently paused. Manage your subscription to resume.",
+    "descTrialExpired": "{name}’s free trial has ended. Choose a plan below to continue using your CRM.",
+    "descCanceled": "{name} needs an active plan to continue. Select a plan below to reactivate.",
+    "selectPlanLabel": "Select a plan",
+    "seatsSummary": "{count} seats · {tokens} AI tokens/mo",
+    "redirecting": "Redirecting...",
+    "reactivateCta": "Reactivate Plan",
+    "subscribeCta": "Subscribe to {plan}",
+    "manageExisting": "Manage Existing Plan",
+    "tierStarter": "Starter",
+    "tierGrowth": "Growth",
+    "tierPro": "Pro",
+    "checkoutError": "Failed to start checkout",
+    "portalError": "Failed to open billing portal"
   }
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
+import { requireFeature } from '@/lib/billing/entitlements';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 
 /**
@@ -187,8 +188,9 @@ export async function PATCH(
 ) {
   const { id } = await context.params;
 
+  let ctx;
   try {
-    await requireRole('agent');
+    ctx = await requireRole('agent');
   } catch (err) {
     return toErrorResponse(err);
   }
@@ -199,6 +201,14 @@ export async function PATCH(
   const body = (await request.json().catch(() => null)) as { status?: string };
   if (!body || !['active', 'draft', 'archived'].includes(body.status ?? '')) {
     return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
+  }
+
+  if (body.status === 'active') {
+    try {
+      requireFeature(ctx.account, 'flows');
+    } catch (err) {
+      return toErrorResponse(err);
+    }
   }
 
   const admin = supabaseAdmin();

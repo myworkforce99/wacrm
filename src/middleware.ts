@@ -1,8 +1,9 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import {
-  BLOCKED_SUBSCRIPTION_STATUSES,
   SUB_CHECK_COOKIE_NAME,
+  SUB_CHECK_TTL_MS,
+  isSubscriptionBlocked,
   signSubCheckCookie,
   verifySubCheckCookie,
 } from '@/lib/billing/sub-cookie';
@@ -167,10 +168,7 @@ export async function middleware(request: NextRequest) {
         cookieValue: subCookie,
         expectedUserId: user.id,
       });
-      if (
-        verified.valid &&
-        !BLOCKED_SUBSCRIPTION_STATUSES.has(verified.status)
-      ) {
+      if (verified.valid && !isSubscriptionBlocked(verified.status, null)) {
         cachedActive = true;
       }
     }
@@ -185,12 +183,13 @@ export async function middleware(request: NextRequest) {
       if (profile?.account_id) {
         const { data: account } = await supabase
           .from('accounts')
-          .select('subscription_status')
+          .select('subscription_status, current_period_end')
           .eq('id', profile.account_id)
           .single();
 
         const status = account?.subscription_status || 'active';
-        if (BLOCKED_SUBSCRIPTION_STATUSES.has(status)) {
+        const periodEnd = account?.current_period_end ?? null;
+        if (isSubscriptionBlocked(status, periodEnd)) {
           const url = request.nextUrl.clone();
           url.pathname = '/billing';
           const redirectResp = NextResponse.redirect(url);
@@ -198,19 +197,29 @@ export async function middleware(request: NextRequest) {
           return withRefreshedCookies(redirectResp);
         }
 
-        // Cache the active subscription status for 5 minutes (300 seconds)
-        const signedCookie = await signSubCheckCookie({
-          userId: user.id,
-          status,
-        });
-        if (signedCookie) {
-          supabaseResponse.cookies.set(SUB_CHECK_COOKIE_NAME, signedCookie, {
-            path: '/',
-            httpOnly: true,
-            sameSite: 'lax',
-            secure: process.env.NODE_ENV === 'production',
-            maxAge: 300,
+        // Skip caching if a trial expires within the 5-minute cookie TTL
+        // so expiry takes effect immediately at `current_period_end`.
+        const trialExpiresSoon =
+          status === 'trialing' &&
+          periodEnd !== null &&
+          Number.isFinite(Date.parse(periodEnd)) &&
+          Date.parse(periodEnd) - Date.now() <= SUB_CHECK_TTL_MS;
+
+        if (!trialExpiresSoon) {
+          // Cache the active subscription status for 5 minutes (300 seconds)
+          const signedCookie = await signSubCheckCookie({
+            userId: user.id,
+            status,
           });
+          if (signedCookie) {
+            supabaseResponse.cookies.set(SUB_CHECK_COOKIE_NAME, signedCookie, {
+              path: '/',
+              httpOnly: true,
+              sameSite: 'lax',
+              secure: process.env.NODE_ENV === 'production',
+              maxAge: 300,
+            });
+          }
         }
       }
     }

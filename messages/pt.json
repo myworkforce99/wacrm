@@ -1415,7 +1415,9 @@
       "triggerKeywordNone": "Acionado por palavra-chave (nenhuma definida)",
       "triggerKeyword": "Acionado por: {keywords}",
       "triggerFirstInbound": "Acionado pela primeira mensagem recebida de um contato",
-      "triggerManual": "Acionamento manual"
+      "triggerManual": "Acionamento manual",
+      "upgradeRequired": "Os fluxos de qualificação exigem o plano Growth ou Pro.",
+      "upgradeAction": "Upgrade"
     },
     "edit": {
       "notFound": "Fluxo não encontrado.",
@@ -1724,7 +1726,11 @@
       "labelTooLong": "O rótulo deve ter no máximo {max} caracteres",
       "copied": "Link do convite copiado",
       "clipboardBlocked": "Área de transferência bloqueada — copie o link manualmente",
-      "whatsappMessage": "Entre em {accountName} usando este link (válido por {expiresInDays} dias): {url}"
+      "whatsappMessage": "Entre em {accountName} usando este link (válido por {expiresInDays} dias): {url}",
+      "seatLimitReached": "Limite de assentos atingido no seu plano atual.",
+      "seatLimitReachedDesc": "Seu workspace usou todos os assentos disponíveis. Faça upgrade para convidar mais membros.",
+      "upgradePlan": "Fazer upgrade",
+      "createFailed": "Falha ao criar convite"
     },
     "tagsAndFields": {
       "title": "Campos e tags",
@@ -2221,7 +2227,9 @@
       "saveFailed": "Falha ao salvar.",
       "removeSuccess": "Configuração de IA removida.",
       "removeFailed": "Falha ao remover.",
-      "loading": "Carregando configurações do assistente..."
+      "loading": "Carregando configurações do assistente...",
+      "autoReplyUpgradeHint": "A resposta automática com IA está incluída nos planos Growth e Pro.",
+      "upgradePlan": "Fazer upgrade"
     },
     "aiKnowledge": {
       "loadFailed": "Falha ao carregar a base de conhecimento",
@@ -2263,7 +2271,51 @@
       "upgradePlan": "Atualizar plano",
       "managePlan": "Gerenciar plano",
       "seatUsage": "Uso de licenças",
-      "seatsUsed": "{usage} de {limit} licenças usadas"
+      "seatsUsed": "{usage} de {limit} licenças usadas",
+      "loadFailed": "Falha ao carregar informações de cobrança",
+      "actionError": "Não foi possível abrir a sessão de cobrança",
+      "trialEndsOn": "O teste termina em {date}",
+      "trialExpiredOn": "O teste expirou em {date}",
+      "statusLabels": {
+        "active": "Ativo",
+        "trialing": "Em teste",
+        "trialExpired": "Teste expirado",
+        "pastDue": "Pagamento atrasado",
+        "canceled": "Cancelado",
+        "paused": "Pausado"
+      },
+      "seatLimitWarning": "Você atingiu o limite de assentos. Faça upgrade do seu plano para convidar mais colegas.",
+      "aiUsage": "Uso mensal de tokens de IA",
+      "aiTokensUsed": "{used} de {limit} tokens usados este mês",
+      "aiLimitWarning": "Limite mensal de tokens de IA atingido. Faça upgrade para limites maiores.",
+      "comparePlansTitle": "Escolha um plano",
+      "comparePlansDesc": "Escale assentos, capacidade de IA, transmissões e automação conforme sua imobiliária cresce.",
+      "currentPlanBadge": "Atual",
+      "currentPlanBtn": "Plano atual",
+      "switchInPortal": "Alterar no portal de cobrança",
+      "reactivatePlan": "Reativar {plan}",
+      "upgradeTo": "Fazer upgrade para {plan}",
+      "choosePlan": "Escolher {plan}",
+      "seatsLabel": "{count} {count, plural, =1 {assento} other {assentos}} da equipe",
+      "aiAllowanceLabel": "{tokens} tokens de IA / mês",
+      "broadcastIncluded": "Até {count} destinatários por transmissão",
+      "broadcastExcluded": "Transmissões de WhatsApp não incluídas",
+      "socialIncluded": "Até {count} canais sociais",
+      "socialExcluded": "Redes sociais e Lead Ads não incluídos",
+      "featureAiDrafts": "Rascunhos e playground com IA",
+      "featureAutoReply": "Bot de resposta automática com IA",
+      "featureFlows": "Fluxos visuais de qualificação",
+      "featureApiAccess": "API REST pública e chaves",
+      "tierNames": {
+        "starter": "Starter",
+        "growth": "Growth",
+        "pro": "Pro"
+      },
+      "tierDescriptions": {
+        "starter": "Para pequenas equipes começando com caixa de entrada WhatsApp e CRM.",
+        "growth": "Para imobiliárias ativas automatizando acompanhamentos, transmissões e redes.",
+        "pro": "Para equipes em escala que precisam de acesso completo à API e capacidade máxima."
+      }
     }
   },
   "SignupPage": {
@@ -3233,5 +3285,26 @@
     "healthSocialFailures": "Posts sociais com falha recentes",
     "healthAutomationFailures": "Automações com falha recentes",
     "healthNone": "Nenhuma falha recente registrada."
+  },
+  "BillingPage": {
+    "titlePastDue": "Conta em atraso",
+    "titlePaused": "Assinatura pausada",
+    "titleTrialExpired": "Teste gratuito encerrado",
+    "titleCanceled": "Assinatura cancelada",
+    "descPastDue": "{name} possui uma fatura em aberto. Atualize seu método de pagamento para restaurar o acesso.",
+    "descPaused": "A assinatura de {name} está pausada no momento. Gerencie sua assinatura para retomar.",
+    "descTrialExpired": "O teste gratuito de {name} terminou. Escolha um plano abaixo para continuar usando seu CRM.",
+    "descCanceled": "{name} precisa de um plano ativo para continuar. Selecione um plano abaixo para reativar.",
+    "selectPlanLabel": "Selecione um plano",
+    "seatsSummary": "{count} assentos · {tokens} tokens IA/mês",
+    "redirecting": "Redirecionando...",
+    "reactivateCta": "Reativar plano",
+    "subscribeCta": "Assinar {plan}",
+    "manageExisting": "Gerenciar plano existente",
+    "tierStarter": "Starter",
+    "tierGrowth": "Growth",
+    "tierPro": "Pro",
+    "checkoutError": "Falha ao iniciar checkout",
+    "portalError": "Falha ao abrir portal de cobrança"
   }
 }

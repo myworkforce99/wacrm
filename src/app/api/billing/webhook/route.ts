@@ -2,10 +2,39 @@ import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
 import {
+  getPlanDefinition,
+  isPlanTier,
+  resolvePlanTier,
+  resolvePlanTierFromPriceId,
+  type PlanTier,
+} from '@/lib/billing/plans';
+import {
   BillingConfigError,
   getStripeClient,
   getStripeWebhookSecret,
 } from '@/lib/billing/stripe';
+
+type AccountSubStatus =
+  'trialing' | 'active' | 'past_due' | 'canceled' | 'paused';
+
+function mapStripeSubscriptionStatus(
+  status: string | null | undefined
+): AccountSubStatus | null {
+  switch (status) {
+    case 'active':
+    case 'trialing':
+    case 'past_due':
+    case 'canceled':
+    case 'paused':
+      return status;
+    case 'unpaid':
+      return 'past_due';
+    case 'incomplete_expired':
+      return 'canceled';
+    default:
+      return null;
+  }
+}
 
 export async function POST(request: Request) {
   let stripe: Stripe;
@@ -61,14 +90,16 @@ export async function POST(request: Request) {
           break;
         }
 
-        const plan_tier = session.metadata?.plan_tier || 'starter';
+        let planTier: PlanTier | null = isPlanTier(session.metadata?.plan_tier)
+          ? session.metadata.plan_tier
+          : null;
 
-        // Retrieve the subscription to get the current period end.
+        // Retrieve the subscription to get the current period end and
+        // (when metadata lacks plan_tier) the subscribed price ID.
         // In Stripe API 2026-08-26.dahlia, current_period_end lives on each
-        // subscription item (subscription.items.data[0].current_period_end),
-        // not on the top-level subscription object — which is why the previous
-        // implementation required @ts-ignore and silently produced null.
+        // subscription item (subscription.items.data[0].current_period_end).
         let current_period_end: Date | null = null;
+        let subStatus: AccountSubStatus = 'active';
         if (session.subscription) {
           const subscriptionId =
             typeof session.subscription === 'string'
@@ -84,12 +115,23 @@ export async function POST(request: Request) {
           if (typeof periodEnd === 'number') {
             current_period_end = new Date(periodEnd * 1000);
           }
+          if (!planTier) {
+            const priceId = subscription.items?.data?.[0]?.price?.id;
+            planTier = resolvePlanTierFromPriceId(priceId);
+          }
+          const mapped = mapStripeSubscriptionStatus(subscription.status);
+          if (mapped) {
+            subStatus = mapped;
+          }
         }
+
+        const resolvedTier = resolvePlanTier(planTier);
+        const plan = getPlanDefinition(resolvedTier);
 
         const { error } = await supabase
           .from('accounts')
           .update({
-            subscription_status: 'active',
+            subscription_status: subStatus,
             stripe_customer_id:
               typeof session.customer === 'string'
                 ? session.customer
@@ -98,7 +140,8 @@ export async function POST(request: Request) {
               typeof session.subscription === 'string'
                 ? session.subscription
                 : session.subscription?.id,
-            plan_tier: plan_tier,
+            plan_tier: resolvedTier,
+            seat_limit: plan.seatLimit,
             ...(current_period_end && {
               current_period_end: current_period_end.toISOString(),
             }),
@@ -115,13 +158,48 @@ export async function POST(request: Request) {
         break;
       }
 
+      case 'customer.subscription.updated': {
+        const subscription = event.data.object as Stripe.Subscription;
+        const priceId = subscription.items?.data?.[0]?.price?.id;
+        const resolvedTier: PlanTier | null =
+          resolvePlanTierFromPriceId(priceId) ??
+          (isPlanTier(subscription.metadata?.plan_tier)
+            ? subscription.metadata.plan_tier
+            : null);
+
+        const mappedStatus = mapStripeSubscriptionStatus(subscription.status);
+        const periodEnd = subscription.items?.data?.[0]?.current_period_end;
+
+        const updatePayload: Record<string, unknown> = {
+          ...(mappedStatus && { subscription_status: mappedStatus }),
+          ...(resolvedTier && {
+            plan_tier: resolvedTier,
+            seat_limit: getPlanDefinition(resolvedTier).seatLimit,
+          }),
+          ...(typeof periodEnd === 'number' && {
+            current_period_end: new Date(periodEnd * 1000).toISOString(),
+          }),
+        };
+
+        if (Object.keys(updatePayload).length === 0) break;
+
+        const { error } = await supabase
+          .from('accounts')
+          .update(updatePayload)
+          .eq('stripe_subscription_id', subscription.id);
+
+        if (error) {
+          console.error(
+            '[billing/webhook] Database update error (subscription.updated):',
+            error.message
+          );
+          return NextResponse.json({ error: error.message }, { status: 500 });
+        }
+        break;
+      }
+
       case 'invoice.payment_succeeded': {
         const invoice = event.data.object as Stripe.Invoice;
-        // In Stripe API 2026-08-26.dahlia, Invoice.subscription was removed.
-        // The subscription reference now lives at:
-        //   invoice.parent.subscription_details.subscription
-        // This is the same change applied to checkout.session.completed in
-        // FIX_PLAN Fix 3, now extended to the invoice event cases.
         const subRef = invoice.parent?.subscription_details?.subscription;
         const subscriptionId =
           typeof subRef === 'string'
@@ -153,8 +231,6 @@ export async function POST(request: Request) {
 
       case 'invoice.payment_failed': {
         const invoice = event.data.object as Stripe.Invoice;
-        // In Stripe API 2026-08-26.dahlia, Invoice.subscription was removed.
-        // Use parent.subscription_details.subscription instead.
         const subRef = invoice.parent?.subscription_details?.subscription;
         const subscriptionId =
           typeof subRef === 'string'

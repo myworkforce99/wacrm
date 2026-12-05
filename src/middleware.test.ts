@@ -11,6 +11,7 @@ import { NextRequest } from 'next/server';
 let mockUser: { id: string } | null = null;
 let mockAuthError: { message: string } | null = null;
 let mockSubscriptionStatus = 'active';
+let mockCurrentPeriodEnd: string | null = null;
 let accountQueryCount = 0;
 let refreshedCookies: Array<{
   name: string;
@@ -50,6 +51,7 @@ vi.mock('@supabase/ssr', () => ({
               data: {
                 account_id: 'mock-account',
                 subscription_status: mockSubscriptionStatus,
+                current_period_end: mockCurrentPeriodEnd,
               },
             };
           },
@@ -72,6 +74,7 @@ beforeEach(() => {
   mockUser = null;
   mockAuthError = null;
   mockSubscriptionStatus = 'active';
+  mockCurrentPeriodEnd = null;
   accountQueryCount = 0;
   refreshedCookies = [];
 });
@@ -205,6 +208,31 @@ describe('middleware — refreshed auth cookies survive redirects', () => {
     expect(res.headers.get('location')).toContain('/billing');
     expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
     expect(res.cookies.get(SUB_CHECK_COOKIE_NAME)?.value).toBe('');
+  });
+
+  it('redirects expired trialing accounts to /billing and preserves refreshed auth cookies', async () => {
+    mockUser = { id: 'user-1' };
+    mockSubscriptionStatus = 'trialing';
+    mockCurrentPeriodEnd = new Date(Date.now() - 60_000).toISOString();
+    refreshedCookies = [ROTATED];
+
+    const res = await middleware(new NextRequest('https://app.test/dashboard'));
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toContain('/billing');
+    expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
+    expect(res.cookies.get(SUB_CHECK_COOKIE_NAME)?.value).toBe('');
+  });
+
+  it('allows active trialing accounts before current_period_end', async () => {
+    mockUser = { id: 'user-1' };
+    mockSubscriptionStatus = 'trialing';
+    mockCurrentPeriodEnd = new Date(Date.now() + 86_400_000).toISOString();
+
+    const res = await middleware(new NextRequest('https://app.test/dashboard'));
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('location')).toBeNull();
   });
 
   it('does not redirect to /login when transient authError occurs but auth cookie is present', async () => {

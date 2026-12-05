@@ -15,6 +15,7 @@
 // ============================================================
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Copy, Loader2, MessageCircle, Sparkles } from 'lucide-react';
 
@@ -76,11 +77,13 @@ export function InviteMemberDialog({
 }: InviteMemberDialogProps) {
   const t = useTranslations('Settings.invite');
   const tRoles = useTranslations('Settings.roles');
+  const router = useRouter();
   const { account } = useAuth();
   const [role, setRole] = useState<InviteRole>('agent');
   const [expiry, setExpiry] = useState<string>('7');
   const [label, setLabel] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [seatLimitReached, setSeatLimitReached] = useState(false);
   const [result, setResult] = useState<CreatedInvite | null>(null);
 
   function reset() {
@@ -88,6 +91,7 @@ export function InviteMemberDialog({
     setExpiry('7');
     setLabel('');
     setResult(null);
+    setSeatLimitReached(false);
     setSubmitting(false);
   }
 
@@ -118,34 +122,20 @@ export function InviteMemberDialog({
       if (!res.ok) {
         const payload = await res.json().catch(() => ({}));
         if (payload.error === 'SEAT_LIMIT_REACHED') {
-          toast.error(payload.message || 'Seat limit reached', {
+          setSeatLimitReached(true);
+          toast.error(t('seatLimitReached'), {
             action: {
-              label: 'Upgrade Plan',
-              onClick: async () => {
-                const checkoutRes = await fetch('/api/billing/checkout', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ plan_tier: 'growth' }),
-                });
-                if (checkoutRes.ok) {
-                  const { url } = await checkoutRes.json();
-                  window.location.href = url;
-                } else {
-                  const portalRes = await fetch('/api/billing/portal', {
-                    method: 'POST',
-                  });
-                  if (portalRes.ok) {
-                    const { url } = await portalRes.json();
-                    window.location.href = url;
-                  }
-                }
+              label: t('upgradePlan'),
+              onClick: () => {
+                onOpenChange(false);
+                router.push('/settings?tab=billing');
               },
             },
             duration: 10000,
           });
           return;
         }
-        toast.error(payload.error || 'Failed to create invitation');
+        toast.error(payload.error || t('createFailed'));
         return;
       }
 
@@ -301,6 +291,26 @@ export function InviteMemberDialog({
             </DialogHeader>
 
             <div className="space-y-4 py-2">
+              {seatLimitReached && (
+                <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200">
+                  <p className="font-medium text-amber-100">
+                    {t('seatLimitReached')}
+                  </p>
+                  <p className="mt-1">{t('seatLimitReachedDesc')}</p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="mt-2 h-7 border-amber-500/50 text-xs"
+                    onClick={() => {
+                      onOpenChange(false);
+                      router.push('/settings?tab=billing');
+                    }}
+                  >
+                    {t('upgradePlan')}
+                  </Button>
+                </div>
+              )}
               <div className="space-y-2">
                 <Label className="text-muted-foreground">
                   {t('roleLabel')}

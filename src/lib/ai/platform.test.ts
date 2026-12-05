@@ -10,6 +10,7 @@ import { AiError } from './types';
 
 function makeQuotaDb(opts: {
   limit: number | null;
+  planTier?: string;
   tokenRows: Array<{ total_tokens: number }>;
 }): SupabaseClient {
   return {
@@ -20,7 +21,10 @@ function makeQuotaDb(opts: {
             eq: () => ({
               maybeSingle: () =>
                 Promise.resolve({
-                  data: { ai_monthly_token_limit: opts.limit },
+                  data: {
+                    ai_monthly_token_limit: opts.limit,
+                    ...(opts.planTier ? { plan_tier: opts.planTier } : {}),
+                  },
                   error: null,
                 }),
             }),
@@ -132,5 +136,21 @@ describe('platform AI resolution & quota', () => {
         'acc-1'
       )
     ).rejects.toBeInstanceOf(AiError);
+  });
+
+  it('falls back to plan_tier monthlyAiTokens when ai_monthly_token_limit is null', async () => {
+    await expect(
+      assertAccountWithinAiQuota(
+        makeQuotaDb({
+          limit: null,
+          planTier: 'starter',
+          tokenRows: [{ total_tokens: 55_000 }],
+        }),
+        'acc-1'
+      )
+    ).rejects.toMatchObject({
+      code: 'ai_quota_exceeded',
+      status: 429,
+    });
   });
 });

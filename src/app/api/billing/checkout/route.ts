@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
+import { getStripePriceIdForTier, isPlanTier } from '@/lib/billing/plans';
 import { BillingConfigError, getStripeClient } from '@/lib/billing/stripe';
 
 export async function POST(request: Request) {
@@ -26,16 +27,11 @@ export async function POST(request: Request) {
   }
 
   const plan_tier = body.plan_tier;
-  if (!['starter', 'growth', 'pro'].includes(plan_tier)) {
+  if (!isPlanTier(plan_tier)) {
     return NextResponse.json({ error: 'Invalid plan_tier' }, { status: 400 });
   }
 
-  let priceId = '';
-  if (plan_tier === 'starter')
-    priceId = process.env.STRIPE_STARTER_PRICE_ID || '';
-  if (plan_tier === 'growth')
-    priceId = process.env.STRIPE_GROWTH_PRICE_ID || '';
-  if (plan_tier === 'pro') priceId = process.env.STRIPE_PRO_PRICE_ID || '';
+  const priceId = getStripePriceIdForTier(plan_tier);
 
   if (!priceId) {
     return NextResponse.json(
@@ -60,8 +56,14 @@ export async function POST(request: Request) {
       metadata: {
         plan_tier,
       },
-      success_url: `${baseUrl}/settings?billing=success`,
-      cancel_url: `${baseUrl}/settings`,
+      subscription_data: {
+        metadata: {
+          plan_tier,
+          account_id: ctx.accountId,
+        },
+      },
+      success_url: `${baseUrl}/settings?tab=billing&billing=success`,
+      cancel_url: `${baseUrl}/settings?tab=billing`,
     });
 
     return NextResponse.json({ url: session.url }, { status: 200 });

@@ -1,10 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { toast } from 'sonner';
 import { Loader2, Sparkles, RotateCcw } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { canEditSettings } from '@/lib/auth/roles';
+import { hasPlanFeature } from '@/lib/billing/entitlements';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -35,8 +37,9 @@ import { useTranslations } from 'next-intl';
 const HANDOFF_QUEUE = '__queue__';
 
 export function AiConfig() {
-  const { accountId, accountRole, profileLoading } = useAuth();
+  const { accountId, accountRole, account, profileLoading } = useAuth();
   const canEdit = accountRole ? canEditSettings(accountRole) : false;
+  const hasAutoReplyPlan = hasPlanFeature(account?.plan_tier, 'ai_auto_reply');
   const t = useTranslations('Settings.aiConfig');
 
   const [loading, setLoading] = useState(true);
@@ -202,11 +205,22 @@ export function AiConfig() {
                 <p className="text-muted-foreground text-xs">
                   {t('autoReplyDesc')}
                 </p>
+                {!hasAutoReplyPlan && (
+                  <p className="mt-1 text-xs text-amber-500">
+                    {t('autoReplyUpgradeHint')}{' '}
+                    <Link
+                      href="/settings?tab=billing"
+                      className="underline hover:opacity-80"
+                    >
+                      {t('upgradePlan')}
+                    </Link>
+                  </p>
+                )}
               </div>
               <Switch
-                checked={autoReplyEnabled}
+                checked={hasAutoReplyPlan ? autoReplyEnabled : false}
                 onCheckedChange={setAutoReplyEnabled}
-                disabled={disabled || !isActive}
+                disabled={disabled || !isActive || !hasAutoReplyPlan}
               />
             </div>
 

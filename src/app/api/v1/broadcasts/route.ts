@@ -25,6 +25,11 @@
 import { after } from 'next/server';
 
 import { requireApiKey } from '@/lib/auth/api-context';
+import {
+  getPlanDefinition,
+  PlanGateError,
+  requireFeature,
+} from '@/lib/billing/entitlements';
 
 // The `after()` fan-out below sends to every recipient sequentially and
 // runs within this route's max duration (the same constraint the
@@ -47,6 +52,16 @@ export async function POST(request: Request) {
   try {
     const ctx = await requireApiKey(request, 'broadcasts:send');
 
+    const { data: acctGate } = await ctx.supabase
+      .from('accounts')
+      .select('plan_tier, subscription_status, current_period_end')
+      .eq('id', ctx.accountId)
+      .maybeSingle();
+
+    if (acctGate) {
+      requireFeature(acctGate, 'broadcasts');
+    }
+
     const body = (await request.json().catch(() => null)) as Record<
       string,
       unknown
@@ -58,6 +73,19 @@ export async function POST(request: Request) {
     const templateName =
       typeof body.template_name === 'string' ? body.template_name : '';
     const recipients = Array.isArray(body.recipients) ? body.recipients : [];
+
+    if (acctGate) {
+      const maxRecipients = getPlanDefinition(
+        acctGate.plan_tier
+      ).maxBroadcastRecipients;
+      if (recipients.length > maxRecipients) {
+        return fail(
+          'broadcast_limit_exceeded',
+          `Your plan allows up to ${maxRecipients} recipients per broadcast.`,
+          403
+        );
+      }
+    }
 
     const auditUserId = await resolveAuditUserId(ctx.supabase, ctx.accountId);
 
@@ -95,6 +123,9 @@ export async function POST(request: Request) {
       202
     );
   } catch (err) {
+    if (err instanceof PlanGateError) {
+      return fail(err.code, err.message, err.status);
+    }
     if (err instanceof BroadcastError) {
       return fail(err.code, err.message, err.status);
     }

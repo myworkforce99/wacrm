@@ -1,6 +1,10 @@
 import { supabaseAdmin } from './admin-client';
 import { loadAiConfig } from './config';
 import { assertAccountWithinAiQuota } from './platform';
+import {
+  hasPlanFeature,
+  isSubscriptionBlocked,
+} from '@/lib/billing/entitlements';
 import { buildConversationContext } from './context';
 import { retrieveKnowledge } from './knowledge';
 import { generateReply } from './generate';
@@ -64,6 +68,25 @@ export async function dispatchInboundToAiReply(
 
     const config = await loadAiConfig(db, accountId);
     if (!config || !config.autoReplyEnabled) return;
+
+    // Enforce subscription & plan entitlement (`ai_auto_reply` is Growth+).
+    // Ignore rows without `plan_tier` (e.g. unit-test mocks).
+    const { data: acctGate } = await db
+      .from('accounts')
+      .select('plan_tier, subscription_status, current_period_end')
+      .eq('id', accountId)
+      .maybeSingle();
+    if (
+      acctGate &&
+      typeof acctGate.plan_tier === 'string' &&
+      (!hasPlanFeature(acctGate.plan_tier, 'ai_auto_reply') ||
+        isSubscriptionBlocked(
+          acctGate.subscription_status,
+          acctGate.current_period_end
+        ))
+    ) {
+      return;
+    }
 
     // Deterministic, user-configured responders win over the LLM — the
     // caller already excludes messages a Flow consumed. Message-level

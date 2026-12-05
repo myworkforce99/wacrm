@@ -5,10 +5,30 @@ import { META_SOCIAL_GRAPH_VERSION } from '@/lib/meta/constants';
 
 const mocks = vi.hoisted(() => ({
   getCurrentAccount: vi.fn(),
+  activeSocialAccounts: [] as Array<{ platform: string }>,
 }));
 
-vi.mock('@/lib/auth/account', () => ({
-  getCurrentAccount: mocks.getCurrentAccount,
+vi.mock('@/lib/auth/account', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/auth/account')>();
+  return {
+    ...actual,
+    getCurrentAccount: mocks.getCurrentAccount,
+  };
+});
+
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: async () => ({
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          eq: async () => ({
+            data: mocks.activeSocialAccounts,
+            error: null,
+          }),
+        }),
+      }),
+    }),
+  }),
 }));
 
 describe('GET /api/social/connect', () => {
@@ -16,6 +36,7 @@ describe('GET /api/social/connect', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.activeSocialAccounts = [];
     process.env = {
       ...originalEnv,
       META_APP_ID: 'test-meta-app-id',
@@ -30,6 +51,7 @@ describe('GET /api/social/connect', () => {
       role: 'agent',
       accountId: 'acc-1',
       userId: 'user-1',
+      account: { plan_tier: 'growth', subscription_status: 'active' },
     });
 
     const req = new NextRequest(
@@ -44,6 +66,7 @@ describe('GET /api/social/connect', () => {
       role: 'viewer',
       accountId: 'acc-1',
       userId: 'user-1',
+      account: { plan_tier: 'growth', subscription_status: 'active' },
     });
 
     const req = new NextRequest(
@@ -53,11 +76,74 @@ describe('GET /api/social/connect', () => {
     expect(res.status).toBe(403);
   });
 
+  it('rejects starter plan with 403 plan_upgrade_required', async () => {
+    mocks.getCurrentAccount.mockResolvedValue({
+      role: 'admin',
+      accountId: 'acc-1',
+      userId: 'user-1',
+      account: { plan_tier: 'starter', subscription_status: 'active' },
+    });
+
+    const req = new NextRequest(
+      'http://localhost/api/social/connect?platform=instagram'
+    );
+    const res = await GET(req);
+    expect(res.status).toBe(403);
+    await expect(res.json()).resolves.toMatchObject({
+      code: 'plan_upgrade_required',
+    });
+  });
+
+  it('rejects expired trial with 402 trial_expired', async () => {
+    mocks.getCurrentAccount.mockResolvedValue({
+      role: 'owner',
+      accountId: 'acc-1',
+      userId: 'user-1',
+      account: {
+        plan_tier: 'growth',
+        subscription_status: 'trialing',
+        current_period_end: '2020-01-01T00:00:00Z',
+      },
+    });
+
+    const req = new NextRequest(
+      'http://localhost/api/social/connect?platform=instagram'
+    );
+    const res = await GET(req);
+    expect(res.status).toBe(402);
+    await expect(res.json()).resolves.toMatchObject({
+      code: 'trial_expired',
+    });
+  });
+
+  it('rejects when active social accounts hit the plan limit', async () => {
+    mocks.activeSocialAccounts = [
+      { platform: 'facebook' },
+      { platform: 'other' },
+    ];
+    mocks.getCurrentAccount.mockResolvedValue({
+      role: 'admin',
+      accountId: 'acc-1',
+      userId: 'user-1',
+      account: { plan_tier: 'growth', subscription_status: 'active' },
+    });
+
+    const req = new NextRequest(
+      'http://localhost/api/social/connect?platform=instagram'
+    );
+    const res = await GET(req);
+    expect(res.status).toBe(403);
+    await expect(res.json()).resolves.toMatchObject({
+      code: 'social_account_limit_reached',
+    });
+  });
+
   it('redirects admin to facebook oauth dialog with instagram scopes and sets CSRF state cookie', async () => {
     mocks.getCurrentAccount.mockResolvedValue({
       role: 'admin',
       accountId: 'acc-1',
       userId: 'user-1',
+      account: { plan_tier: 'growth', subscription_status: 'active' },
     });
 
     const req = new NextRequest(
@@ -89,6 +175,7 @@ describe('GET /api/social/connect', () => {
       role: 'owner',
       accountId: 'acc-1',
       userId: 'user-1',
+      account: { plan_tier: 'pro', subscription_status: 'active' },
     });
 
     const req = new NextRequest(
@@ -112,6 +199,7 @@ describe('GET /api/social/connect', () => {
       role: 'admin',
       accountId: 'acc-1',
       userId: 'user-1',
+      account: { plan_tier: 'growth', subscription_status: 'active' },
     });
 
     const req = new NextRequest(
