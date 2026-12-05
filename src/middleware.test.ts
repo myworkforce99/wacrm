@@ -264,4 +264,43 @@ describe('middleware — refreshed auth cookies survive redirects', () => {
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toContain('/login');
   });
+
+  it('preserves ?next=/super-admin when redirecting unauthenticated users off /super-admin', async () => {
+    mockUser = null;
+    refreshedCookies = [ROTATED];
+
+    const res = await middleware(
+      new NextRequest('https://app.test/super-admin?tab=queues')
+    );
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toContain(
+      '/login?next=%2Fsuper-admin%3Ftab%3Dqueues'
+    );
+    expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
+  });
+
+  it('redirects already signed-in users on /login?next=/super-admin to /super-admin', async () => {
+    mockUser = { id: 'user-1' };
+    refreshedCookies = [ROTATED];
+
+    const res = await middleware(
+      new NextRequest('https://app.test/login?next=%2Fsuper-admin')
+    );
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe('https://app.test/super-admin');
+    expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
+  });
+
+  it('ignores unsafe external ?next= on /login and redirects to /dashboard', async () => {
+    mockUser = { id: 'user-1' };
+
+    const res = await middleware(
+      new NextRequest('https://app.test/login?next=https://evil.example')
+    );
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe('https://app.test/dashboard');
+  });
 });

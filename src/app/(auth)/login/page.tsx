@@ -15,7 +15,13 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Eye, EyeOff, MessageSquare, UsersRound } from 'lucide-react';
+import {
+  Eye,
+  EyeOff,
+  MessageSquare,
+  ShieldCheck,
+  UsersRound,
+} from 'lucide-react';
 
 // `useSearchParams` opts the component out of static prerendering
 // unless it sits under a Suspense boundary. We split the form into
@@ -36,6 +42,14 @@ function LoginPageInner() {
   // account. After a successful sign-in we send them to the join
   // page to accept rather than to /dashboard.
   const inviteToken = searchParams.get('invite');
+  const nextParam = searchParams.get('next');
+  const safeNext =
+    nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//')
+      ? nextParam
+      : null;
+  const isSuperAdminLogin = Boolean(
+    !inviteToken && safeNext?.startsWith('/super-admin')
+  );
   const t = useTranslations('LoginPage');
 
   const [email, setEmail] = useState('');
@@ -71,7 +85,7 @@ function LoginPageInner() {
     // reload the invite-accept flow already uses in join/[token].
     const destination = inviteToken
       ? `/join/${encodeURIComponent(inviteToken)}`
-      : '/dashboard';
+      : (safeNext ?? '/dashboard');
     window.location.href = destination;
   };
 
@@ -82,15 +96,25 @@ function LoginPageInner() {
           <div className="bg-primary/10 mb-2 flex h-12 w-12 items-center justify-center rounded-xl">
             {inviteToken ? (
               <UsersRound className="text-primary h-6 w-6" />
+            ) : isSuperAdminLogin ? (
+              <ShieldCheck className="text-primary h-6 w-6" />
             ) : (
               <MessageSquare className="text-primary h-6 w-6" />
             )}
           </div>
           <CardTitle className="text-foreground text-xl">
-            {inviteToken ? t('titleAccept') : t('titleWelcome')}
+            {inviteToken
+              ? t('titleAccept')
+              : isSuperAdminLogin
+                ? t('titleSuperAdmin')
+                : t('titleWelcome')}
           </CardTitle>
           <CardDescription className="text-muted-foreground">
-            {inviteToken ? t('descAccept') : t('descWelcome')}
+            {inviteToken
+              ? t('descAccept')
+              : isSuperAdminLogin
+                ? t('descSuperAdmin')
+                : t('descWelcome')}
           </CardDescription>
         </CardHeader>
         <CardContent>

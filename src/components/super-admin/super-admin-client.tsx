@@ -70,6 +70,16 @@ import type {
 } from './types';
 
 const TENANTS_PAGE_SIZE = 50;
+const VALID_TABS = new Set<SuperAdminTab>([
+  'overview',
+  'tenants',
+  'whatsapp',
+  'ai',
+  'queues',
+  'support',
+  'governance',
+  'health',
+]);
 
 export function SuperAdminClient({
   operatorEmail,
@@ -173,6 +183,9 @@ export function SuperAdminClient({
   );
   const [governanceLoading, setGovernanceLoading] = useState(false);
   const [savingPlatformSettings, setSavingPlatformSettings] = useState(false);
+  const [auditActionFilter, setAuditActionFilter] = useState('');
+  const [auditAccountFilter, setAuditAccountFilter] = useState('');
+  const [urlHydrated, setUrlHydrated] = useState(false);
 
   const loadAnalytics = useCallback(async () => {
     setAnalyticsLoading(true);
@@ -415,11 +428,19 @@ export function SuperAdminClient({
   const loadGovernance = useCallback(async () => {
     setGovernanceLoading(true);
     try {
+      const auditParams = new URLSearchParams({ limit: '50' });
+      if (auditActionFilter) auditParams.set('action', auditActionFilter);
+      if (auditAccountFilter) {
+        auditParams.set('accountId', auditAccountFilter);
+      }
+
       const [settingsRes, adminsRes, auditRes, deletionsRes] =
         await Promise.all([
           fetch('/api/super-admin/platform-settings', { cache: 'no-store' }),
           fetch('/api/super-admin/admins', { cache: 'no-store' }),
-          fetch('/api/super-admin/audit-logs?limit=50', { cache: 'no-store' }),
+          fetch(`/api/super-admin/audit-logs?${auditParams.toString()}`, {
+            cache: 'no-store',
+          }),
           fetch('/api/super-admin/compliance/deletions', {
             cache: 'no-store',
           }),
@@ -448,7 +469,42 @@ export function SuperAdminClient({
     } finally {
       setGovernanceLoading(false);
     }
-  }, [t]);
+  }, [auditActionFilter, auditAccountFilter, t]);
+
+  // Hydrate initial ?tab= & ?account= from URL once on mount, plus load lightweight rail badges.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        const urlTab = params.get('tab') as SuperAdminTab | null;
+        if (urlTab && VALID_TABS.has(urlTab)) {
+          setTab(urlTab);
+        }
+        const urlAccount = params.get('account')?.trim();
+        if (urlAccount) {
+          setDrawerAccountId(urlAccount);
+        }
+      }
+      setUrlHydrated(true);
+      void loadHealth();
+      void loadSupportUsers();
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Keep URL query params (?tab= & ?account=) shareable without triggering server navigation.
+  useEffect(() => {
+    if (!urlHydrated || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (tab === 'overview') params.delete('tab');
+    else params.set('tab', tab);
+    if (drawerAccountId) params.set('account', drawerAccountId);
+    else params.delete('account');
+    const qs = params.toString();
+    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}`;
+    window.history.replaceState(null, '', nextUrl);
+  }, [tab, drawerAccountId, urlHydrated]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -904,20 +960,69 @@ export function SuperAdminClient({
     }
   };
 
-  const navItems: Array<{
+  const queueBadgeCount = queues
+    ? queues.counts.social_posts +
+      queues.counts.broadcasts +
+      queues.counts.flow_runs +
+      queues.counts.automation_pending +
+      queues.counts.webhook_endpoints
+    : health?.queue_summary
+      ? health.queue_summary.stalled_flow_runs +
+        health.queue_summary.failed_flow_runs +
+        health.queue_summary.disabled_webhooks +
+        health.queue_summary.degraded_webhooks +
+        health.queue_summary.stuck_broadcasts +
+        health.queue_summary.failed_broadcasts +
+        health.queue_summary.overdue_automations +
+        health.queue_summary.failed_social_posts
+      : 0;
+
+  const unlinkedBadgeCount = supportUsers?.unlinked_count ?? 0;
+
+  type NavItem = {
     id: SuperAdminTab;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
-  }> = [
-    { id: 'overview', label: t('tabOverview'), icon: BarChart3 },
-    { id: 'tenants', label: t('tabTenants'), icon: Building2 },
-    { id: 'whatsapp', label: t('tabWhatsApp'), icon: MessageSquare },
-    { id: 'ai', label: t('tabAi'), icon: Bot },
-    { id: 'queues', label: t('tabQueues'), icon: AlertOctagon },
-    { id: 'support', label: t('tabSupport'), icon: LifeBuoy },
-    { id: 'governance', label: t('tabGovernance'), icon: Shield },
-    { id: 'health', label: t('tabHealth'), icon: Activity },
+    badgeCount?: number;
+  };
+
+  const navGroups: Array<{ groupLabel: string; items: NavItem[] }> = [
+    {
+      groupLabel: t('navGroupOperations'),
+      items: [
+        { id: 'overview', label: t('tabOverview'), icon: BarChart3 },
+        { id: 'tenants', label: t('tabTenants'), icon: Building2 },
+        {
+          id: 'support',
+          label: t('tabSupport'),
+          icon: LifeBuoy,
+          badgeCount: unlinkedBadgeCount,
+        },
+      ],
+    },
+    {
+      groupLabel: t('navGroupMessaging'),
+      items: [
+        { id: 'whatsapp', label: t('tabWhatsApp'), icon: MessageSquare },
+        {
+          id: 'queues',
+          label: t('tabQueues'),
+          icon: AlertOctagon,
+          badgeCount: queueBadgeCount,
+        },
+        { id: 'ai', label: t('tabAi'), icon: Bot },
+      ],
+    },
+    {
+      groupLabel: t('navGroupSystem'),
+      items: [
+        { id: 'health', label: t('tabHealth'), icon: Activity },
+        { id: 'governance', label: t('tabGovernance'), icon: Shield },
+      ],
+    },
   ];
+
+  const navItems: NavItem[] = navGroups.flatMap((g) => g.items);
 
   const openWhatsAppForAccount = (accountId: string) => {
     setSelectedWaAccountId(accountId);
@@ -986,7 +1091,19 @@ export function SuperAdminClient({
                 )}
               >
                 <Icon className="size-3.5" />
-                {item.label}
+                <span>{item.label}</span>
+                {item.badgeCount != null && item.badgeCount > 0 && (
+                  <span
+                    className={cn(
+                      'rounded-full px-1.5 py-0.5 text-[10px] leading-none font-semibold tabular-nums',
+                      active
+                        ? 'bg-primary-foreground/20 text-primary-foreground'
+                        : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                    )}
+                  >
+                    {item.badgeCount}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -996,27 +1113,41 @@ export function SuperAdminClient({
       <div className="mx-auto flex max-w-[1600px] gap-6 px-4 py-6 sm:px-6">
         {/* Desktop Left Rail */}
         <aside className="hidden w-60 shrink-0 lg:block">
-          <nav className="sticky top-24 space-y-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = tab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setTab(item.id)}
-                  className={cn(
-                    'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors',
-                    active
-                      ? 'bg-primary/10 text-primary'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                  )}
-                >
-                  <Icon className="size-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
-                </button>
-              );
-            })}
+          <nav className="sticky top-24 space-y-5">
+            {navGroups.map((group) => (
+              <div key={group.groupLabel} className="space-y-1">
+                <p className="text-muted-foreground px-3 text-[11px] font-semibold tracking-wider uppercase">
+                  {group.groupLabel}
+                </p>
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = tab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setTab(item.id)}
+                      className={cn(
+                        'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors',
+                        active
+                          ? 'bg-primary/10 text-primary'
+                          : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                      )}
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <Icon className="size-4 shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {item.badgeCount != null && item.badgeCount > 0 && (
+                        <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[11px] leading-none font-semibold text-amber-600 tabular-nums dark:text-amber-400">
+                          {item.badgeCount}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
           </nav>
         </aside>
 
@@ -1095,6 +1226,7 @@ export function SuperAdminClient({
               onDeleteWhatsApp={() => void handleDeleteWhatsApp()}
               onSyncTemplates={(seed) => void handleSyncTemplates(seed)}
               onRefreshSocialWatchdog={() => void loadSocialWatchdog()}
+              onOpenDrawer={(id) => setDrawerAccountId(id)}
             />
           )}
 
@@ -1130,6 +1262,7 @@ export function SuperAdminClient({
               onQueueAction={handleQueueAction}
               onRunCron={handleRunCron}
               onInspectFlowRun={handleInspectFlowRun}
+              onOpenDrawer={(id) => setDrawerAccountId(id)}
             />
           )}
 
@@ -1155,9 +1288,14 @@ export function SuperAdminClient({
 
           {tab === 'governance' && (
             <GovernanceTab
+              tenants={tenants}
               settings={platformSettings}
               admins={platformAdmins}
               auditLogs={superAuditLogs}
+              auditActionFilter={auditActionFilter}
+              auditAccountFilter={auditAccountFilter}
+              onAuditActionFilterChange={setAuditActionFilter}
+              onAuditAccountFilterChange={setAuditAccountFilter}
               deletions={gdprDeletions}
               loading={governanceLoading}
               savingSettings={savingPlatformSettings}
@@ -1165,6 +1303,7 @@ export function SuperAdminClient({
               onSaveSettings={handleSavePlatformSettings}
               onAddAdmin={handleAddAdmin}
               onRemoveAdmin={handleRemoveAdmin}
+              onOpenDrawer={(id) => setDrawerAccountId(id)}
             />
           )}
 

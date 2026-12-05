@@ -65,7 +65,13 @@ export async function middleware(request: NextRequest) {
     return response;
   };
 
-  // Auth pages - redirect to dashboard if already logged in.
+  const safeNextPath = (raw: string | null): string | null => {
+    if (!raw) return null;
+    if (!raw.startsWith('/') || raw.startsWith('//')) return null;
+    return raw;
+  };
+
+  // Auth pages - redirect to dashboard (or safe ?next= destination) if already logged in.
   // Exception: when an invite token is in the query string we
   // send the already-signed-in user to /join/<token> instead so
   // they can accept the invitation in one click. Without this,
@@ -79,6 +85,10 @@ export async function middleware(request: NextRequest) {
   ) {
     const url = request.nextUrl.clone();
     const inviteToken = request.nextUrl.searchParams.get('invite');
+    const nextDest =
+      request.nextUrl.pathname === '/login'
+        ? safeNextPath(request.nextUrl.searchParams.get('next'))
+        : null;
     if (
       inviteToken &&
       (request.nextUrl.pathname === '/login' ||
@@ -86,6 +96,10 @@ export async function middleware(request: NextRequest) {
     ) {
       url.pathname = `/join/${encodeURIComponent(inviteToken)}`;
       url.search = '';
+    } else if (nextDest) {
+      const parsed = new URL(nextDest, request.url);
+      url.pathname = parsed.pathname;
+      url.search = parsed.search;
     } else {
       url.pathname = '/dashboard';
       url.search = '';
@@ -241,8 +255,17 @@ export async function middleware(request: NextRequest) {
       if (isPrefetch) {
         return new NextResponse(null, { status: 204 });
       }
+      if (hasAuthCookie && authError) {
+        console.warn(
+          '[middleware] transient auth error on /super-admin with auth cookie present; letting request proceed:',
+          authError.message
+        );
+        return withRefreshedCookies(supabaseResponse);
+      }
       const url = request.nextUrl.clone();
+      const target = `${request.nextUrl.pathname}${request.nextUrl.search}`;
       url.pathname = '/login';
+      url.search = `?next=${encodeURIComponent(target)}`;
       return withRefreshedCookies(NextResponse.redirect(url));
     }
 

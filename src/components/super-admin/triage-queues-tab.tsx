@@ -27,6 +27,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -73,6 +74,7 @@ interface TriageQueuesTabProps {
   ) => Promise<void>;
   onRunCron: (job: CronJobName) => Promise<CronRunResponse | null>;
   onInspectFlowRun: (id: string) => Promise<FlowRunDetailResponse | null>;
+  onOpenDrawer: (accountId: string) => void;
 }
 
 const CRON_JOBS: CronJobName[] = [
@@ -98,6 +100,7 @@ export function TriageQueuesTab({
   onQueueAction,
   onRunCron,
   onInspectFlowRun,
+  onOpenDrawer,
 }: TriageQueuesTabProps) {
   const t = useTranslations('SuperAdmin');
   const [busyKey, setBusyKey] = useState<string | null>(null);
@@ -109,6 +112,11 @@ export function TriageQueuesTab({
     null
   );
   const [flowDetailLoading, setFlowDetailLoading] = useState(false);
+  const [confirmForceEndRun, setConfirmForceEndRun] = useState<{
+    id: string;
+    accountName: string;
+    flowName: string;
+  } | null>(null);
 
   const handleAction = async (
     kind:
@@ -221,9 +229,13 @@ export function TriageQueuesTab({
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-foreground font-semibold">
+                          <button
+                            type="button"
+                            onClick={() => onOpenDrawer(post.account_id)}
+                            className="text-foreground hover:text-primary font-semibold transition-colors"
+                          >
                             {post.account_name}
-                          </span>
+                          </button>
                           <Badge variant="outline">{post.platform}</Badge>
                           <Badge
                             variant={
@@ -291,9 +303,13 @@ export function TriageQueuesTab({
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-foreground font-semibold">
+                          <button
+                            type="button"
+                            onClick={() => onOpenDrawer(bc.account_id)}
+                            className="text-foreground hover:text-primary font-semibold transition-colors"
+                          >
                             {bc.account_name}
-                          </span>
+                          </button>
                           <span className="text-muted-foreground">
                             · {bc.name} ({bc.template_name})
                           </span>
@@ -366,9 +382,13 @@ export function TriageQueuesTab({
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-foreground font-semibold">
+                          <button
+                            type="button"
+                            onClick={() => onOpenDrawer(run.account_id)}
+                            className="text-foreground hover:text-primary font-semibold transition-colors"
+                          >
                             {run.account_name}
-                          </span>
+                          </button>
                           <span className="text-muted-foreground">
                             · {run.flow_name || run.flow_id.slice(0, 8)}
                           </span>
@@ -409,7 +429,12 @@ export function TriageQueuesTab({
                           variant="destructive"
                           disabled={busyKey !== null}
                           onClick={() =>
-                            void handleAction('flow_run', run.id, 'force_end')
+                            setConfirmForceEndRun({
+                              id: run.id,
+                              accountName: run.account_name,
+                              flowName:
+                                run.flow_name || run.flow_id.slice(0, 8),
+                            })
                           }
                         >
                           {busyKey === `flow_run:${run.id}:force_end` ? (
@@ -438,9 +463,13 @@ export function TriageQueuesTab({
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-foreground font-semibold">
+                          <button
+                            type="button"
+                            onClick={() => onOpenDrawer(item.account_id)}
+                            className="text-foreground hover:text-primary font-semibold transition-colors"
+                          >
                             {item.account_name}
-                          </span>
+                          </button>
                           <Badge
                             variant={
                               item.status === 'failed'
@@ -510,9 +539,13 @@ export function TriageQueuesTab({
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <Webhook className="text-muted-foreground size-3.5" />
-                          <span className="text-foreground font-semibold">
+                          <button
+                            type="button"
+                            onClick={() => onOpenDrawer(wh.account_id)}
+                            className="text-foreground hover:text-primary font-semibold transition-colors"
+                          >
                             {wh.account_name}
-                          </span>
+                          </button>
                           <Badge
                             variant={wh.is_active ? 'secondary' : 'destructive'}
                           >
@@ -660,7 +693,13 @@ export function TriageQueuesTab({
                   >
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold">{f.account_name}</span>
+                        <button
+                          type="button"
+                          onClick={() => onOpenDrawer(f.account_id)}
+                          className="hover:text-primary font-semibold transition-colors"
+                        >
+                          {f.account_name}
+                        </button>
                         <Badge variant="outline" className="font-mono">
                           {f.error_code ?? '—'}
                         </Badge>
@@ -798,6 +837,44 @@ export function TriageQueuesTab({
               </div>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(confirmForceEndRun)}
+        onOpenChange={(open) => {
+          if (!open) setConfirmForceEndRun(null);
+        }}
+      >
+        <DialogContent className="border-border bg-popover max-w-md p-6">
+          <DialogHeader>
+            <DialogTitle>{t('confirmForceEndTitle')}</DialogTitle>
+            <DialogDescription>
+              {t('confirmForceEndDesc', {
+                account: confirmForceEndRun?.accountName ?? '',
+                flow: confirmForceEndRun?.flowName ?? '',
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-4">
+            <Button
+              variant="outline"
+              onClick={() => setConfirmForceEndRun(null)}
+            >
+              {t('cancel')}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (!confirmForceEndRun) return;
+                const targetId = confirmForceEndRun.id;
+                setConfirmForceEndRun(null);
+                void handleAction('flow_run', targetId, 'force_end');
+              }}
+            >
+              {t('forceEndBtn')}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

@@ -6,7 +6,9 @@ import { useTranslations } from 'next-intl';
 import {
   CalendarPlus,
   CheckCircle2,
+  Copy,
   Download,
+  ExternalLink,
   KeyRound,
   Loader2,
   MessageSquare,
@@ -174,6 +176,16 @@ export function TenantDetailDrawer({
     });
   };
 
+  const handleCopy = async (value: string | null | undefined) => {
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(t('copiedSuccess'));
+    } catch {
+      toast.error(t('copyFailed'));
+    }
+  };
+
   return (
     <Sheet
       open={Boolean(accountId)}
@@ -208,8 +220,18 @@ export function TenantDetailDrawer({
               </>
             )}
           </div>
-          <SheetDescription className="font-mono text-xs">
-            {accountId ?? ''}
+          <SheetDescription className="flex items-center gap-1.5 font-mono text-xs">
+            <span>{accountId ?? ''}</span>
+            {accountId && (
+              <button
+                type="button"
+                onClick={() => void handleCopy(accountId)}
+                aria-label={t('copyBtn')}
+                className="text-muted-foreground hover:text-foreground inline-flex items-center rounded p-0.5 transition-colors"
+              >
+                <Copy className="size-3" />
+              </button>
+            )}
           </SheetDescription>
 
           {detail && (
@@ -365,11 +387,34 @@ export function TenantDetailDrawer({
                         {detail.tenant.default_currency ?? 'INR'}
                       </span>
                     </div>
-                    <div className="sm:col-span-2">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:col-span-2">
                       <span className="text-muted-foreground">
                         Stripe Customer:
                       </span>{' '}
                       <code>{detail.tenant.stripe_customer_id ?? '—'}</code>
+                      {detail.tenant.stripe_customer_id && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void handleCopy(detail.tenant.stripe_customer_id)
+                            }
+                            aria-label={t('copyBtn')}
+                            className="text-muted-foreground hover:text-foreground inline-flex items-center rounded p-0.5"
+                          >
+                            <Copy className="size-3" />
+                          </button>
+                          <a
+                            href={`https://dashboard.stripe.com/customers/${encodeURIComponent(detail.tenant.stripe_customer_id)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-primary inline-flex items-center gap-0.5 hover:underline"
+                          >
+                            <span>Stripe</span>
+                            <ExternalLink className="size-3" />
+                          </a>
+                        </>
+                      )}
                     </div>
                     <div className="sm:col-span-2">
                       <span className="text-muted-foreground">
@@ -470,13 +515,37 @@ export function TenantDetailDrawer({
                   </div>
                   {detail.whatsapp.configured && (
                     <div className="grid gap-1.5 sm:grid-cols-2">
-                      <p>
+                      <p className="flex items-center gap-1.5">
                         <span className="text-muted-foreground">Phone ID:</span>{' '}
                         <code>{detail.whatsapp.phone_number_id}</code>
+                        {detail.whatsapp.phone_number_id && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void handleCopy(detail.whatsapp.phone_number_id)
+                            }
+                            aria-label={t('copyBtn')}
+                            className="text-muted-foreground hover:text-foreground inline-flex items-center rounded p-0.5"
+                          >
+                            <Copy className="size-3" />
+                          </button>
+                        )}
                       </p>
-                      <p>
+                      <p className="flex items-center gap-1.5">
                         <span className="text-muted-foreground">WABA ID:</span>{' '}
                         <code>{detail.whatsapp.waba_id ?? '—'}</code>
+                        {detail.whatsapp.waba_id && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void handleCopy(detail.whatsapp.waba_id)
+                            }
+                            aria-label={t('copyBtn')}
+                            className="text-muted-foreground hover:text-foreground inline-flex items-center rounded p-0.5"
+                          >
+                            <Copy className="size-3" />
+                          </button>
+                        )}
                       </p>
                       <p>
                         <span className="text-muted-foreground">Method:</span>{' '}

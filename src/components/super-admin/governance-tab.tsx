@@ -22,6 +22,14 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -37,12 +45,18 @@ import type {
   PlatformAdminItem,
   PlatformSettingsState,
   SuperAdminAuditLogItem,
+  TenantItem,
 } from './types';
 
 interface GovernanceTabProps {
+  tenants: TenantItem[];
   settings: PlatformSettingsState | null;
   admins: PlatformAdminItem[];
   auditLogs: SuperAdminAuditLogItem[];
+  auditActionFilter: string;
+  auditAccountFilter: string;
+  onAuditActionFilterChange: (action: string) => void;
+  onAuditAccountFilterChange: (accountId: string) => void;
   deletions: DataDeletionRequestItem[];
   loading: boolean;
   savingSettings: boolean;
@@ -50,12 +64,18 @@ interface GovernanceTabProps {
   onSaveSettings: (patch: Partial<PlatformSettingsState>) => Promise<void>;
   onAddAdmin: (email: string, note: string) => Promise<boolean>;
   onRemoveAdmin: (userId: string) => Promise<void>;
+  onOpenDrawer: (accountId: string) => void;
 }
 
 export function GovernanceTab({
+  tenants,
   settings,
   admins,
   auditLogs,
+  auditActionFilter,
+  auditAccountFilter,
+  onAuditActionFilterChange,
+  onAuditAccountFilterChange,
   deletions,
   loading,
   savingSettings,
@@ -63,11 +83,24 @@ export function GovernanceTab({
   onSaveSettings,
   onAddAdmin,
   onRemoveAdmin,
+  onOpenDrawer,
 }: GovernanceTabProps) {
   const t = useTranslations('SuperAdmin');
   const [newAdminEmail, setNewAdminEmail] = useState('');
   const [newAdminNote, setNewAdminNote] = useState('');
   const [addingAdmin, setAddingAdmin] = useState(false);
+
+  const [confirmKillSwitch, setConfirmKillSwitch] = useState<{
+    key:
+      | 'ai_auto_reply_enabled'
+      | 'broadcasts_enabled'
+      | 'social_publishing_enabled';
+    label: string;
+  } | null>(null);
+  const [confirmRevokeAdmin, setConfirmRevokeAdmin] = useState<{
+    userId: string;
+    email: string;
+  } | null>(null);
 
   const [bannerDraft, setBannerDraft] = useState<string | null>(null);
   const [bannerToneDraft, setBannerToneDraft] = useState<
@@ -179,9 +212,16 @@ export function GovernanceTab({
                 <Switch
                   checked={item.value}
                   disabled={savingSettings}
-                  onCheckedChange={(checked) =>
-                    void onSaveSettings({ [item.key]: checked })
-                  }
+                  onCheckedChange={(checked) => {
+                    if (!checked) {
+                      setConfirmKillSwitch({
+                        key: item.key,
+                        label: item.label,
+                      });
+                    } else {
+                      void onSaveSettings({ [item.key]: true });
+                    }
+                  }}
                 />
               </div>
             ))}
@@ -335,7 +375,12 @@ export function GovernanceTab({
                     size="sm"
                     variant="ghost"
                     className="text-destructive"
-                    onClick={() => void onRemoveAdmin(item.user_id!)}
+                    onClick={() =>
+                      setConfirmRevokeAdmin({
+                        userId: item.user_id!,
+                        email: item.email || item.user_id!,
+                      })
+                    }
                   >
                     <Trash2 className="mr-1 size-3.5" />
                     {t('removeAdminBtn')}
@@ -361,7 +406,70 @@ export function GovernanceTab({
             </CardTitle>
             <CardDescription>{t('superAuditLogsDesc')}</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <Select
+                value={auditActionFilter || 'all'}
+                onValueChange={(v) =>
+                  onAuditActionFilterChange(v === 'all' || !v ? '' : v)
+                }
+              >
+                <SelectTrigger className="w-full sm:w-[190px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t('allActions')}</SelectItem>
+                  <SelectItem value="tenant.updated">tenant.updated</SelectItem>
+                  <SelectItem value="tenant.trial_extended">
+                    tenant.trial_extended
+                  </SelectItem>
+                  <SelectItem value="tenant.stripe_synced">
+                    tenant.stripe_synced
+                  </SelectItem>
+                  <SelectItem value="whatsapp.provisioned">
+                    whatsapp.provisioned
+                  </SelectItem>
+                  <SelectItem value="whatsapp.reset">whatsapp.reset</SelectItem>
+                  <SelectItem value="whatsapp.templates_synced">
+                    whatsapp.templates_synced
+                  </SelectItem>
+                  <SelectItem value="queue.remediated">
+                    queue.remediated
+                  </SelectItem>
+                  <SelectItem value="cron.triggered">cron.triggered</SelectItem>
+                  <SelectItem value="user.rescued">user.rescued</SelectItem>
+                  <SelectItem value="kill_switch.updated">
+                    kill_switch.updated
+                  </SelectItem>
+                  <SelectItem value="platform_admin.added">
+                    platform_admin.added
+                  </SelectItem>
+                  <SelectItem value="platform_admin.removed">
+                    platform_admin.removed
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select
+                value={auditAccountFilter || 'all'}
+                onValueChange={(v) =>
+                  onAuditAccountFilterChange(v === 'all' || !v ? '' : v)
+                }
+              >
+                <SelectTrigger className="w-full sm:w-[200px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t('allWorkspaces')}</SelectItem>
+                  {tenants.map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      {item.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
             {auditLogs.length === 0 ? (
               <p className="text-muted-foreground text-sm">
                 {t('noAuditLogs')}
@@ -383,9 +491,19 @@ export function GovernanceTab({
                     </div>
                     <p className="text-foreground">
                       {log.operator_email || 'operator'}
-                      {log.target_account_name
-                        ? ` → ${log.target_account_name}`
-                        : ''}
+                      {log.target_account_id && log.target_account_name && (
+                        <>
+                          {' '}
+                          →{' '}
+                          <button
+                            type="button"
+                            onClick={() => onOpenDrawer(log.target_account_id!)}
+                            className="hover:text-primary font-medium underline-offset-2 hover:underline"
+                          >
+                            {log.target_account_name}
+                          </button>
+                        </>
+                      )}
                     </p>
                   </div>
                 ))}
@@ -439,6 +557,82 @@ export function GovernanceTab({
           </CardContent>
         </Card>
       </div>
+
+      {/* Confirm Global Kill-Switch OFF */}
+      <Dialog
+        open={Boolean(confirmKillSwitch)}
+        onOpenChange={(open) => {
+          if (!open) setConfirmKillSwitch(null);
+        }}
+      >
+        <DialogContent className="border-border bg-popover max-w-md p-6">
+          <DialogHeader>
+            <DialogTitle>{t('confirmKillSwitchTitle')}</DialogTitle>
+            <DialogDescription>
+              {t('confirmKillSwitchDesc', {
+                service: confirmKillSwitch?.label ?? '',
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-4">
+            <Button
+              variant="outline"
+              onClick={() => setConfirmKillSwitch(null)}
+            >
+              {t('cancel')}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (!confirmKillSwitch) return;
+                const key = confirmKillSwitch.key;
+                setConfirmKillSwitch(null);
+                void onSaveSettings({ [key]: false });
+              }}
+            >
+              {t('confirmPauseBtn')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirm Revoke Platform Admin */}
+      <Dialog
+        open={Boolean(confirmRevokeAdmin)}
+        onOpenChange={(open) => {
+          if (!open) setConfirmRevokeAdmin(null);
+        }}
+      >
+        <DialogContent className="border-border bg-popover max-w-md p-6">
+          <DialogHeader>
+            <DialogTitle>{t('confirmRevokeAdminTitle')}</DialogTitle>
+            <DialogDescription>
+              {t('confirmRevokeAdminDesc', {
+                email: confirmRevokeAdmin?.email ?? '',
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-4">
+            <Button
+              variant="outline"
+              onClick={() => setConfirmRevokeAdmin(null)}
+            >
+              {t('cancel')}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (!confirmRevokeAdmin) return;
+                const uid = confirmRevokeAdmin.userId;
+                setConfirmRevokeAdmin(null);
+                void onRemoveAdmin(uid);
+              }}
+            >
+              {t('removeAdminBtn')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

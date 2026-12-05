@@ -1,9 +1,12 @@
 'use client';
 
+import { useState } from 'react';
+import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import {
   AlertTriangle,
   CheckCircle2,
+  Copy,
   Loader2,
   RefreshCw,
   Sparkles,
@@ -13,6 +16,14 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -66,6 +77,7 @@ interface WhatsAppOpsTabProps {
   onDeleteWhatsApp: () => void;
   onSyncTemplates: (seedStarters: boolean) => void;
   onRefreshSocialWatchdog: () => void;
+  onOpenDrawer: (accountId: string) => void;
 }
 
 export function WhatsAppOpsTab({
@@ -97,8 +109,24 @@ export function WhatsAppOpsTab({
   onDeleteWhatsApp,
   onSyncTemplates,
   onRefreshSocialWatchdog,
+  onOpenDrawer,
 }: WhatsAppOpsTabProps) {
   const t = useTranslations('SuperAdmin');
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+
+  const webhookUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/api/whatsapp/webhook`
+      : '/api/whatsapp/webhook';
+
+  const handleCopyWebhook = async () => {
+    try {
+      await navigator.clipboard.writeText(webhookUrl);
+      toast.success(t('copiedSuccess'));
+    } catch {
+      toast.error(t('copyFailed'));
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -227,7 +255,7 @@ export function WhatsAppOpsTab({
                 {waDetails?.configured ? (
                   <Button
                     variant="outline"
-                    onClick={onDeleteWhatsApp}
+                    onClick={() => setConfirmResetOpen(true)}
                     disabled={waSaving}
                     className="text-destructive"
                   >
@@ -255,6 +283,25 @@ export function WhatsAppOpsTab({
               <CardDescription>{t('waDiagnosticDesc')}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              <div className="border-border bg-muted/40 flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-xs">
+                <div className="min-w-0 flex-1">
+                  <p className="text-foreground font-semibold">
+                    {t('waWebhookCallbackLabel')}
+                  </p>
+                  <p className="text-muted-foreground truncate font-mono">
+                    {webhookUrl}
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void handleCopyWebhook()}
+                >
+                  <Copy className="mr-1 size-3.5" />
+                  {t('copyBtn')}
+                </Button>
+              </div>
+
               {!waDetails?.configured ? (
                 <p className="text-muted-foreground text-sm">
                   {t('waNotConfigured')}
@@ -428,9 +475,13 @@ export function WhatsAppOpsTab({
                   className="border-border flex items-start justify-between gap-2 rounded-lg border p-3 text-xs"
                 >
                   <div className="min-w-0 space-y-0.5">
-                    <p className="text-foreground truncate font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => onOpenDrawer(acc.account_id)}
+                      className="text-foreground hover:text-primary block max-w-full truncate text-left font-semibold transition-colors"
+                    >
                       {acc.account_name}
-                    </p>
+                    </button>
                     <p className="text-muted-foreground truncate">
                       {acc.platform} · {acc.display_name}
                     </p>
@@ -456,6 +507,34 @@ export function WhatsAppOpsTab({
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={confirmResetOpen} onOpenChange={setConfirmResetOpen}>
+        <DialogContent className="border-border bg-popover max-w-md p-6">
+          <DialogHeader>
+            <DialogTitle>{t('confirmResetWaTitle')}</DialogTitle>
+            <DialogDescription>{t('confirmResetWaDesc')}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-4">
+            <Button
+              variant="outline"
+              onClick={() => setConfirmResetOpen(false)}
+              disabled={waSaving}
+            >
+              {t('cancel')}
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={waSaving}
+              onClick={() => {
+                setConfirmResetOpen(false);
+                onDeleteWhatsApp();
+              }}
+            >
+              {t('resetWaBtn')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

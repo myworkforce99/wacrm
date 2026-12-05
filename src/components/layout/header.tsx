@@ -9,6 +9,7 @@ import {
   LogOut,
   Menu,
   Settings as SettingsIcon,
+  ShieldCheck,
   User,
   Search,
   ChevronDown,
@@ -69,6 +70,36 @@ export function Header({ onOpenSidebar }: HeaderProps) {
   const [isUpdatingAvailability, setIsUpdatingAvailability] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      if (!profile?.id) {
+        if (!cancelled) {
+          setIsSuperAdmin(false);
+        }
+        return;
+      }
+      fetch('/api/auth/super-admin')
+        .then((res) => (res.ok ? res.json() : { isSuperAdmin: false }))
+        .then((data: { isSuperAdmin?: boolean }) => {
+          if (!cancelled) {
+            setIsSuperAdmin(Boolean(data.isSuperAdmin));
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setIsSuperAdmin(false);
+          }
+        });
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [profile?.id]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -202,6 +233,19 @@ export function Header({ onOpenSidebar }: HeaderProps) {
               <SettingsIcon className="size-4" />
               {t('menuSettings')}
             </DropdownMenuItem>
+            {isSuperAdmin ? (
+              <DropdownMenuItem
+                render={
+                  <Link
+                    href="/super-admin"
+                    className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
+                  />
+                }
+              >
+                <ShieldCheck className="size-4" />
+                {t('superAdminConsole')}
+              </DropdownMenuItem>
+            ) : null}
             {accountRole === 'agent' && (
               <div className="flex items-center justify-between px-2 py-1.5 hover:bg-transparent">
                 <span className="pl-1 text-sm font-medium">
