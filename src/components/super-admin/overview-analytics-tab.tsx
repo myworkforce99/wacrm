@@ -429,22 +429,24 @@ export function OverviewAnalyticsTab({
                       </Badge>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-7 px-2 text-xs"
-                        disabled={extendingId === ws.id}
-                        onClick={() =>
-                          void handleExtend(ws.id, ws.current_period_end)
-                        }
-                      >
-                        {extendingId === ws.id ? (
-                          <Loader2 className="mr-1 size-3 animate-spin" />
-                        ) : (
-                          <CalendarPlus className="mr-1 size-3" />
-                        )}
-                        {t('extendTrial7dBtn')}
-                      </Button>
+                      {ws.subscription_status === 'trialing' && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 px-2 text-xs"
+                          disabled={extendingId === ws.id}
+                          onClick={() =>
+                            void handleExtend(ws.id, ws.current_period_end)
+                          }
+                        >
+                          {extendingId === ws.id ? (
+                            <Loader2 className="mr-1 size-3 animate-spin" />
+                          ) : (
+                            <CalendarPlus className="mr-1 size-3" />
+                          )}
+                          {t('extendTrial7dBtn')}
+                        </Button>
+                      )}
                       <Button
                         variant="ghost"
                         size="sm"

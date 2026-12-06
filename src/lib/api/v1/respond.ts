@@ -23,6 +23,9 @@ export type ApiErrorCode =
   | 'rate_limited' // per-key budget exhausted
   | 'bad_request' // malformed input
   | 'not_found'
+  | 'subscription_inactive'
+  | 'trial_expired'
+  | 'service_paused_by_operator'
   | 'internal';
 
 /**

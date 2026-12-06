@@ -1,20 +1,11 @@
 import { NextResponse } from 'next/server';
-import { getCurrentAccount } from '@/lib/auth/account';
-import { createClient } from '@/lib/supabase/server';
-import { hasMinRole } from '@/lib/auth/roles';
+import { requireRole, toErrorResponse } from '@/lib/auth/account';
 
 export async function GET() {
   try {
-    const account = await getCurrentAccount();
-    if (!account)
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const ctx = await requireRole('admin');
 
-    if (!hasMinRole(account.role, 'admin')) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
-
-    const supabase = await createClient();
-    const { data: deals, error } = await supabase
+    const { data: deals, error } = await ctx.supabase
       .from('deals')
       .select(
         `
@@ -24,11 +15,11 @@ export async function GET() {
         currency,
         status,
         expected_close_date,
-        pipeline_stages ( name ),
+        pipeline_stages!deals_stage_id_fkey ( name ),
         contacts ( name, email, phone )
       `
       )
-      .eq('account_id', account.accountId)
+      .eq('account_id', ctx.accountId)
       .order('created_at', { ascending: false });
 
     if (error) throw error;
@@ -52,11 +43,11 @@ export async function GET() {
           deal.value || 0,
           deal.currency || '',
           deal.status || '',
-          `"${stage?.replace(/"/g, '""') || ''}"`,
+          `"${String(stage || '').replace(/"/g, '""')}"`,
           deal.expected_close_date || '',
-          `"${contact?.name?.replace(/"/g, '""') || ''}"`,
-          `"${contact?.email?.replace(/"/g, '""') || ''}"`,
-          `"${contact?.phone?.replace(/"/g, '""') || ''}"`,
+          `"${String(contact?.name || '').replace(/"/g, '""')}"`,
+          `"${String(contact?.email || '').replace(/"/g, '""')}"`,
+          `"${String(contact?.phone || '').replace(/"/g, '""')}"`,
         ].join(',')
       );
     }
@@ -69,10 +60,7 @@ export async function GET() {
         'Content-Disposition': 'attachment; filename="deals_export.csv"',
       },
     });
-  } catch {
-    return NextResponse.json(
-      { error: 'Failed to export deals' },
-      { status: 500 }
-    );
+  } catch (err) {
+    return toErrorResponse(err);
   }
 }

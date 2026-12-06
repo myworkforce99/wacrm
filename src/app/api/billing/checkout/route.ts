@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { getStripePriceIdForTier, isPlanTier } from '@/lib/billing/plans';
 import { BillingConfigError, getStripeClient } from '@/lib/billing/stripe';
+import { getRequestOrigin } from '@/lib/http/origin';
 
 export async function POST(request: Request) {
   let ctx;
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+  const baseUrl = getRequestOrigin(request);
 
   try {
     const session = await stripe.checkout.sessions.create({
@@ -62,7 +63,7 @@ export async function POST(request: Request) {
           account_id: ctx.accountId,
         },
       },
-      success_url: `${baseUrl}/settings?tab=billing&billing=success`,
+      success_url: `${baseUrl}/settings?tab=billing&billing=success&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${baseUrl}/settings?tab=billing`,
     });
 

@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
+import { createClient } from '@/lib/supabase/client';
 import {
   AlertTriangle,
   Building2,
@@ -40,7 +40,6 @@ import {
 import { SettingsPanelHead } from './settings-panel-head';
 
 export function WorkspacePanel() {
-  const router = useRouter();
   const t = useTranslations('Settings.workspace');
   const { account, defaultCurrency, canEditSettings, isOwner, refreshProfile } =
     useAuth();
@@ -155,9 +154,11 @@ export function WorkspacePanel() {
       if (!res.ok) {
         throw new Error(body?.error || t('deleteFailed'));
       }
+      const supabase = createClient();
+      await supabase.auth.signOut();
       toast.success(t('deleteSuccess'));
-      router.push('/login');
-      router.refresh();
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.href = '/login';
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t('deleteFailed'));
       setDeleting(false);

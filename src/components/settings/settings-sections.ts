@@ -53,6 +53,7 @@ export interface SectionMeta {
   label: string;
   icon: LucideIcon;
   group: 'top' | 'account' | 'workspace';
+  adminOnly?: boolean;
 }
 
 export const SECTION_META: Record<SettingsSection, SectionMeta> = {
@@ -61,6 +62,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
     label: 'Overview',
     icon: LayoutGrid,
     group: 'top',
+    adminOnly: true,
   },
   profile: {
     id: 'profile',
@@ -85,67 +87,84 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
     label: 'WhatsApp',
     icon: PlugZap,
     group: 'workspace',
+    adminOnly: true,
   },
   templates: {
     id: 'templates',
     label: 'Templates',
     icon: FileText,
     group: 'workspace',
+    adminOnly: true,
   },
   'quick-replies': {
     id: 'quick-replies',
     label: 'Quick replies',
     icon: Zap,
     group: 'workspace',
+    adminOnly: true,
   },
   fields: {
     id: 'fields',
     label: 'Fields & tags',
     icon: Tags,
     group: 'workspace',
+    adminOnly: true,
   },
   deals: {
     id: 'deals',
     label: 'Deals & currency',
     icon: Coins,
     group: 'workspace',
+    adminOnly: true,
   },
   members: {
     id: 'members',
     label: 'Team members',
     icon: UsersRound,
     group: 'workspace',
+    adminOnly: true,
   },
-  api: { id: 'api', label: 'API keys', icon: KeyRound, group: 'workspace' },
+  api: {
+    id: 'api',
+    label: 'API keys',
+    icon: KeyRound,
+    group: 'workspace',
+    adminOnly: true,
+  },
   routing: {
     id: 'routing',
     label: 'Lead Routing',
     icon: Route,
     group: 'workspace',
+    adminOnly: true,
   },
   billing: {
     id: 'billing',
     label: 'Billing',
     icon: Coins,
     group: 'workspace',
+    adminOnly: true,
   },
   'cost-sheet': {
     id: 'cost-sheet',
     label: 'Cost Sheet',
     icon: FileText,
     group: 'workspace',
+    adminOnly: true,
   },
   workspace: {
     id: 'workspace',
     label: 'Workspace & Branding',
     icon: Building2,
     group: 'workspace',
+    adminOnly: true,
   },
   'audit-logs': {
     id: 'audit-logs',
     label: 'Audit Logs',
     icon: History,
     group: 'workspace',
+    adminOnly: true,
   },
 };
 

@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check } from 'lucide-react';
+import { Check, Lock, LogOut } from 'lucide-react';
+import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import {
   PLAN_TIERS,
@@ -20,10 +21,12 @@ function formatTokens(n: number): string {
 export default function BillingActions({
   status,
   planTier,
+  isOwner = true,
   hasStripeCustomer = false,
 }: {
   status: string;
   planTier: string;
+  isOwner?: boolean;
   hasStripeCustomer?: boolean;
 }) {
   const t = useTranslations('BillingPage');
@@ -31,9 +34,21 @@ export default function BillingActions({
     resolvePlanTier(planTier)
   );
   const [loading, setLoading] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+    } finally {
+      window.location.href = '/login';
+    }
+  };
+
   const handlePortal = async () => {
+    if (!isOwner) return;
     setLoading(true);
     setError(null);
     try {
@@ -48,6 +63,7 @@ export default function BillingActions({
   };
 
   const handleCheckout = async () => {
+    if (!isOwner) return;
     setLoading(true);
     setError(null);
     try {
@@ -80,10 +96,18 @@ export default function BillingActions({
         </div>
       )}
 
-      {status === 'past_due' ? (
+      {!isOwner ? (
+        <div className="border-border bg-muted/40 flex flex-col items-center gap-2 rounded-lg border p-4 text-center">
+          <Lock className="text-muted-foreground size-5" />
+          <p className="text-foreground text-sm font-medium">
+            {t('ownerOnlyTitle')}
+          </p>
+          <p className="text-muted-foreground text-xs">{t('ownerOnlyDesc')}</p>
+        </div>
+      ) : status === 'past_due' ? (
         <Button
           onClick={handlePortal}
-          disabled={loading}
+          disabled={loading || signingOut}
           className="bg-primary text-primary-foreground hover:bg-primary/90 h-10 w-full"
         >
           {loading ? t('redirecting') : t('reactivateCta')}
@@ -103,7 +127,7 @@ export default function BillingActions({
                     key={tier}
                     type="button"
                     onClick={() => setSelectedTier(tier)}
-                    disabled={loading}
+                    disabled={loading || signingOut}
                     className={`rounded-lg border p-3 text-left transition-colors ${
                       active
                         ? 'border-primary bg-primary/10'
@@ -130,7 +154,7 @@ export default function BillingActions({
 
           <Button
             onClick={handleCheckout}
-            disabled={loading}
+            disabled={loading || signingOut}
             className="bg-primary text-primary-foreground hover:bg-primary/90 h-10 w-full"
           >
             {loading
@@ -143,7 +167,7 @@ export default function BillingActions({
           {hasStripeCustomer && (
             <Button
               onClick={handlePortal}
-              disabled={loading}
+              disabled={loading || signingOut}
               variant="outline"
               className="h-10 w-full"
             >
@@ -152,6 +176,17 @@ export default function BillingActions({
           )}
         </div>
       )}
+
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={handleSignOut}
+        disabled={loading || signingOut}
+        className="text-muted-foreground hover:text-foreground h-9 w-full gap-2"
+      >
+        <LogOut className="size-4" />
+        {signingOut ? t('signingOut') : t('signOut')}
+      </Button>
     </div>
   );
 }

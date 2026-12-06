@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account';
 import { canManageSocialPosts } from '@/lib/auth/roles';
+import { requireActiveSubscription } from '@/lib/billing/entitlements';
 import { generateReply } from '@/lib/ai/generate';
 import { loadAiConfig } from '@/lib/ai/config';
 import { assertAccountWithinAiQuota } from '@/lib/ai/platform';
@@ -29,10 +30,11 @@ Return ONLY the caption text — no explanations or formatting markup.
 
 export async function POST(request: NextRequest) {
   try {
-    const { role, accountId, userId } = await getCurrentAccount();
+    const { role, accountId, userId, account } = await getCurrentAccount();
     if (!canManageSocialPosts(role)) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
+    requireActiveSubscription(account);
 
     const userLimit = checkRateLimit(
       `ai-social:${userId}`,

@@ -8,9 +8,21 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('@/lib/auth/account', () => ({
-  getCurrentAccount: mocks.getCurrentAccount,
-}));
+vi.mock('@/lib/auth/account', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/auth/account')>();
+  return {
+    ...actual,
+    getCurrentAccount: mocks.getCurrentAccount,
+    requireRole: async (minRole: Parameters<typeof actual.requireRole>[0]) => {
+      const acc = await mocks.getCurrentAccount();
+      const roleOrder = { viewer: 0, agent: 1, admin: 2, owner: 3 } as const;
+      if (roleOrder[acc.role as keyof typeof roleOrder] < roleOrder[minRole]) {
+        throw new actual.ForbiddenError();
+      }
+      return acc;
+    },
+  };
+});
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi
@@ -44,6 +56,7 @@ describe('POST /api/contacts/import', () => {
       role: 'admin',
       accountId: 'acc-1',
       userId: 'admin-1',
+      supabase: mocks.supabase,
     });
 
     let insertedLeadDetails: unknown[] = [];

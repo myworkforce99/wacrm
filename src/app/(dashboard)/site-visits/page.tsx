@@ -312,7 +312,7 @@ function VisitCard({
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 p-3">
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href={`/inbox?contact=${visit.contact?.id ?? ''}`}
+            href={`/inbox?contactId=${visit.contact?.id ?? ''}`}
             onClick={(e) => e.stopPropagation()}
             className="text-foreground hover:text-primary truncate text-sm font-semibold transition-colors"
           >
@@ -445,7 +445,7 @@ function VisitCard({
       >
         {visit.contact && (
           <Link
-            href={`/inbox?contact=${visit.contact.id}`}
+            href={`/inbox?contactId=${visit.contact.id}`}
             className="text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg p-1.5 transition-colors"
             title={t('openInbox')}
           >
@@ -569,7 +569,7 @@ function MobileVisitCard({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <Link
-              href={`/inbox?contact=${visit.contact?.id ?? ''}`}
+              href={`/inbox?contactId=${visit.contact?.id ?? ''}`}
               onClick={(e) => e.stopPropagation()}
               className="text-foreground hover:text-primary truncate text-sm font-semibold"
             >
@@ -685,7 +685,7 @@ function MobileVisitCard({
 
         {visit.contact ? (
           <Link
-            href={`/inbox?contact=${visit.contact.id}`}
+            href={`/inbox?contactId=${visit.contact.id}`}
             className="bg-muted/60 text-foreground hover:bg-muted flex flex-col items-center justify-center rounded-xl py-2 text-xs font-medium"
           >
             <MessageCircle className="mb-0.5 size-4 text-blue-500" />
@@ -1694,7 +1694,7 @@ export default function SiteVisitsPage() {
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1.5">
                                   <Link
-                                    href={`/inbox?contact=${v.contact?.id ?? ''}`}
+                                    href={`/inbox?contactId=${v.contact?.id ?? ''}`}
                                     onClick={(e) => e.stopPropagation()}
                                     className="text-foreground hover:text-primary truncate text-xs font-semibold transition-colors"
                                   >
@@ -1840,7 +1840,7 @@ export default function SiteVisitsPage() {
                               )}
                               {v.contact && (
                                 <Link
-                                  href={`/inbox?contact=${v.contact.id}`}
+                                  href={`/inbox?contactId=${v.contact.id}`}
                                   className="text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-md p-1.5 transition-colors"
                                   title={t('openInbox')}
                                 >

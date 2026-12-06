@@ -37,13 +37,14 @@ Deno.serve(async () => {
 
   const results = await Promise.allSettled(
     duePosts.map(async (post) => {
-      // Mark publishing first (prevents double-trigger on overlapping cron ticks)
+      // Mark publishing first (prevents double-trigger on overlapping cron ticks).
+      // Only increment retry_count on real publish failures, never when the
+      // operator kill-switch returns 503 (`service_paused_by_operator`).
       await db
         .from('social_posts')
         .update({
           status: 'publishing',
           last_attempt_at: now,
-          retry_count: post.retry_count + 1,
         })
         .eq('id', post.id);
 
@@ -61,24 +62,43 @@ Deno.serve(async () => {
 
         if (!publishRes.ok) {
           const err = await publishRes.json().catch(() => ({}));
+          const isOperatorPause =
+            publishRes.status === 503 ||
+            err?.code === 'service_paused_by_operator';
+          if (isOperatorPause) {
+            await db
+              .from('social_posts')
+              .update({
+                status: 'scheduled',
+              })
+              .eq('id', post.id);
+            return;
+          }
+
+          const nextRetry = (post.retry_count ?? 0) + 1;
           const isPermanentClientError =
-            publishRes.status === 400 || publishRes.status === 404;
+            publishRes.status === 400 ||
+            publishRes.status === 402 ||
+            publishRes.status === 404;
           await db
             .from('social_posts')
             .update({
               status:
-                isPermanentClientError || post.retry_count >= 2
+                isPermanentClientError || nextRetry >= 3
                   ? 'failed'
                   : 'scheduled',
+              retry_count: nextRetry,
               failure_reason: err.error ?? 'Scheduler publish failed',
             })
             .eq('id', post.id);
         }
       } catch (err) {
+        const nextRetry = (post.retry_count ?? 0) + 1;
         await db
           .from('social_posts')
           .update({
-            status: post.retry_count >= 2 ? 'failed' : 'scheduled',
+            status: nextRetry >= 3 ? 'failed' : 'scheduled',
+            retry_count: nextRetry,
             failure_reason:
               err instanceof Error ? err.message : 'Scheduler network error',
           })

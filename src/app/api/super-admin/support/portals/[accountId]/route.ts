@@ -32,14 +32,18 @@ export async function GET(_request: Request, { params }: Params) {
       admin
         .from('lead_routing_rules')
         .select(
-          'id, name, priority, is_active, condition_type, condition_value, action_type, target_agent_id, target_role, created_at'
+          'id, account_id, priority, condition_type, condition_value, action_type, action_value, is_active, created_at'
         )
         .eq('account_id', accountId)
         .order('priority', { ascending: true }),
     ]);
 
-    if (accRes.error) {
-      console.error('[super-admin/support/portals GET] error:', accRes.error);
+    if (accRes.error || keysRes.error || rulesRes.error) {
+      console.error('[super-admin/support/portals GET] error:', {
+        accountError: accRes.error,
+        keysError: keysRes.error,
+        rulesError: rulesRes.error,
+      });
       return NextResponse.json(
         { error: 'Failed to load portal configuration' },
         { status: 500 }

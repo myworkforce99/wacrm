@@ -42,6 +42,12 @@ export async function GET() {
     const envEmails = Array.from(parseSuperAdminEmails());
     const envSet = new Set(envEmails);
 
+    const dbEmailSet = new Set(
+      (data ?? [])
+        .map((row) => (row.email ? String(row.email).toLowerCase() : null))
+        .filter((em): em is string => Boolean(em))
+    );
+
     const dbAdmins = (data ?? []).map((row) => ({
       user_id: row.user_id,
       email: row.email ?? null,
@@ -54,15 +60,17 @@ export async function GET() {
       ),
     }));
 
-    const envOnlyAdmins = envEmails.map((em) => ({
-      user_id: null,
-      email: em,
-      note: 'SUPER_ADMIN_EMAILS (.env)',
-      created_at: null,
-      source: 'env' as const,
-      removable: false,
-      also_in_env: true,
-    }));
+    const envOnlyAdmins = envEmails
+      .filter((em) => !dbEmailSet.has(em.toLowerCase()))
+      .map((em) => ({
+        user_id: null,
+        email: em,
+        note: 'SUPER_ADMIN_EMAILS (.env)',
+        created_at: null,
+        source: 'env' as const,
+        removable: false,
+        also_in_env: true,
+      }));
 
     return NextResponse.json({
       admins: [...dbAdmins, ...envOnlyAdmins],
@@ -97,7 +105,11 @@ export async function POST(request: Request) {
     const note = parsed.data.note?.trim() || null;
 
     // Look up auth.users by email (paginated up to 5 pages of 200).
-    let matchedUser: { id: string; email?: string | null } | null = null;
+    let matchedUser: {
+      id: string;
+      email?: string | null;
+      email_confirmed_at?: string | null;
+    } | null = null;
     for (let page = 1; page <= 5; page++) {
       const { data: usersData, error: listErr } =
         await admin.auth.admin.listUsers({
@@ -124,6 +136,15 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: `No auth user found for email ${targetEmail}` },
         { status: 404 }
+      );
+    }
+
+    if (!matchedUser.email_confirmed_at) {
+      return NextResponse.json(
+        {
+          error: `User ${targetEmail} has not verified their email address yet`,
+        },
+        { status: 400 }
       );
     }
 

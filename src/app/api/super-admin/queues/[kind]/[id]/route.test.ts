@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   requireSuperAdmin: vi.fn(),
   updateCalls: vi.fn(),
   eventInsertCalls: vi.fn(),
+  auditInsertCalls: vi.fn(),
   claimBroadcastDelivery: vi.fn(),
   planBroadcastResume: vi.fn(),
   markBroadcastSending: vi.fn(),
@@ -55,6 +56,14 @@ import { POST } from './route';
 function makeSimpleAdminMock(result: Record<string, unknown> | null) {
   return {
     from: (table: string) => {
+      if (table === 'super_admin_audit_logs') {
+        return {
+          insert: (payload: unknown) => {
+            mocks.auditInsertCalls(payload);
+            return Promise.resolve({ error: null });
+          },
+        };
+      }
       if (table === 'flow_run_events') {
         return {
           insert: (payload: unknown) => {
@@ -132,7 +141,11 @@ describe('POST /api/super-admin/queues/[kind]/[id]', () => {
     mocks.requireSuperAdmin.mockResolvedValue({
       userId: 'sa-1',
       email: 'ops@propflow.io',
-      admin: makeSimpleAdminMock({ id: 'sp-1', status: 'scheduled' }),
+      admin: makeSimpleAdminMock({
+        id: 'sp-1',
+        account_id: 'acc-1',
+        status: 'scheduled',
+      }),
     });
 
     const res = await POST(
@@ -151,6 +164,13 @@ describe('POST /api/super-admin/queues/[kind]/[id]', () => {
         failure_reason: null,
       })
     );
+    expect(mocks.auditInsertCalls).toHaveBeenCalledWith(
+      expect.objectContaining({
+        target_account_id: 'acc-1',
+        target_entity: 'social_post',
+        target_id: 'sp-1',
+      })
+    );
   });
 
   it('force-ends a stalled flow run and logs a timeout event', async () => {
@@ -159,6 +179,7 @@ describe('POST /api/super-admin/queues/[kind]/[id]', () => {
       email: 'ops@propflow.io',
       admin: makeSimpleAdminMock({
         id: 'fr-1',
+        account_id: 'acc-2',
         status: 'timed_out',
         end_reason: 'super_admin_terminated',
       }),
@@ -186,6 +207,13 @@ describe('POST /api/super-admin/queues/[kind]/[id]', () => {
         event_type: 'timeout',
       })
     );
+    expect(mocks.auditInsertCalls).toHaveBeenCalledWith(
+      expect.objectContaining({
+        target_account_id: 'acc-2',
+        target_entity: 'flow_run',
+        target_id: 'fr-1',
+      })
+    );
   });
 
   it('reenables a disabled webhook endpoint and resets failure_count', async () => {
@@ -194,6 +222,7 @@ describe('POST /api/super-admin/queues/[kind]/[id]', () => {
       email: 'ops@propflow.io',
       admin: makeSimpleAdminMock({
         id: 'wh-1',
+        account_id: 'acc-3',
         is_active: true,
         failure_count: 0,
       }),
@@ -215,6 +244,13 @@ describe('POST /api/super-admin/queues/[kind]/[id]', () => {
       is_active: true,
       failure_count: 0,
     });
+    expect(mocks.auditInsertCalls).toHaveBeenCalledWith(
+      expect.objectContaining({
+        target_account_id: 'acc-3',
+        target_entity: 'webhook_endpoint',
+        target_id: 'wh-1',
+      })
+    );
   });
 
   it('resumes a stuck broadcast via broadcast-resume machinery', async () => {

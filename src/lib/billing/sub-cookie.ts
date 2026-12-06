@@ -11,7 +11,7 @@
  */
 
 export const SUB_CHECK_COOKIE_NAME = 'wacrm_sub_check';
-export const SUB_CHECK_TTL_MS = 5 * 60 * 1000;
+export const SUB_CHECK_TTL_MS = 60 * 1000;
 
 export const BLOCKED_SUBSCRIPTION_STATUSES = new Set([
   'canceled',

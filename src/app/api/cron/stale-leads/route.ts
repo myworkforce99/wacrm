@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
 import { verifyCronAuth } from '@/lib/cron/auth';
+import { isSubscriptionBlocked } from '@/lib/billing/entitlements';
 
 export async function GET(request: Request) {
   if (!verifyCronAuth(request)) {
@@ -59,7 +60,35 @@ export async function GET(request: Request) {
 
     processed = staleDeals.length;
 
+    // Skip paused, canceled, past_due, or expired-trialing accounts so
+    // suspended tenants incur zero notifications/automations.
+    const accountIds = Array.from(
+      new Set(
+        staleDeals
+          .map((d: { account_id?: string }) => d.account_id)
+          .filter((id): id is string => Boolean(id))
+      )
+    );
+    const blockedAccountIds = new Set<string>();
+    if (accountIds.length > 0) {
+      const { data: acctRows } = await db
+        .from('accounts')
+        .select('id, subscription_status, current_period_end')
+        .in('id', accountIds);
+      for (const acc of acctRows ?? []) {
+        if (
+          isSubscriptionBlocked(
+            acc.subscription_status as string | null,
+            acc.current_period_end as string | null
+          )
+        ) {
+          blockedAccountIds.add(acc.id as string);
+        }
+      }
+    }
+
     for (const deal of staleDeals) {
+      if (blockedAccountIds.has(deal.account_id)) continue;
       const contactObj = Array.isArray(deal.contact)
         ? deal.contact[0]
         : deal.contact;

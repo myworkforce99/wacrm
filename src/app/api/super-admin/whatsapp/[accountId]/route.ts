@@ -343,7 +343,9 @@ export async function POST(request: Request, { params }: Params) {
     const sameNumber =
       existing?.phone_number_id === phoneNumberId &&
       existing?.registered_at != null;
-    let registeredAt: string | null = existing?.registered_at ?? null;
+    let registeredAt: string | null = sameNumber
+      ? (existing?.registered_at ?? null)
+      : null;
     let registrationError: string | null = null;
     let registrationMeta = null;
 
@@ -379,15 +381,16 @@ export async function POST(request: Request, { params }: Params) {
     }
 
     const now = new Date().toISOString();
+    const isRegistered = Boolean(registeredAt && !registrationError);
     const rowData: Record<string, unknown> = {
       phone_number_id: phoneNumberId,
       waba_id: wabaId,
       access_token: encrypt(accessTokenPlain),
       onboarding_method: 'manual',
       mirror_inbound_media: mirrorInboundMedia,
-      status: registrationError ? 'disconnected' : 'connected',
-      connected_at: registrationError ? null : now,
-      registered_at: registrationError ? null : registeredAt,
+      status: isRegistered ? 'connected' : 'disconnected',
+      connected_at: isRegistered ? now : null,
+      registered_at: isRegistered ? registeredAt : null,
       subscribed_apps_at: subscribedAppsAt,
       last_registration_error: registrationError,
       updated_at: now,

@@ -101,7 +101,7 @@ export async function POST(request: Request, { params }: Params) {
         .from('social_posts')
         .update(patch)
         .eq('id', id)
-        .select('id, status, scheduled_at')
+        .select('id, account_id, status, scheduled_at')
         .maybeSingle();
 
       if (error) {
@@ -121,6 +121,7 @@ export async function POST(request: Request, { params }: Params) {
         operatorUserId: userId,
         operatorEmail: email,
         action: 'queue.remediated',
+        targetAccountId: data.account_id,
         targetEntity: kind,
         targetId: id,
         metadata: { remediation_action: action },
@@ -139,7 +140,7 @@ export async function POST(request: Request, { params }: Params) {
             updated_at: nowIso,
           })
           .eq('id', id)
-          .select('id, status')
+          .select('id, account_id, status')
           .maybeSingle();
 
         if (error) {
@@ -159,6 +160,7 @@ export async function POST(request: Request, { params }: Params) {
           operatorUserId: userId,
           operatorEmail: email,
           action: 'queue.remediated',
+          targetAccountId: data.account_id,
           targetEntity: kind,
           targetId: id,
           metadata: { remediation_action: action },
@@ -302,7 +304,7 @@ export async function POST(request: Request, { params }: Params) {
           end_reason: 'super_admin_terminated',
         })
         .eq('id', id)
-        .select('id, status, end_reason, ended_at')
+        .select('id, account_id, status, end_reason, ended_at')
         .maybeSingle();
 
       if (error) {
@@ -340,6 +342,7 @@ export async function POST(request: Request, { params }: Params) {
         operatorUserId: userId,
         operatorEmail: email,
         action: 'queue.remediated',
+        targetAccountId: data.account_id,
         targetEntity: kind,
         targetId: id,
         metadata: { remediation_action: action },
@@ -366,7 +369,7 @@ export async function POST(request: Request, { params }: Params) {
         .from('automation_pending_executions')
         .update(patch)
         .eq('id', id)
-        .select('id, status, run_at')
+        .select('id, account_id, status, run_at')
         .maybeSingle();
 
       if (error) {
@@ -386,6 +389,7 @@ export async function POST(request: Request, { params }: Params) {
         operatorUserId: userId,
         operatorEmail: email,
         action: 'queue.remediated',
+        targetAccountId: data.account_id,
         targetEntity: kind,
         targetId: id,
         metadata: { remediation_action: action },
@@ -406,7 +410,7 @@ export async function POST(request: Request, { params }: Params) {
       .from('webhook_endpoints')
       .update({ is_active: true, failure_count: 0 })
       .eq('id', id)
-      .select('id, is_active, failure_count')
+      .select('id, account_id, is_active, failure_count')
       .maybeSingle();
 
     if (error) {
@@ -427,6 +431,7 @@ export async function POST(request: Request, { params }: Params) {
       operatorUserId: userId,
       operatorEmail: email,
       action: 'queue.remediated',
+      targetAccountId: data.account_id,
       targetEntity: kind,
       targetId: id,
       metadata: { remediation_action: action },

@@ -30,14 +30,19 @@ import { POST } from './route';
 
 describe('POST /api/super-admin/crons/run', () => {
   const origSecret = process.env.CRON_SECRET;
+  const origAutoSecret = process.env.AUTOMATION_CRON_SECRET;
 
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.CRON_SECRET = 'test-cron-secret-123';
+    delete process.env.AUTOMATION_CRON_SECRET;
   });
 
   afterEach(() => {
-    process.env.CRON_SECRET = origSecret;
+    if (origSecret === undefined) delete process.env.CRON_SECRET;
+    else process.env.CRON_SECRET = origSecret;
+    if (origAutoSecret === undefined) delete process.env.AUTOMATION_CRON_SECRET;
+    else process.env.AUTOMATION_CRON_SECRET = origAutoSecret;
   });
 
   it('rejects non-super-admins with 403', async () => {
@@ -117,5 +122,38 @@ describe('POST /api/super-admin/crons/run', () => {
       result: { processed: 4, published: 3, failed: 1 },
     });
     expect(JSON.stringify(json)).not.toContain('test-cron-secret-123');
+  });
+
+  it('falls back to AUTOMATION_CRON_SECRET and captures handler errors safely', async () => {
+    delete process.env.CRON_SECRET;
+    process.env.AUTOMATION_CRON_SECRET = 'auto-cron-fallback-456';
+    mocks.requireSuperAdmin.mockResolvedValue({
+      userId: 'sa-1',
+      email: 'ops@propflow.io',
+      admin: {},
+    });
+    mocks.socialPostsHandler.mockRejectedValue(new Error('DB connection lost'));
+
+    const res = await POST(
+      new Request('http://localhost/api/super-admin/crons/run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ job: 'social-posts' }),
+      })
+    );
+
+    expect(res.status).toBe(500);
+    const passedReq = mocks.socialPostsHandler.mock.calls[0]?.[0] as Request;
+    expect(passedReq.headers.get('authorization')).toBe(
+      'Bearer auto-cron-fallback-456'
+    );
+    const json = await res.json();
+    expect(json).toMatchObject({
+      job: 'social-posts',
+      ok: false,
+      status: 500,
+      result: { error: 'DB connection lost' },
+    });
+    expect(JSON.stringify(json)).not.toContain('auto-cron-fallback-456');
   });
 });

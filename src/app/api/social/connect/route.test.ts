@@ -213,4 +213,46 @@ describe('GET /api/social/connect', () => {
     expect(location).not.toContain('override_default_response_type=');
     expect(location).not.toContain('scope=');
   });
+
+  it('redirects browser navigations back to /social-media?social_error=... on social limit reached', async () => {
+    mocks.activeSocialAccounts = [
+      { platform: 'facebook' },
+      { platform: 'other' },
+    ];
+    mocks.getCurrentAccount.mockResolvedValue({
+      role: 'admin',
+      accountId: 'acc-1',
+      userId: 'user-1',
+      account: { plan_tier: 'growth', subscription_status: 'active' },
+    });
+
+    const req = new NextRequest(
+      'http://localhost/api/social/connect?platform=instagram',
+      { headers: { accept: 'text/html,application/xhtml+xml' } }
+    );
+    const res = await GET(req);
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe(
+      'https://crm.example.com/social-media?social_error=social_account_limit_reached'
+    );
+  });
+
+  it('redirects browser navigations for lead_ads back to /integrations?social_error=... on role failure', async () => {
+    mocks.getCurrentAccount.mockResolvedValue({
+      role: 'agent',
+      accountId: 'acc-1',
+      userId: 'user-1',
+      account: { plan_tier: 'growth', subscription_status: 'active' },
+    });
+
+    const req = new NextRequest(
+      'http://localhost/api/social/connect?platform=lead_ads',
+      { headers: { accept: 'text/html' } }
+    );
+    const res = await GET(req);
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe(
+      'https://crm.example.com/integrations?social_error=forbidden'
+    );
+  });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
@@ -14,7 +14,17 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { KeyRound, Eye, EyeOff, CheckCircle, ArrowRight } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+} from 'lucide-react';
+
+const MIN_PASSWORD = 8;
 
 export default function ResetPasswordPage() {
   return (
@@ -28,6 +38,9 @@ function ResetPasswordInner() {
   const t = useTranslations('ResetPasswordPage');
   const tSignup = useTranslations('SignupPage');
 
+  const [sessionState, setSessionState] = useState<
+    'checking' | 'valid' | 'missing'
+  >('checking');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -35,13 +48,44 @@ function ResetPasswordInner() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
 
-  const supabase = createClient();
+  useEffect(() => {
+    let cancelled = false;
+    const supabase = createClient();
+
+    const timer = setTimeout(() => {
+      void supabase.auth
+        .getUser()
+        .then(({ data: { user }, error: userErr }) => {
+          if (cancelled) return;
+          if (userErr || !user) {
+            setSessionState('missing');
+          } else {
+            setSessionState('valid');
+          }
+        });
+    }, 0);
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (cancelled) return;
+      if (event === 'PASSWORD_RECOVERY' || session?.user) {
+        setSessionState('valid');
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      subscription.unsubscribe();
+    };
+  }, []);
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    if (password.length < 6) {
+    if (password.length < MIN_PASSWORD) {
       setError(t('passwordTooShort'));
       return;
     }
@@ -52,6 +96,7 @@ function ResetPasswordInner() {
     }
 
     setLoading(true);
+    const supabase = createClient();
 
     const { error: updateError } = await supabase.auth.updateUser({
       password,
@@ -66,6 +111,52 @@ function ResetPasswordInner() {
     setSuccess(true);
     setLoading(false);
   };
+
+  if (sessionState === 'checking') {
+    return (
+      <div className="bg-background flex min-h-screen items-center justify-center px-4">
+        <Card className="border-border bg-card w-full max-w-md">
+          <CardContent className="flex flex-col items-center gap-3 py-10">
+            <Loader2 className="text-primary h-6 w-6 animate-spin" />
+            <p className="text-muted-foreground text-sm">
+              {t('checkingSession')}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (sessionState === 'missing') {
+    return (
+      <div className="bg-background flex min-h-screen items-center justify-center px-4">
+        <Card className="border-border bg-card w-full max-w-md">
+          <CardHeader className="items-center text-center">
+            <div className="bg-destructive/10 mb-2 flex h-12 w-12 items-center justify-center rounded-xl">
+              <AlertTriangle className="text-destructive h-6 w-6" />
+            </div>
+            <CardTitle className="text-foreground text-xl">
+              {t('expiredLinkTitle')}
+            </CardTitle>
+            <CardDescription className="text-muted-foreground">
+              {t('expiredLinkDesc')}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <Link href="/forgot-password" className="w-full">
+              <Button className="w-full">{t('requestNewLink')}</Button>
+            </Link>
+            <Link
+              href="/login"
+              className="text-muted-foreground hover:text-foreground text-center text-sm transition-colors"
+            >
+              {t('backToSignIn')}
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   if (success) {
     return (
@@ -130,6 +221,7 @@ function ResetPasswordInner() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
+                  minLength={MIN_PASSWORD}
                   autoComplete="new-password"
                   className="bg-background border-border text-foreground pr-10"
                 />
@@ -163,6 +255,7 @@ function ResetPasswordInner() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
+                minLength={MIN_PASSWORD}
                 autoComplete="new-password"
                 className="bg-background border-border text-foreground"
               />

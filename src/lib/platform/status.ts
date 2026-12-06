@@ -34,7 +34,7 @@ export const DEFAULT_PLATFORM_CONTROL_STATUS: PlatformControlStatus = {
   maintenance_banner_tone: null,
 };
 
-const CACHE_TTL_MS = 15_000;
+const CACHE_TTL_MS = 5_000;
 
 let cachedStatus: PlatformControlStatus | null = null;
 let cacheExpiresAt = 0;
@@ -102,4 +102,18 @@ export async function loadPlatformControlStatus(opts?: {
   } catch {
     return DEFAULT_PLATFORM_CONTROL_STATUS;
   }
+}
+
+export type PlatformServiceFlag =
+  'ai_auto_reply_enabled' | 'broadcasts_enabled' | 'social_publishing_enabled';
+
+/**
+ * Convenience predicate checking whether a specific platform service
+ * kill-switch is currently enabled.
+ */
+export async function isPlatformServiceEnabled(
+  service: PlatformServiceFlag
+): Promise<boolean> {
+  const status = await loadPlatformControlStatus();
+  return status[service];
 }

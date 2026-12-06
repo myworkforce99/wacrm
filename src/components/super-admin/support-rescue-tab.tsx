@@ -555,8 +555,9 @@ export function SupportRescueTab({
                         className="flex flex-wrap items-center justify-between gap-2"
                       >
                         <span>
-                          #{r.priority} {r.name} ({r.condition_type}:{' '}
-                          {r.condition_value})
+                          #{r.priority} {r.condition_type}: {r.condition_value}
+                          {' → '}
+                          {r.action_type}: {r.action_value}
                         </span>
                         <Badge variant={r.is_active ? 'secondary' : 'outline'}>
                           {r.action_type}

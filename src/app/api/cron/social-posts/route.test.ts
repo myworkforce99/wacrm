@@ -19,6 +19,15 @@ vi.mock('@/lib/cron/auth', () => ({
   verifyCronAuth: (...args: unknown[]) => mockVerifyCronAuth(...args),
 }));
 
+const { mockIsPlatformServiceEnabled } = vi.hoisted(() => ({
+  mockIsPlatformServiceEnabled: vi.fn(),
+}));
+
+vi.mock('@/lib/platform/status', () => ({
+  isPlatformServiceEnabled: (...args: unknown[]) =>
+    mockIsPlatformServiceEnabled(...args),
+}));
+
 vi.mock('@/lib/automations/admin-client', () => ({
   supabaseAdmin: () => ({ from: mockFrom }),
 }));
@@ -36,6 +45,7 @@ vi.mock('@/lib/social/meta-api', () => ({
 describe('/api/cron/social-posts', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockIsPlatformServiceEnabled.mockResolvedValue(true);
   });
 
   it('returns 401 when cron auth fails', async () => {
@@ -114,5 +124,67 @@ describe('/api/cron/social-posts', () => {
       imageUrl: 'https://cdn.example.com/photo.jpg',
       caption: 'Scheduled launch',
     });
+  });
+
+  it('returns 503 when global social_publishing_enabled kill-switch is off', async () => {
+    mockVerifyCronAuth.mockReturnValue(true);
+    mockIsPlatformServiceEnabled.mockResolvedValue(false);
+
+    const res = await GET(
+      new Request('https://crm.example.com/api/cron/social-posts')
+    );
+
+    expect(res.status).toBe(503);
+    await expect(res.json()).resolves.toMatchObject({
+      code: 'service_paused_by_operator',
+    });
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
+
+  it('skips scheduled posts belonging to paused/canceled workspaces', async () => {
+    mockVerifyCronAuth.mockReturnValue(true);
+
+    const selectDueQuery = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      lte: vi.fn().mockReturnThis(),
+      lt: vi.fn().mockReturnThis(),
+      order: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockResolvedValue({
+        data: [
+          {
+            id: 'post_paused',
+            caption: 'Suspended tenant post',
+            media_url: 'https://cdn.example.com/photo.jpg',
+            retry_count: 0,
+            account: {
+              subscription_status: 'paused',
+              current_period_end: null,
+            },
+            social_account: {
+              platform: 'facebook',
+              platform_user_id: 'page_123',
+              access_token_enc: 'enc',
+              is_active: true,
+            },
+          },
+        ],
+        error: null,
+      }),
+    };
+
+    mockFrom.mockImplementation(() => selectDueQuery);
+
+    const res = await GET(
+      new Request('https://crm.example.com/api/cron/social-posts')
+    );
+
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({
+      processed: 0,
+      published: 0,
+      failed: 0,
+    });
+    expect(mockPublishFacebookPost).not.toHaveBeenCalled();
   });
 });

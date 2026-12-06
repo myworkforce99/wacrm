@@ -16,7 +16,11 @@
     "noAccount": "계정이 없으신가요?",
     "createAccount": "계정 만들기",
     "showPassword": "비밀번호 표시",
-    "hidePassword": "비밀번호 숨기기"
+    "hidePassword": "비밀번호 숨기기",
+    "errors": {
+      "authCallbackFailed": "로그인 또는 인증 링크를 확인할 수 없거나 만료되었습니다. 다시 시도해 주세요.",
+      "genericAuthError": "로그인을 완료할 수 없습니다. 다시 시도해 주세요."
+    }
   },
   "Sidebar": {
     "title": "부동산 WhatsApp CRM",
@@ -54,7 +58,8 @@
     "availabilityOnline": "응대 가능 상태로 변경되었습니다",
     "availabilityOffline": "응대 불가 상태로 변경되었습니다",
     "availabilityError": "상태 업데이트에 실패했습니다",
-    "helpAndSupport": "도움말 및 지원"
+    "helpAndSupport": "도움말 및 지원",
+    "superAdminConsole": "슈퍼 관리자 콘솔"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -241,7 +246,13 @@
   },
   "Inbox": {
     "page": {
-      "whatsappNotConnected": "WhatsApp®이 연결되어 있지 않습니다. 설정으로 이동해 계정을 연결하세요."
+      "whatsappNotConnected": "WhatsApp®이 연결되어 있지 않습니다. 설정으로 이동해 계정을 연결하세요.",
+      "noConversationYet": "{name}에 대한 WhatsApp 대화가 아직 없습니다.",
+      "startConversation": "대화 시작",
+      "startingConversation": "시작 중...",
+      "startConversationError": "대화를 시작하지 못했습니다",
+      "contactNotFound": "연락처를 찾을 수 없습니다",
+      "unnamedContact": "이 연락처"
     },
     "conversationList": {
       "searchPlaceholder": "대화 검색...",
@@ -2455,6 +2466,7 @@
       "seatsUsed": "{limit}개 중 {usage}개 사용 중",
       "loadFailed": "결제 정보를 불러오지 못했습니다",
       "actionError": "결제 세션을 열 수 없습니다",
+      "checkoutSyncSuccess": "구독이 활성화되었습니다! 플랜이 업데이트되었습니다.",
       "trialEndsOn": "체험 종료일: {date}",
       "trialExpiredOn": "체험 만료일: {date}",
       "statusLabels": {
@@ -2570,6 +2582,10 @@
     "signIn": "로그인",
     "showPassword": "비밀번호 표시",
     "hidePassword": "비밀번호 숨기기",
+    "errors": {
+      "authCallbackFailed": "로그인 또는 인증 링크를 확인할 수 없거나 만료되었습니다. 다시 시도해 주세요.",
+      "genericAuthError": "로그인을 완료할 수 없습니다. 다시 시도해 주세요."
+    },
     "step2Title": "WhatsApp 연결",
     "step2Desc": "WhatsApp 비즈니스 API 계정을 연결하여 리드에게 메시지를 보내세요.",
     "skipForNow": "지금은 건너뛰기",
@@ -2586,7 +2602,13 @@
     "step4Desc": "부동산 CRM이 준비되었습니다. 지금 팀원을 초대하거나 나중에 초대할 수 있습니다.",
     "inviteTeamMembers": "팀원 초대",
     "goToDashboard": "대시보드로 이동",
-    "invitationsCreated": "{count}개의 초대가 생성되었습니다."
+    "invitationsCreated": "{count}개의 초대가 생성되었습니다.",
+    "selectedPlanBadge": "선택한 플랜: {plan}",
+    "planNames": {
+      "starter": "Starter",
+      "growth": "Growth",
+      "pro": "Pro"
+    }
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "이메일을 확인하세요",
@@ -2603,7 +2625,7 @@
     "title": "새 비밀번호 설정",
     "desc": "계정을 업데이트하려면 아래에 새 비밀번호를 입력하세요.",
     "passwordLabel": "새 비밀번호",
-    "passwordPlaceholder": "최소 6자 이상",
+    "passwordPlaceholder": "최소 8자 이상",
     "confirmPasswordLabel": "새 비밀번호 확인",
     "confirmPasswordPlaceholder": "새 비밀번호를 다시 입력하세요",
     "submit": "비밀번호 업데이트",
@@ -2612,8 +2634,12 @@
     "successDesc": "비밀번호가 성공적으로 업데이트되었습니다.",
     "continueToDashboard": "대시보드로 이동",
     "backToSignIn": "로그인으로 돌아가기",
-    "passwordTooShort": "비밀번호는 최소 6자 이상이어야 합니다",
-    "passwordsMismatch": "비밀번호가 일치하지 않습니다"
+    "passwordTooShort": "비밀번호는 최소 8자 이상이어야 합니다",
+    "passwordsMismatch": "비밀번호가 일치하지 않습니다",
+    "checkingSession": "재설정 링크를 확인하는 중...",
+    "expiredLinkTitle": "재설정 링크가 유효하지 않거나 만료되었습니다",
+    "expiredLinkDesc": "이 비밀번호 재설정 링크가 없거나 만료되었거나 이미 사용되었습니다. 계속하려면 새 링크를 요청하세요.",
+    "requestNewLink": "새 재설정 링크 요청"
   },
   "JoinPage": {
     "fail": {
@@ -3083,6 +3109,13 @@
       "adminRequired": "관리자 권한 필요",
       "metaLeadAdsConnected": "Meta 잠재고객 광고가 성공적으로 연결되었습니다!",
       "oauthFailed": "Meta 연결 실패: {error}",
+      "socialErrors": {
+        "social_account_limit_reached": "현재 플랜의 소셜 계정 연결 한도에 도달했습니다. 다른 계정을 연결하려면 플랜을 업그레이드하세요.",
+        "plan_upgrade_required": "소셜 미디어 및 잠재고객 광고는 Growth 이상 플랜이 필요합니다.",
+        "forbidden": "워크스페이스 관리자 또는 소유자만 소셜 계정을 연결할 수 있습니다.",
+        "meta_app_not_configured": "이 서버에 Meta 앱 자격 증명이 구성되어 있지 않습니다.",
+        "trial_expired": "무료 체험이 만료되었습니다. 소셜 계정을 연결하려면 플랜을 업그레이드하거나 다시 활성화하세요."
+      },
       "statusUnavailable": "사용 불가",
       "captureEmailUnavailable": "이 워크스페이스에서는 이메일 전달 수집 기능이 활성화되어 있지 않습니다."
     },
@@ -3465,7 +3498,14 @@
       "cancel": "취소",
       "connectedInstagramSuccess": "Instagram이 연결되었습니다!",
       "connectedFacebookSuccess": "Facebook 페이지가 연결되었습니다!",
-      "oauthFailed": "연결 실패: {error}"
+      "oauthFailed": "연결 실패: {error}",
+      "socialErrors": {
+        "social_account_limit_reached": "현재 플랜의 소셜 계정 연결 한도에 도달했습니다. 다른 계정을 연결하려면 플랜을 업그레이드하세요.",
+        "plan_upgrade_required": "소셜 미디어 게시는 Growth 이상 플랜이 필요합니다.",
+        "forbidden": "워크스페이스 관리자 또는 소유자만 소셜 계정을 연결할 수 있습니다.",
+        "meta_app_not_configured": "이 서버에 Meta 앱 자격 증명이 구성되어 있지 않습니다.",
+        "trial_expired": "무료 체험이 만료되었습니다. 소셜 계정을 연결하려면 플랜을 업그레이드하거나 다시 활성화하세요."
+      }
     },
     "errors": {
       "publishFailed": "게시 실패: {message}",
@@ -3488,8 +3528,11 @@
     "title": "슈퍼 관리자 운영",
     "subtitle": "플랫폼 운영 콘솔 · 로그인: {email}",
     "backToCrm": "CRM으로 돌아가기",
+    "signOut": "로그아웃",
     "loadFailed": "데이터를 불러오지 못했습니다",
     "saveFailed": "변경 사항을 저장하지 못했습니다",
+    "invalidAiLimit": "월간 AI 토큰 한도는 0 이상의 정수여야 합니다",
+    "bannerMessageRequired": "점검 배너를 활성화하기 전에 배너 메시지를 입력하세요",
     "refresh": "새로고침",
     "save": "저장",
     "cancel": "취소",
@@ -3649,6 +3692,7 @@
     "syncTemplatesBtn": "Meta에서 동기화",
     "syncAndSeedBtn": "동기화 및 스타터 등록",
     "templatesSynced": "Meta에서 템플릿이 동기화되었습니다",
+    "templatesSyncedPartial": "일부 오류와 함께 템플릿이 동기화되었습니다 — 아래 세부 정보를 확인하세요",
     "templateSyncSummary": "총 {total}개 동기화됨 (신규 {inserted}, 업데이트 {updated})",
     "templateSeedSummary": "스타터: 제출 {submitted}, 건너뜀 {skipped}",
     "socialWatchdogTitle": "소셜 토큰 감시 (7일)",
@@ -3819,7 +3863,20 @@
     "tierGrowth": "Growth",
     "tierPro": "Pro",
     "checkoutError": "결제를 시작하지 못했습니다",
-    "portalError": "결제 포털을 열지 못했습니다"
+    "portalError": "결제 포털을 열지 못했습니다",
+    "ownerOnlyTitle": "워크스페이스 소유자 권한 필요",
+    "ownerOnlyDesc": "워크스페이스 소유자만 결제를 업데이트하거나 플랜을 변경할 수 있습니다. 소유자에게 구독 재활성화를 요청하거나 로그아웃하여 계정을 전환하세요.",
+    "signOut": "로그아웃",
+    "signingOut": "로그아웃 중..."
+  },
+  "UnlinkedWorkspace": {
+    "title": "연결된 워크스페이스 없음",
+    "description": "로그인되어 있지만 아직 활성 워크스페이스에 연결되어 있지 않습니다. 워크스페이스 소유자에게 초대를 요청하거나 지원팀에 문의하세요.",
+    "descriptionSuperAdmin": "운영자 계정이 테넌트 워크스페이스에 연결되어 있지 않습니다. 슈퍼 관리자 콘솔을 열거나 아래에서 로그아웃할 수 있습니다.",
+    "openSuperAdmin": "슈퍼 관리자 콘솔 열기",
+    "backToDashboard": "대시보드로 돌아가기",
+    "signOut": "로그아웃",
+    "signingOut": "로그아웃 중..."
   },
   "TemplateManager": {
     "bodyPlaceholder": "안녕하세요 {{1}}님, {{2}} 현장 방문이 확정되었습니다."

@@ -91,10 +91,10 @@ export async function GET(request: Request) {
         .limit(MAX_MSG_ROWS),
     ]);
 
-    if (accountsRes.error) {
+    if (accountsRes.error || aiLogsRes.error || messagesRes.error) {
       console.error(
-        '[super-admin/analytics GET] accounts error:',
-        accountsRes.error
+        '[super-admin/analytics GET] query error:',
+        accountsRes.error ?? aiLogsRes.error ?? messagesRes.error
       );
       return NextResponse.json(
         { error: 'Failed to load platform analytics' },

@@ -1400,7 +1400,7 @@ export function ContactDetailView({
                     size="sm"
                     variant="outline"
                     nativeButton={false}
-                    render={<Link href={`/inbox?contact=${contact.id}`} />}
+                    render={<Link href={`/inbox?contactId=${contact.id}`} />}
                     className="border-border text-foreground hover:bg-muted h-7.5 px-2.5 text-xs"
                   >
                     <MessageCircle className="mr-1.5 size-3.5 text-emerald-600" />

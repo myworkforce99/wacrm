@@ -66,6 +66,7 @@ export function IntegrationsClient({
   useEffect(() => {
     const connected = searchParams.get('connected');
     const error = searchParams.get('error');
+    const socialError = searchParams.get('social_error');
     const selectPage = searchParams.get('select_page');
 
     if (selectPage === '1') {
@@ -78,6 +79,20 @@ export function IntegrationsClient({
 
     if (connected === 'MetaLeadAds') {
       toast.success(t('ui.metaLeadAdsConnected'));
+      router.replace('/integrations');
+    } else if (socialError) {
+      const knownErrors = new Set([
+        'social_account_limit_reached',
+        'plan_upgrade_required',
+        'forbidden',
+        'meta_app_not_configured',
+        'trial_expired',
+      ]);
+      toast.error(
+        knownErrors.has(socialError)
+          ? t(`ui.socialErrors.${socialError}`)
+          : t('ui.oauthFailed', { error: socialError })
+      );
       router.replace('/integrations');
     } else if (error) {
       toast.error(t('ui.oauthFailed', { error }));

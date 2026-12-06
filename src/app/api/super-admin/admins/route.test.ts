@@ -41,6 +41,7 @@ describe('/api/super-admin/admins', () => {
   });
 
   it('lists DB platform_admins and read-only env bootstrap admins', async () => {
+    process.env.SUPER_ADMIN_EMAILS = 'ops@propflow.io,bootstrap@propflow.io';
     mocks.requireSuperAdmin.mockResolvedValue({
       userId: SA_UUID,
       email: 'ops@propflow.io',
@@ -69,10 +70,12 @@ describe('/api/super-admin/admins', () => {
     const json = await res.json();
     expect(json.db_count).toBe(1);
     expect(json.env_count).toBe(1);
+    expect(json.admins).toHaveLength(2);
     expect(json.admins[0]).toMatchObject({
       email: 'ops@propflow.io',
       source: 'db',
       removable: true,
+      also_in_env: true,
     });
     expect(json.admins[1]).toMatchObject({
       email: 'bootstrap@propflow.io',
@@ -106,7 +109,13 @@ describe('/api/super-admin/admins', () => {
             listUsers: () =>
               Promise.resolve({
                 data: {
-                  users: [{ id: TARGET_UUID, email: 'newops@propflow.io' }],
+                  users: [
+                    {
+                      id: TARGET_UUID,
+                      email: 'newops@propflow.io',
+                      email_confirmed_at: '2026-12-01T00:00:00Z',
+                    },
+                  ],
                 },
                 error: null,
               }),
@@ -140,6 +149,43 @@ describe('/api/super-admin/admins', () => {
       },
       { onConflict: 'user_id' }
     );
+  });
+
+  it('rejects unconfirmed auth.users accounts when promoting to platform admin', async () => {
+    mocks.requireSuperAdmin.mockResolvedValue({
+      userId: SA_UUID,
+      email: 'ops@propflow.io',
+      admin: {
+        auth: {
+          admin: {
+            listUsers: () =>
+              Promise.resolve({
+                data: {
+                  users: [
+                    {
+                      id: TARGET_UUID,
+                      email: 'unverified@propflow.io',
+                      email_confirmed_at: null,
+                    },
+                  ],
+                },
+                error: null,
+              }),
+          },
+        },
+        from: () => ({ upsert: mocks.upsertMock }),
+      },
+    });
+
+    const res = await POST(
+      new Request('http://localhost/api/super-admin/admins', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'unverified@propflow.io' }),
+      })
+    );
+    expect(res.status).toBe(400);
+    expect(mocks.upsertMock).not.toHaveBeenCalled();
   });
 
   it('prevents self-removal if no other admin exists (DB or env)', async () => {

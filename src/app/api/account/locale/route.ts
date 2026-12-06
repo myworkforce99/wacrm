@@ -11,6 +11,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { isSupportedLocale, LOCALE_COOKIE_NAME } from '@/i18n/locales';
+import { isHttpsRequest } from '@/lib/http/origin';
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as {
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
     path: '/',
     maxAge: 60 * 60 * 24 * 365,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: isHttpsRequest(request),
   });
   return response;
 }

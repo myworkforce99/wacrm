@@ -303,4 +303,78 @@ describe('middleware — refreshed auth cookies survive redirects', () => {
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe('https://app.test/dashboard');
   });
+
+  it('preserves ?next=<pathname+search> when redirecting unauthenticated users off protected paths', async () => {
+    mockUser = null;
+    refreshedCookies = [ROTATED];
+
+    const res = await middleware(
+      new NextRequest('https://app.test/contacts?tag=vip&q=rahul')
+    );
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe(
+      'https://app.test/login?next=%2Fcontacts%3Ftag%3Dvip%26q%3Drahul'
+    );
+    expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
+  });
+
+  it('carries refreshed cookies on prefetch 204 responses', async () => {
+    mockUser = null;
+    refreshedCookies = [ROTATED];
+
+    const res = await middleware(
+      new NextRequest('https://app.test/contacts', {
+        headers: { 'next-router-prefetch': '1' },
+      })
+    );
+
+    expect(res.status).toBe(204);
+    expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
+  });
+
+  it('redirects signed-in users on /signup?next= to safeNext destination', async () => {
+    mockUser = { id: 'user-1' };
+
+    const res = await middleware(
+      new NextRequest(
+        'https://app.test/signup?next=%2Fsettings%3Ftab%3Dbilling'
+      )
+    );
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe(
+      'https://app.test/settings?tab=billing'
+    );
+  });
+
+  it('does not set Secure flag on wacrm_sub_check cookie over HTTP LAN requests', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    mockUser = { id: 'user-1' };
+
+    const res = await middleware(
+      new NextRequest('http://192.168.1.25:3000/dashboard')
+    );
+
+    const cookie = res.cookies.get(SUB_CHECK_COOKIE_NAME);
+    expect(cookie?.value).toBeTruthy();
+    expect(cookie?.secure).toBe(false);
+    vi.unstubAllEnvs();
+  });
+
+  it('allows blocked accounts to reach /settings?tab=billing&billing=success so Stripe return can sync', async () => {
+    mockUser = { id: 'user-1' };
+    mockSubscriptionStatus = 'canceled';
+    refreshedCookies = [ROTATED];
+
+    const res = await middleware(
+      new NextRequest(
+        'https://app.test/settings?tab=billing&billing=success&session_id=cs_test_123'
+      )
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('location')).toBeNull();
+    expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
+  });
 });

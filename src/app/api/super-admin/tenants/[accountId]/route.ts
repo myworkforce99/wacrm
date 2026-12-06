@@ -151,6 +151,32 @@ export async function GET(request: Request, { params }: Params) {
         .gte('created_at', monthStart),
     ]);
 
+    const detailErrors = [
+      membersRes.error,
+      invitesRes.error,
+      contactsCountRes.error,
+      conversationsCountRes.error,
+      propertiesCountRes.error,
+      visitsCountRes.error,
+      dealsCountRes.error,
+      apiKeysRes.error,
+      socialAccountsRes.error,
+      waConfigRes.error,
+      auditLogsRes.error,
+      aiUsageRes.error,
+    ].filter(Boolean);
+
+    if (detailErrors.length > 0) {
+      console.error(
+        '[super-admin/tenants/[id] GET] sub-query error:',
+        detailErrors[0]
+      );
+      return NextResponse.json(
+        { error: 'Failed to load workspace details' },
+        { status: 500 }
+      );
+    }
+
     const waRaw = waConfigRes.data;
     const whatsappSafe = waRaw
       ? {
@@ -233,6 +259,17 @@ export async function GET(request: Request, { params }: Params) {
         .order('last_advanced_at', { ascending: false })
         .limit(50),
     ]);
+
+    if (failedMessagesRes.error || failedAutosRes.error || flowRunsRes.error) {
+      console.error(
+        '[super-admin/tenants/[id] GET] export query error:',
+        failedMessagesRes.error ?? failedAutosRes.error ?? flowRunsRes.error
+      );
+      return NextResponse.json(
+        { error: 'Failed to export workspace diagnostics' },
+        { status: 500 }
+      );
+    }
 
     const diagnosticBundle = scrubSecrets({
       exported_at: now.toISOString(),

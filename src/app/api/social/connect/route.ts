@@ -8,25 +8,64 @@ import {
 } from '@/lib/billing/entitlements';
 import { META_OAUTH_DIALOG_BASE } from '@/lib/meta/constants';
 import { createClient } from '@/lib/supabase/server';
+import { getRequestOrigin, isHttpsRequest } from '@/lib/http/origin';
 import {
   createSocialOAuthState,
   isSocialOAuthPlatform,
   SOCIAL_OAUTH_STATE_COOKIE,
 } from '@/lib/social/oauth-state';
 
+function buildSocialErrorResponse(params: {
+  request: NextRequest;
+  isBrowserNav: boolean;
+  targetPath: string;
+  code: string;
+  jsonBody: Record<string, unknown>;
+  status: number;
+}): NextResponse {
+  if (params.isBrowserNav) {
+    const origin = getRequestOrigin(params.request);
+    const redirectUrl = new URL(`${origin}${params.targetPath}`);
+    redirectUrl.searchParams.set('social_error', params.code);
+    return NextResponse.redirect(redirectUrl.toString());
+  }
+  return NextResponse.json(params.jsonBody, { status: params.status });
+}
+
 export async function GET(request: NextRequest) {
+  const rawPlatform =
+    request.nextUrl.searchParams.get('platform') ?? 'instagram';
+  const targetPath =
+    rawPlatform === 'lead_ads' ? '/integrations' : '/social-media';
+  const acceptHeader = request.headers.get('accept') ?? '';
+  const isBrowserNav =
+    acceptHeader.includes('text/html') &&
+    request.nextUrl.searchParams.get('mode') !== 'json';
+
   try {
     const { userId, accountId, role, account } = await getCurrentAccount();
     if (!canConnectSocialAccount(role)) {
-      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+      return buildSocialErrorResponse({
+        request,
+        isBrowserNav,
+        targetPath,
+        code: 'forbidden',
+        jsonBody: { error: 'FORBIDDEN' },
+        status: 403,
+      });
     }
 
     requireFeature(account, 'social_media');
 
-    const rawPlatform =
-      request.nextUrl.searchParams.get('platform') ?? 'instagram';
     if (!isSocialOAuthPlatform(rawPlatform)) {
-      return NextResponse.json({ error: 'Invalid platform' }, { status: 400 });
+      return buildSocialErrorResponse({
+        request,
+        isBrowserNav,
+        targetPath,
+        code: 'invalid_platform',
+        jsonBody: { error: 'Invalid platform' },
+        status: 400,
+      });
     }
     const platform = rawPlatform;
 
@@ -46,28 +85,34 @@ export async function GET(request: NextRequest) {
       (row) => row.platform === dbPlatform
     );
     if (!alreadyConnected && activeRows.length >= maxSocialAccounts) {
-      return NextResponse.json(
-        {
+      return buildSocialErrorResponse({
+        request,
+        isBrowserNav,
+        targetPath,
+        code: 'social_account_limit_reached',
+        jsonBody: {
           error: `Your plan allows up to ${maxSocialAccounts} connected social accounts.`,
           code: 'social_account_limit_reached',
           limit: maxSocialAccounts,
         },
-        { status: 403 }
-      );
+        status: 403,
+      });
     }
 
     const metaAppId =
       process.env.META_APP_ID || process.env.NEXT_PUBLIC_META_APP_ID;
     if (!metaAppId) {
-      return NextResponse.json(
-        { error: 'META_APP_ID is not configured' },
-        { status: 500 }
-      );
+      return buildSocialErrorResponse({
+        request,
+        isBrowserNav,
+        targetPath,
+        code: 'meta_app_not_configured',
+        jsonBody: { error: 'META_APP_ID is not configured' },
+        status: 500,
+      });
     }
 
-    const siteUrl = (
-      process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin
-    ).replace(/\/+$/, '');
+    const siteUrl = getRequestOrigin(request);
     const redirectUri = `${siteUrl}/api/social/callback`;
 
     const scopes =
@@ -90,10 +135,14 @@ export async function GET(request: NextRequest) {
         accountId,
       }));
     } catch {
-      return NextResponse.json(
-        { error: 'OAuth state signing is not configured' },
-        { status: 500 }
-      );
+      return buildSocialErrorResponse({
+        request,
+        isBrowserNav,
+        targetPath,
+        code: 'oauth_state_not_configured',
+        jsonBody: { error: 'OAuth state signing is not configured' },
+        status: 500,
+      });
     }
 
     const url = new URL(META_OAUTH_DIALOG_BASE);
@@ -115,18 +164,28 @@ export async function GET(request: NextRequest) {
     response.cookies.set(SOCIAL_OAUTH_STATE_COOKIE, nonce, {
       httpOnly: true,
       sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
+      secure: isHttpsRequest(request),
       path: '/api/social/callback',
       maxAge: 600,
     });
     return response;
   } catch (err) {
     if (err instanceof PlanGateError) {
+      if (isBrowserNav) {
+        const origin = getRequestOrigin(request);
+        const redirectUrl = new URL(`${origin}${targetPath}`);
+        redirectUrl.searchParams.set('social_error', err.code);
+        return NextResponse.redirect(redirectUrl.toString());
+      }
       return toErrorResponse(err);
     }
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Unauthorized' },
-      { status: 401 }
-    );
+    return buildSocialErrorResponse({
+      request,
+      isBrowserNav,
+      targetPath,
+      code: 'unauthorized',
+      jsonBody: { error: err instanceof Error ? err.message : 'Unauthorized' },
+      status: 401,
+    });
   }
 }

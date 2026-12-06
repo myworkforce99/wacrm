@@ -97,6 +97,17 @@ export async function GET(request: Request) {
         .in('account_id', accountIds),
     ]);
 
+    if (profilesRes.error || waRes.error) {
+      console.error(
+        '[super-admin/tenants GET] hydration error:',
+        profilesRes.error ?? waRes.error
+      );
+      return NextResponse.json(
+        { error: 'Failed to load workspaces' },
+        { status: 500 }
+      );
+    }
+
     const memberCountByAccount = new Map<string, number>();
     const ownerByAccount = new Map<
       string,
@@ -187,6 +198,17 @@ export async function GET(request: Request) {
         .select('account_id, total_tokens')
         .in('account_id', pagedIds)
         .gte('created_at', monthStart);
+
+      if (aiUsageRes.error) {
+        console.error(
+          '[super-admin/tenants GET] aiUsage error:',
+          aiUsageRes.error
+        );
+        return NextResponse.json(
+          { error: 'Failed to load workspaces' },
+          { status: 500 }
+        );
+      }
 
       for (const u of aiUsageRes.data ?? []) {
         tokensByAccount.set(

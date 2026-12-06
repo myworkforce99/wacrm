@@ -26,10 +26,37 @@ import {
 } from 'lucide-react';
 import { EmbeddedWhatsAppConnect } from '@/components/settings/embedded-whatsapp-connect';
 import { InviteMemberDialog } from '@/components/settings/invite-member-dialog';
+import type { PlanTier } from '@/lib/billing/entitlements';
 
-export function SignupWizard({ inviteToken }: { inviteToken: string | null }) {
+export function SignupWizard({
+  inviteToken,
+  selectedPlan = null,
+  nextPath = null,
+}: {
+  inviteToken: string | null;
+  selectedPlan?: PlanTier | null;
+  nextPath?: string | null;
+}) {
   const t = useTranslations('SignupPage');
   const [step, setStep] = useState(1);
+
+  const postAuthDestination = inviteToken
+    ? `/join/${encodeURIComponent(inviteToken)}`
+    : (nextPath ??
+      (selectedPlan
+        ? `/settings?tab=billing&plan=${encodeURIComponent(selectedPlan)}`
+        : '/dashboard'));
+
+  const loginHref = (() => {
+    const params = new URLSearchParams();
+    if (inviteToken) params.set('invite', inviteToken);
+    if (nextPath) params.set('next', nextPath);
+    else if (!inviteToken && selectedPlan) {
+      params.set('next', `/settings?tab=billing&plan=${selectedPlan}`);
+    }
+    const qs = params.toString();
+    return qs ? `/login?${qs}` : '/login';
+  })();
 
   // Step 1 State
   const [fullName, setFullName] = useState('');
@@ -62,9 +89,13 @@ export function SignupWizard({ inviteToken }: { inviteToken: string | null }) {
 
     setLoading(true);
 
-    const emailRedirectTo = inviteToken
-      ? `${window.location.origin}/join/${encodeURIComponent(inviteToken)}`
-      : undefined;
+    const callbackNext = inviteToken
+      ? `/join/${encodeURIComponent(inviteToken)}`
+      : (nextPath ??
+        (selectedPlan ? `/settings?tab=billing&plan=${selectedPlan}` : null));
+    const emailRedirectTo = callbackNext
+      ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(callbackNext)}`
+      : `${window.location.origin}/auth/callback`;
 
     const { error: signUpError } = await supabase.auth.signUp({
       email,
@@ -73,7 +104,7 @@ export function SignupWizard({ inviteToken }: { inviteToken: string | null }) {
         data: {
           full_name: fullName,
         },
-        ...(emailRedirectTo ? { emailRedirectTo } : {}),
+        emailRedirectTo,
       },
     });
 
@@ -140,13 +171,7 @@ export function SignupWizard({ inviteToken }: { inviteToken: string | null }) {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Link
-              href={
-                inviteToken
-                  ? `/login?invite=${encodeURIComponent(inviteToken)}`
-                  : '/login'
-              }
-            >
+            <Link href={loginHref}>
               <Button
                 variant="outline"
                 className="border-border text-muted-foreground hover:bg-muted hover:text-foreground w-full"
@@ -182,6 +207,13 @@ export function SignupWizard({ inviteToken }: { inviteToken: string | null }) {
                 <CardDescription className="text-muted-foreground">
                   {inviteToken ? t('descJoin') : t('desc')}
                 </CardDescription>
+                {!inviteToken && selectedPlan && (
+                  <span className="border-primary/30 bg-primary/10 text-primary mt-2 inline-flex items-center rounded-full border px-3 py-0.5 text-xs font-medium">
+                    {t('selectedPlanBadge', {
+                      plan: t(`planNames.${selectedPlan}`),
+                    })}
+                  </span>
+                )}
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleSignup} className="flex flex-col gap-4">
@@ -300,11 +332,7 @@ export function SignupWizard({ inviteToken }: { inviteToken: string | null }) {
                 <p className="text-muted-foreground mt-6 text-center text-sm">
                   {t('haveAccount')}{' '}
                   <Link
-                    href={
-                      inviteToken
-                        ? `/login?invite=${encodeURIComponent(inviteToken)}`
-                        : '/login'
-                    }
+                    href={loginHref}
                     className="text-primary hover:text-primary/80"
                   >
                     {t('signIn')}
@@ -366,8 +394,7 @@ export function SignupWizard({ inviteToken }: { inviteToken: string | null }) {
                 className="w-full gap-2 sm:w-auto"
                 onClick={() => {
                   // Full reload to guarantee session cookies reach server components
-                  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-                  window.location.href = '/dashboard';
+                  window.location.href = postAuthDestination;
                 }}
               >
                 {t('goToDashboard')} <ArrowRight className="h-5 w-5" />

@@ -213,3 +213,11 @@ export function canPublishSocialPost(role: AccountRole): boolean {
 export function canConnectSocialAccount(role: AccountRole): boolean {
   return hasMinRole(role, 'admin');
 }
+
+/**
+ * Billing management (Stripe checkout, customer portal, subscription sync):
+ * exclusively restricted to workspace owners.
+ */
+export function canManageBilling(role: AccountRole): boolean {
+  return role === 'owner';
+}

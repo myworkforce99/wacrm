@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { BillingConfigError, getStripeClient } from '@/lib/billing/stripe';
+import { getRequestOrigin } from '@/lib/http/origin';
 
-export async function POST() {
+export async function POST(request: Request) {
   let ctx;
   try {
     ctx = await requireRole('owner');
@@ -38,7 +39,7 @@ export async function POST() {
       );
     }
 
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+    const baseUrl = getRequestOrigin(request);
 
     const session = await stripe.billingPortal.sessions.create({
       customer: account.stripe_customer_id,

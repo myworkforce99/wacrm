@@ -9,6 +9,11 @@ import {
   publishInstagramPost,
   publishFacebookPost,
 } from '@/lib/social/meta-api';
+import {
+  isSubscriptionBlocked,
+  PlanGateError,
+  requireActiveSubscription,
+} from '@/lib/billing/entitlements';
 import { loadPlatformControlStatus } from '@/lib/platform/status';
 
 export async function POST(request: NextRequest) {
@@ -30,8 +35,15 @@ export async function POST(request: NextRequest) {
       if (!canPublishSocialPost(auth.role)) {
         return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
       }
+      requireActiveSubscription(auth.account);
       accountId = auth.accountId;
-    } catch {
+    } catch (err) {
+      if (err instanceof PlanGateError) {
+        return NextResponse.json(
+          { error: err.message, code: err.code },
+          { status: err.status }
+        );
+      }
       return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
     }
   }
@@ -64,10 +76,12 @@ export async function POST(request: NextRequest) {
       )
     : await createClient();
 
-  // Fetch post + social account
+  // Fetch post + social account (+ account subscription status for internal calls)
   let query = db
     .from('social_posts')
-    .select('*, social_account:social_accounts(*)')
+    .select(
+      '*, social_account:social_accounts(*), account:accounts(subscription_status, current_period_end)'
+    )
     .eq('id', postId);
 
   if (accountId) {
@@ -78,6 +92,28 @@ export async function POST(request: NextRequest) {
 
   if (postErr || !post || !post.social_account) {
     return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
+  }
+
+  const postAccount = Array.isArray(post.account)
+    ? post.account[0]
+    : post.account;
+  if (
+    postAccount &&
+    isSubscriptionBlocked(
+      postAccount.subscription_status,
+      postAccount.current_period_end
+    )
+  ) {
+    return NextResponse.json(
+      {
+        error: 'Account subscription is inactive or suspended.',
+        code:
+          postAccount.subscription_status === 'trialing'
+            ? 'trial_expired'
+            : 'subscription_inactive',
+      },
+      { status: 402 }
+    );
   }
 
   if (post.social_account.is_active === false) {

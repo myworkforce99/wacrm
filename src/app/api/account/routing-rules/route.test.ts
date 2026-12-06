@@ -6,9 +6,13 @@ const mocks = vi.hoisted(() => ({
   createClient: vi.fn(),
 }));
 
-vi.mock('@/lib/auth/account', () => ({
-  getCurrentAccount: mocks.getCurrentAccount,
-}));
+vi.mock('@/lib/auth/account', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/auth/account')>();
+  return {
+    ...actual,
+    getCurrentAccount: mocks.getCurrentAccount,
+  };
+});
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: mocks.createClient,
@@ -85,6 +89,14 @@ describe('/api/account/routing-rules', () => {
 
       const res = await GET();
       expect(res.status).toBe(403);
+    });
+
+    it('maps UnauthorizedError from getCurrentAccount to 401 (not 500)', async () => {
+      const { UnauthorizedError } = await import('@/lib/auth/account');
+      mocks.getCurrentAccount.mockRejectedValueOnce(new UnauthorizedError());
+
+      const res = await GET();
+      expect(res.status).toBe(401);
     });
   });
 

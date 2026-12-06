@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server';
 
 // Let's look at `src/app/api/account/route.ts` pattern.
-import { getCurrentAccount } from '@/lib/auth/account';
+import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account';
 import { createClient } from '@/lib/supabase/server';
 import { hasMinRole } from '@/lib/auth/roles';
-import { toApiErrorResponse } from '@/lib/api/v1/respond';
 import { LeadRoutingRuleInputSchema } from '@/lib/schemas/routing-rule';
 
 export async function GET() {
@@ -25,10 +24,12 @@ export async function GET() {
       .eq('account_id', account.accountId)
       .order('priority', { ascending: true });
 
-    if (error) throw error;
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
     return NextResponse.json({ routing_rules: data });
   } catch (error) {
-    return toApiErrorResponse(error);
+    return toErrorResponse(error);
   }
 }
 
@@ -72,9 +73,11 @@ export async function POST(request: Request) {
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
     return NextResponse.json(data);
   } catch (error) {
-    return toApiErrorResponse(error);
+    return toErrorResponse(error);
   }
 }

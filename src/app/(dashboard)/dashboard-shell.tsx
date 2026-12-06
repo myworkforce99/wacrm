@@ -7,9 +7,11 @@ import {
   useEffect,
   useState,
 } from 'react';
+import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { AuthProvider, useAuth } from '@/hooks/use-auth';
+import { useSuperAdmin } from '@/hooks/use-super-admin';
 import { PresenceProvider } from '@/hooks/use-presence';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
@@ -36,7 +38,7 @@ import { BrowserNotificationsListener } from '@/components/notifications/browser
 import { BottomNav } from '@/components/layout/bottom-nav';
 import { TopAppBar } from '@/components/layout/top-app-bar';
 
-import { Menu, Search } from 'lucide-react';
+import { Menu, Search, ShieldCheck } from 'lucide-react';
 import { ModeToggle } from '@/components/layout/mode-toggle';
 import { CommandPalette } from '@/components/layout/command-palette';
 import { NotificationPopover } from '@/components/layout/notification-popover';
@@ -72,6 +74,7 @@ function MobileHeader({ onOpenSidebar }: { onOpenSidebar: () => void }) {
   const pathname = usePathname();
   const titleKey = getPageTitleKey(pathname);
   const [commandOpen, setCommandOpen] = useState(false);
+  const isSuperAdmin = useSuperAdmin();
 
   return (
     <>
@@ -91,6 +94,16 @@ function MobileHeader({ onOpenSidebar }: { onOpenSidebar: () => void }) {
         }
         rightAction={
           <div className="flex items-center gap-1">
+            {isSuperAdmin ? (
+              <Link
+                href="/super-admin"
+                aria-label={t('superAdminConsole')}
+                title={t('superAdminConsole')}
+                className="text-primary hover:bg-muted flex h-9 w-9 items-center justify-center rounded-md transition-colors"
+              >
+                <ShieldCheck className="h-4 w-4" />
+              </Link>
+            ) : null}
             <button
               type="button"
               onClick={() => setCommandOpen(true)}
@@ -133,11 +146,15 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
       const supabase = createClient();
       void supabase.auth.getSession().then(({ data: { session } }) => {
         if (!session) {
-          router.push('/login');
+          const target =
+            typeof window !== 'undefined'
+              ? `${window.location.pathname}${window.location.search}`
+              : pathname;
+          router.push(`/login?next=${encodeURIComponent(target)}`);
         }
       });
     }
-  }, [user, loading, router]);
+  }, [user, loading, router, pathname]);
 
   if (loading) {
     return (

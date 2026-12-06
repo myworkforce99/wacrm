@@ -1,21 +1,12 @@
 import { NextResponse } from 'next/server';
-import { getCurrentAccount } from '@/lib/auth/account';
-import { createClient } from '@/lib/supabase/server';
-import { hasMinRole } from '@/lib/auth/roles';
-import { toApiErrorResponse } from '@/lib/api/v1/respond';
+import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { normalizeKey } from '@/lib/contacts/dedupe';
 
 export async function POST(request: Request) {
   try {
-    const account = await getCurrentAccount();
-    if (!account)
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const account = await requireRole('admin');
 
-    if (!hasMinRole(account.role, 'admin')) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
-
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     if (!Array.isArray(body)) {
       return NextResponse.json(
         { error: 'Invalid request body' },
@@ -23,7 +14,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const supabase = await createClient();
+    const supabase = account.supabase;
 
     let created = 0;
     let skipped = 0;
@@ -182,6 +173,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true, created, skipped, errors });
   } catch (error) {
-    return toApiErrorResponse(error);
+    return toErrorResponse(error);
   }
 }

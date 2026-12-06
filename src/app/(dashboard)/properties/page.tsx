@@ -12,8 +12,9 @@
  *  - Full i18n support, dark & light mode styling, and React 19 safety
  */
 
-import { useState, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { parsePropertiesSearchParam } from '@/lib/navigation/deep-links';
 import { createClient } from '@/lib/supabase/client';
 import { useTranslations } from 'next-intl';
 import { useCan } from '@/hooks/use-can';
@@ -91,9 +92,19 @@ const PROPERTY_TYPES = [
 ];
 
 export default function PropertiesPage() {
+  return (
+    <Suspense fallback={null}>
+      <PropertiesPageInner />
+    </Suspense>
+  );
+}
+
+function PropertiesPageInner() {
   const t = useTranslations('Properties.page');
   const tForm = useTranslations('Properties.form');
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialSearch = parsePropertiesSearchParam(searchParams) ?? '';
   const supabase = createClient();
   const isViewOnly = useCan('view-only');
   const { accountRole, accountId } = useAuth();
@@ -124,7 +135,20 @@ export default function PropertiesPage() {
   });
 
   // Filter states
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
+  const lastSearchQueryRef = useRef<string>(searchParams.toString());
+
+  const queryString = searchParams.toString();
+  useEffect(() => {
+    if (lastSearchQueryRef.current === queryString) return;
+    lastSearchQueryRef.current = queryString;
+    const nextSearch = parsePropertiesSearchParam(searchParams);
+    if (nextSearch === null) return;
+    const timer = setTimeout(() => {
+      setSearch(nextSearch);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [queryString, searchParams]);
   const [configFilter, setConfigFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [possessionFilter, setPossessionFilter] = useState('all');

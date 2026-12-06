@@ -3,6 +3,7 @@ import { getCurrentAccount } from '@/lib/auth/account';
 import { canConnectSocialAccount } from '@/lib/auth/roles';
 import { createClient } from '@/lib/supabase/server';
 import { META_SOCIAL_GRAPH_BASE } from '@/lib/meta/constants';
+import { getRequestOrigin, isHttpsRequest } from '@/lib/http/origin';
 import {
   SOCIAL_OAUTH_STATE_COOKIE,
   verifySocialOAuthState,
@@ -15,12 +16,15 @@ import {
   type PendingPageCandidate,
 } from '@/lib/social/oauth-page-selection';
 
-function redirectClearingOAuthCookie(targetUrl: string): NextResponse {
+function redirectClearingOAuthCookie(
+  targetUrl: string,
+  request: NextRequest
+): NextResponse {
   const response = NextResponse.redirect(targetUrl);
   response.cookies.set(SOCIAL_OAUTH_STATE_COOKIE, '', {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: isHttpsRequest(request),
     path: '/api/social/callback',
     maxAge: 0,
   });
@@ -119,9 +123,7 @@ export async function GET(request: NextRequest) {
   const metaAppId =
     process.env.META_APP_ID || process.env.NEXT_PUBLIC_META_APP_ID || '';
   const metaAppSecret = process.env.META_APP_SECRET || '';
-  const siteUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin
-  ).replace(/\/+$/, '');
+  const siteUrl = getRequestOrigin(request);
   const redirectUri = `${siteUrl}/api/social/callback`;
 
   const code = request.nextUrl.searchParams.get('code');
@@ -137,7 +139,8 @@ export async function GET(request: NextRequest) {
     const { userId, accountId, role } = await getCurrentAccount();
     if (!canConnectSocialAccount(role)) {
       return redirectClearingOAuthCookie(
-        `${siteUrl}${errorBasePath}?error=forbidden`
+        `${siteUrl}${errorBasePath}?error=forbidden`,
+        request
       );
     }
 
@@ -150,7 +153,8 @@ export async function GET(request: NextRequest) {
     if (!verifiedState.valid) {
       console.warn('[social/callback] Invalid or missing OAuth CSRF state');
       return redirectClearingOAuthCookie(
-        `${siteUrl}${errorBasePath}?error=invalid_state`
+        `${siteUrl}${errorBasePath}?error=invalid_state`,
+        request
       );
     }
 
@@ -167,7 +171,8 @@ export async function GET(request: NextRequest) {
         });
       }
       return redirectClearingOAuthCookie(
-        `${siteUrl}${errorBasePath}?error=oauth_cancelled`
+        `${siteUrl}${errorBasePath}?error=oauth_cancelled`,
+        request
       );
     }
 
@@ -193,7 +198,8 @@ export async function GET(request: NextRequest) {
         tokenData.error ?? tokenData
       );
       return redirectClearingOAuthCookie(
-        `${siteUrl}${errorBasePath}?error=token_exchange_failed`
+        `${siteUrl}${errorBasePath}?error=token_exchange_failed`,
+        request
       );
     }
 
@@ -345,7 +351,8 @@ export async function GET(request: NextRequest) {
           pages: pages.map((p) => ({ id: p.id, name: p.name })),
         });
         return redirectClearingOAuthCookie(
-          `${siteUrl}/social-media?error=${pages.length === 0 ? 'no_page_found' : 'no_ig_account'}`
+          `${siteUrl}/social-media?error=${pages.length === 0 ? 'no_page_found' : 'no_ig_account'}`,
+          request
         );
       }
 
@@ -374,7 +381,8 @@ export async function GET(request: NextRequest) {
     } else {
       if (pages.length === 0) {
         return redirectClearingOAuthCookie(
-          `${siteUrl}${errorBasePath}?error=no_page_found`
+          `${siteUrl}${errorBasePath}?error=no_page_found`,
+          request
         );
       }
       candidates = pages.slice(0, 15).map((page) => ({
@@ -397,12 +405,13 @@ export async function GET(request: NextRequest) {
         candidates,
       });
       const response = redirectClearingOAuthCookie(
-        `${siteUrl}${errorBasePath}?select_page=1`
+        `${siteUrl}${errorBasePath}?select_page=1`,
+        request
       );
       response.cookies.set(SOCIAL_OAUTH_PENDING_PAGES_COOKIE, encodedPages, {
         httpOnly: true,
         sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production',
+        secure: isHttpsRequest(request),
         path: '/',
         maxAge: Math.floor(SOCIAL_OAUTH_PENDING_PAGES_TTL_MS / 1000),
       });
@@ -421,23 +430,27 @@ export async function GET(request: NextRequest) {
 
     if (!saveResult.ok) {
       return redirectClearingOAuthCookie(
-        `${siteUrl}${errorBasePath}?error=${saveResult.error}`
+        `${siteUrl}${errorBasePath}?error=${saveResult.error}`,
+        request
       );
     }
 
     if (isLeadAds) {
       return redirectClearingOAuthCookie(
-        `${siteUrl}/integrations?connected=MetaLeadAds`
+        `${siteUrl}/integrations?connected=MetaLeadAds`,
+        request
       );
     }
 
     return redirectClearingOAuthCookie(
-      `${siteUrl}/social-media?connected=${platform}`
+      `${siteUrl}/social-media?connected=${platform}`,
+      request
     );
   } catch (err) {
     console.error('[social/callback] Unexpected error:', err);
     return redirectClearingOAuthCookie(
-      `${siteUrl}${errorBasePath}?error=unexpected_error`
+      `${siteUrl}${errorBasePath}?error=unexpected_error`,
+      request
     );
   }
 }

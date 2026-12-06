@@ -1,5 +1,8 @@
-import { getCurrentAccount } from '@/lib/auth/account';
+import { redirect } from 'next/navigation';
+import { getCurrentAccount, UnauthorizedError } from '@/lib/auth/account';
+import { isSuperAdminUser } from '@/lib/auth/super-admin';
 import { createClient } from '@/lib/supabase/server';
+import { UnlinkedWorkspaceState } from '@/components/layout/unlinked-workspace-state';
 
 import { IntegrationsClient, type PortalConfig } from './integrations-client';
 
@@ -8,7 +11,25 @@ export const metadata = {
 };
 
 export default async function IntegrationsPage() {
-  const { account, accountId, role } = await getCurrentAccount();
+  let ctx;
+  try {
+    ctx = await getCurrentAccount();
+  } catch (err) {
+    if (err instanceof UnauthorizedError) {
+      redirect('/login?next=%2Fintegrations');
+    }
+    const db = await createClient();
+    const {
+      data: { user },
+    } = await db.auth.getUser();
+    if (!user) {
+      redirect('/login?next=%2Fintegrations');
+    }
+    const isSuperAdmin = await isSuperAdminUser(user);
+    return <UnlinkedWorkspaceState isSuperAdmin={isSuperAdmin} />;
+  }
+
+  const { account, accountId, role } = ctx;
   const canManage = role === 'owner' || role === 'admin';
 
   const db = await createClient();

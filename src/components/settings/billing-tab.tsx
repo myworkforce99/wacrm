@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useAuth } from '@/hooks/use-auth';
 import { createClient } from '@/lib/supabase/client';
@@ -12,6 +13,7 @@ import {
   resolvePlanTier,
   type PlanTier,
 } from '@/lib/billing/entitlements';
+import { isPlanTier } from '@/lib/billing/plans';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,7 +23,14 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { AlertTriangle, Check, Loader2, Sparkles, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Loader2,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { toast } from 'sonner';
 
 function formatTokenCount(count: number): string {
@@ -37,9 +46,18 @@ function formatTokenCount(count: number): string {
 
 export function BillingTab() {
   const t = useTranslations('Settings.billingTab');
-  const { isOwner, accountId } = useAuth();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { isOwner, accountId, profileLoading } = useAuth();
+
+  const billingParam = searchParams.get('billing');
+  const sessionIdParam = searchParams.get('session_id');
+  const rawPlanParam = searchParams.get('plan');
+  const highlightedPlan = isPlanTier(rawPlanParam) ? rawPlanParam : null;
+  const syncTriggeredRef = useRef(false);
 
   const [loading, setLoading] = useState(true);
+  const [checkoutSuccessBanner, setCheckoutSuccessBanner] = useState(false);
   const [actionTier, setActionTier] = useState<string | null>(null);
   const [data, setData] = useState<{
     subscription_status: string;
@@ -53,16 +71,56 @@ export function BillingTab() {
   } | null>(null);
 
   useEffect(() => {
-    if (!accountId) return;
+    if (profileLoading) return;
+    if (!accountId) {
+      const timer = setTimeout(() => {
+        setLoading(false);
+      }, 0);
+      return () => clearTimeout(timer);
+    }
 
     // Create the Supabase client inside the effect so it is not a reactive
     // dependency. createClient() returns a new object reference on every
     // call — including it in deps causes an infinite re-fetch loop.
     const supabase = createClient();
+    let cancelled = false;
 
     async function loadData() {
       setLoading(true);
       try {
+        if (
+          billingParam === 'success' &&
+          isOwner &&
+          !syncTriggeredRef.current
+        ) {
+          syncTriggeredRef.current = true;
+          try {
+            const syncRes = await fetch('/api/billing/sync', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(
+                sessionIdParam ? { session_id: sessionIdParam } : {}
+              ),
+            });
+            if (syncRes.ok && !cancelled) {
+              setCheckoutSuccessBanner(true);
+              toast.success(t('checkoutSyncSuccess'));
+            }
+          } catch {
+            // Fall through to DB read; webhook may already have updated accounts.
+          } finally {
+            if (!cancelled) {
+              const nextParams = new URLSearchParams(searchParams.toString());
+              nextParams.delete('billing');
+              nextParams.delete('session_id');
+              const qs = nextParams.toString();
+              router.replace(qs ? `/settings?${qs}` : '/settings?tab=billing', {
+                scroll: false,
+              });
+            }
+          }
+        }
+
         const now = new Date();
         const monthStart = new Date(
           Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)
@@ -103,28 +161,58 @@ export function BillingTab() {
             ? accountRes.data.ai_monthly_token_limit
             : planDef.monthlyAiTokens;
 
-        setData({
-          subscription_status: accountRes.data.subscription_status,
-          plan_tier: planTier,
-          current_period_end: accountRes.data.current_period_end,
-          seat_limit: accountRes.data.seat_limit ?? planDef.seatLimit,
-          seat_usage: profilesRes.count || 0,
-          has_stripe_subscription: Boolean(
-            accountRes.data.stripe_subscription_id
-          ),
-          ai_tokens_used: aiTokensUsed,
-          ai_tokens_limit: aiTokensLimit,
-        });
+        if (!cancelled) {
+          setData({
+            subscription_status: accountRes.data.subscription_status,
+            plan_tier: planTier,
+            current_period_end: accountRes.data.current_period_end,
+            seat_limit: accountRes.data.seat_limit ?? planDef.seatLimit,
+            seat_usage: profilesRes.count || 0,
+            has_stripe_subscription: Boolean(
+              accountRes.data.stripe_subscription_id
+            ),
+            ai_tokens_used: aiTokensUsed,
+            ai_tokens_limit: aiTokensLimit,
+          });
+        }
       } catch (err: unknown) {
         console.error('Failed to load billing info:', err);
-        toast.error(t('loadFailed'));
+        if (!cancelled) {
+          toast.error(t('loadFailed'));
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
 
-    void loadData();
-  }, [accountId, t]);
+    const timer = setTimeout(() => {
+      void loadData();
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [
+    accountId,
+    profileLoading,
+    isOwner,
+    billingParam,
+    sessionIdParam,
+    searchParams,
+    router,
+    t,
+  ]);
+
+  if (profileLoading) {
+    return (
+      <div className="flex h-40 items-center justify-center">
+        <Loader2 className="text-primary size-6 animate-spin" />
+      </div>
+    );
+  }
 
   if (!isOwner) {
     return (
@@ -231,6 +319,13 @@ export function BillingTab() {
         <h2 className="text-lg font-medium">{t('title')}</h2>
         <p className="text-muted-foreground text-sm">{t('description')}</p>
       </div>
+
+      {checkoutSuccessBanner && (
+        <div className="flex items-center gap-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-500">
+          <CheckCircle2 className="size-4 shrink-0" />
+          <span>{t('checkoutSyncSuccess')}</span>
+        </div>
+      )}
 
       <Card>
         <CardHeader>
@@ -382,7 +477,9 @@ export function BillingTab() {
               <Card
                 key={tier}
                 className={`flex flex-col ${
-                  isCurrent ? 'border-primary ring-primary/20 ring-1' : ''
+                  isCurrent || highlightedPlan === tier
+                    ? 'border-primary ring-primary/20 ring-1'
+                    : ''
                 }`}
               >
                 <CardHeader className="pb-3">

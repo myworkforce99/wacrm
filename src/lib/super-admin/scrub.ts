@@ -10,7 +10,10 @@
 // ============================================================
 
 const SENSITIVE_KEY_PATTERN =
-  /^(.*_)?(access_token(_enc)?|verify_token|refresh_token|pin_enc|key_hash|token_hash|password(_hash)?|webhook_secret|signing_secret|client_secret|app_secret|private_key|api_key|secret|authorization|cookie)$/i;
+  /^(.*_)?(access_token(_enc)?|verify_token|refresh_token|id_token|auth_token|bearer_token|session_token|pin_enc|key_hash|token_hash|password(_hash)?|webhook_secret|signing_secret|client_secret|app_secret|private_key|api_key|secret|token|authorization|cookie)$/i;
+
+const SENSITIVE_CAMEL_CASE_PATTERN =
+  /^(accessToken|verifyToken|refreshToken|idToken|authToken|bearerToken|sessionToken|pinEnc|keyHash|tokenHash|passwordHash|webhookSecret|signingSecret|clientSecret|appSecret|privateKey|apiKey)$|[a-z0-9](AccessToken|VerifyToken|RefreshToken|IdToken|AuthToken|BearerToken|SessionToken|PinEnc|KeyHash|TokenHash|Password|PasswordHash|WebhookSecret|SigningSecret|ClientSecret|AppSecret|PrivateKey|ApiKey|Secret|Token)$/;
 
 /**
  * Recursively clone an arbitrary JSON-compatible value while redacting
@@ -28,8 +31,12 @@ export function scrubSecrets<T>(value: T): T {
   if (typeof value === 'object') {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      const isSafePresenceFlag = typeof v === 'boolean' && /^has_/i.test(k);
-      if (!isSafePresenceFlag && SENSITIVE_KEY_PATTERN.test(k)) {
+      const isSafePresenceFlag =
+        typeof v === 'boolean' && /^(has_|has[A-Z])/.test(k);
+      if (
+        !isSafePresenceFlag &&
+        (SENSITIVE_KEY_PATTERN.test(k) || SENSITIVE_CAMEL_CASE_PATTERN.test(k))
+      ) {
         out[k] = '[REDACTED]';
       } else {
         out[k] = scrubSecrets(v);

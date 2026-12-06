@@ -8,6 +8,7 @@ import {
   verifySubCheckCookie,
 } from '@/lib/billing/sub-cookie';
 import { isSuperAdminEmail } from '@/lib/auth/super-admin-edge';
+import { isHttpsRequest } from '@/lib/http/origin';
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -85,10 +86,7 @@ export async function middleware(request: NextRequest) {
   ) {
     const url = request.nextUrl.clone();
     const inviteToken = request.nextUrl.searchParams.get('invite');
-    const nextDest =
-      request.nextUrl.pathname === '/login'
-        ? safeNextPath(request.nextUrl.searchParams.get('next'))
-        : null;
+    const nextDest = safeNextPath(request.nextUrl.searchParams.get('next'));
     if (
       inviteToken &&
       (request.nextUrl.pathname === '/login' ||
@@ -145,7 +143,7 @@ export async function middleware(request: NextRequest) {
   ) {
     // Never poison Next.js router cache with a redirect to /login on prefetch
     if (isPrefetch) {
-      return new NextResponse(null, { status: 204 });
+      return withRefreshedCookies(new NextResponse(null, { status: 204 }));
     }
 
     // If an auth cookie is present but getUser() failed (transient network error
@@ -162,16 +160,26 @@ export async function middleware(request: NextRequest) {
     }
 
     const url = request.nextUrl.clone();
+    const target = `${request.nextUrl.pathname}${request.nextUrl.search}`;
     url.pathname = '/login';
+    url.search = `?next=${encodeURIComponent(target)}`;
     return withRefreshedCookies(NextResponse.redirect(url));
   }
 
   // Billing gate - redirect to /billing if account is past_due, canceled, or paused.
   // Cached in an HMAC-signed HTTP-only cookie for 5 minutes to avoid two database
   // queries (profiles then accounts) on every single page navigation.
+  // Allow Stripe Checkout return (`/settings?tab=billing&billing=success`) through
+  // so BillingTab can reconcile via `/api/billing/sync` before the webhook lands.
+  const isStripeCheckoutReturn =
+    request.nextUrl.pathname === '/settings' &&
+    request.nextUrl.searchParams.get('tab') === 'billing' &&
+    request.nextUrl.searchParams.get('billing') === 'success';
+
   if (
     user &&
     !request.nextUrl.pathname.startsWith('/billing') &&
+    !isStripeCheckoutReturn &&
     protectedPaths.some((path) => request.nextUrl.pathname.startsWith(path))
   ) {
     const subCookie = request.cookies.get(SUB_CHECK_COOKIE_NAME)?.value;
@@ -220,7 +228,8 @@ export async function middleware(request: NextRequest) {
           Date.parse(periodEnd) - Date.now() <= SUB_CHECK_TTL_MS;
 
         if (!trialExpiresSoon) {
-          // Cache the active subscription status for 5 minutes (300 seconds)
+          // Cache the active subscription status for 60 seconds so operator
+          // suspensions take effect promptly while cutting DB overhead.
           const signedCookie = await signSubCheckCookie({
             userId: user.id,
             status,
@@ -230,8 +239,8 @@ export async function middleware(request: NextRequest) {
               path: '/',
               httpOnly: true,
               sameSite: 'lax',
-              secure: process.env.NODE_ENV === 'production',
-              maxAge: 300,
+              secure: isHttpsRequest(request),
+              maxAge: 60,
             });
           }
         }
@@ -253,7 +262,7 @@ export async function middleware(request: NextRequest) {
         );
       }
       if (isPrefetch) {
-        return new NextResponse(null, { status: 204 });
+        return withRefreshedCookies(new NextResponse(null, { status: 204 }));
       }
       if (hasAuthCookie && authError) {
         console.warn(

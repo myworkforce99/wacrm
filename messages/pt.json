@@ -16,7 +16,11 @@
     "noAccount": "Não tem uma conta?",
     "createAccount": "Criar conta",
     "showPassword": "Mostrar senha",
-    "hidePassword": "Ocultar senha"
+    "hidePassword": "Ocultar senha",
+    "errors": {
+      "authCallbackFailed": "Não foi possível verificar seu link de login ou confirmação, ou ele expirou. Tente novamente.",
+      "genericAuthError": "Não foi possível concluir o login. Tente novamente."
+    }
   },
   "Sidebar": {
     "title": "CRM Imobiliário para WhatsApp",
@@ -54,7 +58,8 @@
     "availabilityOnline": "Você agora está marcado como disponível",
     "availabilityOffline": "Você agora está marcado como indisponível",
     "availabilityError": "Falha ao atualizar a disponibilidade",
-    "helpAndSupport": "Ajuda e suporte"
+    "helpAndSupport": "Ajuda e suporte",
+    "superAdminConsole": "Console de Super Admin"
   },
   "Header": {
     "dashboard": "Painel",
@@ -241,7 +246,13 @@
   },
   "Inbox": {
     "page": {
-      "whatsappNotConnected": "O WhatsApp® não está conectado. Vá em Configurações para conectar sua conta."
+      "whatsappNotConnected": "O WhatsApp® não está conectado. Vá em Configurações para conectar sua conta.",
+      "noConversationYet": "Ainda não existe uma conversa do WhatsApp para {name}.",
+      "startConversation": "Iniciar conversa",
+      "startingConversation": "Iniciando...",
+      "startConversationError": "Falha ao iniciar conversa",
+      "contactNotFound": "Contato não encontrado",
+      "unnamedContact": "este contato"
     },
     "conversationList": {
       "searchPlaceholder": "Buscar conversas...",
@@ -2455,6 +2466,7 @@
       "seatsUsed": "{usage} de {limit} licenças usadas",
       "loadFailed": "Falha ao carregar informações de cobrança",
       "actionError": "Não foi possível abrir a sessão de cobrança",
+      "checkoutSyncSuccess": "Assinatura ativada! Seu plano foi atualizado.",
       "trialEndsOn": "O teste termina em {date}",
       "trialExpiredOn": "O teste expirou em {date}",
       "statusLabels": {
@@ -2570,6 +2582,10 @@
     "signIn": "Entrar",
     "showPassword": "Mostrar senha",
     "hidePassword": "Ocultar senha",
+    "errors": {
+      "authCallbackFailed": "Não foi possível verificar seu link de login ou confirmação, ou ele expirou. Tente novamente.",
+      "genericAuthError": "Não foi possível concluir o login. Tente novamente."
+    },
     "step2Title": "Conectar WhatsApp",
     "step2Desc": "Vincule sua conta da API do WhatsApp Business para começar a enviar mensagens aos leads.",
     "skipForNow": "Pular por enquanto",
@@ -2586,7 +2602,13 @@
     "step4Desc": "Seu CRM imobiliário está pronto. Convide os membros da sua equipe agora ou pule esta etapa para fazer isso mais tarde.",
     "inviteTeamMembers": "Convidar membros da equipe",
     "goToDashboard": "Ir para o painel",
-    "invitationsCreated": "{count} {count, plural, =1 {convite criado} other {convites criados}}."
+    "invitationsCreated": "{count} {count, plural, =1 {convite criado} other {convites criados}}.",
+    "selectedPlanBadge": "Plano selecionado: {plan}",
+    "planNames": {
+      "starter": "Starter",
+      "growth": "Growth",
+      "pro": "Pro"
+    }
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Verifique seu e-mail",
@@ -2603,7 +2625,7 @@
     "title": "Definir nova senha",
     "desc": "Digite sua nova senha abaixo para atualizar sua conta.",
     "passwordLabel": "Nova senha",
-    "passwordPlaceholder": "Pelo menos 6 caracteres",
+    "passwordPlaceholder": "Pelo menos 8 caracteres",
     "confirmPasswordLabel": "Confirmar nova senha",
     "confirmPasswordPlaceholder": "Repita sua nova senha",
     "submit": "Atualizar senha",
@@ -2612,8 +2634,12 @@
     "successDesc": "Sua senha foi atualizada com sucesso.",
     "continueToDashboard": "Continuar para o painel",
     "backToSignIn": "Voltar para o login",
-    "passwordTooShort": "A senha deve ter pelo menos 6 caracteres",
-    "passwordsMismatch": "As senhas não coincidem"
+    "passwordTooShort": "A senha deve ter pelo menos 8 caracteres",
+    "passwordsMismatch": "As senhas não coincidem",
+    "checkingSession": "Verificando seu link de redefinição...",
+    "expiredLinkTitle": "Link inválido ou expirado",
+    "expiredLinkDesc": "Este link de redefinição de senha está ausente, expirou ou já foi usado. Solicite um novo link para continuar.",
+    "requestNewLink": "Solicitar novo link"
   },
   "JoinPage": {
     "fail": {
@@ -3083,6 +3109,13 @@
       "adminRequired": "Permissão de administrador necessária",
       "metaLeadAdsConnected": "Meta Lead Ads conectado com sucesso!",
       "oauthFailed": "Falha ao conectar com a Meta: {error}",
+      "socialErrors": {
+        "social_account_limit_reached": "Seu plano atual atingiu o limite de contas sociais conectadas. Faça upgrade do plano para conectar outra conta.",
+        "plan_upgrade_required": "Mídias sociais e Lead Ads exigem o plano Growth ou superior.",
+        "forbidden": "Apenas administradores ou proprietários podem conectar contas sociais.",
+        "meta_app_not_configured": "As credenciais do Meta App não estão configuradas neste servidor.",
+        "trial_expired": "Seu teste gratuito expirou. Faça upgrade ou reative seu plano para conectar contas sociais."
+      },
       "statusUnavailable": "Indisponível",
       "captureEmailUnavailable": "A captura por encaminhamento de e-mail não está habilitada neste espaço."
     },
@@ -3465,7 +3498,14 @@
       "cancel": "Cancelar",
       "connectedInstagramSuccess": "Instagram conectado com sucesso!",
       "connectedFacebookSuccess": "Página do Facebook conectada com sucesso!",
-      "oauthFailed": "Falha na conexão: {error}"
+      "oauthFailed": "Falha na conexão: {error}",
+      "socialErrors": {
+        "social_account_limit_reached": "Seu plano atual atingiu o limite de contas sociais conectadas. Faça upgrade do plano para conectar outra conta.",
+        "plan_upgrade_required": "A publicação em mídias sociais exige o plano Growth ou superior.",
+        "forbidden": "Apenas administradores ou proprietários podem conectar contas sociais.",
+        "meta_app_not_configured": "As credenciais do Meta App não estão configuradas neste servidor.",
+        "trial_expired": "Seu teste gratuito expirou. Faça upgrade ou reative seu plano para conectar contas sociais."
+      }
     },
     "errors": {
       "publishFailed": "Falha ao publicar: {message}",
@@ -3488,8 +3528,11 @@
     "title": "Operações Super Admin",
     "subtitle": "Console do operador · Conectado como {email}",
     "backToCrm": "Voltar ao CRM",
+    "signOut": "Sair",
     "loadFailed": "Falha ao carregar dados",
     "saveFailed": "Falha ao salvar alterações",
+    "invalidAiLimit": "O limite mensal de tokens de IA deve ser um número inteiro não negativo",
+    "bannerMessageRequired": "Insira uma mensagem antes de ativar o banner de manutenção",
     "refresh": "Atualizar",
     "save": "Salvar",
     "cancel": "Cancelar",
@@ -3649,6 +3692,7 @@
     "syncTemplatesBtn": "Sincronizar da Meta",
     "syncAndSeedBtn": "Sincronizar e Criar Iniciais",
     "templatesSynced": "Modelos sincronizados da Meta",
+    "templatesSyncedPartial": "Modelos sincronizados com alguns erros — verifique os detalhes abaixo",
     "templateSyncSummary": "{total} sincronizados ({inserted} inseridos, {updated} atualizados)",
     "templateSeedSummary": "Iniciais: {submitted} enviados, {skipped} ignorados",
     "socialWatchdogTitle": "Monitor de Tokens Sociais (7d)",
@@ -3819,7 +3863,20 @@
     "tierGrowth": "Growth",
     "tierPro": "Pro",
     "checkoutError": "Falha ao iniciar checkout",
-    "portalError": "Falha ao abrir portal de cobrança"
+    "portalError": "Falha ao abrir portal de cobrança",
+    "ownerOnlyTitle": "Proprietário do espaço necessário",
+    "ownerOnlyDesc": "Apenas proprietários do espaço de trabalho podem atualizar a cobrança ou alterar planos. Peça ao proprietário para reativar a assinatura ou saia para trocar de conta.",
+    "signOut": "Sair",
+    "signingOut": "Saindo..."
+  },
+  "UnlinkedWorkspace": {
+    "title": "Nenhum espaço de trabalho vinculado",
+    "description": "Sua conta está conectada, mas ainda não está vinculada a um espaço de trabalho ativo. Peça um convite a um proprietário ou contate o suporte.",
+    "descriptionSuperAdmin": "Sua conta de operador não está vinculada a um espaço de trabalho. Você pode abrir o Console de Super Admin ou sair abaixo.",
+    "openSuperAdmin": "Abrir Console de Super Admin",
+    "backToDashboard": "Voltar ao painel",
+    "signOut": "Sair",
+    "signingOut": "Saindo..."
   },
   "TemplateManager": {
     "bodyPlaceholder": "Olá {{1}}, sua visita ao {{2}} está confirmada."

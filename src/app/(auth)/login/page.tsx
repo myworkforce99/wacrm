@@ -43,6 +43,7 @@ function LoginPageInner() {
   // page to accept rather than to /dashboard.
   const inviteToken = searchParams.get('invite');
   const nextParam = searchParams.get('next');
+  const errorParam = searchParams.get('error');
   const safeNext =
     nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//')
       ? nextParam
@@ -52,12 +53,37 @@ function LoginPageInner() {
   );
   const t = useTranslations('LoginPage');
 
+  const urlErrorMessage =
+    errorParam === 'auth_callback_failed'
+      ? t('errors.authCallbackFailed')
+      : errorParam
+        ? t('errors.genericAuthError')
+        : null;
+
+  const forgotPasswordHref = (() => {
+    const targetNext = inviteToken
+      ? `/join/${encodeURIComponent(inviteToken)}`
+      : safeNext;
+    return targetNext
+      ? `/forgot-password?next=${encodeURIComponent(targetNext)}`
+      : '/forgot-password';
+  })();
+
+  const signupHref = (() => {
+    const params = new URLSearchParams();
+    if (inviteToken) params.set('invite', inviteToken);
+    if (safeNext) params.set('next', safeNext);
+    const qs = params.toString();
+    return qs ? `/signup?${qs}` : '/signup';
+  })();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const supabase = createClient();
+  const displayError = error ?? urlErrorMessage;
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -119,9 +145,9 @@ function LoginPageInner() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleLogin} className="flex flex-col gap-4">
-            {error && (
+            {displayError && (
               <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-                {error}
+                {displayError}
               </div>
             )}
 
@@ -146,7 +172,7 @@ function LoginPageInner() {
                   {t('passwordLabel')}
                 </Label>
                 <Link
-                  href="/forgot-password"
+                  href={forgotPasswordHref}
                   className="text-primary hover:text-primary/80 text-sm"
                 >
                   {t('forgotPassword')}
@@ -191,11 +217,7 @@ function LoginPageInner() {
           <p className="text-muted-foreground mt-6 text-center text-sm">
             {t('noAccount')}{' '}
             <Link
-              href={
-                inviteToken
-                  ? `/signup?invite=${encodeURIComponent(inviteToken)}`
-                  : '/signup'
-              }
+              href={signupHref}
               className="text-primary hover:text-primary/80"
             >
               {t('createAccount')}

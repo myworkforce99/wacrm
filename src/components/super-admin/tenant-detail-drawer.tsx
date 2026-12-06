@@ -32,6 +32,7 @@ import type { TenantDetailResponse, TenantItem } from './types';
 
 interface TenantDetailDrawerProps {
   accountId: string | null;
+  refreshKey?: number;
   onClose: () => void;
   onOpenWhatsApp: (accountId: string) => void;
   onEditTenant: (tenant: TenantItem) => void;
@@ -44,6 +45,7 @@ interface TenantDetailDrawerProps {
 
 export function TenantDetailDrawer({
   accountId,
+  refreshKey = 0,
   onClose,
   onOpenWhatsApp,
   onEditTenant,
@@ -88,7 +90,7 @@ export function TenantDetailDrawer({
       void loadDetail(accountId);
     }, 0);
     return () => clearTimeout(timer);
-  }, [accountId, loadDetail]);
+  }, [accountId, refreshKey, loadDetail]);
 
   const handleSyncStripe = async () => {
     if (!accountId) return;

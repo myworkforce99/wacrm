@@ -23,6 +23,7 @@ import {
 
 interface Profile {
   id: string;
+  user_id?: string;
   full_name: string | null;
   email: string;
   avatar_url: string | null;
@@ -199,7 +200,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const result = await supabase
           .from('profiles')
           .select(
-            'id, full_name, email, avatar_url, role, beta_features, account_id, account_role, is_available, preferred_locale'
+            'id, user_id, full_name, email, avatar_url, role, beta_features, account_id, account_role, is_available, preferred_locale'
           )
           .eq('user_id', userId)
           .maybeSingle();

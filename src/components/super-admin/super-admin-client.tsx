@@ -13,11 +13,13 @@ import {
   Building2,
   LifeBuoy,
   Loader2,
+  LogOut,
   MessageSquare,
   Search,
   Shield,
   ShieldCheck,
 } from 'lucide-react';
+import { createClient } from '@/lib/supabase/client';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -186,6 +188,9 @@ export function SuperAdminClient({
   const [auditActionFilter, setAuditActionFilter] = useState('');
   const [auditAccountFilter, setAuditAccountFilter] = useState('');
   const [urlHydrated, setUrlHydrated] = useState(false);
+  const [workspaceOptions, setWorkspaceOptions] = useState<TenantItem[]>([]);
+  const [drawerRefreshKey, setDrawerRefreshKey] = useState(0);
+  const [signingOut, setSigningOut] = useState(false);
 
   const loadAnalytics = useCallback(async () => {
     setAnalyticsLoading(true);
@@ -205,6 +210,22 @@ export function SuperAdminClient({
       setAnalyticsLoading(false);
     }
   }, [t]);
+
+  const loadWorkspaceOptions = useCallback(async () => {
+    try {
+      const res = await fetch('/api/super-admin/tenants?limit=200&offset=0', {
+        cache: 'no-store',
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const list = (data.tenants ?? []) as TenantItem[];
+      setWorkspaceOptions(list);
+      setSelectedWaAccountId((prev) => prev || list[0]?.id || '');
+      setSelectedPortalAccountId((prev) => prev || list[0]?.id || '');
+    } catch {
+      // non-fatal selector hydration
+    }
+  }, []);
 
   const loadTenants = useCallback(async () => {
     setTenantsLoading(true);
@@ -487,7 +508,7 @@ export function SuperAdminClient({
       }
       setUrlHydrated(true);
       void loadHealth();
-      void loadSupportUsers();
+      void loadWorkspaceOptions();
     }, 0);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -514,6 +535,7 @@ export function SuperAdminClient({
   }, [loadTenants]);
 
   useEffect(() => {
+    if (!urlHydrated) return;
     const timer = setTimeout(() => {
       if (tab === 'overview') {
         void loadAnalytics();
@@ -525,20 +547,18 @@ export function SuperAdminClient({
       } else if (tab === 'ai') {
         void loadAiUsage();
       } else if (tab === 'queues') {
-        void Promise.all([loadQueues(), loadFailures()]);
+        void loadQueues();
       } else if (tab === 'health') {
         void loadHealth();
       } else if (tab === 'support') {
-        void loadSupportUsers();
         if (selectedPortalAccountId) {
           void loadPortalDebug(selectedPortalAccountId);
         }
-      } else if (tab === 'governance') {
-        void loadGovernance();
       }
     }, 0);
     return () => clearTimeout(timer);
   }, [
+    urlHydrated,
     tab,
     selectedWaAccountId,
     selectedPortalAccountId,
@@ -547,12 +567,35 @@ export function SuperAdminClient({
     loadSocialWatchdog,
     loadAiUsage,
     loadQueues,
-    loadFailures,
     loadHealth,
-    loadSupportUsers,
     loadPortalDebug,
-    loadGovernance,
   ]);
+
+  useEffect(() => {
+    if (!urlHydrated || tab !== 'queues') return;
+    const delay = failureCodeFilter.trim() ? 250 : 0;
+    const timer = setTimeout(() => {
+      void loadFailures();
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [urlHydrated, tab, failureCodeFilter, loadFailures]);
+
+  useEffect(() => {
+    if (!urlHydrated || tab !== 'support') return;
+    const delay = supportUserQuery.trim() ? 250 : 0;
+    const timer = setTimeout(() => {
+      void loadSupportUsers();
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [urlHydrated, tab, supportUserQuery, loadSupportUsers]);
+
+  useEffect(() => {
+    if (!urlHydrated || tab !== 'governance') return;
+    const timer = setTimeout(() => {
+      void loadGovernance();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [urlHydrated, tab, loadGovernance]);
 
   const openEditTenant = (tenant: TenantItem) => {
     setEditingTenant(tenant);
@@ -571,17 +614,29 @@ export function SuperAdminClient({
 
   const handleSaveTenant = async () => {
     if (!editingTenant) return;
+    let aiLimit: number | null = null;
+    if (editAiLimit.trim()) {
+      const parsedLimit = Number(editAiLimit.trim());
+      if (
+        !Number.isFinite(parsedLimit) ||
+        parsedLimit < 0 ||
+        !Number.isInteger(parsedLimit)
+      ) {
+        toast.error(t('invalidAiLimit'));
+        return;
+      }
+      aiLimit = parsedLimit;
+    }
+
+    const savedId = editingTenant.id;
     setSavingTenant(true);
     try {
       const seats = Math.max(1, Math.floor(Number(editSeats) || 1));
       const periodIso = editPeriodEnd.trim()
         ? new Date(`${editPeriodEnd.trim()}T23:59:59.000Z`).toISOString()
         : null;
-      const aiLimit = editAiLimit.trim()
-        ? Math.max(0, Math.floor(Number(editAiLimit)))
-        : null;
 
-      const res = await fetch(`/api/super-admin/tenants/${editingTenant.id}`, {
+      const res = await fetch(`/api/super-admin/tenants/${savedId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -599,7 +654,14 @@ export function SuperAdminClient({
       }
       toast.success(t('tenantUpdated'));
       setEditingTenant(null);
-      await Promise.all([loadTenants(), loadAnalytics()]);
+      if (drawerAccountId === savedId) {
+        setDrawerRefreshKey((k) => k + 1);
+      }
+      await Promise.all([
+        loadTenants(),
+        loadAnalytics(),
+        loadWorkspaceOptions(),
+      ]);
     } catch {
       toast.error(t('saveFailed'));
     } finally {
@@ -617,21 +679,32 @@ export function SuperAdminClient({
       Number.isFinite(currentMs) && currentMs > nowMs ? currentMs : nowMs;
     const nextEnd = new Date(baseMs + 7 * 86_400_000).toISOString();
 
-    const res = await fetch(`/api/super-admin/tenants/${accountId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        subscription_status: 'trialing',
-        current_period_end: nextEnd,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      toast.error(data.error || t('saveFailed'));
-      return;
+    try {
+      const res = await fetch(`/api/super-admin/tenants/${accountId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subscription_status: 'trialing',
+          current_period_end: nextEnd,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('saveFailed'));
+        return;
+      }
+      toast.success(t('trialExtended7d'));
+      if (drawerAccountId === accountId) {
+        setDrawerRefreshKey((k) => k + 1);
+      }
+      await Promise.all([
+        loadTenants(),
+        loadAnalytics(),
+        loadWorkspaceOptions(),
+      ]);
+    } catch {
+      toast.error(t('saveFailed'));
     }
-    toast.success(t('trialExtended7d'));
-    await Promise.all([loadTenants(), loadAnalytics()]);
   };
 
   const handleSaveWhatsApp = async () => {
@@ -663,7 +736,13 @@ export function SuperAdminClient({
       } else {
         toast.success(t('waSaved'));
       }
-      await loadWhatsApp(selectedWaAccountId, true);
+      if (drawerAccountId === selectedWaAccountId) {
+        setDrawerRefreshKey((k) => k + 1);
+      }
+      await Promise.all([
+        loadWhatsApp(selectedWaAccountId, true),
+        loadWorkspaceOptions(),
+      ]);
     } catch {
       toast.error(t('saveFailed'));
     } finally {
@@ -692,6 +771,9 @@ export function SuperAdminClient({
         toast.error(t('saveFailed'));
         return;
       }
+      if (drawerAccountId === selectedWaAccountId) {
+        setDrawerRefreshKey((k) => k + 1);
+      }
       toast.success(t('waSaved'));
     } catch {
       setWaMirrorMedia(!next);
@@ -712,7 +794,13 @@ export function SuperAdminClient({
         return;
       }
       toast.success(t('waReset'));
-      await loadWhatsApp(selectedWaAccountId, false);
+      if (drawerAccountId === selectedWaAccountId) {
+        setDrawerRefreshKey((k) => k + 1);
+      }
+      await Promise.all([
+        loadWhatsApp(selectedWaAccountId, false),
+        loadWorkspaceOptions(),
+      ]);
     } catch {
       toast.error(t('saveFailed'));
     } finally {
@@ -737,8 +825,17 @@ export function SuperAdminClient({
         toast.error(data.error || t('saveFailed'));
         return;
       }
-      setLastTemplateSync(data as TemplateSyncResponse);
-      toast.success(t('templatesSynced'));
+      const syncResult = data as TemplateSyncResponse;
+      setLastTemplateSync(syncResult);
+      const hasPartialErrors =
+        syncResult.success === false ||
+        (syncResult.sync?.errors?.length ?? 0) > 0 ||
+        (syncResult.starters?.failed?.length ?? 0) > 0;
+      if (hasPartialErrors) {
+        toast.warning(t('templatesSyncedPartial'));
+      } else {
+        toast.success(t('templatesSynced'));
+      }
     } catch {
       toast.error(t('saveFailed'));
     } finally {
@@ -856,7 +953,11 @@ export function SuperAdminClient({
         return null;
       }
       toast.success(t('rescueSuccess'));
-      await Promise.all([loadSupportUsers(), loadTenants()]);
+      await Promise.all([
+        loadSupportUsers(),
+        loadTenants(),
+        loadWorkspaceOptions(),
+      ]);
       return data as { invite_url?: string; expires_at?: string };
     } catch {
       toast.error(t('saveFailed'));
@@ -895,7 +996,7 @@ export function SuperAdminClient({
 
   const handleSavePlatformSettings = async (
     patch: Partial<PlatformSettingsState>
-  ) => {
+  ): Promise<boolean> => {
     setSavingPlatformSettings(true);
     try {
       const res = await fetch('/api/super-admin/platform-settings', {
@@ -906,15 +1007,30 @@ export function SuperAdminClient({
       const data = await res.json();
       if (!res.ok) {
         toast.error(data.error || t('saveFailed'));
-        return;
+        return false;
       }
       setPlatformSettings(data.settings as PlatformSettingsState);
       toast.success(t('platformSettingsSaved'));
       await loadGovernance();
+      return true;
     } catch {
       toast.error(t('saveFailed'));
+      return false;
     } finally {
       setSavingPlatformSettings(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.href = '/login';
+    } catch {
+      toast.error(t('saveFailed'));
+      setSigningOut(false);
     }
   };
 
@@ -1070,6 +1186,20 @@ export function SuperAdminClient({
               <ArrowLeft className="mr-1.5 size-4" />
               {t('backToCrm')}
             </Link>
+
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={signingOut}
+              onClick={() => void handleSignOut()}
+            >
+              {signingOut ? (
+                <Loader2 className="mr-1.5 size-4 animate-spin" />
+              ) : (
+                <LogOut className="mr-1.5 size-4" />
+              )}
+              {t('signOut')}
+            </Button>
           </div>
         </div>
 
@@ -1195,7 +1325,7 @@ export function SuperAdminClient({
 
           {tab === 'whatsapp' && (
             <WhatsAppOpsTab
-              tenants={tenants}
+              tenants={workspaceOptions.length > 0 ? workspaceOptions : tenants}
               selectedWaAccountId={selectedWaAccountId}
               onSelectAccount={(id) => {
                 setSelectedWaAccountId(id);
@@ -1245,7 +1375,7 @@ export function SuperAdminClient({
 
           {tab === 'queues' && (
             <TriageQueuesTab
-              tenants={tenants}
+              tenants={workspaceOptions.length > 0 ? workspaceOptions : tenants}
               queues={queues}
               queuesLoading={queuesLoading}
               failures={failures}
@@ -1268,7 +1398,7 @@ export function SuperAdminClient({
 
           {tab === 'support' && (
             <SupportRescueTab
-              tenants={tenants}
+              tenants={workspaceOptions.length > 0 ? workspaceOptions : tenants}
               supportUsers={supportUsers}
               supportUsersLoading={supportUsersLoading}
               userQuery={supportUserQuery}
@@ -1288,7 +1418,7 @@ export function SuperAdminClient({
 
           {tab === 'governance' && (
             <GovernanceTab
-              tenants={tenants}
+              tenants={workspaceOptions.length > 0 ? workspaceOptions : tenants}
               settings={platformSettings}
               admins={platformAdmins}
               auditLogs={superAuditLogs}
@@ -1321,7 +1451,9 @@ export function SuperAdminClient({
       <OpsCommandPalette
         open={paletteOpen}
         onOpenChange={setPaletteOpen}
-        initialTenants={tenants}
+        initialTenants={
+          workspaceOptions.length > 0 ? workspaceOptions : tenants
+        }
         onOpenDrawer={(id) => setDrawerAccountId(id)}
         onOpenWhatsApp={openWhatsAppForAccount}
         onEditTenant={openEditTenant}
@@ -1330,12 +1462,17 @@ export function SuperAdminClient({
       {/* Workspace 360° Slide-Over Drawer */}
       <TenantDetailDrawer
         accountId={drawerAccountId}
+        refreshKey={drawerRefreshKey}
         onClose={() => setDrawerAccountId(null)}
         onOpenWhatsApp={openWhatsAppForAccount}
         onEditTenant={openEditTenant}
         onExtendTrial={handleExtendTrial}
         onTenantMutated={async () => {
-          await Promise.all([loadTenants(), loadAnalytics()]);
+          await Promise.all([
+            loadTenants(),
+            loadAnalytics(),
+            loadWorkspaceOptions(),
+          ]);
         }}
       />
 

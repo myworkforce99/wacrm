@@ -282,9 +282,10 @@ export function AiOpsTab({
             <div className="divide-border divide-y">
               {aiUsage.by_tenant.map((row) => {
                 const cap = row.ai_monthly_token_limit;
+                const quotaTokens = row.monthly_tokens ?? row.total_tokens;
                 const pct =
                   cap != null && cap > 0
-                    ? Math.round((row.total_tokens / cap) * 100)
+                    ? Math.round((quotaTokens / cap) * 100)
                     : null;
                 const nearCap = pct != null && pct >= 80;
                 return (
@@ -309,7 +310,9 @@ export function AiOpsTab({
                     <div className="text-muted-foreground text-xs tabular-nums">
                       {row.calls.toLocaleString()} calls ·{' '}
                       {row.total_tokens.toLocaleString()} tokens
-                      {cap != null ? ` / ${cap.toLocaleString()}` : ''}
+                      {cap != null
+                        ? ` · ${quotaTokens.toLocaleString()} / ${cap.toLocaleString()} mo`
+                        : ''}
                     </div>
                   </div>
                 );

@@ -13,9 +13,13 @@
  *  - Full i18n support, dark & light mode styling, and responsive layout
  */
 
-import { useState, useMemo } from 'react';
+import { Suspense, useState, useMemo, useEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
+import {
+  parseContactsDeepLinkParams,
+  resolveTagIdFromParam,
+} from '@/lib/navigation/deep-links';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { PullToRefresh } from '@/components/layout/pull-to-refresh';
@@ -93,7 +97,7 @@ import {
 import { ContactForm } from '@/components/contacts/contact-form';
 import { ContactDetailView } from '@/components/contacts/contact-detail-view';
 import { ScheduleVisitSheet } from '@/components/site-visits/schedule-visit-sheet';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { CustomFieldsManager } from '@/components/contacts/custom-fields-manager';
 import { BulkReassignModal } from '@/components/contacts/bulk-reassign-modal';
 import { useCan } from '@/hooks/use-can';
@@ -191,8 +195,18 @@ interface ContactWithTags extends Contact {
 }
 
 export default function ContactsPage() {
+  return (
+    <Suspense fallback={null}>
+      <ContactsPageInner />
+    </Suspense>
+  );
+}
+
+function ContactsPageInner() {
   const t = useTranslations('Contacts.page');
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialDeepLink = parseContactsDeepLinkParams(searchParams);
   const supabase = createClient();
   const { accountRole, user, profile, defaultCurrency, accountId } = useAuth();
   const isManager = accountRole ? canManageMembers(accountRole) : false;
@@ -200,14 +214,19 @@ export default function ContactsPage() {
   const canEditSettings = useCan('edit-settings');
   const queryClient = useQueryClient();
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialDeepLink.search ?? '');
   const [page, setPage] = useState(0);
 
   // Filters
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [selectedSource, setSelectedSource] = useState<string>('all');
   const [selectedStage, setSelectedStage] = useState<string>('all');
-  const [selectedAssignee, setSelectedAssignee] = useState<string>('all');
+  const [selectedAssignee, setSelectedAssignee] = useState<string>(
+    initialDeepLink.assignee ?? 'all'
+  );
+  const lastQueryRef = useRef<string>(searchParams.toString());
+  const appliedTagForQueryRef = useRef<string | null>(null);
+  const openedContactForQueryRef = useRef<string | null>(null);
 
   // Modals & Sheets
   const [formOpen, setFormOpen] = useState(false);
@@ -441,6 +460,51 @@ export default function ContactsPage() {
     },
     enabled: !!accountId,
   });
+
+  // Sync URL query params (?q=, ?tag=, ?contactId=, ?assigned_to=, ?unassigned=true)
+  const queryString = searchParams.toString();
+  useEffect(() => {
+    if (lastQueryRef.current === queryString) return;
+    lastQueryRef.current = queryString;
+    const parsed = parseContactsDeepLinkParams(searchParams);
+    const timer = setTimeout(() => {
+      if (parsed.search !== null) setSearch(parsed.search);
+      if (parsed.assignee !== null) setSelectedAssignee(parsed.assignee);
+      setPage(0);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [queryString, searchParams]);
+
+  useEffect(() => {
+    const parsed = parseContactsDeepLinkParams(searchParams);
+    if (!parsed.tag) return;
+    const tagList = Object.values(tagsMap);
+    if (tagList.length === 0) return;
+    const key = `${queryString}:${parsed.tag}`;
+    if (appliedTagForQueryRef.current === key) return;
+    const resolvedId = resolveTagIdFromParam(parsed.tag, tagList);
+    if (!resolvedId) return;
+    appliedTagForQueryRef.current = key;
+    const timer = setTimeout(() => {
+      setSelectedTagIds([resolvedId]);
+      setPage(0);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [queryString, searchParams, tagsMap]);
+
+  useEffect(() => {
+    const parsed = parseContactsDeepLinkParams(searchParams);
+    if (!parsed.contactId) return;
+    const key = `${queryString}:${parsed.contactId}`;
+    if (openedContactForQueryRef.current === key) return;
+    openedContactForQueryRef.current = key;
+    const contactId = parsed.contactId;
+    const timer = setTimeout(() => {
+      setDetailContactId(contactId);
+      setDetailOpen(true);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [queryString, searchParams]);
 
   function openAddForm() {
     setEditContact(null);
@@ -1393,7 +1457,7 @@ export default function ContactsPage() {
                       <span>{t('callAction')}</span>
                     </a>
                     <Link
-                      href={`/inbox?contact=${contact.id}`}
+                      href={`/inbox?contactId=${contact.id}`}
                       className="flex items-center justify-center gap-1 rounded-lg bg-emerald-500/10 px-2 py-1.5 text-xs font-medium text-emerald-600 transition-colors hover:bg-emerald-500/20 dark:text-emerald-400"
                       title={t('whatsappAction') || 'Chat on WhatsApp'}
                     >
@@ -1698,7 +1762,7 @@ export default function ContactsPage() {
                         <div className="flex items-center justify-end gap-1">
                           {/* Direct WhatsApp in Inbox */}
                           <Link
-                            href={`/inbox?contact=${contact.id}`}
+                            href={`/inbox?contactId=${contact.id}`}
                             className="hover:bg-muted text-muted-foreground rounded-lg p-1.5 transition-colors hover:text-emerald-600"
                             onClick={(e) => e.stopPropagation()}
                             title={t('whatsappAction') || 'Chat on WhatsApp'}

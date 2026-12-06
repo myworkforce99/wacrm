@@ -19,6 +19,7 @@ import { after } from 'next/server';
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { requireFeature } from '@/lib/billing/entitlements';
+import { isPlatformServiceEnabled } from '@/lib/platform/status';
 import {
   BroadcastError,
   deliverBroadcast,
@@ -54,6 +55,17 @@ export async function POST(
     // puts real messages on real phones.
     const { supabase, accountId, userId, account } = await requireRole('agent');
     requireFeature(account, 'broadcasts');
+
+    if (!(await isPlatformServiceEnabled('broadcasts_enabled'))) {
+      return NextResponse.json(
+        {
+          error:
+            'WhatsApp broadcasts are temporarily paused for platform maintenance.',
+          code: 'service_paused_by_operator',
+        },
+        { status: 503 }
+      );
+    }
 
     const limit = checkRateLimit(
       `broadcast-resume:${userId}`,

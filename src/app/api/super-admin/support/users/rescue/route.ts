@@ -8,6 +8,7 @@ import {
   inviteUrl,
 } from '@/lib/auth/invitations';
 import { recordSuperAdminAudit } from '@/lib/super-admin/audit';
+import { getRequestOrigin } from '@/lib/http/origin';
 
 const RescueSchema = z.discriminatedUnion('action', [
   z.object({
@@ -19,6 +20,7 @@ const RescueSchema = z.discriminatedUnion('action', [
     user_id: z.string().uuid(),
     account_id: z.string().uuid(),
     account_role: z.enum(['admin', 'agent', 'viewer']),
+    force: z.boolean().optional(),
   }),
   z.object({
     action: z.literal('toggle_availability'),
@@ -37,10 +39,7 @@ const RescueSchema = z.discriminatedUnion('action', [
 ]);
 
 function resolveSiteBaseUrl(request: Request): string {
-  const envUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (envUrl) return envUrl.replace(/\/+$/, '');
-  const u = new URL(request.url);
-  return `${u.protocol}//${u.host}`;
+  return getRequestOrigin(request);
 }
 
 /**
@@ -82,11 +81,19 @@ export async function POST(request: Request) {
         );
       }
 
-      const { data: existingProf } = await admin
-        .from('profiles')
-        .select('id, account_id, account_role, full_name, email')
-        .eq('user_id', input.user_id)
-        .maybeSingle();
+      const [{ data: existingProf }, { data: ownedAccount }] =
+        await Promise.all([
+          admin
+            .from('profiles')
+            .select('id, account_id, account_role, full_name, email')
+            .eq('user_id', input.user_id)
+            .maybeSingle(),
+          admin
+            .from('accounts')
+            .select('id, name')
+            .eq('owner_user_id', input.user_id)
+            .maybeSingle(),
+        ]);
 
       if (existingProf?.account_id && existingProf?.account_role) {
         return NextResponse.json(
@@ -95,12 +102,19 @@ export async function POST(request: Request) {
         );
       }
 
-      const userEmail = authRes.user.email ?? existingProf?.email ?? null;
-      const fullName =
-        (typeof authRes.user.user_metadata?.full_name === 'string' &&
-          authRes.user.user_metadata.full_name.trim()) ||
-        existingProf?.full_name ||
-        null;
+      if (ownedAccount) {
+        return NextResponse.json(
+          { error: 'User already owns a workspace' },
+          { status: 409 }
+        );
+      }
+
+      const userEmail = authRes.user.email ?? existingProf?.email ?? '';
+      const rawName =
+        typeof authRes.user.user_metadata?.full_name === 'string'
+          ? authRes.user.user_metadata.full_name.trim()
+          : '';
+      const fullName = rawName || existingProf?.full_name?.trim() || '';
       const workspaceName = fullName || userEmail || 'My account';
 
       const { data: newAccount, error: accErr } = await admin
@@ -133,6 +147,17 @@ export async function POST(request: Request) {
 
       if (profErr) {
         console.error('[support/rescue] profile upsert error:', profErr);
+        // Roll back the newly created personal account so retries never hit 23505
+        const { error: rollbackErr } = await admin
+          .from('accounts')
+          .delete()
+          .eq('id', newAccount.id);
+        if (rollbackErr) {
+          console.error(
+            '[support/rescue] account rollback delete error:',
+            rollbackErr
+          );
+        }
         return NextResponse.json(
           { error: 'Failed to link user profile to new workspace' },
           { status: 500 }
@@ -162,15 +187,34 @@ export async function POST(request: Request) {
     }
 
     if (input.action === 'attach_to_workspace') {
-      const [{ data: authRes, error: authErr }, { data: account }] =
-        await Promise.all([
-          admin.auth.admin.getUserById(input.user_id),
-          admin
-            .from('accounts')
-            .select('id, name')
-            .eq('id', input.account_id)
-            .maybeSingle(),
-        ]);
+      const [
+        { data: authRes, error: authErr },
+        { data: account },
+        { data: existingProf },
+        { data: ownedAccount },
+        { count: memberCount },
+      ] = await Promise.all([
+        admin.auth.admin.getUserById(input.user_id),
+        admin
+          .from('accounts')
+          .select('id, name, seat_limit')
+          .eq('id', input.account_id)
+          .maybeSingle(),
+        admin
+          .from('profiles')
+          .select('id, account_id, account_role, full_name, email')
+          .eq('user_id', input.user_id)
+          .maybeSingle(),
+        admin
+          .from('accounts')
+          .select('id')
+          .eq('owner_user_id', input.user_id)
+          .maybeSingle(),
+        admin
+          .from('profiles')
+          .select('*', { count: 'exact', head: true })
+          .eq('account_id', input.account_id),
+      ]);
 
       if (authErr || !authRes?.user) {
         return NextResponse.json(
@@ -185,11 +229,34 @@ export async function POST(request: Request) {
         );
       }
 
-      const userEmail = authRes.user.email ?? null;
-      const fullName =
+      if (!input.force && (existingProf?.account_id || ownedAccount)) {
+        return NextResponse.json(
+          { error: 'User is already linked to or owns a workspace' },
+          { status: 409 }
+        );
+      }
+
+      const seatLimit =
+        typeof account.seat_limit === 'number' ? account.seat_limit : null;
+      const alreadyInTarget = existingProf?.account_id === account.id;
+      if (
+        !alreadyInTarget &&
+        seatLimit !== null &&
+        typeof memberCount === 'number' &&
+        memberCount >= seatLimit
+      ) {
+        return NextResponse.json(
+          { error: 'Target workspace has reached its seat limit' },
+          { status: 409 }
+        );
+      }
+
+      const userEmail = authRes.user.email ?? existingProf?.email ?? '';
+      const rawName =
         typeof authRes.user.user_metadata?.full_name === 'string'
           ? authRes.user.user_metadata.full_name.trim()
-          : null;
+          : '';
+      const fullName = rawName || existingProf?.full_name?.trim() || '';
 
       const { error: profErr } = await admin.from('profiles').upsert(
         {

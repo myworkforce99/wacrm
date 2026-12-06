@@ -93,6 +93,28 @@ export async function GET() {
         .lt('run_at', nowIso),
     ]);
 
+    const queryErrors = [
+      socialFailRes.error,
+      autoFailRes.error,
+      waHealthRes.error,
+      accountsRes.error,
+      stalledFlowsRes.error,
+      failedFlowsRes.error,
+      disabledWebhooksRes.error,
+      degradedWebhooksRes.error,
+      stuckBroadcastsRes.error,
+      failedBroadcastsRes.error,
+      overdueAutomationsRes.error,
+    ].filter(Boolean);
+
+    if (queryErrors.length > 0) {
+      console.error('[super-admin/health GET] query error:', queryErrors[0]);
+      return NextResponse.json(
+        { error: 'Failed to load platform health' },
+        { status: 500 }
+      );
+    }
+
     const accountName = new Map<string, string>();
     for (const a of accountsRes.data ?? []) {
       accountName.set(a.id, a.name);
@@ -151,7 +173,10 @@ export async function GET() {
         inbound_email_configured: Boolean(
           inboundEmailDomain && process.env.INBOUND_EMAIL_WEBHOOK_SECRET?.trim()
         ),
-        cron_secret_configured: Boolean(process.env.CRON_SECRET?.trim()),
+        cron_secret_configured: Boolean(
+          process.env.CRON_SECRET?.trim() ||
+          process.env.AUTOMATION_CRON_SECRET?.trim()
+        ),
         internal_api_secret_configured: Boolean(
           process.env.INTERNAL_API_SECRET?.trim()
         ),

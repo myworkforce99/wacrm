@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/use-auth';
+import { useSuperAdmin } from '@/hooks/use-super-admin';
 import { useTotalUnread } from '@/hooks/use-total-unread';
 import { APP_MONOGRAM, APP_NAME } from '@/lib/brand';
 
@@ -19,6 +20,7 @@ import {
   Radio,
   Settings,
   Shield,
+  ShieldCheck,
   User,
   UserCog,
   Users,
@@ -147,6 +149,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const t = useTranslations('Sidebar');
   const pathname = usePathname();
   const {
+    user,
     profile,
     profileLoading,
     account,
@@ -155,6 +158,11 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
     refreshProfile,
   } = useAuth();
   const totalUnread = useTotalUnread();
+  const isSuperAdmin = useSuperAdmin();
+  const settingsHref =
+    accountRole && canEditSettings(accountRole)
+      ? '/settings?tab=whatsapp'
+      : '/settings?tab=profile';
 
   const [isUpdatingAvailability, setIsUpdatingAvailability] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
@@ -194,11 +202,12 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   }, [open, onClose]);
 
   const handleAvailabilityChange = async (isAvailable: boolean) => {
-    if (!profile) return;
+    const targetUserId = profile?.user_id ?? user?.id;
+    if (!targetUserId) return;
     setIsUpdatingAvailability(true);
     try {
       const res = await fetch(
-        `/api/account/members/${profile.id}/availability`,
+        `/api/account/members/${targetUserId}/availability`,
         {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
@@ -424,7 +433,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               <DropdownMenuItem
                 render={
                   <Link
-                    href="/settings?tab=whatsapp"
+                    href={settingsHref}
                     onClick={onClose}
                     className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
                   />
@@ -433,6 +442,20 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                 <Settings className="size-4" />
                 {t('menuSettings')}
               </DropdownMenuItem>
+              {isSuperAdmin ? (
+                <DropdownMenuItem
+                  render={
+                    <Link
+                      href="/super-admin"
+                      onClick={onClose}
+                      className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
+                    />
+                  }
+                >
+                  <ShieldCheck className="size-4" />
+                  {t('superAdminConsole')}
+                </DropdownMenuItem>
+              ) : null}
               {accountRole === 'agent' && (
                 <div className="flex items-center justify-between px-2 py-1.5 hover:bg-transparent">
                   <span className="pl-1 text-sm font-medium">

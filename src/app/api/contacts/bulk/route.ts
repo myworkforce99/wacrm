@@ -1,24 +1,25 @@
 import { NextResponse } from 'next/server';
-import { getCurrentAccount } from '@/lib/auth/account';
-import { createClient } from '@/lib/supabase/server';
-import { hasMinRole } from '@/lib/auth/roles';
-import { toApiErrorResponse } from '@/lib/api/v1/respond';
+import { requireRole, toErrorResponse } from '@/lib/auth/account';
+import { isUniqueViolation } from '@/lib/contacts/dedupe';
 
 export async function POST(request: Request) {
   try {
-    const account = await getCurrentAccount();
-    if (!account)
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const account = await requireRole('admin');
 
-    if (!hasMinRole(account.role, 'admin')) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
     }
-
-    const body = await request.json();
-    const { action, target_agent_id, contact_ids, tag_ids } = body;
+    const { action, target_agent_id, contact_ids, tag_ids } = body as {
+      action?: string;
+      target_agent_id?: string;
+      contact_ids?: string[];
+      tag_ids?: string[];
+    };
 
     const validActions = ['reassign', 'close', 'tag'];
     if (
+      !action ||
       !validActions.includes(action) ||
       !Array.isArray(contact_ids) ||
       contact_ids.length === 0
@@ -31,10 +32,33 @@ export async function POST(request: Request) {
       );
     }
 
-    const supabase = await createClient();
+    const supabase = account.supabase;
+
+    // Scope-check: ensure all contact_ids belong to this workspace.
+    const { data: validContacts, error: validContactsErr } = await supabase
+      .from('contacts')
+      .select('id')
+      .eq('account_id', account.accountId)
+      .in('id', contact_ids);
+
+    if (validContactsErr) {
+      return NextResponse.json(
+        { error: validContactsErr.message },
+        { status: 500 }
+      );
+    }
+
+    const validContactIds = (validContacts ?? []).map((c) => c.id as string);
+    if (validContactIds.length === 0) {
+      return NextResponse.json(
+        { error: 'No matching contacts found in this workspace' },
+        { status: 404 }
+      );
+    }
 
     // ----------------------------------------------------------------
-    // reassign — bulk move conversations to a different agent
+    // reassign — bulk move conversations (creating an open thread when
+    // an imported/manual contact does not yet have one) to target agent
     // ----------------------------------------------------------------
     if (action === 'reassign') {
       if (!target_agent_id) {
@@ -48,22 +72,75 @@ export async function POST(request: Request) {
         .from('conversations')
         .select('contact_id, assigned_agent_id')
         .eq('account_id', account.accountId)
-        .in('contact_id', contact_ids);
+        .in('contact_id', validContactIds);
 
-      if (convsError) throw convsError;
+      if (convsError) {
+        return NextResponse.json(
+          { error: convsError.message },
+          { status: 500 }
+        );
+      }
 
-      const { error: updateError } = await supabase
-        .from('conversations')
-        .update({ assigned_agent_id: target_agent_id })
-        .eq('account_id', account.accountId)
-        .in('contact_id', contact_ids);
+      const existingConvContactIds = new Set(
+        (convs ?? []).map((c) => c.contact_id as string)
+      );
 
-      if (updateError) throw updateError;
+      if (existingConvContactIds.size > 0) {
+        const { error: updateError } = await supabase
+          .from('conversations')
+          .update({ assigned_agent_id: target_agent_id })
+          .eq('account_id', account.accountId)
+          .in('contact_id', Array.from(existingConvContactIds));
+
+        if (updateError) {
+          return NextResponse.json(
+            { error: updateError.message },
+            { status: 500 }
+          );
+        }
+      }
+
+      const unthreadedContactIds = validContactIds.filter(
+        (cid) => !existingConvContactIds.has(cid)
+      );
+      const createdConvs: {
+        contact_id: string;
+        assigned_agent_id: string | null;
+      }[] = [];
+
+      for (const contactId of unthreadedContactIds) {
+        const { error: insErr } = await supabase.from('conversations').insert({
+          account_id: account.accountId,
+          user_id: account.userId,
+          contact_id: contactId,
+          assigned_agent_id: target_agent_id,
+          status: 'open',
+        });
+
+        if (insErr) {
+          if (isUniqueViolation(insErr)) {
+            await supabase
+              .from('conversations')
+              .update({ assigned_agent_id: target_agent_id })
+              .eq('account_id', account.accountId)
+              .eq('contact_id', contactId);
+          } else {
+            return NextResponse.json(
+              { error: insErr.message },
+              { status: 500 }
+            );
+          }
+        }
+        createdConvs.push({
+          contact_id: contactId,
+          assigned_agent_id: null,
+        });
+      }
 
       // The trigger_log_assignment DB trigger automatically inserts an audit row
       // for every conversation assignment. Enrich the trigger-created row with
       // the descriptive reason 'bulk_reassign' rather than inserting a duplicate row.
-      for (const conv of convs || []) {
+      for (const conv of [...(convs || []), ...createdConvs]) {
         const { data: recent } = await supabase
           .from('assignment_history')
           .select('id')
@@ -92,7 +169,7 @@ export async function POST(request: Request) {
 
       return NextResponse.json({
         success: true,
-        updated: (convs || []).length,
+        updated: validContactIds.length,
       });
     }
 
@@ -104,10 +181,15 @@ export async function POST(request: Request) {
         .from('conversations')
         .update({ status: 'resolved' })
         .eq('account_id', account.accountId)
-        .in('contact_id', contact_ids)
+        .in('contact_id', validContactIds)
         .eq('status', 'open');
 
-      if (closeError) throw closeError;
+      if (closeError) {
+        return NextResponse.json(
+          { error: closeError.message },
+          { status: 500 }
+        );
+      }
 
       return NextResponse.json({ success: true, updated: count ?? 0 });
     }
@@ -130,7 +212,12 @@ export async function POST(request: Request) {
         .eq('account_id', account.accountId)
         .in('id', tag_ids);
 
-      if (tagVerifyErr) throw tagVerifyErr;
+      if (tagVerifyErr) {
+        return NextResponse.json(
+          { error: tagVerifyErr.message },
+          { status: 500 }
+        );
+      }
 
       const validTagIds = (validTags || []).map((t) => t.id);
       if (validTagIds.length === 0) {
@@ -140,7 +227,7 @@ export async function POST(request: Request) {
         );
       }
 
-      const tagRows = contact_ids.flatMap((contactId: string) =>
+      const tagRows = validContactIds.flatMap((contactId: string) =>
         validTagIds.map((tagId: string) => ({
           contact_id: contactId,
           tag_id: tagId,
@@ -154,13 +241,18 @@ export async function POST(request: Request) {
           ignoreDuplicates: true,
         });
 
-      if (tagErr) throw tagErr;
+      if (tagErr) {
+        return NextResponse.json({ error: tagErr.message }, { status: 500 });
+      }
 
-      return NextResponse.json({ success: true, updated: contact_ids.length });
+      return NextResponse.json({
+        success: true,
+        updated: validContactIds.length,
+      });
     }
 
     return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
   } catch (error) {
-    return toApiErrorResponse(error);
+    return toErrorResponse(error);
   }
 }

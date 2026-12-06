@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getCurrentAccount } from '@/lib/auth/account';
+import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account';
 import { createClient } from '@/lib/supabase/server';
 import { hasMinRole } from '@/lib/auth/roles';
-import { toApiErrorResponse } from '@/lib/api/v1/respond';
 
 import { LeadRoutingRulePatchSchema } from '@/lib/schemas/routing-rule';
 
@@ -50,10 +49,12 @@ export async function PATCH(
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
     return NextResponse.json(data);
   } catch (error) {
-    return toApiErrorResponse(error);
+    return toErrorResponse(error);
   }
 }
 
@@ -78,9 +79,11 @@ export async function DELETE(
       .eq('id', id)
       .eq('account_id', account.accountId);
 
-    if (error) throw error;
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
     return NextResponse.json({ success: true });
   } catch (error) {
-    return toApiErrorResponse(error);
+    return toErrorResponse(error);
   }
 }

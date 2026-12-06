@@ -41,6 +41,7 @@ import {
 // requests. A durable queue/cron drain is the complete fix (follow-up).
 export const maxDuration = 60;
 import { ok, fail, toApiErrorResponse } from '@/lib/api/v1/respond';
+import { isPlatformServiceEnabled } from '@/lib/platform/status';
 import { resolveAuditUserId, ContactError } from '@/lib/api/v1/contacts';
 import {
   createBroadcast,
@@ -60,6 +61,14 @@ export async function POST(request: Request) {
 
     if (acctGate) {
       requireFeature(acctGate, 'broadcasts');
+    }
+
+    if (!(await isPlatformServiceEnabled('broadcasts_enabled'))) {
+      return fail(
+        'service_paused_by_operator',
+        'WhatsApp broadcasts are temporarily paused for platform maintenance.',
+        503
+      );
     }
 
     const body = (await request.json().catch(() => null)) as Record<

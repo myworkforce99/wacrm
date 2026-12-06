@@ -1,13 +1,34 @@
-import { getCurrentAccount } from '@/lib/auth/account';
+import { redirect } from 'next/navigation';
+import { getCurrentAccount, UnauthorizedError } from '@/lib/auth/account';
+import { isSuperAdminUser } from '@/lib/auth/super-admin';
 import { getActiveSocialAccounts } from '@/lib/social/accounts';
 import { createClient } from '@/lib/supabase/server';
+import { UnlinkedWorkspaceState } from '@/components/layout/unlinked-workspace-state';
 import { SocialMediaClient } from './social-media-client';
 import { SocialPost } from '@/types';
 
 export const metadata = { title: 'Social Media' };
 
 export default async function SocialMediaPage() {
-  const { accountId, role } = await getCurrentAccount();
+  let ctx;
+  try {
+    ctx = await getCurrentAccount();
+  } catch (err) {
+    if (err instanceof UnauthorizedError) {
+      redirect('/login?next=%2Fsocial-media');
+    }
+    const db = await createClient();
+    const {
+      data: { user },
+    } = await db.auth.getUser();
+    if (!user) {
+      redirect('/login?next=%2Fsocial-media');
+    }
+    const isSuperAdmin = await isSuperAdminUser(user);
+    return <UnlinkedWorkspaceState isSuperAdmin={isSuperAdmin} />;
+  }
+
+  const { accountId, role } = ctx;
   const socialAccounts = await getActiveSocialAccounts(accountId);
 
   const db = await createClient();

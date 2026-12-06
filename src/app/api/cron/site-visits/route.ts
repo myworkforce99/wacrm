@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/automations/admin-client';
 import { runAutomationsForTrigger } from '@/lib/automations/engine';
 import { sendPushToAccount } from '@/lib/push';
 import { verifyCronAuth } from '@/lib/cron/auth';
+import { isSubscriptionBlocked } from '@/lib/billing/entitlements';
 import {
   extractWorkspaceSettings,
   formatDateInTimezone,
@@ -17,13 +18,22 @@ export async function GET(request: Request) {
 
   const { data: accountsMeta } = await admin
     .from('accounts')
-    .select('id, settings');
+    .select('id, settings, subscription_status, current_period_end');
   const timezoneByAccount = new Map<string, string>();
+  const blockedAccountIds = new Set<string>();
   for (const acc of accountsMeta ?? []) {
     const ws = extractWorkspaceSettings(
       acc.settings as Record<string, unknown> | null
     );
     timezoneByAccount.set(acc.id as string, ws.timezone);
+    if (
+      isSubscriptionBlocked(
+        acc.subscription_status as string | null,
+        acc.current_period_end as string | null
+      )
+    ) {
+      blockedAccountIds.add(acc.id as string);
+    }
   }
 
   // 1. T-24h confirmation reminder (status: pending, reminded_24h: false)
@@ -42,7 +52,8 @@ export async function GET(request: Request) {
 
   if (visits24h && visits24h.length > 0) {
     for (const visit of visits24h) {
-      if (!visit.contact_id) continue;
+      if (!visit.contact_id || blockedAccountIds.has(visit.account_id))
+        continue;
       await runAutomationsForTrigger({
         accountId: visit.account_id,
         triggerType: 'visit_reminder_24h',
@@ -93,7 +104,8 @@ export async function GET(request: Request) {
 
   if (visits2h && visits2h.length > 0) {
     for (const visit of visits2h) {
-      if (!visit.contact_id) continue;
+      if (!visit.contact_id || blockedAccountIds.has(visit.account_id))
+        continue;
       await runAutomationsForTrigger({
         accountId: visit.account_id,
         triggerType: 'visit_reminder_2h',
@@ -138,7 +150,8 @@ export async function GET(request: Request) {
 
   if (noShows && noShows.length > 0) {
     for (const visit of noShows) {
-      if (!visit.contact_id) continue;
+      if (!visit.contact_id || blockedAccountIds.has(visit.account_id))
+        continue;
       await runAutomationsForTrigger({
         accountId: visit.account_id,
         triggerType: 'visit_no_show',

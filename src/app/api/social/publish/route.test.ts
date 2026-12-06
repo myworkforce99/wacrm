@@ -376,4 +376,26 @@ describe('POST /api/social/publish', () => {
     expect(json.code).toBe('service_paused_by_operator');
     spy.mockRestore();
   });
+
+  it('rejects suspended (paused) workspace with 402 subscription_inactive', async () => {
+    mocks.getCurrentAccount.mockResolvedValue({
+      role: 'admin',
+      accountId: 'acc-1',
+      account: {
+        subscription_status: 'paused',
+        current_period_end: null,
+      },
+    });
+
+    const req = new NextRequest('http://localhost/api/social/publish', {
+      method: 'POST',
+      body: JSON.stringify({ post_id: 'post-1' }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(402);
+    await expect(res.json()).resolves.toMatchObject({
+      code: 'subscription_inactive',
+    });
+  });
 });

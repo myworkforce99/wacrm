@@ -284,10 +284,10 @@ export default function DashboardPage() {
       setTodayVisitsLoading(false);
     })();
 
-    // Today's tasks
+    // Today's tasks (tasks.assigned_to stores auth.users.id, not profiles.id)
     const tasksUrl =
-      !isManager && (profile?.id || user?.id)
-        ? `/api/tasks?due_today=true&assigned_to=${profile?.id || user?.id}`
+      !isManager && user?.id
+        ? `/api/tasks?due_today=true&assigned_to=${user.id}`
         : '/api/tasks?due_today=true';
 
     fetch(tasksUrl)
@@ -669,7 +669,7 @@ export default function DashboardPage() {
                             </a>
                           )}
                           <Link
-                            href={`/inbox?contact=${lead.id}`}
+                            href={`/inbox?contactId=${lead.id}`}
                             title={t('chat')}
                             className="hover:bg-muted text-muted-foreground hover:text-primary rounded-lg p-1.5 transition-colors"
                           >

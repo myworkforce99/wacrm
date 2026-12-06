@@ -16,7 +16,11 @@
     "noAccount": "Don't have an account?",
     "createAccount": "Create account",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "errors": {
+      "authCallbackFailed": "Your sign-in or verification link could not be verified or has expired. Please try again.",
+      "genericAuthError": "Unable to complete sign-in. Please try again."
+    }
   },
   "Sidebar": {
     "title": "Real Estate WhatsApp CRM",
@@ -54,7 +58,8 @@
     "availabilityOnline": "You are now marked as available",
     "availabilityOffline": "You are now marked as unavailable",
     "availabilityError": "Failed to update availability",
-    "helpAndSupport": "Help & support"
+    "helpAndSupport": "Help & support",
+    "superAdminConsole": "Super Admin Console"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -241,7 +246,13 @@
   },
   "Inbox": {
     "page": {
-      "whatsappNotConnected": "WhatsApp® is not connected. Go to Settings to connect your account."
+      "whatsappNotConnected": "WhatsApp® is not connected. Go to Settings to connect your account.",
+      "noConversationYet": "No WhatsApp thread exists yet for {name}.",
+      "startConversation": "Start Conversation",
+      "startingConversation": "Starting...",
+      "startConversationError": "Failed to start conversation",
+      "contactNotFound": "Contact not found",
+      "unnamedContact": "this contact"
     },
     "conversationList": {
       "searchPlaceholder": "Search conversations...",
@@ -2455,6 +2466,7 @@
       "seatsUsed": "{usage} of {limit} seats used",
       "loadFailed": "Failed to load billing info",
       "actionError": "Could not open billing session",
+      "checkoutSyncSuccess": "Subscription activated! Your plan has been updated.",
       "trialEndsOn": "Trial ends on {date}",
       "trialExpiredOn": "Trial expired on {date}",
       "statusLabels": {
@@ -2570,6 +2582,10 @@
     "signIn": "Sign in",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
+    "errors": {
+      "authCallbackFailed": "Your sign-in or verification link could not be verified or has expired. Please try again.",
+      "genericAuthError": "Unable to complete sign-in. Please try again."
+    },
     "step2Title": "Connect WhatsApp",
     "step2Desc": "Link your WhatsApp Business API account to start messaging leads.",
     "skipForNow": "Skip for now",
@@ -2586,7 +2602,13 @@
     "step4Desc": "Your real estate CRM is ready. Invite your team members now or skip this step to do it later.",
     "inviteTeamMembers": "Invite Team Members",
     "goToDashboard": "Go to Dashboard",
-    "invitationsCreated": "{count} {count, plural, =1 {invitation} other {invitations}} created."
+    "invitationsCreated": "{count} {count, plural, =1 {invitation} other {invitations}} created.",
+    "selectedPlanBadge": "Selected plan: {plan}",
+    "planNames": {
+      "starter": "Starter",
+      "growth": "Growth",
+      "pro": "Pro"
+    }
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Check your email",
@@ -2603,7 +2625,7 @@
     "title": "Set new password",
     "desc": "Enter your new password below to update your account.",
     "passwordLabel": "New password",
-    "passwordPlaceholder": "At least 6 characters",
+    "passwordPlaceholder": "At least 8 characters",
     "confirmPasswordLabel": "Confirm new password",
     "confirmPasswordPlaceholder": "Repeat your new password",
     "submit": "Update password",
@@ -2612,8 +2634,12 @@
     "successDesc": "Your password has been updated successfully.",
     "continueToDashboard": "Continue to dashboard",
     "backToSignIn": "Back to sign in",
-    "passwordTooShort": "Password must be at least 6 characters",
-    "passwordsMismatch": "Passwords do not match"
+    "passwordTooShort": "Password must be at least 8 characters",
+    "passwordsMismatch": "Passwords do not match",
+    "checkingSession": "Verifying your reset link...",
+    "expiredLinkTitle": "Reset link invalid or expired",
+    "expiredLinkDesc": "This password reset link is missing, expired, or has already been used. Request a fresh link to continue.",
+    "requestNewLink": "Request new reset link"
   },
   "JoinPage": {
     "fail": {
@@ -3083,6 +3109,13 @@
       "adminRequired": "Admin permissions required",
       "metaLeadAdsConnected": "Meta Lead Ads connected successfully!",
       "oauthFailed": "Meta connection failed: {error}",
+      "socialErrors": {
+        "social_account_limit_reached": "Your current plan has reached its connected social account limit. Upgrade your plan to connect another account.",
+        "plan_upgrade_required": "Social media & Lead Ads require the Growth plan or higher.",
+        "forbidden": "Only workspace admins or owners can connect social accounts.",
+        "meta_app_not_configured": "Meta App credentials are not configured on this server.",
+        "trial_expired": "Your free trial has expired. Upgrade or reactivate your plan to connect social accounts."
+      },
       "statusUnavailable": "Unavailable",
       "captureEmailUnavailable": "Email forwarding capture is not enabled on this workspace."
     },
@@ -3465,7 +3498,14 @@
       "cancel": "Cancel",
       "connectedInstagramSuccess": "Instagram connected successfully!",
       "connectedFacebookSuccess": "Facebook Page connected successfully!",
-      "oauthFailed": "Connection failed: {error}"
+      "oauthFailed": "Connection failed: {error}",
+      "socialErrors": {
+        "social_account_limit_reached": "Your current plan has reached its connected social account limit. Upgrade your plan to connect another account.",
+        "plan_upgrade_required": "Social media publishing requires the Growth plan or higher.",
+        "forbidden": "Only workspace admins or owners can connect social accounts.",
+        "meta_app_not_configured": "Meta App credentials are not configured on this server.",
+        "trial_expired": "Your free trial has expired. Upgrade or reactivate your plan to connect social accounts."
+      }
     },
     "errors": {
       "publishFailed": "Failed to publish post: {message}",
@@ -3488,8 +3528,11 @@
     "title": "Super Admin Operations",
     "subtitle": "Platform operator console · Signed in as {email}",
     "backToCrm": "Back to CRM",
+    "signOut": "Sign Out",
     "loadFailed": "Failed to load data",
     "saveFailed": "Failed to save changes",
+    "invalidAiLimit": "Monthly AI token limit must be a non-negative whole number",
+    "bannerMessageRequired": "Enter a banner message before enabling the maintenance banner",
     "refresh": "Refresh",
     "save": "Save",
     "cancel": "Cancel",
@@ -3649,6 +3692,7 @@
     "syncTemplatesBtn": "Sync from Meta",
     "syncAndSeedBtn": "Sync & Seed Starters",
     "templatesSynced": "Templates synchronized from Meta",
+    "templatesSyncedPartial": "Templates synced with some errors — check template details below",
     "templateSyncSummary": "Synced {total} templates ({inserted} inserted, {updated} updated)",
     "templateSeedSummary": "Starters: {submitted} submitted, {skipped} skipped",
     "socialWatchdogTitle": "Social Token Watchdog (7d)",
@@ -3819,7 +3863,20 @@
     "tierGrowth": "Growth",
     "tierPro": "Pro",
     "checkoutError": "Failed to start checkout",
-    "portalError": "Failed to open billing portal"
+    "portalError": "Failed to open billing portal",
+    "ownerOnlyTitle": "Workspace owner required",
+    "ownerOnlyDesc": "Only workspace owners can update billing or change plans. Please ask your workspace owner to reactivate the subscription, or sign out to switch accounts.",
+    "signOut": "Sign out",
+    "signingOut": "Signing out..."
+  },
+  "UnlinkedWorkspace": {
+    "title": "No workspace linked",
+    "description": "Your account is signed in, but it is not linked to an active workspace yet. Ask a workspace owner for an invitation or contact support.",
+    "descriptionSuperAdmin": "Your operator account is not linked to a tenant workspace. You can open the Super Admin Console or sign out below.",
+    "openSuperAdmin": "Open Super Admin Console",
+    "backToDashboard": "Back to Dashboard",
+    "signOut": "Sign out",
+    "signingOut": "Signing out..."
   },
   "TemplateManager": {
     "bodyPlaceholder": "Hi {{1}}, your site visit for {{2}} is confirmed."

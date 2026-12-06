@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import {
   FileCheck2,
@@ -61,7 +62,7 @@ interface GovernanceTabProps {
   loading: boolean;
   savingSettings: boolean;
   onRefresh: () => void;
-  onSaveSettings: (patch: Partial<PlatformSettingsState>) => Promise<void>;
+  onSaveSettings: (patch: Partial<PlatformSettingsState>) => Promise<boolean>;
   onAddAdmin: (email: string, note: string) => Promise<boolean>;
   onRemoveAdmin: (userId: string) => Promise<void>;
   onOpenDrawer: (accountId: string) => void;
@@ -285,17 +286,23 @@ export function GovernanceTab({
 
             <Button
               disabled={savingSettings}
-              onClick={() =>
+              onClick={() => {
+                if (effectiveBannerActive && !effectiveBannerMsg.trim()) {
+                  toast.error(t('bannerMessageRequired'));
+                  return;
+                }
                 void onSaveSettings({
                   maintenance_banner_active: effectiveBannerActive,
                   maintenance_banner_tone: effectiveBannerTone,
                   maintenance_banner_message: effectiveBannerMsg.trim() || null,
-                }).then(() => {
-                  setBannerDraft(null);
-                  setBannerToneDraft(null);
-                  setBannerActiveDraft(null);
-                })
-              }
+                }).then((ok) => {
+                  if (ok) {
+                    setBannerDraft(null);
+                    setBannerToneDraft(null);
+                    setBannerActiveDraft(null);
+                  }
+                });
+              }}
             >
               {savingSettings && (
                 <Loader2 className="mr-1.5 size-4 animate-spin" />
@@ -429,9 +436,18 @@ export function GovernanceTab({
                   <SelectItem value="whatsapp.provisioned">
                     whatsapp.provisioned
                   </SelectItem>
+                  <SelectItem value="whatsapp.updated">
+                    whatsapp.updated
+                  </SelectItem>
                   <SelectItem value="whatsapp.reset">whatsapp.reset</SelectItem>
                   <SelectItem value="whatsapp.templates_synced">
                     whatsapp.templates_synced
+                  </SelectItem>
+                  <SelectItem value="ai.settings_updated">
+                    ai.settings_updated
+                  </SelectItem>
+                  <SelectItem value="support.test_lead_injected">
+                    support.test_lead_injected
                   </SelectItem>
                   <SelectItem value="queue.remediated">
                     queue.remediated

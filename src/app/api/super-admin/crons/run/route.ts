@@ -43,10 +43,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const cronSecret = process.env.CRON_SECRET?.trim();
+    const cronSecret =
+      process.env.CRON_SECRET?.trim() ||
+      process.env.AUTOMATION_CRON_SECRET?.trim();
     if (!cronSecret) {
       return NextResponse.json(
-        { error: 'CRON_SECRET is not configured on the server' },
+        {
+          error:
+            'CRON_SECRET or AUTOMATION_CRON_SECRET is not configured on the server',
+        },
         { status: 503 }
       );
     }
@@ -62,16 +67,30 @@ export async function POST(request: Request) {
       },
     });
 
-    const cronRes = await handler(cronReq);
-    const durationMs = Date.now() - startedAt;
-    const rawText = await cronRes.text();
+    let cronStatus = 500;
+    let cronOk = false;
+    let parsedResult: unknown;
 
-    let parsedResult: unknown = rawText;
     try {
-      parsedResult = JSON.parse(rawText);
-    } catch {
-      // keep raw text fallback
+      const cronRes = await handler(cronReq);
+      cronStatus = cronRes.status;
+      cronOk = cronRes.ok;
+      const rawText = await cronRes.text();
+      parsedResult = rawText;
+      try {
+        parsedResult = JSON.parse(rawText);
+      } catch {
+        // keep raw text fallback
+      }
+    } catch (handlerErr) {
+      parsedResult = {
+        error:
+          handlerErr instanceof Error
+            ? handlerErr.message
+            : 'Cron handler threw an unexpected error',
+      };
     }
+    const durationMs = Date.now() - startedAt;
 
     await recordSuperAdminAudit({
       admin,
@@ -81,8 +100,8 @@ export async function POST(request: Request) {
       targetEntity: 'cron_job',
       targetId: job,
       metadata: {
-        status: cronRes.status,
-        ok: cronRes.ok,
+        status: cronStatus,
+        ok: cronOk,
         duration_ms: durationMs,
       },
       request,
@@ -91,11 +110,12 @@ export async function POST(request: Request) {
     return NextResponse.json(
       scrubSecrets({
         job,
-        ok: cronRes.ok,
-        status: cronRes.status,
+        ok: cronOk,
+        status: cronStatus,
         duration_ms: durationMs,
         result: parsedResult,
-      })
+      }),
+      { status: cronOk ? 200 : 500 }
     );
   } catch (err) {
     return toErrorResponse(err);

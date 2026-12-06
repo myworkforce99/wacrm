@@ -27,7 +27,7 @@ describe('GET /api/platform/status', () => {
 
     const res = await GET();
     expect(res.status).toBe(200);
-    expect(res.headers.get('Cache-Control')).toContain('max-age=15');
+    expect(res.headers.get('Cache-Control')).toContain('max-age=5');
     await expect(res.json()).resolves.toEqual({
       maintenance_banner_active: true,
       maintenance_banner_message: 'Broadcasts temporarily paused',

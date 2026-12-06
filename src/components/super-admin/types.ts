@@ -236,6 +236,7 @@ export interface WhatsAppDetailsResponse {
 
 export interface AiUsageResponse {
   window_days: number;
+  month_start?: string;
   totals: {
     calls: number;
     prompt_tokens: number;
@@ -249,6 +250,7 @@ export interface AiUsageResponse {
     ai_monthly_token_limit: number | null;
     calls: number;
     total_tokens: number;
+    monthly_tokens?: number;
   }>;
   by_model: Array<{
     provider: string;
@@ -565,14 +567,14 @@ export interface PortalDebuggerResponse {
   }>;
   routing_rules: Array<{
     id: string;
-    name: string;
+    account_id: string;
     priority: number;
-    is_active: boolean;
     condition_type: string;
     condition_value: string;
     action_type: string;
-    target_agent_id: string | null;
-    target_role: string | null;
+    action_value: string;
+    is_active: boolean;
+    created_at: string;
   }>;
 }
 

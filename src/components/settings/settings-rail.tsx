@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/use-auth';
+import { canEditSettings } from '@/lib/auth/roles';
 import { hasApiAccess } from '@/lib/billing/entitlements';
 import {
   RAIL_GROUPS,
@@ -34,8 +35,11 @@ export function SettingsRail({
   hints?: Partial<Record<SettingsSection, ReactNode>>;
 }) {
   const t = useTranslations('Settings');
-  const { account } = useAuth();
+  const { account, accountRole } = useAuth();
   const apiEnabled = hasApiAccess(account?.plan_tier);
+  const canSeeAdminSections = Boolean(
+    accountRole && canEditSettings(accountRole)
+  );
   const activeRef = useRef<HTMLButtonElement>(null);
 
   // When horizontal (mobile), keep the active chip in view. On desktop
@@ -62,8 +66,12 @@ export function SettingsRail({
     >
       {RAIL_GROUPS.map(({ label, group }) => {
         const items = SETTINGS_SECTIONS.filter(
-          (s) => SECTION_META[s].group === group && (s !== 'api' || apiEnabled)
+          (s) =>
+            SECTION_META[s].group === group &&
+            (s !== 'api' || apiEnabled) &&
+            (!SECTION_META[s].adminOnly || canSeeAdminSections)
         );
+        if (items.length === 0) return null;
         return (
           <div
             key={group}

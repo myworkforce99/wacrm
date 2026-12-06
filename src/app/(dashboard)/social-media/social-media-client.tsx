@@ -104,6 +104,7 @@ export function SocialMediaClient({
   useEffect(() => {
     const connected = searchParams.get('connected');
     const error = searchParams.get('error');
+    const socialError = searchParams.get('social_error');
     const selectPage = searchParams.get('select_page');
 
     if (selectPage === '1') {
@@ -119,6 +120,20 @@ export function SocialMediaClient({
         connected === 'instagram'
           ? t('accounts.connectedInstagramSuccess')
           : t('accounts.connectedFacebookSuccess')
+      );
+      router.replace('/social-media');
+    } else if (socialError) {
+      const knownErrors = new Set([
+        'social_account_limit_reached',
+        'plan_upgrade_required',
+        'forbidden',
+        'meta_app_not_configured',
+        'trial_expired',
+      ]);
+      toast.error(
+        knownErrors.has(socialError)
+          ? t(`accounts.socialErrors.${socialError}`)
+          : t('accounts.oauthFailed', { error: socialError })
       );
       router.replace('/social-media');
     } else if (error) {

@@ -4,6 +4,9 @@ import { Suspense, useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
+import { parseInboxContactParam } from '@/lib/navigation/deep-links';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
 import {
   CONVERSATION_SELECT,
   normalizeConversation,
@@ -56,13 +59,17 @@ function InboxPageInner() {
    * `?text=<msg>` optionally pre-fills the message composer.
    */
   const deepLinkConvId = searchParams.get('c');
-  const deepLinkContactId = searchParams.get('contactId');
+  const deepLinkContactId = parseInboxContactParam(searchParams);
   const deepLinkText = searchParams.get('text');
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConversation, setActiveConversation] =
     useState<Conversation | null>(null);
   const [activeContact, setActiveContact] = useState<Contact | null>(null);
+  const [unthreadedContact, setUnthreadedContact] = useState<Contact | null>(
+    null
+  );
+  const [startingConversation, setStartingConversation] = useState(false);
   const [mobileContactOpen, setMobileContactOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [whatsappConnected, setWhatsappConnected] = useState<boolean | null>(
@@ -226,13 +233,19 @@ function InboxPageInner() {
       if (deepLinkConvId) {
         query = query.eq('id', deepLinkConvId);
       } else if (deepLinkContactId) {
-        query = query.eq('contact_id', deepLinkContactId);
+        query = query
+          .eq('contact_id', deepLinkContactId)
+          .order('last_message_at', { ascending: false })
+          .limit(1);
       }
 
       const { data, error } = await query.maybeSingle();
-      if (!cancelled && data && !error) {
+      if (cancelled) return;
+
+      if (data && !error) {
         const fetched = normalizeConversation(data);
         autoSelectedForDeepLinkRef.current = fetched.id;
+        setUnthreadedContact(null);
         setConversations((prev) => {
           const exists = prev.find((c) => c.id === fetched.id);
           if (exists) return prev;
@@ -247,6 +260,24 @@ function InboxPageInner() {
             { scroll: false }
           );
         }
+        return;
+      }
+
+      if (!error && deepLinkContactId) {
+        const { data: contactRow } = await supabase
+          .from('contacts')
+          .select('*')
+          .eq('id', deepLinkContactId)
+          .maybeSingle();
+        if (cancelled) return;
+        if (contactRow) {
+          autoSelectedForDeepLinkRef.current = `contact:${deepLinkContactId}`;
+          setUnthreadedContact(contactRow as Contact);
+          setActiveConversation(null);
+          setActiveContact(contactRow as Contact);
+        } else {
+          toast.error(t('contactNotFound'));
+        }
       }
     }
 
@@ -254,7 +285,67 @@ function InboxPageInner() {
     return () => {
       cancelled = true;
     };
-  }, [deepLinkConvId, deepLinkContactId, deepLinkText, router]);
+  }, [deepLinkConvId, deepLinkContactId, deepLinkText, router, t]);
+
+  const handleStartConversation = useCallback(async () => {
+    if (!unthreadedContact || !effectiveUserId) return;
+    setStartingConversation(true);
+    try {
+      const supabase = createClient();
+      const { data: created, error } = await supabase
+        .from('conversations')
+        .insert({
+          account_id: unthreadedContact.account_id,
+          user_id: effectiveUserId,
+          contact_id: unthreadedContact.id,
+          status: 'open',
+        })
+        .select(CONVERSATION_SELECT)
+        .single();
+
+      if (error || !created) {
+        // Handle unique race by re-fetching latest conversation for this contact
+        const { data: existing } = await supabase
+          .from('conversations')
+          .select(CONVERSATION_SELECT)
+          .eq('contact_id', unthreadedContact.id)
+          .order('last_message_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (!existing) {
+          throw error ?? new Error('Failed to create conversation');
+        }
+        const fetched = normalizeConversation(existing);
+        setUnthreadedContact(null);
+        setConversations((prev) =>
+          prev.some((c) => c.id === fetched.id) ? prev : [fetched, ...prev]
+        );
+        setActiveConversation(fetched);
+        setActiveContact(fetched.contact ?? unthreadedContact);
+        router.replace(
+          `/inbox?c=${fetched.id}${deepLinkText ? `&text=${encodeURIComponent(deepLinkText)}` : ''}`,
+          { scroll: false }
+        );
+        return;
+      }
+
+      const fetched = normalizeConversation(created);
+      setUnthreadedContact(null);
+      setConversations((prev) =>
+        prev.some((c) => c.id === fetched.id) ? prev : [fetched, ...prev]
+      );
+      setActiveConversation(fetched);
+      setActiveContact(fetched.contact ?? unthreadedContact);
+      router.replace(
+        `/inbox?c=${fetched.id}${deepLinkText ? `&text=${encodeURIComponent(deepLinkText)}` : ''}`,
+        { scroll: false }
+      );
+    } catch {
+      toast.error(t('startConversationError'));
+    } finally {
+      setStartingConversation(false);
+    }
+  }, [unthreadedContact, effectiveUserId, deepLinkText, router, t]);
 
   // Check WhatsApp connection status on mount
   useEffect(() => {
@@ -713,6 +804,29 @@ function InboxPageInner() {
         <div className="flex shrink-0 items-center justify-center gap-2 border-b border-amber-500/20 bg-amber-500/10 px-4 py-2">
           <WifiOff className="h-4 w-4 text-amber-400" />
           <p className="text-xs text-amber-400">{t('whatsappNotConnected')}</p>
+        </div>
+      )}
+
+      {unthreadedContact && !activeConversation && (
+        <div className="border-border bg-muted/40 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
+          <p className="text-foreground text-xs">
+            {t('noConversationYet', {
+              name:
+                unthreadedContact.name ||
+                unthreadedContact.phone ||
+                t('unnamedContact'),
+            })}
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleStartConversation}
+            disabled={startingConversation}
+          >
+            {startingConversation
+              ? t('startingConversation')
+              : t('startConversation')}
+          </Button>
         </div>
       )}
 

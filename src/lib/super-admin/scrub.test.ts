@@ -35,6 +35,33 @@ describe('super-admin scrub & UTC date helpers', () => {
     expect(scrubbed.whatsapp.verify_token).toBe('[REDACTED]');
   });
 
+  it('redacts camelCase secrets and bare token keys while preserving safe flags and token counts', () => {
+    const input = {
+      apiKey: 'secret-key-123',
+      accessToken: 'EAAG_camel',
+      webhookSecret: 'whsec_camel',
+      clientSecret: 'csec_camel',
+      token: 'bare_token_val',
+      has_access_token: true,
+      hasAccessToken: true,
+      totalTokens: 4200,
+      ai_monthly_token_limit: 500000,
+      token_expires_at: '2026-12-31T00:00:00Z',
+    };
+
+    const scrubbed = scrubSecrets(input);
+    expect(scrubbed.apiKey).toBe('[REDACTED]');
+    expect(scrubbed.accessToken).toBe('[REDACTED]');
+    expect(scrubbed.webhookSecret).toBe('[REDACTED]');
+    expect(scrubbed.clientSecret).toBe('[REDACTED]');
+    expect(scrubbed.token).toBe('[REDACTED]');
+    expect(scrubbed.has_access_token).toBe(true);
+    expect(scrubbed.hasAccessToken).toBe(true);
+    expect(scrubbed.totalTokens).toBe(4200);
+    expect(scrubbed.ai_monthly_token_limit).toBe(500000);
+    expect(scrubbed.token_expires_at).toBe('2026-12-31T00:00:00Z');
+  });
+
   it('produces inclusive UTC day keys ending on reference date', () => {
     const ref = new Date('2026-12-06T18:30:00Z');
     const keys = utcDayKeys(3, ref);

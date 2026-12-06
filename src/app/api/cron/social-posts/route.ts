@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { verifyCronAuth } from '@/lib/cron/auth';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
+import { isSubscriptionBlocked } from '@/lib/billing/entitlements';
+import { isPlatformServiceEnabled } from '@/lib/platform/status';
 import { decryptToken } from '@/lib/social/encryption';
 import {
   publishFacebookPost,
@@ -12,6 +14,16 @@ interface DuePostRow {
   caption: string | null;
   media_url: string | null;
   retry_count: number | null;
+  account?:
+    | {
+        subscription_status?: string | null;
+        current_period_end?: string | null;
+      }
+    | Array<{
+        subscription_status?: string | null;
+        current_period_end?: string | null;
+      }>
+    | null;
   social_account:
     | {
         platform: string;
@@ -35,13 +47,24 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  if (!(await isPlatformServiceEnabled('social_publishing_enabled'))) {
+    return NextResponse.json(
+      {
+        error:
+          'Social publishing is temporarily paused for platform maintenance.',
+        code: 'service_paused_by_operator',
+      },
+      { status: 503 }
+    );
+  }
+
   const admin = supabaseAdmin();
   const nowIso = new Date().toISOString();
 
   const { data: duePosts, error: fetchErr } = await admin
     .from('social_posts')
     .select(
-      'id, caption, media_url, retry_count, social_account:social_accounts(platform, platform_user_id, access_token_enc, is_active)'
+      'id, caption, media_url, retry_count, account:accounts(subscription_status, current_period_end), social_account:social_accounts(platform, platform_user_id, access_token_enc, is_active)'
     )
     .eq('status', 'scheduled')
     .lte('scheduled_at', nowIso)
@@ -63,6 +86,19 @@ export async function GET(request: Request) {
   let failed = 0;
 
   for (const row of duePosts as DuePostRow[]) {
+    const tenantAccount = Array.isArray(row.account)
+      ? row.account[0]
+      : row.account;
+    if (
+      tenantAccount &&
+      isSubscriptionBlocked(
+        tenantAccount.subscription_status,
+        tenantAccount.current_period_end
+      )
+    ) {
+      continue;
+    }
+
     const nextRetry = (row.retry_count ?? 0) + 1;
 
     // Atomically claim the post so concurrent cron ticks never double-publish

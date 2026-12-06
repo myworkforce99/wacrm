@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/use-auth';
+import { useSuperAdmin } from '@/hooks/use-super-admin';
+import { canEditSettings } from '@/lib/auth/roles';
 import {
   HelpCircle,
   LogOut,
@@ -66,40 +68,15 @@ import { useTranslations } from 'next-intl';
 export function Header({ onOpenSidebar }: HeaderProps) {
   const t = useTranslations('Header');
   const pathname = usePathname();
-  const { profile, accountRole, signOut, refreshProfile } = useAuth();
+  const { user, profile, accountRole, signOut, refreshProfile } = useAuth();
   const [isUpdatingAvailability, setIsUpdatingAvailability] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
-  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      if (!profile?.id) {
-        if (!cancelled) {
-          setIsSuperAdmin(false);
-        }
-        return;
-      }
-      fetch('/api/auth/super-admin')
-        .then((res) => (res.ok ? res.json() : { isSuperAdmin: false }))
-        .then((data: { isSuperAdmin?: boolean }) => {
-          if (!cancelled) {
-            setIsSuperAdmin(Boolean(data.isSuperAdmin));
-          }
-        })
-        .catch(() => {
-          if (!cancelled) {
-            setIsSuperAdmin(false);
-          }
-        });
-    }, 0);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [profile?.id]);
+  const isSuperAdmin = useSuperAdmin();
+  const settingsHref =
+    accountRole && canEditSettings(accountRole)
+      ? '/settings?tab=whatsapp'
+      : '/settings?tab=profile';
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -113,11 +90,12 @@ export function Header({ onOpenSidebar }: HeaderProps) {
   }, []);
 
   const handleAvailabilityChange = async (isAvailable: boolean) => {
-    if (!profile) return;
+    const targetUserId = profile?.user_id ?? user?.id;
+    if (!targetUserId) return;
     setIsUpdatingAvailability(true);
     try {
       const res = await fetch(
-        `/api/account/members/${profile.id}/availability`,
+        `/api/account/members/${targetUserId}/availability`,
         {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
@@ -225,7 +203,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
             <DropdownMenuItem
               render={
                 <Link
-                  href="/settings?tab=whatsapp"
+                  href={settingsHref}
                   className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
                 />
               }
