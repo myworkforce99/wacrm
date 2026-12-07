@@ -131,8 +131,12 @@ export function EmbeddedWhatsAppConnect({
         } else {
           setConnectionStatus('disconnected');
           setPhoneInfo(null);
+          const isAuthTokenError =
+            payload.needs_reset ||
+            payload.reason === 'token_corrupted' ||
+            payload.meta?.code === 190;
           setStatusMessage(
-            payload.needs_reset
+            isAuthTokenError
               ? t('reconnectRequiredDesc')
               : payload.message || t('notConnectedDesc')
           );
@@ -159,12 +163,14 @@ export function EmbeddedWhatsAppConnect({
     if (authLoading || profileLoading) return;
     if (!user || !accountId) {
       loadedAccountIdRef.current = null;
-      setLoading(false);
-      return;
+      const timer = setTimeout(() => {
+        setLoading(false);
+      }, 0);
+      return () => clearTimeout(timer);
     }
     if (loadedAccountIdRef.current === accountId) return;
-    loadedAccountIdRef.current = accountId;
     const timer = setTimeout(() => {
+      loadedAccountIdRef.current = accountId;
       void fetchStatus(accountId);
     }, 0);
     return () => clearTimeout(timer);

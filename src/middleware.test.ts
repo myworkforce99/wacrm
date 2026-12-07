@@ -377,4 +377,29 @@ describe('middleware — refreshed auth cookies survive redirects', () => {
     expect(res.headers.get('location')).toBeNull();
     expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
   });
+
+  it('sets Cache-Control private, no-store on middleware auth redirects', async () => {
+    mockUser = null;
+    const res = await middleware(
+      new NextRequest('https://app.test/super-admin')
+    );
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+  });
+
+  it('lets /api/super-admin/* proceed to route handler guard on transient authError with auth cookie', async () => {
+    mockUser = null;
+    mockAuthError = { message: 'fetch failed' };
+
+    const res = await middleware(
+      new NextRequest('https://app.test/api/super-admin/queues', {
+        headers: {
+          cookie: 'sb-test-auth-token=some-session-cookie',
+        },
+      })
+    );
+
+    expect(res.status).toBe(200);
+  });
 });

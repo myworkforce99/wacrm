@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   APP_BG_HEX,
   APP_BRAND_HEX,
@@ -30,5 +30,15 @@ describe('brand constants', () => {
     expect(combined.toLowerCase()).not.toContain('wacrm');
     expect(combined.toLowerCase()).not.toContain('template');
     expect(combined.toLowerCase()).not.toContain('demo');
+  });
+
+  it('falls back to propflow.app for support email when NEXT_PUBLIC_SITE_URL is an ngrok tunnel', async () => {
+    const orig = process.env.NEXT_PUBLIC_SITE_URL;
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://demo-tunnel.ngrok-free.dev';
+    vi.resetModules();
+    const fresh = await import('./brand');
+    expect(fresh.APP_SUPPORT_EMAIL).toBe('support@propflow.app');
+    if (orig === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
+    else process.env.NEXT_PUBLIC_SITE_URL = orig;
   });
 });

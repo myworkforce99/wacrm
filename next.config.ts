@@ -149,7 +149,8 @@ const nextConfig: NextConfig = {
         headers: [{ key: 'Cache-Control', value: 'no-store' }],
       },
       {
-        source: '/:path((?!_next/static|_next/image|api).*)',
+        source:
+          '/:path((?!_next/static|_next/image|api|auth|login|signup|forgot-password|reset-password|join|billing|super-admin|dashboard|inbox|contacts|pipelines|broadcasts|automations|settings|integrations|site-visits|properties|flows|team|agents|notifications|social-media).*)',
         headers: [
           {
             key: 'Cache-Control',
@@ -157,6 +158,16 @@ const nextConfig: NextConfig = {
               'public, max-age=0, s-maxage=300, stale-while-revalidate=86400',
           },
         ],
+      },
+      {
+        source:
+          '/:path(auth|login|signup|forgot-password|reset-password|join|billing|super-admin|dashboard|inbox|contacts|pipelines|broadcasts|automations|settings|integrations|site-visits|properties|flows|team|agents|notifications|social-media)/:rest*',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
+      },
+      {
+        source:
+          '/:path(auth|login|signup|forgot-password|reset-password|join|billing|super-admin|dashboard|inbox|contacts|pipelines|broadcasts|automations|settings|integrations|site-visits|properties|flows|team|agents|notifications|social-media)',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
       },
       {
         // Security headers on every response, including /_next/static

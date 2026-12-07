@@ -28,11 +28,32 @@ export const APP_BRAND_HEX = '#2563eb';
 
 export const APP_BG_HEX = '#020617';
 
+const EPHEMERAL_TUNNEL_SUFFIXES = [
+  '.ngrok-free.dev',
+  '.ngrok-free.app',
+  '.ngrok.app',
+  '.ngrok.dev',
+  '.ngrok.io',
+  '.trycloudflare.com',
+  '.loca.lt',
+];
+
 function deriveDomainFromSiteUrl(): string {
   const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (!raw) return 'propflow.app';
   try {
-    return new URL(raw).hostname || 'propflow.app';
+    const host = new URL(raw).hostname.toLowerCase();
+    if (
+      !host ||
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '::1' ||
+      host === '[::1]' ||
+      EPHEMERAL_TUNNEL_SUFFIXES.some((suffix) => host.endsWith(suffix))
+    ) {
+      return 'propflow.app';
+    }
+    return host;
   } catch {
     return 'propflow.app';
   }

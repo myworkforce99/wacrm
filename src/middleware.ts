@@ -63,6 +63,9 @@ export async function middleware(request: NextRequest) {
     supabaseResponse.cookies.getAll().forEach((cookie) => {
       response.cookies.set(cookie);
     });
+    if (response.status >= 300 && response.status < 400) {
+      response.headers.set('Cache-Control', 'private, no-store');
+    }
     return response;
   };
 
@@ -256,6 +259,13 @@ export async function middleware(request: NextRequest) {
 
   if (isSuperAdminPage || isSuperAdminApi) {
     if (!user) {
+      if (hasAuthCookie && authError) {
+        console.warn(
+          `[middleware] transient auth error on ${request.nextUrl.pathname} with auth cookie present; letting request proceed:`,
+          authError.message
+        );
+        return withRefreshedCookies(supabaseResponse);
+      }
       if (isSuperAdminApi) {
         return withRefreshedCookies(
           NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -263,13 +273,6 @@ export async function middleware(request: NextRequest) {
       }
       if (isPrefetch) {
         return withRefreshedCookies(new NextResponse(null, { status: 204 }));
-      }
-      if (hasAuthCookie && authError) {
-        console.warn(
-          '[middleware] transient auth error on /super-admin with auth cookie present; letting request proceed:',
-          authError.message
-        );
-        return withRefreshedCookies(supabaseResponse);
       }
       const url = request.nextUrl.clone();
       const target = `${request.nextUrl.pathname}${request.nextUrl.search}`;

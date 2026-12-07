@@ -187,6 +187,7 @@ export function ApiKeysSettings() {
           headerCode: (chunks: React.ReactNode) => (
             <code className="text-xs">{chunks}</code>
           ),
+          authHeaderExample: 'Authorization: Bearer <key>',
         })}
         action={
           <RequireRole min="admin">
