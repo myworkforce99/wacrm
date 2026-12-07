@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" fill="none" aria-hidden="true">
+  <g id="expired-backdrop">
+    <circle cx="100" cy="70" r="52" fill="var(--sla-critical, crimson)" fill-opacity="0.08" />
+    <path d="M 32 118 H 168" stroke="var(--border, lightgray)" stroke-width="2" stroke-linecap="round" />
+  </g>
+  <g id="broken-key-link" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="48" y="48" width="44" height="44" rx="12" fill="var(--card, white)" stroke="var(--border, lightgray)" />
+    <circle cx="70" cy="70" r="8" fill="var(--primary, royalblue)" fill-opacity="0.14" stroke="var(--primary, royalblue)" />
+    <rect x="108" y="48" width="44" height="44" rx="12" fill="var(--card, white)" stroke="var(--border, lightgray)" />
+    <path d="M 124 70 H 138 M 134 70 V 76" stroke="var(--primary, royalblue)" />
+    <circle cx="100" cy="70" r="14" fill="var(--card, white)" stroke="var(--sla-critical, crimson)" />
+    <path d="M 95 65 L 105 75 M 105 65 L 95 75" stroke="var(--sla-critical, crimson)" />
+  </g>
+</svg>
+

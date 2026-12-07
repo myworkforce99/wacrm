@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140" fill="none" aria-hidden="true">
+  <g id="audit-backdrop">
+    <circle cx="110" cy="70" r="52" fill="var(--primary, royalblue)" fill-opacity="0.08" />
+    <path d="M 36 122 H 184" stroke="var(--border, lightgray)" stroke-width="2" stroke-linecap="round" />
+  </g>
+  <g id="ledger-card" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="74" y="28" width="98" height="86" rx="10" fill="var(--card, white)" stroke="var(--border, lightgray)" />
+    <circle cx="92" cy="50" r="4" fill="var(--primary, royalblue)" fill-opacity="0.25" stroke="var(--primary, royalblue)" />
+    <path d="M 104 50 H 154" stroke="currentColor" stroke-opacity="0.35" />
+    <circle cx="92" cy="72" r="4" fill="var(--muted, whitesmoke)" stroke="var(--border, lightgray)" />
+    <path d="M 104 72 H 148" stroke="currentColor" stroke-opacity="0.25" />
+    <circle cx="92" cy="94" r="4" fill="var(--muted, whitesmoke)" stroke="var(--border, lightgray)" />
+    <path d="M 104 94 H 140" stroke="currentColor" stroke-opacity="0.25" />
+  </g>
+  <g id="security-shield" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 68 42 L 90 50 V 72 C 90 88 68 100 68 100 C 68 100 46 88 46 72 V 50 L 68 42 Z" fill="var(--card, white)" />
+    <path d="M 68 42 L 90 50 V 72 C 90 88 68 100 68 100 C 68 100 46 88 46 72 V 50 L 68 42 Z" fill="var(--primary, royalblue)" fill-opacity="0.14" stroke="var(--primary, royalblue)" />
+    <path d="M 61 70 L 66 75 L 76 64" stroke="var(--primary, royalblue)" />
+  </g>
+</svg>
+

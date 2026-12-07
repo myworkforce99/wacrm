@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" fill="none" aria-hidden="true">
+  <g id="sla-backdrop">
+    <circle cx="120" cy="84" r="58" fill="var(--primary, royalblue)" fill-opacity="0.08" />
+    <path d="M 44 136 H 196" stroke="var(--border, lightgray)" stroke-width="2" stroke-linecap="round" />
+  </g>
+  <g id="sla-stopwatch" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 96 24 H 116 M 106 24 V 36" stroke="var(--border, lightgray)" />
+    <circle cx="106" cy="84" r="46" fill="var(--card, white)" stroke="var(--border, lightgray)" />
+    <path d="M 106 46 A 38 38 0 0 1 144 84 H 106 Z" fill="var(--primary, royalblue)" fill-opacity="0.16" />
+    <path d="M 106 56 V 84 L 128 84" stroke="var(--primary, royalblue)" />
+    <circle cx="106" cy="84" r="4" fill="var(--primary, royalblue)" />
+  </g>
+  <g id="reply-bubble" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 142 74 H 190 A 10 10 0 0 1 200 84 V 106 A 10 10 0 0 1 190 116 H 154 L 140 125 L 143 116 A 10 10 0 0 1 132 106 V 84 A 10 10 0 0 1 142 74 Z" fill="var(--card, white)" />
+    <path d="M 142 74 H 190 A 10 10 0 0 1 200 84 V 106 A 10 10 0 0 1 190 116 H 154 L 140 125 L 143 116 A 10 10 0 0 1 132 106 V 84 A 10 10 0 0 1 142 74 Z" fill="var(--primary, royalblue)" fill-opacity="0.14" stroke="var(--primary, royalblue)" />
+    <path d="M 154 96 L 164 88 L 164 93 C 174 93 180 97 183 104 C 178 100 172 99 164 99 V 104 L 154 96 Z" fill="var(--primary, royalblue)" fill-opacity="0.35" stroke="var(--primary, royalblue)" />
+  </g>
+</svg>
+

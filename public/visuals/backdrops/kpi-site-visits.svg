@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 96" fill="none" aria-hidden="true">
+  <g id="backdrop-site-visits" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="26" y="24" width="68" height="58" rx="10" fill="var(--primary, royalblue)" fill-opacity="0.08" stroke="var(--primary, royalblue)" stroke-opacity="0.26" />
+    <path d="M 26 42 H 94 M 44 16 V 28 M 76 16 V 28" stroke="var(--primary, royalblue)" stroke-opacity="0.28" />
+    <path d="M 60 48 C 52 48 46 54 46 61 C 46 70 60 80 60 80 C 60 80 74 70 74 61 C 74 54 68 48 60 48 Z" fill="var(--primary, royalblue)" fill-opacity="0.14" stroke="var(--primary, royalblue)" stroke-opacity="0.32" />
+    <circle cx="60" cy="61" r="4" fill="var(--primary, royalblue)" fill-opacity="0.35" />
+  </g>
+</svg>
+

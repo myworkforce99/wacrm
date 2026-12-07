@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 96" fill="none" aria-hidden="true">
+  <g id="backdrop-active-leads" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 30 22 H 84 A 12 12 0 0 1 96 34 V 58 A 12 12 0 0 1 84 70 H 46 L 26 82 L 31 70 A 12 12 0 0 1 18 58 V 34 A 12 12 0 0 1 30 22 Z" fill="var(--primary, royalblue)" fill-opacity="0.1" stroke="var(--primary, royalblue)" stroke-opacity="0.28" />
+    <path d="M 38 42 H 76 M 38 54 H 62" stroke="var(--primary, royalblue)" stroke-opacity="0.32" />
+  </g>
+</svg>
+

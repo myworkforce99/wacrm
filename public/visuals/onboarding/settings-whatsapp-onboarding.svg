@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 132" fill="none" aria-hidden="true">
+  <g id="onboarding-backdrop">
+    <circle cx="110" cy="66" r="52" fill="var(--primary, royalblue)" fill-opacity="0.08" />
+    <path d="M 24 114 H 196" stroke="var(--border, lightgray)" stroke-width="2" stroke-linecap="round" />
+  </g>
+  <g id="phone-device" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="34" y="24" width="46" height="82" rx="10" fill="var(--card, white)" stroke="var(--border, lightgray)" />
+    <path d="M 50 32 H 64" stroke="currentColor" stroke-opacity="0.3" />
+    <circle cx="57" cy="62" r="12" fill="var(--sla-good, mediumseagreen)" fill-opacity="0.16" stroke="var(--sla-good, mediumseagreen)" />
+    <path d="M 52 62 L 56 66 L 63 58" stroke="var(--sla-good, mediumseagreen)" />
+  </g>
+  <g id="webhook-signal" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 86 62 H 126" stroke="var(--primary, royalblue)" stroke-dasharray="4 4" />
+    <circle cx="106" cy="62" r="8" fill="var(--card, white)" stroke="var(--primary, royalblue)" />
+    <path d="M 103 62 H 109" stroke="var(--primary, royalblue)" />
+  </g>
+  <g id="crm-desk-card" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="130" y="28" width="56" height="72" rx="10" fill="var(--card, white)" stroke="var(--primary, royalblue)" stroke-opacity="0.65" />
+    <rect x="130" y="28" width="56" height="72" rx="10" fill="var(--primary, royalblue)" fill-opacity="0.08" />
+    <path d="M 144 52 L 158 40 L 172 52 V 68 H 144 V 52 Z" fill="var(--card, white)" stroke="var(--primary, royalblue)" />
+    <path d="M 142 82 H 174" stroke="var(--primary, royalblue)" stroke-opacity="0.6" />
+  </g>
+</svg>
+

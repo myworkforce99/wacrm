@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 320" fill="none" role="img">
+  <title>PropFlow workflow connecting real estate property inventory, WhatsApp buyer conversations, and scheduled site visits</title>
+  <g id="backdrop-grid">
+    <rect x="24" y="16" width="912" height="288" rx="20" fill="var(--muted, whitesmoke)" fill-opacity="0.45" stroke="var(--border, lightgray)" stroke-width="2" />
+    <circle cx="196" cy="160" r="96" fill="var(--primary, royalblue)" fill-opacity="0.06" />
+    <circle cx="480" cy="160" r="96" fill="var(--primary, royalblue)" fill-opacity="0.08" />
+    <circle cx="764" cy="160" r="96" fill="var(--primary, royalblue)" fill-opacity="0.06" />
+  </g>
+
+  <g id="connector-paths" stroke="var(--primary, royalblue)" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 6">
+    <path d="M 310 160 H 362" />
+    <path d="M 598 160 H 650" />
+  </g>
+
+  <g id="panel-inventory" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="64" y="56" width="244" height="208" rx="14" fill="var(--card, white)" stroke="var(--border, lightgray)" />
+    <rect x="88" y="80" width="196" height="96" rx="10" fill="var(--primary, royalblue)" fill-opacity="0.08" stroke="var(--border, lightgray)" />
+    <rect x="132" y="96" width="44" height="80" rx="6" fill="var(--card, white)" stroke="var(--primary, royalblue)" />
+    <rect x="184" y="114" width="38" height="62" rx="6" fill="var(--card, white)" stroke="var(--border, lightgray)" />
+    <path d="M 144 114 H 164 M 144 130 H 164 M 144 146 H 164" stroke="var(--primary, royalblue)" stroke-opacity="0.7" />
+    <path d="M 88 198 H 188 M 88 218 H 242 M 88 238 H 154" stroke="currentColor" stroke-opacity="0.28" />
+    <rect x="220" y="192" width="64" height="22" rx="11" fill="var(--primary, royalblue)" fill-opacity="0.16" stroke="var(--primary, royalblue)" stroke-opacity="0.5" />
+  </g>
+
+  <g id="panel-whatsapp-inbox" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="358" y="44" width="244" height="232" rx="16" fill="var(--card, white)" stroke="var(--primary, royalblue)" stroke-opacity="0.6" />
+    <rect x="358" y="44" width="244" height="232" rx="16" fill="var(--primary, royalblue)" fill-opacity="0.04" />
+    <path d="M 402 82 H 530 A 14 14 0 0 1 544 96 V 120 A 14 14 0 0 1 530 134 H 416 L 392 146 L 397 134 A 14 14 0 0 1 388 120 V 96 A 14 14 0 0 1 402 82 Z" fill="var(--muted, whitesmoke)" stroke="var(--border, lightgray)" />
+    <path d="M 412 104 H 512 M 412 118 H 474" stroke="currentColor" stroke-opacity="0.35" />
+    <path d="M 432 162 H 558 A 14 14 0 0 1 572 176 V 202 A 14 14 0 0 1 558 216 H 552 L 560 228 L 538 216 H 432 A 14 14 0 0 1 418 202 V 176 A 14 14 0 0 1 432 162 Z" fill="var(--primary, royalblue)" fill-opacity="0.14" stroke="var(--primary, royalblue)" />
+    <path d="M 442 184 H 542 M 442 198 H 504" stroke="var(--primary, royalblue)" />
+    <circle cx="404" cy="244" r="10" fill="var(--primary, royalblue)" fill-opacity="0.16" stroke="var(--primary, royalblue)" />
+    <path d="M 424 244 H 556" stroke="var(--border, lightgray)" />
+  </g>
+
+  <g id="panel-site-visit" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="652" y="56" width="244" height="208" rx="14" fill="var(--card, white)" stroke="var(--border, lightgray)" />
+    <rect x="684" y="84" width="124" height="114" rx="10" fill="var(--muted, whitesmoke)" fill-opacity="0.6" stroke="var(--border, lightgray)" />
+    <path d="M 684 114 H 808 M 714 76 V 92 M 778 76 V 92" stroke="currentColor" stroke-opacity="0.4" />
+    <circle cx="716" cy="142" r="6" fill="var(--border, lightgray)" />
+    <circle cx="746" cy="142" r="6" fill="var(--primary, royalblue)" fill-opacity="0.3" stroke="var(--primary, royalblue)" />
+    <circle cx="776" cy="142" r="6" fill="var(--border, lightgray)" />
+    <circle cx="716" cy="170" r="6" fill="var(--border, lightgray)" />
+    <circle cx="746" cy="170" r="6" fill="var(--border, lightgray)" />
+    <path d="M 842 104 C 826 104 814 116 814 132 C 814 154 842 180 842 180 C 842 180 870 154 870 132 C 870 116 858 104 842 104 Z" fill="var(--primary, royalblue)" fill-opacity="0.16" stroke="var(--primary, royalblue)" />
+    <circle cx="842" cy="132" r="9" fill="var(--card, white)" stroke="var(--primary, royalblue)" />
+    <circle cx="826" cy="230" r="14" fill="var(--primary, royalblue)" fill-opacity="0.16" stroke="var(--primary, royalblue)" />
+    <path d="M 820 230 L 824 234 L 833 225" stroke="var(--primary, royalblue)" />
+    <path d="M 684 224 H 790 M 684 240 H 756" stroke="currentColor" stroke-opacity="0.28" />
+  </g>
+</svg>
+

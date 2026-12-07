@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 240" fill="none" aria-hidden="true">
+  <g id="skyline-backdrop">
+    <circle id="ambient-halo" cx="980" cy="126" r="88" fill="var(--primary, royalblue)" fill-opacity="0.08" />
+    <rect id="distant-block-left" x="748" y="142" width="54" height="80" rx="8" fill="var(--muted, whitesmoke)" fill-opacity="0.65" stroke="var(--border, lightgray)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    <rect id="distant-block-right" x="1096" y="130" width="60" height="92" rx="8" fill="var(--muted, whitesmoke)" fill-opacity="0.65" stroke="var(--border, lightgray)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    <path id="horizon-ground" d="M 716 222 H 1184" stroke="var(--border, lightgray)" stroke-width="2" stroke-linecap="round" />
+  </g>
+  <g id="apartment-towers" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <g id="tower-west">
+      <rect x="814" y="108" width="68" height="114" rx="10" fill="var(--card, white)" stroke="var(--border, lightgray)" />
+      <path d="M 830 130 H 844 M 852 130 H 866 M 830 148 H 844 M 852 148 H 866 M 830 166 H 844 M 852 166 H 866 M 830 184 H 844 M 852 184 H 866" stroke="currentColor" stroke-opacity="0.22" />
+      <rect x="838" y="200" width="20" height="22" rx="4" fill="var(--muted, whitesmoke)" stroke="var(--border, lightgray)" />
+    </g>
+    <g id="tower-central-hero">
+      <rect x="920" y="34" width="52" height="16" rx="6" fill="var(--primary, royalblue)" fill-opacity="0.14" stroke="var(--primary, royalblue)" stroke-opacity="0.5" />
+      <rect x="896" y="50" width="100" height="172" rx="12" fill="var(--card, white)" stroke="var(--primary, royalblue)" stroke-opacity="0.55" />
+      <rect x="896" y="50" width="100" height="172" rx="12" fill="var(--primary, royalblue)" fill-opacity="0.08" />
+      <path d="M 914 76 H 938 M 954 76 H 978 M 914 96 H 938 M 954 96 H 978 M 914 116 H 938 M 954 116 H 978 M 914 136 H 938 M 954 136 H 978 M 914 156 H 938 M 954 156 H 978 M 914 176 H 938 M 954 176 H 978" stroke="var(--primary, royalblue)" stroke-opacity="0.45" />
+      <rect x="932" y="194" width="28" height="28" rx="6" fill="var(--primary, royalblue)" fill-opacity="0.16" stroke="var(--primary, royalblue)" stroke-opacity="0.5" />
+    </g>
+    <g id="tower-east">
+      <rect x="1010" y="84" width="76" height="138" rx="10" fill="var(--card, white)" stroke="var(--border, lightgray)" />
+      <path d="M 1026 108 H 1070 M 1026 128 H 1070 M 1026 148 H 1070 M 1026 168 H 1070 M 1026 188 H 1070" stroke="currentColor" stroke-opacity="0.22" />
+      <rect x="1038" y="202" width="20" height="20" rx="4" fill="var(--muted, whitesmoke)" stroke="var(--border, lightgray)" />
+    </g>
+    <g id="landscape-foliage">
+      <circle cx="792" cy="204" r="14" fill="var(--primary, royalblue)" fill-opacity="0.12" stroke="var(--border, lightgray)" />
+      <path d="M 792 208 V 222" stroke="var(--border, lightgray)" />
+      <circle cx="1096" cy="206" r="12" fill="var(--primary, royalblue)" fill-opacity="0.12" stroke="var(--border, lightgray)" />
+      <path d="M 1096 210 V 222" stroke="var(--border, lightgray)" />
+    </g>
+  </g>
+  <g id="whatsapp-bubble" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 792 40 H 856 A 14 14 0 0 1 870 54 V 80 A 14 14 0 0 1 856 94 H 804 L 784 106 L 789 94 A 14 14 0 0 1 778 80 V 54 A 14 14 0 0 1 792 40 Z" fill="var(--card, white)" />
+    <path d="M 792 40 H 856 A 14 14 0 0 1 870 54 V 80 A 14 14 0 0 1 856 94 H 804 L 784 106 L 789 94 A 14 14 0 0 1 778 80 V 54 A 14 14 0 0 1 792 40 Z" fill="var(--primary, royalblue)" fill-opacity="0.12" stroke="var(--primary, royalblue)" stroke-opacity="0.7" />
+    <path d="M 800 62 H 848 M 800 74 H 832" stroke="var(--primary, royalblue)" stroke-opacity="0.7" />
+  </g>
+  <g id="property-key" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle id="key-bow" cx="1126" cy="88" r="14" fill="var(--card, white)" />
+    <circle cx="1126" cy="88" r="14" fill="var(--primary, royalblue)" fill-opacity="0.14" stroke="var(--primary, royalblue)" stroke-opacity="0.75" />
+    <circle id="key-bow-hole" cx="1126" cy="88" r="5" fill="var(--card, white)" stroke="var(--primary, royalblue)" stroke-opacity="0.65" />
+    <path id="key-shaft-and-teeth" d="M 1136 98 L 1166 128 M 1152 114 L 1144 122 M 1161 123 L 1153 131" stroke="var(--primary, royalblue)" stroke-opacity="0.75" />
+  </g>
+</svg>
+

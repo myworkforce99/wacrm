@@ -1,0 +1,327 @@
+[
+  {
+    "slotId": "dashboard-welcome-banner",
+    "route": "/dashboard",
+    "candidateIds": [1],
+    "type": "hero-banner",
+    "priority": 5,
+    "format": "svg",
+    "size": {
+      "desktop": "1200x240",
+      "mobile": "390x140"
+    },
+    "placement": "behind greeting header on the right edge, subtle low-contrast architectural backdrop; hidden below sm if it crowds greeting text or action badges",
+    "concept": "A minimal Indian residential skyline with modern apartment towers, a subtle WhatsApp-style speech bubble outline, and a small property key silhouette anchored to the right of the greeting.",
+    "generationPrompt": "Create a responsive inline SVG hero-banner backdrop (desktop viewBox 0 0 1200 240, mobile simplified 390x140) for PropFlow (WaCRM), a WhatsApp-first B2B Real Estate CRM for Indian developers and brokers. Palette: use ONLY CSS custom properties from src/app/globals.css — var(--primary), var(--primary-soft), var(--primary-soft-2), var(--border), var(--muted-foreground), var(--card) — NEVER hardcode hex or oklch colors. Style: flat vector, 2px rounded strokes (stroke-linecap='round' stroke-linejoin='round'), soft rounded geometry matching --radius (0.625rem), single accent color (--primary) with subtle --primary-soft tints, no multi-stop gradients, no text or numbers inside the SVG. Subject: right-aligned silhouette of Indian high-rise apartment towers and residential skyline, with one subtle WhatsApp-style chat bubble and a house key motif in --primary-soft-2. Keep left 60% completely clear for greeting text. Mood: professional, warm, optimistic. Must read cleanly in both light and dark modes and across all 6 accent themes.",
+    "altTextKey": "Visuals.dashboard.welcomeBannerAlt",
+    "decorative": true,
+    "notes": "Keep contrast low (--primary-soft / --border) so greeting headline, TEAM VIEW pill, and hot-leads link stay WCAG AA readable in light and dark modes."
+  },
+  {
+    "slotId": "dashboard-kpi-backdrops",
+    "route": "/dashboard",
+    "candidateIds": [2, 4, 5, 6, 7, 8],
+    "type": "card-backdrop",
+    "priority": 4,
+    "format": "svg",
+    "size": {
+      "desktop": "120x96",
+      "mobile": "72x64"
+    },
+    "placement": "bottom-right corner watermark clipped inside each of the 6 KPI cards (5-10% opacity), hidden on ultra-narrow viewports below 360px",
+    "concept": "Six lightweight real-estate corner motifs matched to each KPI: chat bubble (Active Leads), calendar with map pin (Site Visits Today), urgent bell/clock (Action Items), contact card (New Contacts), apartment tower + ₹ mark (Open Deals Value), and outbound wave (Messages Sent).",
+    "generationPrompt": "Create a set of 6 small corner-watermark inline SVG motifs (120x96 desktop, scaled 72x64 mobile) for KPI cards in PropFlow (WaCRM), a B2B Real Estate CRM for Indian developers and brokers. Palette: ONLY CSS vars var(--primary-soft), var(--primary-soft-2), var(--border), and currentColor at 6-10% opacity — NEVER hardcode colors. Style: flat vector, 2px rounded strokes, soft rounded corners, no gradients, no text. Subjects (one per KPI): (1) overlapping chat bubbles, (2) calendar with location pin, (3) minimal clock with alert dot, (4) geometric user card, (5) apartment tower silhouette with abstract ₹ coin, (6) paper-plane signal waves. Mood: clean, architectural, non-distracting. Must stay subtle in both light and dark modes so KPI numbers remain dominant.",
+    "altTextKey": "Visuals.dashboard.kpiBackdropAlt",
+    "decorative": true,
+    "notes": "KPI numbers and sublabels sit on the left; keep motifs strictly bottom-right at <=10% opacity so scanning speed is unaffected."
+  },
+  {
+    "slotId": "dashboard-overdue-alert",
+    "route": "/dashboard",
+    "candidateIds": [5],
+    "type": "alert-icon",
+    "priority": 4,
+    "format": "svg",
+    "size": {
+      "desktop": "56x56",
+      "mobile": "48x48"
+    },
+    "placement": "beside the overdue action-items count / hot-leads attention callout when overdue tasks > 0",
+    "concept": "A compact spot illustration pairing a rounded clock dial with a small apartment card and warm SLA warning pulse dot.",
+    "generationPrompt": "Create a 56x56 inline SVG spot illustration (48x48 on mobile) for overdue follow-up items in PropFlow (WaCRM), a B2B Real Estate CRM for Indian property teams. Palette: ONLY CSS vars var(--sla-warning), var(--sla-critical), var(--primary-soft), var(--card), var(--border), and var(--foreground) — NEVER hardcode hex/oklch values. Style: flat vector, 2px rounded strokes, soft rounded shapes, no gradients, no text or numbers. Subject: minimalist clock face overlapping a small lead-card outline with a subtle warning pulse ring. Mood: urgent yet calm and professional. Must read clearly on both light and dark card backgrounds.",
+    "altTextKey": "Visuals.dashboard.overdueAlertAlt",
+    "decorative": true,
+    "notes": "Render only when overdue count > 0; avoid loud saturated fills that clash with the red '101 overdue' subtext."
+  },
+  {
+    "slotId": "dashboard-todays-visits-empty",
+    "route": "/dashboard",
+    "candidateIds": [10, 11, 12, 13],
+    "type": "empty-state",
+    "priority": 5,
+    "format": "svg",
+    "size": {
+      "desktop": "240x180",
+      "mobile": "180x135"
+    },
+    "placement": "centered above 'No site visits scheduled today' and '+ Schedule Visit' CTA inside Today's Visits card",
+    "concept": "A clean calendar sheet marked with a property map pin and a small house key resting beside an apartment silhouette.",
+    "generationPrompt": "Create a 240x180 inline SVG empty-state illustration (scales cleanly to 180x135 on mobile) for Today's Visits in PropFlow (WaCRM), a WhatsApp-first Real Estate CRM for Indian developers and brokers. Palette: ONLY CSS vars var(--primary), var(--primary-soft), var(--primary-soft-2), var(--card), var(--muted), var(--border), and var(--muted-foreground) — NO hardcoded colors. Style: flat vector, 2px rounded strokes, soft rounded geometry, single accent color (--primary) with subtle tints, no gradients, no text inside the SVG. Subject: clean monthly calendar page with a house-shaped map pin over one date and a simplified key outline beside a faint apartment skyline. Mood: optimistic, inviting action. Must read cleanly in light and dark modes across all 6 accent themes.",
+    "altTextKey": "Visuals.dashboard.todaysVisitsEmptyAlt",
+    "decorative": true,
+    "notes": "Replaces the bare Lucide calendar icon in Today's Visits card; compact height on mobile so the '+ Schedule Visit' CTA stays above fold."
+  },
+  {
+    "slotId": "dashboard-conversations-chart-empty",
+    "route": "/dashboard",
+    "candidateIds": [17, 18, 19],
+    "type": "empty-state",
+    "priority": 4,
+    "format": "svg",
+    "size": {
+      "desktop": "240x160",
+      "mobile": "180x120"
+    },
+    "placement": "centered inside the Conversations Over Time empty chart box above 'No message activity in this range'",
+    "concept": "Two WhatsApp-style chat bubbles floating above a gentle baseline bar-chart grid waiting for daily inbound and outbound volume.",
+    "generationPrompt": "Create a 240x160 inline SVG empty-state illustration for the Conversations Over Time chart in PropFlow (WaCRM), a WhatsApp-first Real Estate CRM. Palette: ONLY CSS vars var(--primary), var(--primary-soft), var(--primary-soft-2), var(--muted), var(--border), and var(--muted-foreground) — NEVER hardcode colors. Style: flat vector, 2px rounded strokes, soft rounded shapes, one accent color (--primary), no gradients, no baked-in text. Subject: two overlapping rounded speech bubbles (one subtle outline, one --primary-soft fill) resting above 4 muted placeholder chart bars and a baseline. Mood: calm, informative, professional. Must work in both light and dark modes and all 6 accent themes.",
+    "altTextKey": "Visuals.dashboard.conversationsEmptyAlt",
+    "decorative": true,
+    "notes": "Chart card is 666px wide on desktop; keep SVG compact (240x160) so the dashed empty-state frame stays balanced."
+  },
+  {
+    "slotId": "dashboard-response-time-empty",
+    "route": "/dashboard",
+    "candidateIds": [31, 33, 34],
+    "type": "empty-state",
+    "priority": 4,
+    "format": "svg",
+    "size": {
+      "desktop": "240x160",
+      "mobile": "180x120"
+    },
+    "placement": "centered inside the full-width Average First Response Time empty box above 'No replies recorded yet'",
+    "concept": "A crisp SLA stopwatch dial paired with an incoming chat bubble and fast-reply arc, illustrating first-response speed tracking.",
+    "generationPrompt": "Create a 240x160 inline SVG empty-state illustration for Average First Response Time in PropFlow (WaCRM), a B2B Real Estate CRM for Indian sales teams. Palette: ONLY CSS vars var(--primary), var(--primary-soft), var(--primary-soft-2), var(--muted), var(--border), and var(--muted-foreground) — NEVER hardcode colors. Style: flat vector, 2px rounded strokes, soft rounded shapes, single accent color (--primary), no gradients, no text. Subject: minimalist stopwatch/SLA dial with a highlighted 15-minute wedge in --primary-soft-2 paired with an outgoing reply chat bubble. Mood: crisp, speed-focused, trustworthy. Must work cleanly in light and dark modes across all 6 accent themes.",
+    "altTextKey": "Visuals.dashboard.responseTimeEmptyAlt",
+    "decorative": true,
+    "notes": "Desktop container spans 1078px wide; pairing the 240x160 vector with the centered empty-state copy eliminates the barren void."
+  },
+  {
+    "slotId": "properties-card-placeholder",
+    "route": "/properties",
+    "candidateIds": [3, 4, 5, 6, 7, 8, 9],
+    "type": "property-placeholder",
+    "priority": 5,
+    "format": "svg",
+    "size": {
+      "desktop": "360x170",
+      "mobile": "342x170"
+    },
+    "placement": "inside the top media slot (h-[170px]) of PropertyCard (Grid view on desktop and stacked cards on mobile) whenever a listing has no uploaded photo",
+    "concept": "Clean architectural elevation illustrations by property type (apartment tower, penthouse terrace, villa with garden, plotted land with map pin) over a faint blueprint grid.",
+    "generationPrompt": "Create a 4-variant set (apartment, penthouse, villa, plot) of 360x170 inline SVG property-placeholder illustrations for PropFlow (WaCRM), a Real Estate CRM for Indian property developers and brokerages. Palette: ONLY CSS vars var(--primary), var(--primary-soft), var(--primary-soft-2), var(--card), var(--card-2), var(--border), and var(--muted-foreground) — NEVER hardcode colors. Style: flat architectural vector, 2px rounded strokes, subtle blueprint grid lines at low opacity, single accent (--primary) for key roofline/pin highlights, no gradients, no text labels inside the SVG (the type badge stays in JSX). Subjects: (1) modern Indian multi-storey apartment tower, (2) stepped penthouse terrace with skyline horizon, (3) pitched-roof luxury villa with courtyard arch, (4) surveyed plot grid with location map pin. Mood: refined, architectural, high-trust. Must leave top-left and top-right corners uncluttered for the JSX Possession badge and Price overlay, and work in light and dark modes.",
+    "altTextKey": "Visuals.properties.placeholderAlt",
+    "decorative": true,
+    "notes": "Currently 7/7 seeded properties show a bare dotted box with a tiny icon on mobile cards and desktop Grid view. Keep top corners clear for 'Ready to Move' pill and '₹1.75Cr' text."
+  },
+  {
+    "slotId": "contacts-import-dropzone",
+    "route": "/contacts/import",
+    "candidateIds": [2],
+    "type": "onboarding-step",
+    "priority": 4,
+    "format": "svg",
+    "size": {
+      "desktop": "240x180",
+      "mobile": "180x135"
+    },
+    "placement": "centered inside the CSV/Excel upload dropzone above 'Select or drop a file to upload'",
+    "concept": "A clean spreadsheet sheet transforming into structured real-estate lead contact cards with a subtle phone-dedupe shield.",
+    "generationPrompt": "Create a 240x180 inline SVG illustration for the Contact CSV/Excel Import dropzone in PropFlow (WaCRM), a Real Estate CRM for Indian brokerages. Palette: ONLY CSS vars var(--primary), var(--primary-soft), var(--primary-soft-2), var(--card), var(--muted), var(--border), and var(--muted-foreground) — NEVER hardcode colors. Style: flat vector, 2px rounded strokes, soft rounded corners, single accent color (--primary), no gradients, no text. Subject: a tabular CSV file sheet with an upward/forward flow arrow turning into neat lead profile cards marked with a small check badge. Mood: effortless, organized, trustworthy. Must read cleanly in light and dark modes across all 6 accent themes.",
+    "altTextKey": "Visuals.contacts.importDropzoneAlt",
+    "decorative": true,
+    "notes": "Replaces the single generic upload circle inside the 487x380 dropzone; keep total height balanced so 'Browse Files' remains above the fold on 844px mobile."
+  },
+  {
+    "slotId": "agents-playground-empty",
+    "route": "/agents",
+    "candidateIds": [2],
+    "type": "empty-state",
+    "priority": 4,
+    "format": "svg",
+    "size": {
+      "desktop": "240x180",
+      "mobile": "180x135"
+    },
+    "placement": "centered above 'Send a message to see how your agent would reply.' inside the Playground simulation card",
+    "concept": "An AI co-pilot speech bubble drawing context from a property floor-plan & brochure card to answer buyer questions.",
+    "generationPrompt": "Create a 240x180 inline SVG empty-state illustration for the AI Agents Playground in PropFlow (WaCRM), a Real Estate CRM for Indian property teams. Palette: ONLY CSS vars var(--primary), var(--primary-soft), var(--primary-soft-2), var(--card), var(--muted), var(--border), and var(--muted-foreground) — NEVER hardcode colors. Style: flat vector, 2px rounded strokes, soft rounded shapes, single accent color (--primary), no gradients, no text. Subject: a friendly geometric AI assistant sparkle-bubble connected by a clean dotted arc to a property brochure / floor-plan card and an apartment tower outline. Avoid realistic human faces. Mood: intelligent, helpful, B2B professional. Must read cleanly in both light and dark modes.",
+    "altTextKey": "Visuals.agents.playgroundEmptyAlt",
+    "decorative": true,
+    "notes": "Desktop Playground card is 1088x650 with large vertical whitespace above the 4 prompt suggestion pills."
+  },
+  {
+    "slotId": "integrations-universal-email-banner",
+    "route": "/integrations",
+    "candidateIds": [2],
+    "type": "hero-banner",
+    "priority": 3,
+    "format": "svg",
+    "size": {
+      "desktop": "180x84",
+      "mobile": "120x64"
+    },
+    "placement": "right-aligned decorative graphic inside the Universal Capture Email banner card (hidden on narrow mobile if text wraps)",
+    "concept": "An inbound email envelope routing structured buyer inquiry cards into a central CRM house-pin node — zero third-party portal logos.",
+    "generationPrompt": "Create a 180x84 inline SVG banner graphic for Universal Capture Email in PropFlow (WaCRM), a Real Estate CRM. Palette: ONLY CSS vars var(--primary), var(--primary-soft), var(--primary-soft-2), var(--card), var(--border), and var(--muted-foreground) — NEVER hardcode colors. Style: flat vector, 2px rounded strokes, soft rounded shapes, single accent (--primary), no gradients, no text, and STRICTLY NO third-party logos (no Gmail, Meta, 99acres, MagicBricks, Housing, NoBroker, WhatsApp, or Instagram logos). Subject: a minimalist envelope feeding via two clean curved arrows into a rounded property-pin card. Mood: automated, reliable, technical. Must work in light and dark modes.",
+    "altTextKey": "Visuals.integrations.universalEmailAlt",
+    "decorative": true,
+    "notes": "Do NOT add illustrations to the portal integration tiles (#3-#12) — those must use official portal/Meta brand marks only."
+  },
+  {
+    "slotId": "settings-whatsapp-onboarding",
+    "route": "/settings?tab=whatsapp",
+    "candidateIds": [2, 3, 4],
+    "type": "onboarding-step",
+    "priority": 5,
+    "format": "svg",
+    "size": {
+      "desktop": "220x132",
+      "mobile": "160x96"
+    },
+    "placement": "right-aligned inside the 'Connect WhatsApp' onboarding card (above or beside the CTA on mobile)",
+    "concept": "A clean 3-node onboarding flow showing a verified business phone, webhook cloud sync, and customer chat bubble — using generic vector geometry rather than Meta/WhatsApp trademarked logos.",
+    "generationPrompt": "Create a 220x132 inline SVG onboarding illustration for the Connect WhatsApp setup card in PropFlow (WaCRM). Palette: ONLY CSS vars var(--primary), var(--primary-soft), var(--primary-soft-2), var(--sla-good), var(--card), var(--border), and var(--muted-foreground) — NEVER hardcode colors. Style: flat vector, 2px rounded strokes, soft rounded shapes, no gradients, no text, and DO NOT draw the official WhatsApp or Meta logos (keep it generic CRM messaging geometry). Subject: a sleek mobile phone frame with a verified check shield connected by a curved signal path to a desktop CRM chat card and a small building pin. Mood: fast, effortless setup, high-trust. Must look sharp in both light and dark modes.",
+    "altTextKey": "Visuals.settings.whatsappOnboardingAlt",
+    "decorative": true,
+    "notes": "Keep Meta/WhatsApp trademarked icons strictly to the official button/badge; this illustration clarifies the phone-to-CRM webhook link."
+  },
+  {
+    "slotId": "settings-api-upgrade-gate",
+    "route": "/settings?tab=api",
+    "candidateIds": [2],
+    "type": "empty-state",
+    "priority": 3,
+    "format": "svg",
+    "size": {
+      "desktop": "240x160",
+      "mobile": "180x120"
+    },
+    "placement": "centered above 'Upgrade to Pro for Developer API Access' inside the API keys gate card",
+    "concept": "A scoped API key token linking a webhook endpoint node and a PropFlow property-lead card.",
+    "generationPrompt": "Create a 240x160 inline SVG illustration for the Developer API Access gate in PropFlow (WaCRM), a B2B Real Estate CRM. Palette: ONLY CSS vars var(--primary), var(--primary-soft), var(--primary-soft-2), var(--card), var(--muted), var(--border), and var(--muted-foreground) — NEVER hardcode colors. Style: flat vector, 2px rounded strokes, soft rounded geometry, single accent (--primary), no gradients, no text inside SVG. Subject: a clean geometric key icon beside two connected API endpoint nodes and a subtle lock shield. Mood: developer-grade, secure, modern. Must read cleanly in both light and dark modes.",
+    "altTextKey": "Visuals.settings.apiUpgradeAlt",
+    "decorative": true,
+    "notes": "Replaces the small circular padlock icon inside an 860x328 empty card."
+  },
+  {
+    "slotId": "settings-members-invitations-empty",
+    "route": "/settings?tab=members",
+    "candidateIds": [4, 5, 6, 7],
+    "type": "empty-state",
+    "priority": 3,
+    "format": "svg",
+    "size": {
+      "desktop": "200x120",
+      "mobile": "160x96"
+    },
+    "placement": "centered above 'No pending invitations.' inside the Pending invitations card",
+    "concept": "An open invite envelope with a shareable link node and abstract agent silhouette.",
+    "generationPrompt": "Create a 200x120 inline SVG empty-state illustration for Pending Invitations in PropFlow (WaCRM). Palette: ONLY CSS vars var(--primary), var(--primary-soft), var(--primary-soft-2), var(--card), var(--muted), var(--border), and var(--muted-foreground) — NEVER hardcode colors. Style: flat vector, 2px rounded strokes, soft rounded geometry, single accent (--primary), no gradients, no text. Subject: a minimal envelope paired with a chain-link pill and an abstract silhouette avatar circle (no realistic faces). Mood: welcoming, collaborative, clean. Must read cleanly in light and dark modes.",
+    "altTextKey": "Visuals.settings.pendingInvitesEmptyAlt",
+    "decorative": true,
+    "notes": "Keep compact (<=120px height) since it sits below the active team members list."
+  },
+  {
+    "slotId": "settings-audit-logs-empty",
+    "route": "/settings?tab=audit-logs",
+    "candidateIds": [2, 3, 4, 5],
+    "type": "empty-state",
+    "priority": 3,
+    "format": "svg",
+    "size": {
+      "desktop": "220x140",
+      "mobile": "160x105"
+    },
+    "placement": "centered above 'No audit events recorded yet.' inside the Audit Logs empty box",
+    "concept": "A security shield resting beside a clean immutable timeline ledger card with checkmark rows.",
+    "generationPrompt": "Create a 220x140 inline SVG empty-state illustration for Audit Logs in PropFlow (WaCRM), a B2B Real Estate CRM. Palette: ONLY CSS vars var(--primary), var(--primary-soft), var(--primary-soft-2), var(--card), var(--muted), var(--border), and var(--muted-foreground) — NEVER hardcode colors. Style: flat vector, 2px rounded strokes, soft rounded geometry, single accent (--primary), no gradients, no text. Subject: a geometric security shield overlapping a tidy 3-row timeline ledger card with subtle circle markers. Mood: compliant, calm, trustworthy. Must read cleanly in light and dark modes.",
+    "altTextKey": "Visuals.settings.auditLogsEmptyAlt",
+    "decorative": true,
+    "notes": "Replaces the single muted shield icon inside the 860x188 empty card."
+  },
+  {
+    "slotId": "landing-hero-visual",
+    "route": "/",
+    "candidateIds": [1],
+    "type": "hero-banner",
+    "priority": 5,
+    "format": "svg",
+    "size": {
+      "desktop": "960x320",
+      "mobile": "358x180"
+    },
+    "placement": "centered below the primary hero CTAs ('Start Free Trial' / 'Sign in to workspace') above the 'Built for modern property teams' band",
+    "concept": "A clean architectural workflow diagram showing an Indian skyline & property card connecting via WhatsApp-style inquiry bubbles to a booked site-visit calendar pin.",
+    "generationPrompt": "Create a 960x320 inline SVG hero product-story illustration (scales cleanly to 358x180 on mobile) for the PropFlow (WaCRM) public landing page, a WhatsApp-first B2B Real Estate CRM for Indian developers and brokers. Palette: ONLY CSS vars var(--primary), var(--primary-soft), var(--primary-soft-2), var(--card), var(--card-2), var(--muted), var(--border), and var(--foreground) — NEVER hardcode colors. Style: flat vector, 2px rounded strokes, soft rounded card geometry (--radius 0.625rem), single accent color (--primary) with subtle tints, no gradients, no readable text or numbers inside the SVG. Subject: three connected abstract UI-style motif panels — left: Indian apartment towers & floor-plan grid; center: WhatsApp-style chat bubbles with a ₹ budget tag; right: site-visit calendar with a location pin and handshake badge — linked by clean dashed connector paths. Mood: modern, trustworthy, high-conversion B2B SaaS. Must read cleanly in both light and dark modes.",
+    "altTextKey": "Visuals.landing.heroDiagramAlt",
+    "decorative": false,
+    "notes": "Adds immediate visual comprehension to the text-only landing hero without baking unlocalized English copy into the artwork."
+  },
+  {
+    "slotId": "auth-login-signup-panel",
+    "route": "/login",
+    "candidateIds": [1],
+    "type": "auth-panel",
+    "priority": 4,
+    "format": "webp",
+    "size": {
+      "desktop": "640x900",
+      "mobile": "0x0"
+    },
+    "placement": "left or right split-screen decorative panel on lg+ viewports (hidden below lg so mobile /login, /signup, /forgot-password stay focused)",
+    "concept": "A refined abstract geometric composition of warm-lit Indian residential towers, architectural blueprint lines, and a calm WhatsApp-to-keys visual metaphor.",
+    "generationPrompt": "Generate a calm, editorial flat-vector / architectural illustration (portrait 640x900) for the desktop split-screen side panel of PropFlow, a B2B Real Estate CRM for Indian property developers and brokerages. Palette: clean light-slate and deep-blue/cobalt tones harmonious with #2563eb primary accent, soft #eff6ff tints, subtle #e5e7eb architectural grid lines, no harsh neon or multi-stop glossy gradients, NO text or words anywhere in the image. Subject: minimalist geometric Indian high-rise apartment towers, subtle balcony lines, a stylized house map pin, and soft overlapping speech-bubble geometry suggesting calm client conversations leading to property handover keys. People: none or subtle abstract silhouettes only (no realistic faces). Mood: professional, warm, optimistic, high-trust B2B SaaS. Never childish.",
+    "altTextKey": "Visuals.auth.sidePanelAlt",
+    "decorative": true,
+    "notes": "Shared across (auth) layout (/login, /signup, /forgot-password). Currently desktop renders a 448px card centered in a blank 1440x900 canvas; hide panel on <lg so mobile stays compact. Provide dark-mode container overlay or subtle border so raster edges blend cleanly."
+  },
+  {
+    "slotId": "error-offline-and-reset",
+    "route": "/offline",
+    "candidateIds": [1],
+    "type": "error-page",
+    "priority": 4,
+    "format": "svg",
+    "size": {
+      "desktop": "200x140",
+      "mobile": "160x112"
+    },
+    "placement": "centered above the headline inside the /offline and /reset-password (expired token) status cards",
+    "concept": "Two clean status spot illustrations: a muted residential skyline with a disconnected signal wave (/offline), and a broken key-link node (/reset-password invalid/expired).",
+    "generationPrompt": "Create two 200x140 inline SVG status illustrations (160x112 mobile) for PropFlow (WaCRM): (A) offline state and (B) expired/invalid reset link state. Palette: ONLY CSS vars var(--primary), var(--primary-soft), var(--sla-critical), var(--muted), var(--border), and var(--muted-foreground) — NEVER hardcode colors. Style: flat vector, 2px rounded strokes, soft rounded shapes, no gradients, no text. Subjects: (A) subtle apartment skyline with a crossed-out Wi-Fi/signal wave arc; (B) rounded key/padlock silhouette with a broken link node. Mood: reassuring, clear, non-alarmist. Must read cleanly in both light and dark modes.",
+    "altTextKey": "Visuals.status.offlineOrExpiredAlt",
+    "decorative": true,
+    "notes": "Replaces the small 48px icon badge on /offline and /reset-password (invalid link) cards while keeping the primary CTA above the fold on mobile."
+  },
+  {
+    "slotId": "contacts-avatar-fallback",
+    "route": "/contacts",
+    "candidateIds": [3, 13, 14],
+    "type": "avatar-fallback",
+    "priority": 3,
+    "format": "svg",
+    "size": {
+      "desktop": "36x36",
+      "mobile": "40x40"
+    },
+    "placement": "inside the circular lead avatar when a contact has no name and only a numeric phone number (avoiding ugly '9' initials)",
+    "concept": "A crisp abstract geometric person-silhouette + tiny phone-lead mark inside the avatar circle whenever initials resolve to digits.",
+    "generationPrompt": "Create a 36x36 inline SVG avatar-fallback glyph for phone-only leads in PropFlow (WaCRM). Palette: use currentColor and var(--primary-soft) / var(--muted) — NEVER hardcode colors. Style: flat vector, 2px rounded strokes, matching lucide-react stroke weight, no gradients, no text. Subject: minimalist geometric head-and-shoulders silhouette (abstract, no facial features) inside a clean ring. Mood: clean, neutral, scannable in dense tables. Must maintain contrast on light and dark avatar tints.",
+    "altTextKey": "Visuals.contacts.avatarFallbackAlt",
+    "decorative": true,
+    "notes": "Only triggered when contact.name is missing or starts with digits (e.g. '919780010259' currently shows '9'). Do not add visuals to named initials or table cells."
+  }
+]
+
