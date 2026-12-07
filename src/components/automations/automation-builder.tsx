@@ -788,7 +788,7 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
   }
 
   return (
-    <div className="bg-background fixed inset-0 flex flex-col">
+    <div className="bg-background fixed inset-0 z-50 flex flex-col">
       {/* Top bar. At sub-sm widths the "Active" label is hidden and the
           switch moves to the right of the save button, so the name input
           gets maximum width. */}
@@ -1401,7 +1401,7 @@ function StepEditor({
       return (
         <FieldBlock label={t('config.messageText')}>
           <Textarea
-            value={(cfg.text as string) ?? ''}
+            value={(cfg.text as string) ?? (cfg.body as string) ?? ''}
             onChange={(e) => set({ text: e.target.value })}
             placeholder={t('config.placeholderMessageText')}
             className="bg-muted text-foreground min-h-24"
@@ -1853,7 +1853,11 @@ function previewFor(
 ): string {
   switch (step.step_type) {
     case 'send_message':
-      return (step.step_config.text as string) || t('previewEmptyText');
+      return (
+        (step.step_config.text as string) ||
+        (step.step_config.body as string) ||
+        t('previewEmptyText')
+      );
     case 'send_buttons':
     case 'send_list':
       return (

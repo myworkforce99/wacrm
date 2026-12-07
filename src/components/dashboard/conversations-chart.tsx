@@ -43,9 +43,12 @@ export function ConversationsChart({
     const arr = data ?? [];
     const max = arr.reduce((m, p) => Math.max(m, p.incoming, p.outgoing), 0);
     const ceil = niceCeil(max);
-    const ticks = [0, ceil / 4, ceil / 2, (3 * ceil) / 4, ceil].map((v) =>
-      Math.round(v)
-    );
+    const ticks =
+      ceil <= 5
+        ? Array.from({ length: ceil + 1 }, (_, i) => i)
+        : [0, ceil / 4, ceil / 2, (3 * ceil) / 4, ceil].map((v) =>
+            Math.round(v)
+          );
     // De-dupe when the series is flat 0.
     return { maxY: ceil, niceTicks: Array.from(new Set(ticks)) };
   }, [data]);
@@ -95,8 +98,8 @@ export function ConversationsChart({
       </div>
 
       <footer className="border-border text-muted-foreground flex items-center gap-4 border-t px-5 py-3 text-xs">
-        <LegendDot color="hsl(var(--chart-2))" label={t('incoming')} />
-        <LegendDot color="hsl(var(--chart-1))" label={t('outgoing')} />
+        <LegendDot color="var(--chart-2)" label={t('incoming')} />
+        <LegendDot color="var(--chart-1)" label={t('outgoing')} />
       </footer>
     </section>
   );
@@ -277,7 +280,7 @@ function LineSvg({
         <path
           d={outgoingPath}
           fill="none"
-          stroke="hsl(var(--chart-1))"
+          stroke="var(--chart-1)"
           strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -286,7 +289,7 @@ function LineSvg({
         <path
           d={incomingPath}
           fill="none"
-          stroke="hsl(var(--chart-2))"
+          stroke="var(--chart-2)"
           strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -307,13 +310,13 @@ function LineSvg({
               cx={hoverX}
               cy={yFor(data[hover.idx].incoming)}
               r={3.5}
-              fill="hsl(var(--chart-2))"
+              fill="var(--chart-2)"
             />
             <circle
               cx={hoverX}
               cy={yFor(data[hover.idx].outgoing)}
               r={3.5}
-              fill="hsl(var(--chart-1))"
+              fill="var(--chart-1)"
             />
           </g>
         )}
@@ -333,7 +336,7 @@ function LineSvg({
           </div>
           <div className="mt-1 flex flex-col gap-0.5">
             <span className="flex items-center gap-1.5 text-blue-500 dark:text-blue-400">
-              <span className="inline-block h-1.5 w-1.5 rounded-full bg-[hsl(var(--chart-2))]" />
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--chart-2)]" />
               {t('tooltipIncoming', { count: hovered.incoming })}
             </span>
             <span className="text-primary flex items-center gap-1.5">

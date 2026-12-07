@@ -386,9 +386,11 @@ async function runStep(
 
   switch (step.step_type) {
     case 'send_message': {
-      const cfg = step.step_config as SendMessageStepConfig;
+      const cfg = step.step_config as SendMessageStepConfig & {
+        body?: string;
+      };
       if (!args.contactId) throw new Error('send_message needs a contact');
-      const text = interpolate(cfg.text, args);
+      const text = interpolate(cfg.text ?? cfg.body, args);
       if (!text.trim()) throw new Error('send_message has empty text');
       const conversationId = await resolveConversationId(args);
       const { whatsapp_message_id } = await engineSendText({

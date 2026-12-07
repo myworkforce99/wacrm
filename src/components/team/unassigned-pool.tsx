@@ -57,7 +57,7 @@ export function UnassignedPool() {
     const { data: profiles } = await supabase
       .from('profiles')
       .select('user_id, full_name, is_available')
-      .eq('account_role', 'agent');
+      .in('account_role', ['owner', 'admin', 'agent']);
 
     if (profiles) {
       const agentIds = profiles.map((p) => p.user_id);

@@ -1047,8 +1047,8 @@ export function MessageThread({
     >
       {/* Header — solid card surface sits on top of the doodle so the
           name/avatar/dropdowns stay legible. */}
-      <div className="border-border bg-card flex items-center justify-between gap-1.5 border-b px-2.5 py-2.5 sm:px-4 sm:py-3">
-        <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
+      <div className="border-border bg-card flex items-center justify-between gap-2 border-b px-2.5 py-2.5 sm:px-4 sm:py-3">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2.5">
           {/* Back-to-list button — mobile only. Hidden on lg+ where the
               conversation list is always visible next to the thread. */}
           {onBack && (
@@ -1113,11 +1113,11 @@ export function MessageThread({
               </div>
             </div>
           </div>
-          {/* Session timer badge — desktop only (md+) */}
+          {/* Session timer badge — wide desktop only (2xl+ to keep 3-pane header uncrowded) */}
           <Badge
             variant="outline"
             className={cn(
-              'border-border ml-1 hidden shrink-0 gap-1 text-[10px] sm:ml-2 md:inline-flex',
+              'border-border ml-1 hidden shrink-0 gap-1 text-[10px] 2xl:inline-flex',
               sessionInfo.expired ? 'text-red-400' : 'text-primary'
             )}
           >
@@ -1127,7 +1127,7 @@ export function MessageThread({
           {conversation.first_unanswered_at && (
             <SlaBadge
               firstUnansweredAt={conversation.first_unanswered_at}
-              className="ml-1 hidden shrink-0 px-2 py-0.5 text-[10px] md:inline-flex"
+              className="ml-1 hidden shrink-0 px-2 py-0.5 text-[10px] 2xl:inline-flex"
             />
           )}
         </div>
@@ -1262,7 +1262,7 @@ export function MessageThread({
                 )}
               >
                 <UserPlus className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">{assignLabel}</span>
+                <span className="hidden 2xl:inline">{assignLabel}</span>
                 <ChevronDown className="h-3 w-3" />
               </DropdownMenuTrigger>
               <DropdownMenuContent

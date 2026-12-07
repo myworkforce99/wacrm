@@ -3166,7 +3166,7 @@
     },
     "portals": {
       "99acres": {
-        "instructions": "1. Log in to your 99acres Proptiger account.\n2. Go to Profile > Notification Settings.\n3. Add the capture email above to the 'CC Email' field (or paste the Webhook URL above in Partner API settings).\n4. Save settings and click Send Test Lead."
+        "instructions": "1. Log in to your 99acres account.\n2. Go to Profile > Notification Settings.\n3. Add the capture email above to the 'CC Email' field (or paste the Webhook URL above in Partner API settings).\n4. Save settings and click Send Test Lead."
       },
       "MagicBricks": {
         "instructions": "1. Log in to your MagicBricks Agent dashboard.\n2. Go to Settings > Lead Alerts.\n3. Add the capture email above to 'Additional Email' (or configure the Webhook URL above for GET/POST push).\n4. Save settings and click Send Test Lead."

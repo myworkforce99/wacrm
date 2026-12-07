@@ -1066,7 +1066,7 @@ export default function SiteVisitsPage() {
 
     const concluded = completedCount + noShowCount;
     const completionRate =
-      concluded > 0 ? Math.round((completedCount / concluded) * 100) : 100;
+      concluded > 0 ? Math.round((completedCount / concluded) * 100) : 0;
 
     return {
       total,

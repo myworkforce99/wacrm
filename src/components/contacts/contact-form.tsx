@@ -442,9 +442,10 @@ export function ContactForm({
   );
 
   async function onFormSubmit(values: ContactFormValues) {
+    const normalizedPhone = parseInternationalPhone(values.phone);
     const phoneChanged =
       !isEdit || values.phone.trim() !== (contact?.phone ?? '');
-    if (phoneChanged && !parseInternationalPhone(values.phone)) {
+    if (phoneChanged && !normalizedPhone) {
       toast.error(t('phoneNeedsCountryCode'));
       return;
     }
@@ -454,6 +455,7 @@ export function ContactForm({
       return;
     }
 
+    const finalPhone = normalizedPhone ?? values.phone.trim();
     setSaving(true);
 
     try {
@@ -473,7 +475,7 @@ export function ContactForm({
           .from('contacts')
           .update({
             name: values.name.trim() || null,
-            phone: values.phone.trim(),
+            phone: finalPhone,
             email: values.email?.trim() || null,
             company: values.company?.trim() || null,
             updated_at: new Date().toISOString(),
@@ -487,7 +489,7 @@ export function ContactForm({
             user_id: user.id,
             account_id: accountId,
             name: values.name.trim() || null,
-            phone: values.phone.trim(),
+            phone: finalPhone,
             email: values.email?.trim() || null,
             company: values.company?.trim() || null,
           })
@@ -604,7 +606,23 @@ export function ContactForm({
         selectedPipelineId ||
         (stages.length > 0 ? stages[0].pipeline_id : null);
 
-      if (existingDealId) {
+      let targetDealId = existingDealId;
+      if (!targetDealId) {
+        // `on_contact_created_lifecycle()` trigger auto-creates a default deal on insert.
+        // Look it up so we update it rather than inserting a duplicate.
+        const { data: autoDeal } = await supabase
+          .from('deals')
+          .select('id')
+          .eq('contact_id', contactId)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (autoDeal?.id) {
+          targetDealId = autoDeal.id;
+        }
+      }
+
+      if (targetDealId) {
         const dealUpdates: Record<string, unknown> = {
           updated_at: new Date().toISOString(),
         };
@@ -617,25 +635,26 @@ export function ContactForm({
         if (parsedMax || parsedMin) {
           dealUpdates.value = parsedMax || parsedMin || 0;
         }
-        await supabase
+        const { error: dealUpdateErr } = await supabase
           .from('deals')
           .update(dealUpdates)
-          .eq('id', existingDealId);
+          .eq('id', targetDealId);
+        if (dealUpdateErr) throw dealUpdateErr;
       } else if (resolvedStageId && resolvedPipelineId) {
-        // Create initial deal if stage or agent assignment was picked
-        await supabase.from('deals').insert({
+        // Create initial deal if none was auto-created by trigger
+        const { error: dealInsertErr } = await supabase.from('deals').insert({
+          account_id: accountId,
           user_id: user.id,
           pipeline_id: resolvedPipelineId,
           stage_id: resolvedStageId,
           contact_id: contactId,
-          assigned_to: !!values.assigned_agent_id
-            ? values.assigned_agent_id
-            : null,
-          title: `${values.name.trim() || values.phone.trim()} - Requirement`,
+          assigned_to: values.assigned_agent_id || null,
+          title: `${values.name.trim() || finalPhone} - Requirement`,
           value: parsedMax || parsedMin || 0,
           currency: 'INR',
           status: 'open',
         });
+        if (dealInsertErr) throw dealInsertErr;
       }
 
       // 6. Optional: Add Note if provided

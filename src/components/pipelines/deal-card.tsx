@@ -191,10 +191,13 @@ export function DealCard({
           </div>
 
           {/* Footer: Assignee & Desktop Action Buttons */}
-          <div className="border-border/40 mt-3 flex items-center justify-between border-t pt-2">
-            <div className="flex items-center gap-1.5">
+          <div className="border-border/40 mt-3 flex items-center justify-between gap-2 border-t pt-2">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
               {assigneeLabel ? (
-                <div className="flex items-center gap-1" title={assigneeLabel}>
+                <div
+                  className="flex min-w-0 items-center gap-1"
+                  title={assigneeLabel}
+                >
                   <Avatar className="h-5 w-5 shrink-0">
                     <AvatarFallback
                       className="text-[9px] font-bold text-white"
@@ -203,12 +206,12 @@ export function DealCard({
                       {initialsForName(assigneeLabel)}
                     </AvatarFallback>
                   </Avatar>
-                  <span className="text-muted-foreground max-w-[120px] truncate text-[11px]">
+                  <span className="text-muted-foreground truncate text-[11px]">
                     {assigneeLabel.split(' ')[0]}
                   </span>
                 </div>
               ) : (
-                <span className="text-muted-foreground text-[10px] italic">
+                <span className="text-muted-foreground truncate text-[10px] italic">
                   Unassigned
                 </span>
               )}
@@ -217,7 +220,7 @@ export function DealCard({
             {/* Quick action buttons with touch-friendly tap targets */}
             {!isOverlay && (
               <div
-                className="flex items-center gap-1.5"
+                className="flex shrink-0 items-center gap-1"
                 onClick={(e) => e.stopPropagation()}
                 onPointerDown={(e) => e.stopPropagation()}
               >
@@ -225,9 +228,9 @@ export function DealCard({
                   <Link
                     href={`/inbox?contactId=${deal.contact.id}`}
                     title={t('chatWhatsAppTooltip')}
-                    className="flex size-8.5 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 shadow-2xs transition-all hover:bg-emerald-500/20 active:scale-95 dark:text-emerald-400"
+                    className="flex size-7.5 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 shadow-2xs transition-all hover:bg-emerald-500/20 active:scale-95 dark:text-emerald-400"
                   >
-                    <MessageCircle className="h-4 w-4" />
+                    <MessageCircle className="h-3.5 w-3.5" />
                   </Link>
                 )}
 
@@ -235,9 +238,9 @@ export function DealCard({
                   <a
                     href={`tel:${deal.contact.phone}`}
                     title={t('callTooltip')}
-                    className="flex size-8.5 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 shadow-2xs transition-all hover:bg-blue-500/20 active:scale-95 dark:text-blue-400"
+                    className="flex size-7.5 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 shadow-2xs transition-all hover:bg-blue-500/20 active:scale-95 dark:text-blue-400"
                   >
-                    <Phone className="h-4 w-4" />
+                    <Phone className="h-3.5 w-3.5" />
                   </a>
                 )}
 
@@ -249,9 +252,9 @@ export function DealCard({
                       onScheduleVisit(deal);
                     }}
                     title={t('scheduleVisitTooltip')}
-                    className="flex size-8.5 cursor-pointer items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 shadow-2xs transition-all hover:bg-amber-500/20 active:scale-95 dark:text-amber-400"
+                    className="flex size-7.5 cursor-pointer items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 shadow-2xs transition-all hover:bg-amber-500/20 active:scale-95 dark:text-amber-400"
                   >
-                    <CalendarPlus className="h-4 w-4" />
+                    <CalendarPlus className="h-3.5 w-3.5" />
                   </button>
                 )}
 
@@ -263,9 +266,9 @@ export function DealCard({
                       onMove(deal);
                     }}
                     title={t('moveStageTooltip')}
-                    className="text-muted-foreground hover:text-foreground bg-muted hover:bg-muted/80 flex size-8.5 cursor-pointer items-center justify-center rounded-lg shadow-2xs transition-all active:scale-95"
+                    className="text-muted-foreground hover:text-foreground bg-muted hover:bg-muted/80 flex size-7.5 cursor-pointer items-center justify-center rounded-lg shadow-2xs transition-all active:scale-95"
                   >
-                    <ArrowRightLeft className="h-4 w-4" />
+                    <ArrowRightLeft className="h-3.5 w-3.5" />
                   </button>
                 )}
               </div>

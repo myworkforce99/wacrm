@@ -718,6 +718,7 @@ export function MessageComposer({
           <DropdownMenu>
             <DropdownMenuTrigger
               disabled={inputsDisabled || busy}
+              aria-label={t('attachMedia')}
               title={
                 readOnly
                   ? t('readOnlyTitle')
@@ -762,6 +763,7 @@ export function MessageComposer({
           <DropdownMenu>
             <DropdownMenuTrigger
               disabled={inputsDisabled}
+              aria-label={t('moreActions')}
               title={
                 readOnly
                   ? t('readOnlyTitle')
@@ -788,7 +790,7 @@ export function MessageComposer({
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="sm:hidden"
-                disabled={readOnly || drafting}
+                disabled={readOnly || drafting || sessionExpired}
                 onClick={handleDraft}
               >
                 <Sparkles className="mr-2 h-4 w-4" />
@@ -810,6 +812,7 @@ export function MessageComposer({
             size="sm"
             canAct={!readOnly && !isLocked}
             gateReason={t('gateSendMessages')}
+            aria-label={t('sendTemplate')}
             title={readOnly ? undefined : t('sendTemplate')}
             className="text-muted-foreground hover:text-foreground hidden h-9 w-9 shrink-0 p-0 sm:inline-flex"
             onClick={onOpenTemplates}
@@ -822,7 +825,8 @@ export function MessageComposer({
             size="sm"
             canAct={!readOnly && !isLocked}
             gateReason={t('gateSendMessages')}
-            disabled={drafting || isLocked}
+            disabled={drafting || isLocked || sessionExpired}
+            aria-label={t('draftWithAI')}
             title={readOnly ? undefined : t('draftWithAI')}
             className="text-muted-foreground hover:text-primary hidden h-9 w-9 shrink-0 p-0 sm:inline-flex"
             onClick={handleDraft}
@@ -868,6 +872,7 @@ export function MessageComposer({
             canAct={!readOnly && !isLocked}
             gateReason={t('gateSendMessages')}
             disabled={!text.trim() || sessionExpired || sending || isLocked}
+            aria-label={t('send')}
             onClick={handleSend}
             className="bg-primary hover:bg-primary/90 h-9 w-9 shrink-0 p-0 disabled:opacity-40"
           >

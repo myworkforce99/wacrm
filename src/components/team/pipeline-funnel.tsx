@@ -121,7 +121,7 @@ export function PipelineFunnelChart() {
                 {data.map((_, index) => (
                   <Cell
                     key={`cell-${index}`}
-                    fill={`hsl(var(--chart-${(index % 5) + 1}))`}
+                    fill={`var(--chart-${(index % 5) + 1})`}
                   />
                 ))}
               </Bar>

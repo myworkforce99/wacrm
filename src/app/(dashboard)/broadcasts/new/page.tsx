@@ -114,6 +114,10 @@ export default function NewBroadcastPage() {
       audience_filter: {
         type: audience.type,
         tagIds: audience.tagIds,
+        customField: audience.customField,
+        leadSegment: audience.leadSegment,
+        excludeTagIds: audience.excludeTagIds,
+        csvContacts: audience.csvContacts,
       },
       status: 'draft',
       total_recipients: 0,

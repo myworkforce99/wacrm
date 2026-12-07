@@ -47,25 +47,34 @@ export function PostCalendar({
   );
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
-  // Filter posts that have a scheduled date
+  // Filter posts that have a scheduled date (or were published immediately)
   const scheduledPosts = useMemo(() => {
-    return posts.filter(
-      (p) =>
-        Boolean(p.scheduled_at) &&
+    return posts.filter((p) => {
+      const dateStr =
+        p.scheduled_at ??
+        (p.status === 'published' ? (p.last_attempt_at ?? p.created_at) : null);
+      return (
+        Boolean(dateStr) &&
         (p.status === 'scheduled' ||
           p.status === 'draft' ||
           p.status === 'published' ||
           p.status === 'failed' ||
           p.status === 'publishing')
-    );
+      );
+    });
   }, [posts]);
 
   // Map of YYYY-MM-DD -> SocialPost[]
   const postsByDate = useMemo(() => {
     const map = new Map<string, SocialPost[]>();
     for (const post of scheduledPosts) {
-      if (!post.scheduled_at) continue;
-      const dateKey = isoToLocalDateKey(post.scheduled_at);
+      const dateStr =
+        post.scheduled_at ??
+        (post.status === 'published'
+          ? (post.last_attempt_at ?? post.created_at)
+          : null);
+      if (!dateStr) continue;
+      const dateKey = isoToLocalDateKey(dateStr);
       const existing = map.get(dateKey) ?? [];
       existing.push(post);
       map.set(dateKey, existing);
