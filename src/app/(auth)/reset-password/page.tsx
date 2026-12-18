@@ -15,7 +15,6 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import {
-  AlertTriangle,
   ArrowRight,
   CheckCircle,
   Eye,
@@ -23,6 +22,7 @@ import {
   KeyRound,
   Loader2,
 } from 'lucide-react';
+import { ErrorIllustration } from '@/components/visuals';
 
 const MIN_PASSWORD = 8;
 
@@ -132,9 +132,10 @@ function ResetPasswordInner() {
       <div className="bg-background flex min-h-screen items-center justify-center px-4">
         <Card className="border-border bg-card w-full max-w-md">
           <CardHeader className="items-center text-center">
-            <div className="bg-destructive/10 mb-2 flex h-12 w-12 items-center justify-center rounded-xl">
-              <AlertTriangle className="text-destructive h-6 w-6" />
-            </div>
+            <ErrorIllustration
+              variant="reset-expired"
+              className="mb-2 h-24 md:h-28"
+            />
             <CardTitle className="text-foreground text-xl">
               {t('expiredLinkTitle')}
             </CardTitle>

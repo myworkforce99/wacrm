@@ -101,7 +101,9 @@ const slug = (r) => {
 
 async function ensureLogin(browser) {
   if (fsSync.existsSync(STORAGE_STATE)) return;
-  console.log('No saved session. Log in in the opened window; it will continue automatically.');
+  console.log(
+    'No saved session. Log in in the opened window; it will continue automatically.'
+  );
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await page.goto(`${BASE_URL}/login`);
@@ -121,13 +123,23 @@ function detectCandidates() {
   const cssPath = (el) => {
     const parts = [];
     let cur = el;
-    while (cur && cur.nodeType === 1 && parts.length < 5 && cur !== document.body) {
-      if (cur.id) { parts.unshift(`#${cur.id}`); break; }
+    while (
+      cur &&
+      cur.nodeType === 1 &&
+      parts.length < 5 &&
+      cur !== document.body
+    ) {
+      if (cur.id) {
+        parts.unshift(`#${cur.id}`);
+        break;
+      }
       const slot = cur.getAttribute('data-slot');
       let part = cur.tagName.toLowerCase();
       if (slot) part += `[data-slot="${slot}"]`;
       else if (cur.parentElement) {
-        const sibs = [...cur.parentElement.children].filter((c) => c.tagName === cur.tagName);
+        const sibs = [...cur.parentElement.children].filter(
+          (c) => c.tagName === cur.tagName
+        );
         if (sibs.length > 1) part += `:nth-of-type(${sibs.indexOf(cur) + 1})`;
       }
       parts.unshift(part);
@@ -142,7 +154,12 @@ function detectCandidates() {
     const r = el.getBoundingClientRect();
     if (r.width < min.w || r.height < min.h) return;
     const cs = getComputedStyle(el);
-    if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return;
+    if (
+      cs.display === 'none' ||
+      cs.visibility === 'hidden' ||
+      cs.opacity === '0'
+    )
+      return;
     // Ignore the app chrome (sidebar, bottom nav, desktop header, mobile top app bar).
     if (el.closest('nav, aside, header')) return;
     if (!kinds) {
@@ -151,14 +168,18 @@ function detectCandidates() {
     }
     kinds.add(kind);
     const hasVisual =
-      !!el.querySelector('img, picture, canvas, video, svg:not(.lucide):not([class*="lucide"])') ||
+      !!el.querySelector(
+        'img, picture, canvas, video, svg:not(.lucide):not([class*="lucide"])'
+      ) ||
       (cs.backgroundImage && cs.backgroundImage !== 'none');
     out.push({
       kind,
       selector: cssPath(el),
       rect: {
-        x: Math.round(r.left + scrollX), y: Math.round(r.top + scrollY),
-        w: Math.round(r.width), h: Math.round(r.height),
+        x: Math.round(r.left + scrollX),
+        y: Math.round(r.top + scrollY),
+        w: Math.round(r.width),
+        h: Math.round(r.height),
       },
       text: (el.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 120),
       hasVisual,
@@ -172,24 +193,42 @@ function detectCandidates() {
   root.querySelectorAll('h1').forEach((h) => {
     if (h.closest('nav, aside, header')) return;
     const box = h.closest('div');
-    if (box) add(box.parentElement && box.parentElement !== root ? box.parentElement : box, 'page-header', { w: 200, h: 40 });
+    if (box)
+      add(
+        box.parentElement && box.parentElement !== root
+          ? box.parentElement
+          : box,
+        'page-header',
+        { w: 200, h: 40 }
+      );
   });
 
   // Banners / alerts
-  root.querySelectorAll('[role="alert"], [role="status"], [class*="banner"], [class*="alert"]')
+  root
+    .querySelectorAll(
+      '[role="alert"], [role="status"], [class*="banner"], [class*="alert"]'
+    )
     .forEach((el) => add(el, 'banner-or-alert', { w: 160, h: 32 }));
 
   // Empty states
-  const emptyRe = /(^|\s)(no [\w ]+|nothing|empty|get started|no results|yet|not connected|no data)\b/i;
+  const emptyRe =
+    /(^|\s)(no [\w ]+|nothing|empty|get started|no results|yet|not connected|no data)\b/i;
   root.querySelectorAll('div, section, p').forEach((el) => {
     const t = (el.innerText || '').trim();
-    if (t.length > 0 && t.length < 160 && el.children.length <= 6 && emptyRe.test(t)) {
+    if (
+      t.length > 0 &&
+      t.length < 160 &&
+      el.children.length <= 6 &&
+      emptyRe.test(t)
+    ) {
       add(el, 'empty-state', { w: 120, h: 40 });
     }
   });
 
   // Tables and long lists (usually NOT decorated, flagged so the LLM can skip them)
-  root.querySelectorAll('table, [role="table"], [role="grid"]').forEach((el) => add(el, 'table'));
+  root
+    .querySelectorAll('table, [role="table"], [role="grid"]')
+    .forEach((el) => add(el, 'table'));
   root.querySelectorAll('ul, ol, [role="list"]').forEach((el) => {
     if (el.children.length >= 3) add(el, 'list');
   });
@@ -199,7 +238,9 @@ function detectCandidates() {
     const cs = getComputedStyle(el);
     const rounded = px(cs.borderTopLeftRadius) >= 8;
     const outlined = px(cs.borderTopWidth) > 0 || cs.boxShadow !== 'none';
-    const filled = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent';
+    const filled =
+      cs.backgroundColor !== 'rgba(0, 0, 0, 0)' &&
+      cs.backgroundColor !== 'transparent';
     if (rounded && (outlined || filled)) add(el, 'card', { w: 200, h: 80 });
   });
 
@@ -212,8 +253,16 @@ function detectCandidates() {
 function drawOverlay(cands) {
   const wrap = document.createElement('div');
   wrap.id = '__audit_overlay';
-  wrap.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:2147483647';
-  const colors = { card: '#2563eb', 'empty-state': '#dc2626', 'banner-or-alert': '#d97706', 'page-header': '#7c3aed', table: '#6b7280', list: '#059669' };
+  wrap.style.cssText =
+    'position:absolute;inset:0;pointer-events:none;z-index:2147483647';
+  const colors = {
+    card: '#2563eb',
+    'empty-state': '#dc2626',
+    'banner-or-alert': '#d97706',
+    'page-header': '#7c3aed',
+    table: '#6b7280',
+    list: '#059669',
+  };
   cands.forEach((c) => {
     const box = document.createElement('div');
     const col = colors[c.kind] ?? '#000';
@@ -227,7 +276,10 @@ function drawOverlay(cands) {
   document.body.appendChild(wrap);
 }
 
-async function auditPage(browser, { route, vp, storageState, isPublic = false }) {
+async function auditPage(
+  browser,
+  { route, vp, storageState, isPublic = false }
+) {
   const ctx = await browser.newContext({
     viewport: { width: vp.width, height: vp.height },
     deviceScaleFactor: 1,
@@ -238,13 +290,22 @@ async function auditPage(browser, { route, vp, storageState, isPublic = false })
   const shots = path.join(OUT, 'screens');
   const base = `${slug(route)}-${vp.name}`;
   try {
-    await page.goto(`${BASE_URL}${route}`, { waitUntil: 'networkidle', timeout: 45_000 });
+    await page.goto(`${BASE_URL}${route}`, {
+      waitUntil: 'networkidle',
+      timeout: 45_000,
+    });
     // Wait for DashboardShell auth/profile loading spinner to settle if present.
-    await page.waitForFunction(() => !document.querySelector('.animate-spin'), { timeout: 10_000 }).catch(() => {});
+    await page
+      .waitForFunction(() => !document.querySelector('.animate-spin'), {
+        timeout: 10_000,
+      })
+      .catch(() => {});
     await page.waitForTimeout(800);
 
     if (!isPublic && new URL(page.url()).pathname === '/login') {
-      throw new Error(`Session expired (redirected to /login). Delete ${STORAGE_STATE} and re-run.`);
+      throw new Error(
+        `Session expired (redirected to /login). Delete ${STORAGE_STATE} and re-run.`
+      );
     }
 
     // DashboardShell scrolls inside <main> (h-[100dvh] overflow-hidden), so grow the viewport to fit the tallest scroller.
@@ -252,8 +313,14 @@ async function auditPage(browser, { route, vp, storageState, isPublic = false })
       let max = Math.max(innerHeight, document.documentElement.scrollHeight);
       document.querySelectorAll('*').forEach((el) => {
         const cs = getComputedStyle(el);
-        if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 20) {
-          max = Math.max(max, innerHeight + (el.scrollHeight - el.clientHeight));
+        if (
+          /(auto|scroll)/.test(cs.overflowY) &&
+          el.scrollHeight > el.clientHeight + 20
+        ) {
+          max = Math.max(
+            max,
+            innerHeight + (el.scrollHeight - el.clientHeight)
+          );
         }
       });
       return Math.min(max, 5000);
@@ -267,8 +334,11 @@ async function auditPage(browser, { route, vp, storageState, isPublic = false })
     await page.screenshot({ path: path.join(shots, `${base}.annotated.png`) });
 
     return {
-      route, viewport: vp.name, pageHeight: needed,
-      screenshot: `screens/${base}.png`, annotated: `screens/${base}.annotated.png`,
+      route,
+      viewport: vp.name,
+      pageHeight: needed,
+      screenshot: `screens/${base}.png`,
+      annotated: `screens/${base}.annotated.png`,
       candidates,
     };
   } catch (err) {
@@ -279,7 +349,9 @@ async function auditPage(browser, { route, vp, storageState, isPublic = false })
   }
 }
 
-const browser = await chromium.launch({ headless: !!fsSync.existsSync(STORAGE_STATE) });
+const browser = await chromium.launch({
+  headless: !!fsSync.existsSync(STORAGE_STATE),
+});
 await ensureLogin(browser);
 await fs.mkdir(path.join(OUT, 'screens'), { recursive: true });
 
@@ -287,18 +359,31 @@ const manifest = [];
 for (const route of ROUTES) {
   for (const vp of VIEWPORTS) {
     console.log(`auditing ${route} @ ${vp.name}`);
-    manifest.push(await auditPage(browser, { route, vp, storageState: STORAGE_STATE }));
+    manifest.push(
+      await auditPage(browser, { route, vp, storageState: STORAGE_STATE })
+    );
   }
 }
 for (const route of PUBLIC_ROUTES) {
   for (const vp of VIEWPORTS) {
     console.log(`auditing ${route} @ ${vp.name} (public)`);
-    manifest.push(await auditPage(browser, { route, vp, storageState: undefined, isPublic: true }));
+    manifest.push(
+      await auditPage(browser, {
+        route,
+        vp,
+        storageState: undefined,
+        isPublic: true,
+      })
+    );
   }
 }
 await browser.close();
 
-await fs.writeFile(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2));
+await fs.writeFile(
+  path.join(OUT, 'manifest.json'),
+  JSON.stringify(manifest, null, 2)
+);
 const total = manifest.reduce((n, m) => n + m.candidates.length, 0);
-console.log(`Done. ${manifest.length} page captures, ${total} candidate slots -> ${OUT}/manifest.json`);
-
+console.log(
+  `Done. ${manifest.length} page captures, ${total} candidate slots -> ${OUT}/manifest.json`
+);

@@ -26,12 +26,12 @@ import { toast } from 'sonner';
 import {
   AlertTriangle,
   Loader2,
-  Mail,
   MailX,
   Plus,
   Trash2,
   UsersRound,
 } from 'lucide-react';
+import { IllustratedEmptyState } from '@/components/visuals';
 
 import {
   Avatar,
@@ -582,16 +582,15 @@ export function MembersTab() {
 
           {invitations.length === 0 ? (
             <Card>
-              <CardContent className="flex flex-col items-center justify-center py-8 text-center">
-                <Mail className="text-muted-foreground size-6" />
-                <p className="text-muted-foreground mt-2 text-sm">
-                  {t('noPendingTitle')}
-                </p>
-                <p className="text-muted-foreground mt-1 text-xs">
-                  {t.rich('noPendingDesc', {
+              <CardContent className="p-4">
+                <IllustratedEmptyState
+                  variant="pending-invitations"
+                  title={t('noPendingTitle')}
+                  description={t.rich('noPendingDesc', {
                     bold: (chunks) => <strong>{chunks}</strong>,
                   })}
-                </p>
+                  className="border-0 bg-transparent py-4"
+                />
               </CardContent>
             </Card>
           ) : (

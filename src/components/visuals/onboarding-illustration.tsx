@@ -1,5 +1,9 @@
+'use client';
+
 import * as React from 'react';
 import { cn } from '@/lib/utils';
+import { useVisualSet } from '@/hooks/use-visual-set';
+import { ExternalSvg } from './external-svgs';
 
 export type OnboardingIllustrationVariant =
   'contacts-import' | 'whatsapp-connect';
@@ -14,6 +18,11 @@ const VIEWBOX_BY_VARIANT: Record<OnboardingIllustrationVariant, string> = {
   'whatsapp-connect': '0 0 220 132',
 };
 
+const EXTERNAL_KEY_BY_VARIANT: Record<OnboardingIllustrationVariant, string> = {
+  'contacts-import': 'contacts-import-dropzone',
+  'whatsapp-connect': 'settings-whatsapp-onboarding',
+};
+
 /**
  * Step-specific onboarding illustrations for CSV contact import and WhatsApp
  * Embedded Signup setup cards.
@@ -22,13 +31,31 @@ export function OnboardingIllustration({
   variant,
   className,
 }: OnboardingIllustrationProps) {
+  const { visualSet } = useVisualSet();
+
+  if (visualSet === 'external') {
+    return (
+      <ExternalSvg
+        slotKey={EXTERNAL_KEY_BY_VARIANT[variant]}
+        decorative
+        className={cn(
+          'h-24 w-auto select-none motion-reduce:transition-none md:h-32',
+          className
+        )}
+      />
+    );
+  }
+
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
       viewBox={VIEWBOX_BY_VARIANT[variant]}
       fill="none"
       aria-hidden="true"
-      className={cn('h-32 w-auto select-none', className)}
+      className={cn(
+        'h-24 w-auto select-none motion-reduce:transition-none md:h-32',
+        className
+      )}
     >
       {variant === 'contacts-import' && (
         <>

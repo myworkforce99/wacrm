@@ -1,10 +1,14 @@
+'use client';
+
 import * as React from 'react';
 import { cn } from '@/lib/utils';
+import { useVisualSet } from '@/hooks/use-visual-set';
+import { ExternalSvg } from './external-svgs';
 
 export type PageBannerVariant =
   'dashboard-welcome' | 'universal-email' | 'landing-hero';
 
-interface PageBannerProps {
+interface PageBannerIllustrationProps {
   variant: PageBannerVariant;
   className?: string;
   title?: string;
@@ -17,16 +21,38 @@ const VIEWBOX_BY_VARIANT: Record<PageBannerVariant, string> = {
   'landing-hero': '0 0 960 320',
 };
 
+const EXTERNAL_KEY_BY_VARIANT: Record<PageBannerVariant, string> = {
+  'dashboard-welcome': 'dashboard-welcome-banner',
+  'universal-email': 'integrations-universal-email-banner',
+  'landing-hero': 'landing-hero-visual',
+};
+
 /**
  * Inline vector banner artwork for hero headers and feature banners.
- * Uses CSS variables from `src/app/globals.css` for automatic theme/mode parity.
+ * Automatically toggles between the chat-generated SVGs and `temp_wacrm_svgs.js`.
  */
 export function PageBannerIllustration({
   variant,
   className,
   title,
   decorative = variant !== 'landing-hero',
-}: PageBannerProps) {
+}: PageBannerIllustrationProps) {
+  const { visualSet } = useVisualSet();
+
+  if (visualSet === 'external') {
+    return (
+      <ExternalSvg
+        slotKey={EXTERNAL_KEY_BY_VARIANT[variant]}
+        decorative={decorative}
+        title={title}
+        className={cn(
+          'w-full select-none motion-reduce:transition-none',
+          className
+        )}
+      />
+    );
+  }
+
   const showTitle = !decorative && Boolean(title);
 
   return (
@@ -36,7 +62,10 @@ export function PageBannerIllustration({
       fill="none"
       aria-hidden={decorative ? true : undefined}
       role={decorative ? undefined : 'img'}
-      className={cn('w-full select-none', className)}
+      className={cn(
+        'w-full select-none motion-reduce:transition-none',
+        className
+      )}
     >
       {showTitle ? <title>{title}</title> : null}
 
@@ -593,5 +622,75 @@ export function PageBannerIllustration({
         </>
       )}
     </svg>
+  );
+}
+
+interface PageBannerProps {
+  illustration?: React.ReactNode;
+  variant?: PageBannerVariant;
+  title: React.ReactNode;
+  description?: React.ReactNode;
+  badge?: React.ReactNode;
+  action?: React.ReactNode;
+  children?: React.ReactNode;
+  className?: string;
+  illustrationClassName?: string;
+}
+
+/**
+ * Responsive page/section banner hosting an optional right-aligned vector
+ * backdrop hidden below `md` (768px) so header copy stays unobstructed on mobile.
+ */
+export function PageBanner({
+  illustration,
+  variant,
+  title,
+  description,
+  badge,
+  action,
+  children,
+  className,
+  illustrationClassName,
+}: PageBannerProps) {
+  const art =
+    illustration ??
+    (variant ? (
+      <PageBannerIllustration
+        variant={variant}
+        className={cn('h-full w-full', illustrationClassName)}
+      />
+    ) : null);
+
+  return (
+    <div
+      className={cn(
+        'bg-card border-border relative overflow-hidden rounded-xl border p-4 motion-reduce:transition-none sm:p-5',
+        className
+      )}
+    >
+      {art ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 hidden w-full items-center justify-end opacity-90 md:flex"
+        >
+          {art}
+        </div>
+      ) : null}
+      <div className="relative z-10 flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+        <div className="max-w-2xl min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            {title}
+            {badge}
+          </div>
+          {description ? (
+            <div className="text-muted-foreground mt-1 text-sm">
+              {description}
+            </div>
+          ) : null}
+          {children}
+        </div>
+        {action ? <div className="shrink-0">{action}</div> : null}
+      </div>
+    </div>
   );
 }

@@ -16,13 +16,12 @@
 // ============================================================
 
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { toast } from 'sonner';
-import { Copy, KeyRound, Loader2, Lock, Plus, Trash2 } from 'lucide-react';
+import { Copy, KeyRound, Loader2, Plus, Trash2 } from 'lucide-react';
+import { IllustratedEmptyState } from '@/components/visuals';
 
 import { Badge } from '@/components/ui/badge';
-import { Button, buttonVariants } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -154,22 +153,22 @@ export function ApiKeysSettings() {
           description={t('proRequiredDesc')}
         />
         <Card>
-          <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">
-            <div className="bg-primary/10 text-primary flex size-11 items-center justify-center rounded-full">
-              <Lock className="size-5" />
-            </div>
-            <h3 className="text-foreground text-base font-semibold">
-              {t('proRequiredTitle')}
-            </h3>
-            <p className="text-muted-foreground max-w-md text-sm">
-              {t('proRequiredBody')}
-            </p>
-            <Link
-              href="/settings?tab=billing"
-              className={cn(buttonVariants({ size: 'sm' }), 'mt-2')}
-            >
-              {t('upgradeToPro')}
-            </Link>
+          <CardContent className="p-6">
+            <IllustratedEmptyState
+              variant="api-upgrade"
+              title={t('proRequiredTitle')}
+              description={t('proRequiredBody')}
+              action={
+                canEditSettings
+                  ? {
+                      label: t('upgradeToPro'),
+                      href: '/settings?tab=billing',
+                      variant: 'default',
+                    }
+                  : undefined
+              }
+              className="border-0 bg-transparent py-6"
+            />
           </CardContent>
         </Card>
       </section>

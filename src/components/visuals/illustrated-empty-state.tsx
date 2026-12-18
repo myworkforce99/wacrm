@@ -1,5 +1,11 @@
+'use client';
+
 import * as React from 'react';
+import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useVisualSet } from '@/hooks/use-visual-set';
+import { ExternalSvg } from './external-svgs';
 
 export type EmptyIllustrationVariant =
   | 'todays-visits'
@@ -9,13 +15,6 @@ export type EmptyIllustrationVariant =
   | 'api-upgrade'
   | 'pending-invitations'
   | 'audit-logs';
-
-interface EmptyArtworkProps {
-  variant: EmptyIllustrationVariant;
-  className?: string;
-  decorative?: boolean;
-  title?: string;
-}
 
 const VIEWBOX_BY_VARIANT: Record<EmptyIllustrationVariant, string> = {
   'todays-visits': '0 0 240 180',
@@ -27,10 +26,26 @@ const VIEWBOX_BY_VARIANT: Record<EmptyIllustrationVariant, string> = {
   'audit-logs': '0 0 220 140',
 };
 
+const EXTERNAL_KEY_BY_VARIANT: Record<EmptyIllustrationVariant, string> = {
+  'todays-visits': 'dashboard-todays-visits-empty',
+  'conversations-chart': 'dashboard-conversations-chart-empty',
+  'response-time': 'dashboard-response-time-empty',
+  'agents-playground': 'agents-playground-empty',
+  'api-upgrade': 'settings-api-upgrade-gate',
+  'pending-invitations': 'settings-members-invitations-empty',
+  'audit-logs': 'settings-audit-logs-empty',
+};
+
+interface EmptyArtworkProps {
+  variant: EmptyIllustrationVariant;
+  className?: string;
+  decorative?: boolean;
+  title?: string;
+}
+
 /**
- * Inline vector illustrations for empty-state panels. Uses CSS variables
- * from `src/app/globals.css` so light/dark mode and all 6 accent themes
- * apply automatically without hardcoded colors.
+ * Inline vector illustrations for empty-state panels. Automatically switches
+ * between the in-chat SVG set and the external `temp_wacrm_svgs.js` library.
  */
 export function EmptyIllustration({
   variant,
@@ -38,6 +53,22 @@ export function EmptyIllustration({
   decorative = true,
   title,
 }: EmptyArtworkProps) {
+  const { visualSet } = useVisualSet();
+
+  if (visualSet === 'external') {
+    return (
+      <ExternalSvg
+        slotKey={EXTERNAL_KEY_BY_VARIANT[variant]}
+        decorative={decorative}
+        title={title}
+        className={cn(
+          'h-24 w-auto select-none motion-reduce:transition-none md:h-36',
+          className
+        )}
+      />
+    );
+  }
+
   const showTitle = !decorative && Boolean(title);
 
   return (
@@ -47,7 +78,10 @@ export function EmptyIllustration({
       fill="none"
       aria-hidden={decorative ? true : undefined}
       role={decorative ? undefined : 'img'}
-      className={cn('h-36 w-auto select-none', className)}
+      className={cn(
+        'h-24 w-auto select-none motion-reduce:transition-none md:h-36',
+        className
+      )}
     >
       {showTitle ? <title>{title}</title> : null}
 
@@ -685,43 +719,97 @@ export function EmptyIllustration({
   );
 }
 
+export interface EmptyStateActionConfig {
+  label: React.ReactNode;
+  onClick?: () => void;
+  href?: string;
+  variant?: 'default' | 'outline' | 'secondary' | 'ghost';
+  icon?: React.ReactNode;
+}
+
 interface IllustratedEmptyStateProps {
-  variant: EmptyIllustrationVariant;
+  /** Custom illustration node (takes precedence over `variant`). */
+  illustration?: React.ReactNode;
+  /** Built-in SVG variant from `audit/slots.json` (toggles between chat & external sets). */
+  variant?: EmptyIllustrationVariant;
   title: React.ReactNode;
+  description?: React.ReactNode;
+  /** Optional localized hint alias for `description`. */
   hint?: React.ReactNode;
-  action?: React.ReactNode;
+  action?: EmptyStateActionConfig | React.ReactNode;
   className?: string;
   illustrationClassName?: string;
 }
 
+function isActionConfig(
+  value: EmptyStateActionConfig | React.ReactNode
+): value is EmptyStateActionConfig {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !React.isValidElement(value) &&
+    'label' in value
+  );
+}
+
 /**
- * Reusable illustrated empty-state panel matching `EmptyState` spacing and
- * border semantics while accepting localized JSX strings from `next-intl`.
+ * Shared illustrated empty-state container using theme tokens (`bg-card`,
+ * `border-border`, `text-muted-foreground`), responsive art sizing under 768px,
+ * and a `@base-ui/react` Button CTA with a 44px minimum touch target.
  */
 export function IllustratedEmptyState({
+  illustration,
   variant,
   title,
+  description,
   hint,
   action,
   className,
   illustrationClassName,
 }: IllustratedEmptyStateProps) {
+  const router = useRouter();
+  const bodyText = description ?? hint;
+  const art =
+    illustration ??
+    (variant ? (
+      <EmptyIllustration
+        variant={variant}
+        className={cn('h-24 md:h-32', illustrationClassName)}
+      />
+    ) : null);
+
   return (
     <div
       className={cn(
-        'border-border bg-card/40 flex h-full min-h-44 flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-6 text-center',
+        'border-border bg-card/50 flex h-full min-h-44 flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-6 text-center motion-reduce:transition-none',
         className
       )}
     >
-      <EmptyIllustration
-        variant={variant}
-        className={cn('h-28 sm:h-32', illustrationClassName)}
-      />
+      {art ? <div className="mb-1 shrink-0">{art}</div> : null}
       <p className="text-foreground text-sm font-medium">{title}</p>
-      {hint ? (
-        <p className="text-muted-foreground max-w-xs text-xs">{hint}</p>
+      {bodyText ? (
+        <p className="text-muted-foreground max-w-sm text-xs">{bodyText}</p>
       ) : null}
-      {action ? <div className="mt-2">{action}</div> : null}
+      {action ? (
+        <div className="mt-2">
+          {isActionConfig(action) ? (
+            <Button
+              type="button"
+              variant={action.variant ?? 'outline'}
+              onClick={() => {
+                if (action.onClick) action.onClick();
+                else if (action.href) router.push(action.href);
+              }}
+              className="min-h-[44px] px-4"
+            >
+              {action.icon}
+              {action.label}
+            </Button>
+          ) : (
+            action
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }

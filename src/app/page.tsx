@@ -23,6 +23,7 @@ import {
   APP_SUPPORT_EMAIL,
 } from '@/lib/brand';
 import { PLAN_TIERS, PLANS } from '@/lib/billing/plans';
+import { PageBannerIllustration } from '@/components/visuals';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,7 +68,10 @@ export default async function RootPage() {
     }
   }
 
-  const t = await getTranslations('Landing');
+  const [t, tv] = await Promise.all([
+    getTranslations('Landing'),
+    getTranslations('Visuals.landing'),
+  ]);
 
   const features = [
     {
@@ -185,6 +189,15 @@ export default async function RootPage() {
             >
               {t('hero.secondaryCta')}
             </Link>
+          </div>
+
+          <div className="mx-auto mt-12 max-w-4xl">
+            <PageBannerIllustration
+              variant="landing-hero"
+              decorative={false}
+              title={tv('heroDiagramAlt')}
+              className="h-auto w-full"
+            />
           </div>
         </section>
 

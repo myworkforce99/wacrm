@@ -1,5 +1,9 @@
+'use client';
+
 import * as React from 'react';
 import { cn } from '@/lib/utils';
+import { useVisualSet } from '@/hooks/use-visual-set';
+import { ExternalSvg } from './external-svgs';
 
 export type PropertyPlaceholderType =
   'apartment' | 'penthouse' | 'villa' | 'plot';
@@ -25,7 +29,21 @@ export function PropertyPlaceholder({
   propertyType,
   className,
 }: PropertyPlaceholderProps) {
+  const { visualSet } = useVisualSet();
   const kind = normalizePropertyType(propertyType);
+
+  if (visualSet === 'external') {
+    return (
+      <ExternalSvg
+        slotKey={`properties-card-placeholder:${kind}`}
+        decorative
+        className={cn(
+          'h-full w-full select-none motion-reduce:transition-none',
+          className
+        )}
+      />
+    );
+  }
 
   return (
     <svg
@@ -33,7 +51,10 @@ export function PropertyPlaceholder({
       viewBox="0 0 360 170"
       fill="none"
       aria-hidden="true"
-      className={cn('h-full w-full select-none', className)}
+      className={cn(
+        'h-full w-full select-none motion-reduce:transition-none',
+        className
+      )}
     >
       <g
         id="blueprint-grid"

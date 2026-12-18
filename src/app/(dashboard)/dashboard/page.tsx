@@ -41,7 +41,12 @@ import type {
   ResponseTimeSummary,
 } from '@/lib/dashboard/types';
 
-import { PageHeader } from '@/components/layout/page-header';
+import {
+  PageBanner,
+  IllustratedEmptyState,
+  SpotIllustration,
+} from '@/components/visuals';
+import { useCan } from '@/hooks/use-can';
 import { SkeletonCard } from '@/components/dashboard/skeleton';
 import { MetricCard } from '@/components/dashboard/metric-card';
 import { TasksWidget } from '@/components/dashboard/tasks-widget';
@@ -100,6 +105,7 @@ export default function DashboardPage() {
     user,
     canManageMembers: isManager,
   } = useAuth();
+  const isViewOnly = useCan('view-only');
 
   const [metrics, setMetrics] = useState<MetricsBundle | null>(null);
   const [metricsLoading, setMetricsLoading] = useState(true);
@@ -374,23 +380,28 @@ export default function DashboardPage() {
         <TeamSetupChecklist />
       </div>
 
-      <PageHeader
+      <PageBanner
+        variant="dashboard-welcome"
         title={
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span>{greetingText + (firstName ? `, ${firstName}` : '')} 👋</span>
-            <span
-              className={cn(
-                'rounded-full px-2.5 py-0.5 text-xs font-semibold tracking-wide uppercase',
-                isManager
-                  ? 'border-primary/30 bg-primary/10 text-primary border'
-                  : 'border-muted bg-muted/60 text-muted-foreground border'
-              )}
-            >
-              {isManager ? t('teamView') : t('agentView')}
+          <h1 className="text-foreground text-2xl font-semibold">
+            <span className="flex flex-wrap items-center gap-2.5">
+              <span>
+                {greetingText + (firstName ? `, ${firstName}` : '')} 👋
+              </span>
+              <span
+                className={cn(
+                  'rounded-full px-2.5 py-0.5 text-xs font-semibold tracking-wide uppercase',
+                  isManager
+                    ? 'border-primary/30 bg-primary/10 text-primary border'
+                    : 'border-muted bg-muted/60 text-muted-foreground border'
+                )}
+              >
+                {isManager ? t('teamView') : t('agentView')}
+              </span>
             </span>
-          </div>
+          </h1>
         }
-        subtitle={
+        description={
           <span className="inline-flex flex-wrap items-center gap-1.5">
             Here&apos;s your property sales pipeline today.{' '}
             {hotLeadsCount > 0 ? (
@@ -406,10 +417,11 @@ export default function DashboardPage() {
         }
         action={
           <button
+            type="button"
             onClick={handleRefresh}
             title={t('refresh')}
             aria-label={t('refresh')}
-            className="text-muted-foreground hover:bg-muted hover:text-foreground border-border bg-card inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground border-border bg-card inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors motion-reduce:transition-none"
           >
             <RotateCw
               className={cn(
@@ -436,6 +448,7 @@ export default function DashboardPage() {
               value={String(metrics?.activeConversations.current ?? 0)}
               icon={Users}
               iconBgClassName="bg-blue-500/10 text-blue-600 dark:text-blue-400"
+              backdropMotif="active-leads"
               href="/contacts"
               subtitle={t('activeConversationsSubtitle', {
                 count: metrics?.activeConversations.current ?? 0,
@@ -447,6 +460,7 @@ export default function DashboardPage() {
               value={String(todayVisits.length)}
               icon={Calendar}
               iconBgClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+              backdropMotif="site-visits"
               href="/site-visits"
               subtitle={
                 todayVisits.length > 0
@@ -463,6 +477,12 @@ export default function DashboardPage() {
               value={String(followups?.count ?? 0)}
               icon={Zap}
               iconBgClassName="bg-amber-500/10 text-amber-600 dark:text-amber-400"
+              backdropMotif="action-items"
+              spotIllustration={
+                (followups?.overdue ?? 0) > 0 ? (
+                  <SpotIllustration variant="overdue-alert" />
+                ) : undefined
+              }
               href="/contacts"
               subtitle={
                 (followups?.overdue ?? 0) > 0
@@ -481,6 +501,7 @@ export default function DashboardPage() {
               value={String(metrics?.newContactsToday.current ?? 0)}
               icon={UserPlus}
               iconBgClassName="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
+              backdropMotif="new-contacts"
               href="/contacts"
               delta={{
                 sign:
@@ -508,6 +529,7 @@ export default function DashboardPage() {
               }
               icon={Coins}
               iconBgClassName="bg-purple-500/10 text-purple-600 dark:text-purple-400"
+              backdropMotif="open-deals"
               href="/pipelines"
               subtitle={t('openDeals', { count: metrics?.openDealsCount ?? 0 })}
             />
@@ -517,6 +539,7 @@ export default function DashboardPage() {
               value={String(metrics?.messagesSentToday.current ?? 0)}
               icon={MessageSquare}
               iconBgClassName="bg-teal-500/10 text-teal-600 dark:text-teal-400"
+              backdropMotif="messages-sent"
               href="/inbox"
               delta={{
                 sign:
@@ -717,16 +740,19 @@ export default function DashboardPage() {
                   Loading visits...
                 </div>
               ) : todayVisits.length === 0 ? (
-                <div className="text-muted-foreground flex flex-col items-center justify-center py-6 text-center">
-                  <Calendar className="text-muted-foreground/40 mb-1.5 h-6 w-6" />
-                  <p className="text-xs font-medium">{t('noVisitsToday')}</p>
-                  <Link
-                    href="/site-visits"
-                    className="text-primary mt-2 text-xs font-semibold hover:underline"
-                  >
-                    + {t('scheduleVisit')}
-                  </Link>
-                </div>
+                <IllustratedEmptyState
+                  variant="todays-visits"
+                  title={t('noVisitsToday')}
+                  action={
+                    !isViewOnly
+                      ? {
+                          label: `+ ${t('scheduleVisit')}`,
+                          href: '/site-visits',
+                        }
+                      : undefined
+                  }
+                  className="min-h-40 py-4"
+                />
               ) : (
                 todayVisits.map((v) => {
                   const time = new Date(v.scheduled_at).toLocaleTimeString([], {

@@ -1,5 +1,9 @@
+'use client';
+
 import * as React from 'react';
 import { cn } from '@/lib/utils';
+import { useVisualSet } from '@/hooks/use-visual-set';
+import { ExternalSvg } from './external-svgs';
 
 export type CardBackdropMotif =
   | 'active-leads'
@@ -9,16 +13,61 @@ export type CardBackdropMotif =
   | 'open-deals'
   | 'messages-sent';
 
+const EXTERNAL_KEY_BY_MOTIF: Record<CardBackdropMotif, string> = {
+  'active-leads': 'dashboard-kpi-backdrops:active-leads',
+  'site-visits': 'dashboard-kpi-backdrops:site-visits-today',
+  'action-items': 'dashboard-kpi-backdrops:action-items',
+  'new-contacts': 'dashboard-kpi-backdrops:new-contacts',
+  'open-deals': 'dashboard-kpi-backdrops:open-deals-value',
+  'messages-sent': 'dashboard-kpi-backdrops:messages-sent',
+};
+
 interface CardBackdropProps {
-  motif: CardBackdropMotif;
+  motif?: CardBackdropMotif;
+  illustration?: React.ReactNode;
   className?: string;
 }
 
 /**
  * Low-opacity corner watermark rendered inside KPI cards (`pointer-events-none`).
- * Always stays bottom-right and muted so primary metrics remain crisp.
+ * Hidden under `768px` (`hidden md:block`) so compact mobile cards never cramp.
  */
-export function CardBackdrop({ motif, className }: CardBackdropProps) {
+export function CardBackdrop({
+  motif,
+  illustration,
+  className,
+}: CardBackdropProps) {
+  const { visualSet } = useVisualSet();
+
+  if (illustration) {
+    return (
+      <div
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute right-2 bottom-1 hidden h-16 w-20 opacity-45 select-none motion-reduce:transition-none md:block',
+          className
+        )}
+      >
+        {illustration}
+      </div>
+    );
+  }
+
+  if (!motif) return null;
+
+  if (visualSet === 'external') {
+    return (
+      <ExternalSvg
+        slotKey={EXTERNAL_KEY_BY_MOTIF[motif]}
+        decorative
+        className={cn(
+          'pointer-events-none absolute right-2 bottom-1 hidden h-16 w-20 opacity-45 select-none motion-reduce:transition-none md:block',
+          className
+        )}
+      />
+    );
+  }
+
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -26,7 +75,7 @@ export function CardBackdrop({ motif, className }: CardBackdropProps) {
       fill="none"
       aria-hidden="true"
       className={cn(
-        'pointer-events-none absolute right-2 bottom-1 hidden h-16 w-20 select-none sm:block',
+        'pointer-events-none absolute right-2 bottom-1 hidden h-16 w-20 select-none motion-reduce:transition-none md:block',
         className
       )}
     >

@@ -1,9 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { MessageSquare } from 'lucide-react';
 import type { ConversationsSeriesPoint } from '@/lib/dashboard/types';
-import { EmptyState } from './empty-state';
+import { IllustratedEmptyState } from '@/components/visuals';
 import { Skeleton } from './skeleton';
 import { cn } from '@/lib/utils';
 
@@ -87,10 +86,10 @@ export function ConversationsChart({
         {loading || !data ? (
           <Skeleton className="h-[240px] w-full" />
         ) : data.every((p) => p.incoming === 0 && p.outgoing === 0) ? (
-          <EmptyState
-            icon={MessageSquare}
+          <IllustratedEmptyState
+            variant="conversations-chart"
             title={t('noActivity')}
-            hint={t('noActivityHint')}
+            description={t('noActivityHint')}
           />
         ) : (
           <LineSvg data={data} maxY={maxY} ticks={niceTicks} t={t} />

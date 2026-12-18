@@ -3967,5 +3967,54 @@
     "privacyPolicy": "Política de Privacidade",
     "termsOfService": "Termos",
     "dataDeletion": "Exclusão de Dados"
+  },
+  "Visuals": {
+    "switcher": {
+      "title": "Biblioteca de ilustrações",
+      "description": "Visualize e alterne ao vivo entre os dois conjuntos de ilustrações SVG em todo o app.",
+      "ariaLabel": "Seletor de biblioteca de ilustrações",
+      "prefix": "Visuais:",
+      "chatLabel": "SVGs do chat atual",
+      "externalLabel": "SVGs externos",
+      "toggleAria": "Alternar biblioteca de ilustrações (atual: {current})",
+      "collapseAria": "Minimizar seletor visual",
+      "expandAria": "Mostrar seletor visual"
+    },
+    "dashboard": {
+      "welcomeBannerAlt": "Horizonte residencial com balão de chat e chave do imóvel",
+      "kpiBackdropAlt": "Motivo decorativo de indicador",
+      "overdueAlertAlt": "Indicador de alerta de acompanhamento atrasado",
+      "todaysVisitsEmptyAlt": "Calendário marcado com pino de visita ao imóvel",
+      "conversationsEmptyAlt": "Balões de conversa do WhatsApp aguardando mensagens",
+      "responseTimeEmptyAlt": "Cronômetro de tempo de resposta e balão de resposta"
+    },
+    "properties": {
+      "placeholderAlt": "Ilustração arquitetônica de marcador de imóvel"
+    },
+    "contacts": {
+      "importDropzoneAlt": "Planilha convertida em cartões de leads verificados",
+      "avatarFallbackAlt": "Silhueta de contato por telefone"
+    },
+    "agents": {
+      "playgroundEmptyAlt": "Balão de copiloto de IA conectado ao folheto do imóvel"
+    },
+    "integrations": {
+      "universalEmailAlt": "E-mail de entrada roteado para registros de imóveis no CRM"
+    },
+    "settings": {
+      "whatsappOnboardingAlt": "Telefone do WhatsApp Business conectado ao espaço PropFlow",
+      "apiUpgradeAlt": "Escudo de segurança para chaves de API com escopo",
+      "pendingInvitesEmptyAlt": "Envelope de convite de equipe pendente",
+      "auditLogsEmptyAlt": "Escudo de segurança com linha do tempo de auditoria imutável"
+    },
+    "landing": {
+      "heroDiagramAlt": "Fluxo PropFlow conectando imóveis, conversas no WhatsApp e visitas agendadas"
+    },
+    "auth": {
+      "sidePanelAlt": "Torres residenciais arquitetônicas PropFlow e visual de chat até as chaves"
+    },
+    "status": {
+      "offlineOrExpiredAlt": "Ilustração de status offline ou link expirado"
+    }
   }
 }

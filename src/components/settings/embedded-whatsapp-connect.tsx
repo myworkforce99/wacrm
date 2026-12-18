@@ -14,6 +14,7 @@ import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { loadFacebookSdk } from '@/lib/whatsapp/fb-sdk';
+import { OnboardingIllustration } from '@/components/visuals';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -460,46 +461,54 @@ export function EmbeddedWhatsAppConnect({
               </div>
             </div>
           </CardHeader>
-          <CardContent className="space-y-4">
-            {connectError && (
-              <Alert className="border-red-700/50 bg-red-950/30">
-                <div className="flex items-start gap-2.5">
-                  <XCircle className="mt-0.5 size-4 shrink-0 text-red-400" />
-                  <div className="flex-1 text-xs text-red-200">
-                    {connectError}
+          <CardContent className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="min-w-0 flex-1 space-y-4">
+              {connectError && (
+                <Alert className="border-red-700/50 bg-red-950/30">
+                  <div className="flex items-start gap-2.5">
+                    <XCircle className="mt-0.5 size-4 shrink-0 text-red-400" />
+                    <div className="flex-1 text-xs text-red-200">
+                      {connectError}
+                    </div>
                   </div>
-                </div>
-              </Alert>
-            )}
+                </Alert>
+              )}
 
-            {connecting ? (
-              <div className="text-foreground flex items-center gap-3 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3 text-sm">
-                <Loader2 className="size-4 animate-spin text-emerald-500" />
-                <span className="font-medium">
-                  {connectStep || t('connectingWhatsApp')}
-                </span>
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center gap-3">
-                <Button
-                  onClick={handleConnectWhatsApp}
-                  className="min-h-[44px] bg-emerald-600 font-medium text-white hover:bg-emerald-700"
-                >
-                  <Zap className="mr-1.5 size-4" />
-                  {isConnected ? t('reconnectWhatsApp') : t('connectWhatsApp')}
-                </Button>
-                {connectError && (
+              {connecting ? (
+                <div className="text-foreground flex items-center gap-3 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3 text-sm">
+                  <Loader2 className="size-4 animate-spin text-emerald-500" />
+                  <span className="font-medium">
+                    {connectStep || t('connectingWhatsApp')}
+                  </span>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-3">
                   <Button
-                    variant="outline"
                     onClick={handleConnectWhatsApp}
-                    className="border-border text-foreground hover:bg-muted min-h-[44px]"
+                    className="min-h-[44px] bg-emerald-600 font-medium text-white hover:bg-emerald-700"
                   >
-                    <RotateCcw className="mr-1.5 size-4" />
-                    {t('retryConnection')}
+                    <Zap className="mr-1.5 size-4" />
+                    {isConnected
+                      ? t('reconnectWhatsApp')
+                      : t('connectWhatsApp')}
                   </Button>
-                )}
-              </div>
-            )}
+                  {connectError && (
+                    <Button
+                      variant="outline"
+                      onClick={handleConnectWhatsApp}
+                      className="border-border text-foreground hover:bg-muted min-h-[44px]"
+                    >
+                      <RotateCcw className="mr-1.5 size-4" />
+                      {t('retryConnection')}
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+            <OnboardingIllustration
+              variant="whatsapp-connect"
+              className="hidden h-28 w-44 shrink-0 md:block"
+            />
           </CardContent>
         </Card>
       )}

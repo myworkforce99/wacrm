@@ -3967,5 +3967,54 @@
     "privacyPolicy": "Política de privacidad",
     "termsOfService": "Términos",
     "dataDeletion": "Eliminación de datos"
+  },
+  "Visuals": {
+    "switcher": {
+      "title": "Biblioteca de ilustraciones",
+      "description": "Previsualiza y cambia en vivo entre los dos conjuntos de ilustraciones SVG en toda la app.",
+      "ariaLabel": "Selector de biblioteca de ilustraciones",
+      "prefix": "Visuales:",
+      "chatLabel": "SVG del chat actual",
+      "externalLabel": "SVG externos",
+      "toggleAria": "Cambiar biblioteca de ilustraciones (actual: {current})",
+      "collapseAria": "Minimizar selector visual",
+      "expandAria": "Mostrar selector visual"
+    },
+    "dashboard": {
+      "welcomeBannerAlt": "Horizonte residencial con burbuja de chat y llave de propiedad",
+      "kpiBackdropAlt": "Motivo decorativo de métrica",
+      "overdueAlertAlt": "Indicador de alerta de seguimiento vencido",
+      "todaysVisitsEmptyAlt": "Calendario marcado con pin de visita a propiedad",
+      "conversationsEmptyAlt": "Burbujas de chat de WhatsApp esperando mensajes",
+      "responseTimeEmptyAlt": "Cronómetro de tiempo de respuesta y burbuja de respuesta"
+    },
+    "properties": {
+      "placeholderAlt": "Ilustración arquitectónica de marcador de propiedad"
+    },
+    "contacts": {
+      "importDropzoneAlt": "Hoja de cálculo convertida en tarjetas de contactos verificadas",
+      "avatarFallbackAlt": "Silueta de contacto telefónico"
+    },
+    "agents": {
+      "playgroundEmptyAlt": "Burbuja de copiloto IA conectada al folleto de propiedad"
+    },
+    "integrations": {
+      "universalEmailAlt": "Correo entrante enrutado a registros inmobiliarios del CRM"
+    },
+    "settings": {
+      "whatsappOnboardingAlt": "Teléfono de WhatsApp Business conectado al espacio PropFlow",
+      "apiUpgradeAlt": "Escudo de seguridad para claves API con alcance",
+      "pendingInvitesEmptyAlt": "Sobre de invitación de equipo pendiente",
+      "auditLogsEmptyAlt": "Escudo de seguridad con registro de auditoría inmutable"
+    },
+    "landing": {
+      "heroDiagramAlt": "Flujo de PropFlow que conecta propiedades, consultas de WhatsApp y visitas agendadas"
+    },
+    "auth": {
+      "sidePanelAlt": "Torres residenciales arquitectónicas de PropFlow e ilustración de chat a llaves"
+    },
+    "status": {
+      "offlineOrExpiredAlt": "Ilustración de estado sin conexión o enlace caducado"
+    }
   }
 }

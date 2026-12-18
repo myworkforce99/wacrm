@@ -23,6 +23,7 @@ import {
   type SupportedLocale,
 } from '@/i18n/locales';
 import { SettingsPanelHead } from './settings-panel-head';
+import { VisualSetToggle } from '@/components/visuals';
 
 /**
  * Appearance panel — light/dark mode, accent-color picker, and
@@ -150,6 +151,8 @@ export function AppearancePanel() {
           ))}
         </div>
       </div>
+
+      <AppearanceVisualSetSection />
     </section>
   );
 }
@@ -258,5 +261,16 @@ function ThemeCard({
       </div>
       <span className="sr-only">Theme id: {id}</span>
     </button>
+  );
+}
+
+function AppearanceVisualSetSection() {
+  const tv = useTranslations('Visuals.switcher');
+  return (
+    <div className="mt-8 space-y-3">
+      <h3 className="text-foreground text-sm font-semibold">{tv('title')}</h3>
+      <p className="text-muted-foreground text-xs">{tv('description')}</p>
+      <VisualSetToggle />
+    </div>
   );
 }

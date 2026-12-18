@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { parseBudget } from '@/lib/contacts/parse-budget';
 import { ChevronLeft, Upload, TableProperties, PlayCircle } from 'lucide-react';
+import { OnboardingIllustration } from '@/components/visuals';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/use-auth';
 
@@ -248,9 +249,10 @@ export default function ImportLeadsPage() {
             accept=".csv,.xlsx"
             onChange={handleFileUpload}
           />
-          <div className="bg-primary/10 text-primary mb-4 flex size-14 items-center justify-center rounded-full">
-            <Upload className="size-7" />
-          </div>
+          <OnboardingIllustration
+            variant="contacts-import"
+            className="mb-4 h-28 md:h-36"
+          />
           <h3 className="text-foreground mb-2 text-lg font-semibold">
             {isDragging ? 'Drop file here' : 'Select or drop a file to upload'}
           </h3>
@@ -259,7 +261,7 @@ export default function ImportLeadsPage() {
           </p>
           <Button
             onClick={() => fileInputRef.current?.click()}
-            className="rounded-full px-6"
+            className="min-h-[44px] rounded-full px-6"
           >
             Browse Files
           </Button>

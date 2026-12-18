@@ -3967,5 +3967,54 @@
     "privacyPolicy": "개인정보처리방침",
     "termsOfService": "이용약관",
     "dataDeletion": "데이터 삭제"
+  },
+  "Visuals": {
+    "switcher": {
+      "title": "일러스트 라이브러리",
+      "description": "워크스페이스 전체에서 두 가지 SVG 일러스트 세트를 실시간으로 전환하며 미리 봅니다.",
+      "ariaLabel": "일러스트 라이브러리 선택기",
+      "prefix": "비주얼:",
+      "chatLabel": "현재 채팅 SVG",
+      "externalLabel": "외부 SVG",
+      "toggleAria": "일러스트 라이브러리 전환 (현재: {current})",
+      "collapseAria": "비주얼 전환기 접기",
+      "expandAria": "비주얼 전환기 보기"
+    },
+    "dashboard": {
+      "welcomeBannerAlt": "채팅 말풍선과 매물 열쇠가 있는 주거 스카이라인",
+      "kpiBackdropAlt": "지표 카드 배경 모티프",
+      "overdueAlertAlt": "기한 초과 후속 조치 알림 아이콘",
+      "todaysVisitsEmptyAlt": "현장 방문 핀이 표시된 달력",
+      "conversationsEmptyAlt": "메시지 활동을 기다리는 WhatsApp 채팅 말풍선",
+      "responseTimeEmptyAlt": "응답 시간 스톱워치와 답장 말풍선"
+    },
+    "properties": {
+      "placeholderAlt": "매물 목록용 건축 입면 플레이스홀더"
+    },
+    "contacts": {
+      "importDropzoneAlt": "검증된 리드 연락처 카드로 변환되는 스프레드시트",
+      "avatarFallbackAlt": "전화 리드 연락처 실루엣"
+    },
+    "agents": {
+      "playgroundEmptyAlt": "매물 브로셔와 연결된 AI 코파일럿 말풍선"
+    },
+    "integrations": {
+      "universalEmailAlt": "CRM 매물 기록으로 라우팅되는 수신 이메일"
+    },
+    "settings": {
+      "whatsappOnboardingAlt": "PropFlow 워크스페이스에 연결된 WhatsApp Business 전화기",
+      "apiUpgradeAlt": "범위가 지정된 API 키 보안 방패",
+      "pendingInvitesEmptyAlt": "대기 중인 팀 초대 봉투",
+      "auditLogsEmptyAlt": "불변 감사 타임라인이 있는 보안 방패"
+    },
+    "landing": {
+      "heroDiagramAlt": "매물 목록, WhatsApp 문의, 예약된 현장 방문을 연결하는 PropFlow 워크플로"
+    },
+    "auth": {
+      "sidePanelAlt": "PropFlow 건축 주거 타워 및 WhatsApp-열쇠 비주얼"
+    },
+    "status": {
+      "offlineOrExpiredAlt": "오프라인 또는 만료된 링크 상태 일러스트"
+    }
   }
 }

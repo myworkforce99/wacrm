@@ -110,6 +110,7 @@ import { SourceBadge } from '@/components/ui/source-badge';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { avatarColorForName, initialsForName } from '@/lib/avatar-color';
+import { ContactAvatarFallback } from '@/components/visuals';
 import { formatCurrency, formatINR } from '@/lib/currency';
 import { cleanContactMedia } from '@/lib/storage/upload-media';
 import Link from 'next/link';
@@ -1307,7 +1308,12 @@ function ContactsPageInner() {
                             background: avatarColorForName(contact.name),
                           }}
                         >
-                          {initialsForName(contact.name)}
+                          {!contact.name?.trim() ||
+                          /^\+?\d[\d\s-]*$/.test(contact.name.trim()) ? (
+                            <ContactAvatarFallback className="size-5 text-white" />
+                          ) : (
+                            initialsForName(contact.name)
+                          )}
                         </AvatarFallback>
                       </Avatar>
                       <div className="min-w-0 flex-1">

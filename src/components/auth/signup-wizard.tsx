@@ -27,6 +27,7 @@ import {
 import { EmbeddedWhatsAppConnect } from '@/components/settings/embedded-whatsapp-connect';
 import { InviteMemberDialog } from '@/components/settings/invite-member-dialog';
 import type { PlanTier } from '@/lib/billing/entitlements';
+import { AuthSidePanel } from '@/components/visuals';
 
 export function SignupWizard({
   inviteToken,
@@ -187,11 +188,11 @@ export function SignupWizard({
 
   return (
     <div className="bg-background flex min-h-screen items-center justify-center px-4 py-12">
-      <div className="w-full max-w-4xl">
+      <div className="w-full max-w-5xl">
         {step > 1 && renderStepIndicators()}
 
         {step === 1 && (
-          <div className="mx-auto max-w-md">
+          <div className="mx-auto grid max-w-md items-stretch gap-8 lg:max-w-5xl lg:grid-cols-2">
             <Card className="border-border bg-card w-full">
               <CardHeader className="items-center text-center">
                 <div className="bg-primary/10 mb-2 flex h-12 w-12 items-center justify-center rounded-xl">
@@ -340,6 +341,7 @@ export function SignupWizard({
                 </p>
               </CardContent>
             </Card>
+            <AuthSidePanel className="min-h-[540px]" />
           </div>
         )}
 

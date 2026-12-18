@@ -3967,5 +3967,54 @@
     "privacyPolicy": "Privacy Policy",
     "termsOfService": "Terms",
     "dataDeletion": "Data Deletion"
+  },
+  "Visuals": {
+    "switcher": {
+      "title": "Illustration Library",
+      "description": "Preview and switch between the two SVG illustration sets live across the workspace.",
+      "ariaLabel": "Illustration library selector",
+      "prefix": "Visuals:",
+      "chatLabel": "Current Chat SVGs",
+      "externalLabel": "External SVGs",
+      "toggleAria": "Switch illustration library (currently {current})",
+      "collapseAria": "Minimize visual switcher",
+      "expandAria": "Show visual switcher"
+    },
+    "dashboard": {
+      "welcomeBannerAlt": "Indian residential skyline with chat bubble and property key",
+      "kpiBackdropAlt": "Metric backdrop motif",
+      "overdueAlertAlt": "Overdue follow-up alert indicator",
+      "todaysVisitsEmptyAlt": "Calendar marked with property site-visit pin",
+      "conversationsEmptyAlt": "WhatsApp chat bubbles awaiting message activity",
+      "responseTimeEmptyAlt": "Response time stopwatch and reply bubble"
+    },
+    "properties": {
+      "placeholderAlt": "Architectural elevation placeholder for property listing"
+    },
+    "contacts": {
+      "importDropzoneAlt": "Spreadsheet converting into verified lead contact cards",
+      "avatarFallbackAlt": "Phone lead contact silhouette"
+    },
+    "agents": {
+      "playgroundEmptyAlt": "AI co-pilot bubble connected to property brochure"
+    },
+    "integrations": {
+      "universalEmailAlt": "Inbound email routing into CRM property records"
+    },
+    "settings": {
+      "whatsappOnboardingAlt": "WhatsApp Business phone connected to PropFlow workspace",
+      "apiUpgradeAlt": "Scoped API key security shield",
+      "pendingInvitesEmptyAlt": "Pending team invitation envelope",
+      "auditLogsEmptyAlt": "Security shield with immutable audit timeline"
+    },
+    "landing": {
+      "heroDiagramAlt": "PropFlow workflow connecting property listings, WhatsApp inquiries, and booked site visits"
+    },
+    "auth": {
+      "sidePanelAlt": "PropFlow architectural residential towers and WhatsApp-to-keys visual"
+    },
+    "status": {
+      "offlineOrExpiredAlt": "Status illustration for offline or expired link"
+    }
   }
 }

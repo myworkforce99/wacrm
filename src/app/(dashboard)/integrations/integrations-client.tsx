@@ -23,6 +23,7 @@ import {
 import { PageSelectDialog } from '@/components/social/page-select-dialog';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { PageBannerIllustration } from '@/components/visuals';
 
 export interface PortalConfig extends PortalItem {
   icon: string;
@@ -149,81 +150,87 @@ export function IntegrationsClient({
       )}
 
       {/* Universal Capture Email Hero Card */}
-      <div className="bg-primary/5 border-primary/20 rounded-xl border-2 p-5 shadow-xs">
-        <div className="mb-2 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-          <h2 className="text-primary text-base font-semibold sm:text-lg">
-            {t('ui.captureEmailTitle')}
-          </h2>
+      <div className="bg-primary/5 border-primary/20 flex flex-col gap-4 rounded-xl border-2 p-5 shadow-xs md:flex-row md:items-center md:justify-between">
+        <div className="min-w-0 flex-1">
+          <div className="mb-2 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+            <h2 className="text-primary text-base font-semibold sm:text-lg">
+              {t('ui.captureEmailTitle')}
+            </h2>
+            {inboundDomainConfigured ? (
+              <span className="text-muted-foreground font-mono text-xs">
+                {t('ui.directEmailIngestion')}
+              </span>
+            ) : (
+              <span className="border-border bg-muted text-muted-foreground w-fit rounded-full border px-2.5 py-0.5 text-[10px] font-medium tracking-wider uppercase">
+                {t('ui.statusUnavailable')}
+              </span>
+            )}
+          </div>
+
           {inboundDomainConfigured ? (
-            <span className="text-muted-foreground font-mono text-xs">
-              {t('ui.directEmailIngestion')}
-            </span>
+            <>
+              <p className="text-muted-foreground mb-4 text-xs sm:text-sm">
+                {t('capture_email.subtitle')}
+              </p>
+              <div className="bg-background border-border flex flex-col justify-between gap-3 rounded-lg border p-3 sm:flex-row sm:items-center">
+                <code className="text-foreground font-mono text-xs font-medium break-all select-all sm:text-sm">
+                  {captureEmail}
+                </code>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleCopy}
+                  className="min-h-[44px] shrink-0 text-xs sm:h-8 sm:min-h-0"
+                >
+                  {copied ? (
+                    <Check className="mr-1.5 size-3.5 text-emerald-500" />
+                  ) : (
+                    <Copy className="mr-1.5 size-3.5" />
+                  )}
+                  {copied ? t('ui.copied') : t('ui.copy')}
+                </Button>
+              </div>
+            </>
           ) : (
-            <span className="border-border bg-muted text-muted-foreground w-fit rounded-full border px-2.5 py-0.5 text-[10px] font-medium tracking-wider uppercase">
-              {t('ui.statusUnavailable')}
-            </span>
-          )}
-        </div>
-
-        {inboundDomainConfigured ? (
-          <>
-            <p className="text-muted-foreground mb-4 text-xs sm:text-sm">
-              {t('capture_email.subtitle')}
+            <p className="text-muted-foreground text-xs sm:text-sm">
+              {t('ui.captureEmailUnavailable')}
             </p>
-            <div className="bg-background border-border flex flex-col justify-between gap-3 rounded-lg border p-3 sm:flex-row sm:items-center">
-              <code className="text-foreground font-mono text-xs font-medium break-all select-all sm:text-sm">
-                {captureEmail}
-              </code>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={handleCopy}
-                className="min-h-[44px] shrink-0 text-xs sm:h-8 sm:min-h-0"
-              >
-                {copied ? (
-                  <Check className="mr-1.5 size-3.5 text-emerald-500" />
-                ) : (
-                  <Copy className="mr-1.5 size-3.5" />
-                )}
-                {copied ? t('ui.copied') : t('ui.copy')}
-              </Button>
-            </div>
-          </>
-        ) : (
-          <p className="text-muted-foreground text-xs sm:text-sm">
-            {t('ui.captureEmailUnavailable')}
-          </p>
-        )}
+          )}
 
-        {inboundDomainConfigured &&
-          (gmailVerification?.confirmation_code ||
-            gmailVerification?.confirmation_url) && (
-            <div className="mt-3 flex flex-col justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-xs sm:flex-row sm:items-center">
-              <div className="text-emerald-700 dark:text-emerald-300">
-                <span className="font-semibold">
-                  {t('ui.gmailVerificationReady')}
-                </span>
-                {gmailVerification.confirmation_code && (
-                  <span className="ml-2 font-mono">
-                    {t('ui.gmailCodeLabel', {
-                      code: gmailVerification.confirmation_code,
-                    })}
+          {inboundDomainConfigured &&
+            (gmailVerification?.confirmation_code ||
+              gmailVerification?.confirmation_url) && (
+              <div className="mt-3 flex flex-col justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-xs sm:flex-row sm:items-center">
+                <div className="text-emerald-700 dark:text-emerald-300">
+                  <span className="font-semibold">
+                    {t('ui.gmailVerificationReady')}
                   </span>
+                  {gmailVerification.confirmation_code && (
+                    <span className="ml-2 font-mono">
+                      {t('ui.gmailCodeLabel', {
+                        code: gmailVerification.confirmation_code,
+                      })}
+                    </span>
+                  )}
+                </div>
+                {gmailVerification.confirmation_url && (
+                  <a
+                    href={gmailVerification.confirmation_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold text-emerald-700 underline dark:text-emerald-300"
+                  >
+                    {t('ui.confirmGmailLink')}
+                    <ExternalLink className="size-3" />
+                  </a>
                 )}
               </div>
-              {gmailVerification.confirmation_url && (
-                <a
-                  href={gmailVerification.confirmation_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-semibold text-emerald-700 underline dark:text-emerald-300"
-                >
-                  {t('ui.confirmGmailLink')}
-                  <ExternalLink className="size-3" />
-                </a>
-              )}
-            </div>
-          )}
+            )}
+        </div>
+        <PageBannerIllustration
+          variant="universal-email"
+          className="hidden h-20 w-44 shrink-0 md:block"
+        />
       </div>
 
       {/* Portal Cards Grid */}

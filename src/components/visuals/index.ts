@@ -2,8 +2,13 @@ export {
   EmptyIllustration,
   IllustratedEmptyState,
   type EmptyIllustrationVariant,
+  type EmptyStateActionConfig,
 } from './illustrated-empty-state';
-export { PageBannerIllustration, type PageBannerVariant } from './page-banner';
+export {
+  PageBanner,
+  PageBannerIllustration,
+  type PageBannerVariant,
+} from './page-banner';
 export { CardBackdrop, type CardBackdropMotif } from './card-backdrop';
 export {
   SpotIllustration,
@@ -22,4 +27,6 @@ export {
   type ErrorIllustrationVariant,
 } from './error-illustration';
 export { ContactAvatarFallback } from './avatar-fallback';
-export { AuthSidePanel } from './auth-side-panel';
+export { AuthSidePanel, AuthSplitLayout } from './auth-side-panel';
+export { VisualSetToggle, VisualSetFloatingToggle } from './visual-set-toggle';
+export { ExternalSvg, EXTERNAL_SVGS } from './external-svgs';

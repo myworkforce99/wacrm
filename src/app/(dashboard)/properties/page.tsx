@@ -18,6 +18,7 @@ import { parsePropertiesSearchParam } from '@/lib/navigation/deep-links';
 import { createClient } from '@/lib/supabase/client';
 import { useTranslations } from 'next-intl';
 import { useCan } from '@/hooks/use-can';
+import { PropertyPlaceholder } from '@/components/visuals';
 import { useAuth } from '@/hooks/use-auth';
 import { canManageMembers } from '@/lib/auth/roles';
 import { formatINR } from '@/lib/currency';
@@ -941,15 +942,15 @@ function PropertiesPageInner() {
                   key={property.id}
                   className="border-border/70 hover:border-primary/50 flex h-full flex-col justify-between overflow-hidden shadow-xs transition-colors"
                 >
-                  {/* Property Visual Header / Thumbnail Placeholder */}
-                  <div className="bg-muted/40 border-border/50 group relative flex h-32 w-full items-center justify-center overflow-hidden border-b">
-                    <div className="absolute inset-0 bg-[radial-gradient(#94a3b8_1px,transparent_1px)] [background-size:14px_14px] opacity-30 dark:bg-[radial-gradient(#475569_1px,transparent_1px)]" />
-                    <div className="text-muted-foreground/60 z-10 flex flex-col items-center justify-center gap-1 transition-transform duration-200 group-hover:scale-105">
-                      <Building className="size-7" />
-                      <span className="text-[10px] font-semibold tracking-wider uppercase">
-                        {property.property_type || 'Residential'}
-                      </span>
-                    </div>
+                  {/* Property Visual Header / Architectural Placeholder */}
+                  <div className="bg-muted/30 border-border/50 group relative flex h-36 w-full items-center justify-center overflow-hidden border-b">
+                    <PropertyPlaceholder
+                      propertyType={property.property_type}
+                      className="transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none"
+                    />
+                    <span className="bg-background/85 text-muted-foreground border-border/60 absolute bottom-2 left-2.5 z-10 rounded-md border px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase backdrop-blur-xs">
+                      {property.property_type || 'Residential'}
+                    </span>
 
                     {/* Possession Badge overlay (top-left) */}
                     <div className="absolute top-2.5 left-2.5 z-10">

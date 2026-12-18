@@ -1,5 +1,9 @@
+'use client';
+
 import * as React from 'react';
 import { cn } from '@/lib/utils';
+import { useVisualSet } from '@/hooks/use-visual-set';
+import { ExternalSvg } from './external-svgs';
 
 export type ErrorIllustrationVariant = 'offline' | 'reset-expired';
 
@@ -8,6 +12,11 @@ interface ErrorIllustrationProps {
   className?: string;
 }
 
+const EXTERNAL_KEY_BY_VARIANT: Record<ErrorIllustrationVariant, string> = {
+  offline: 'error-offline-and-reset:offline',
+  'reset-expired': 'error-offline-and-reset:reset-expired',
+};
+
 /**
  * Status & error-page inline vector illustrations (`/offline`, expired reset link).
  */
@@ -15,13 +24,31 @@ export function ErrorIllustration({
   variant,
   className,
 }: ErrorIllustrationProps) {
+  const { visualSet } = useVisualSet();
+
+  if (visualSet === 'external') {
+    return (
+      <ExternalSvg
+        slotKey={EXTERNAL_KEY_BY_VARIANT[variant]}
+        decorative
+        className={cn(
+          'h-24 w-auto select-none motion-reduce:transition-none md:h-32',
+          className
+        )}
+      />
+    );
+  }
+
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 200 140"
       fill="none"
       aria-hidden="true"
-      className={cn('h-28 w-auto select-none sm:h-32', className)}
+      className={cn(
+        'h-24 w-auto select-none motion-reduce:transition-none md:h-32',
+        className
+      )}
     >
       {variant === 'offline' && (
         <>

@@ -1,5 +1,9 @@
+'use client';
+
 import * as React from 'react';
 import { cn } from '@/lib/utils';
+import { useVisualSet } from '@/hooks/use-visual-set';
+import { ExternalSvg } from './external-svgs';
 
 interface ContactAvatarFallbackProps {
   className?: string;
@@ -12,13 +16,31 @@ interface ContactAvatarFallbackProps {
 export function ContactAvatarFallback({
   className,
 }: ContactAvatarFallbackProps) {
+  const { visualSet } = useVisualSet();
+
+  if (visualSet === 'external') {
+    return (
+      <ExternalSvg
+        slotKey="contacts-avatar-fallback"
+        decorative
+        className={cn(
+          'h-full w-full select-none motion-reduce:transition-none',
+          className
+        )}
+      />
+    );
+  }
+
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 36 36"
       fill="none"
       aria-hidden="true"
-      className={cn('h-5 w-5 select-none', className)}
+      className={cn(
+        'h-5 w-5 select-none motion-reduce:transition-none',
+        className
+      )}
     >
       <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="18" cy="13" r="5" stroke="currentColor" />

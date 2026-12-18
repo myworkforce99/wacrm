@@ -12,9 +12,9 @@ import {
   ArrowRight,
   Sparkles,
   Info,
-  Building2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { EmptyIllustration } from '@/components/visuals';
 import { Button } from '@/components/ui/button';
 import {
   Popover,
@@ -270,9 +270,10 @@ export function AiPlayground({
       <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-4">
         {turns.length === 0 && (
           <div className="text-muted-foreground flex h-full flex-col items-center justify-center p-4 text-center">
-            <div className="bg-primary/10 text-primary mb-3 rounded-full p-3">
-              <Building2 className="size-8" />
-            </div>
+            <EmptyIllustration
+              variant="agents-playground"
+              className="mb-3 h-24 md:h-32"
+            />
             <p className="text-foreground text-base font-semibold sm:text-lg">
               {t('emptyTitle')}
             </p>

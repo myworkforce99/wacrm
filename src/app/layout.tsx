@@ -4,6 +4,8 @@ import { getLocale, getMessages } from 'next-intl/server';
 import localFont from 'next/font/local';
 import './globals.css';
 import { ThemeProvider } from '@/hooks/use-theme';
+import { VisualSetProvider } from '@/hooks/use-visual-set';
+import { VisualSetFloatingToggle } from '@/components/visuals/visual-set-toggle';
 import { ThemedToaster } from '@/components/themed-toaster';
 import { PwaRegistry } from '@/components/pwa-registry';
 import { APP_DESCRIPTION, APP_NAME } from '@/lib/brand';
@@ -114,9 +116,12 @@ export default async function RootLayout({
         />
         <NextIntlClientProvider messages={messages} locale={locale}>
           <ThemeProvider>
-            <PwaRegistry />
-            {children}
-            <ThemedToaster />
+            <VisualSetProvider>
+              <PwaRegistry />
+              {children}
+              <VisualSetFloatingToggle />
+              <ThemedToaster />
+            </VisualSetProvider>
           </ThemeProvider>
         </NextIntlClientProvider>
       </body>

@@ -1,10 +1,9 @@
 'use client';
 
-import { Clock } from 'lucide-react';
 import { DOW_SHORT_MON_FIRST } from '@/lib/dashboard/date-utils';
 import type { ResponseTimeSummary } from '@/lib/dashboard/types';
 import { BarChart } from '@/components/tremor/bar-chart';
-import { EmptyState } from './empty-state';
+import { IllustratedEmptyState } from '@/components/visuals';
 import { Skeleton } from './skeleton';
 
 interface ResponseTimeChartProps {
@@ -84,10 +83,10 @@ export function ResponseTimeChart({
         {loading || !data ? (
           <Skeleton className="h-[260px] w-full" />
         ) : !hasData ? (
-          <EmptyState
-            icon={Clock}
+          <IllustratedEmptyState
+            variant="response-time"
             title={t('noReplies')}
-            hint={t('noRepliesHint')}
+            description={t('noRepliesHint')}
           />
         ) : (
           <BarChart

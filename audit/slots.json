@@ -324,4 +324,3 @@
     "notes": "Only triggered when contact.name is missing or starts with digits (e.g. '919780010259' currently shows '9'). Do not add visuals to named initials or table cells."
   }
 ]
-

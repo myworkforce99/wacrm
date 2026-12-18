@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Loader2, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Loader2, RefreshCw } from 'lucide-react';
+import { IllustratedEmptyState } from '@/components/visuals';
 
 import { useAuth } from '@/hooks/use-auth';
 import {
@@ -118,10 +119,11 @@ export function AuditLogsPanel() {
               <Loader2 className="text-primary size-6 animate-spin" />
             </div>
           ) : logs.length === 0 ? (
-            <div className="text-muted-foreground flex flex-col items-center justify-center py-12 text-center text-sm">
-              <ShieldCheck className="mb-2 size-8 opacity-40" />
-              <p>{t('empty')}</p>
-            </div>
+            <IllustratedEmptyState
+              variant="audit-logs"
+              title={t('empty')}
+              className="border-0 bg-transparent py-8"
+            />
           ) : (
             <div className="divide-border divide-y">
               {logs.map((row) => (

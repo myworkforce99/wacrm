@@ -49,19 +49,18 @@ Dark & Multi-Theme Support: Every asset MUST read clearly in BOTH light mode (da
 
 ## 3. Recurring Motif Map by WaCRM Module
 
-| Module / Route | Primary Motif(s) | Typical Slot Types |
-| :--- | :--- | :--- |
-| **Dashboard** (`/dashboard`) | Indian city skyline, apartment towers, rising chart + ₹ | Welcome banner backdrop, KPI corner glyphs, chart empty states, overdue/tasks spot art |
-| **Inbox** (`/inbox`) | Chat bubbles, WhatsApp-style speech tail, paper plane / template card | Empty conversation / no-selection state (never clutter active message thread) |
-| **Contacts** (`/contacts`, `/contacts/import`) | Lead profile silhouette, phone/chat badge, CSV sheet + arrow | Empty lead directory, import dropzone illustration |
-| **Properties** (`/properties`) | Apartment tower, floor-plan grid, RERA shield check, ₹ tag | Empty inventory state, property card placeholder, brochure share preview |
-| **Site Visits** (`/site-visits`) | Calendar with map pin, route path, keys | Empty visits state, upcoming visit banner |
-| **Pipelines** (`/pipelines`) | Deal stages, handshake, ₹ coin/tag | Empty stage/board state (keep Kanban cards crisp and uncluttered) |
-| **Social Media** (`/social-media`) | 3×3 grid frame, camera/sparkle post card, calendar | Empty calendar/grid state, composer preview placeholder |
-| **Team** (`/team`) | Agent silhouettes, target bullseye, SLA clock | Unassigned pool empty state, leaderboard/target banner |
-| **Broadcasts** (`/broadcasts`) | Signal waves, template card, audience cluster | Empty campaign state, wizard step header |
-| **Automations & Flows** (`/automations`, `/flows`) | Connected nodes, branching paths, lightning trigger | Empty list state (keep React Flow canvas uncluttered) |
-| **AI Agents** (`/agents`) | Sparkle/bot outline, document pages, knowledge stack | Knowledge base dropzone, empty playground state |
-| **Integrations** (`/integrations`) | Plug/webhook node, portal building + arrow, envelope | Connection status header, webhook empty state |
-| **Auth** (`/login`, `/signup`, `/offline`) | PropFlow skyline + chat-to-keys visual story | Auth side-panel / card accent, offline cloud/signal spot illustration |
-
+| Module / Route                                     | Primary Motif(s)                                                      | Typical Slot Types                                                                     |
+| :------------------------------------------------- | :-------------------------------------------------------------------- | :------------------------------------------------------------------------------------- |
+| **Dashboard** (`/dashboard`)                       | Indian city skyline, apartment towers, rising chart + ₹               | Welcome banner backdrop, KPI corner glyphs, chart empty states, overdue/tasks spot art |
+| **Inbox** (`/inbox`)                               | Chat bubbles, WhatsApp-style speech tail, paper plane / template card | Empty conversation / no-selection state (never clutter active message thread)          |
+| **Contacts** (`/contacts`, `/contacts/import`)     | Lead profile silhouette, phone/chat badge, CSV sheet + arrow          | Empty lead directory, import dropzone illustration                                     |
+| **Properties** (`/properties`)                     | Apartment tower, floor-plan grid, RERA shield check, ₹ tag            | Empty inventory state, property card placeholder, brochure share preview               |
+| **Site Visits** (`/site-visits`)                   | Calendar with map pin, route path, keys                               | Empty visits state, upcoming visit banner                                              |
+| **Pipelines** (`/pipelines`)                       | Deal stages, handshake, ₹ coin/tag                                    | Empty stage/board state (keep Kanban cards crisp and uncluttered)                      |
+| **Social Media** (`/social-media`)                 | 3×3 grid frame, camera/sparkle post card, calendar                    | Empty calendar/grid state, composer preview placeholder                                |
+| **Team** (`/team`)                                 | Agent silhouettes, target bullseye, SLA clock                         | Unassigned pool empty state, leaderboard/target banner                                 |
+| **Broadcasts** (`/broadcasts`)                     | Signal waves, template card, audience cluster                         | Empty campaign state, wizard step header                                               |
+| **Automations & Flows** (`/automations`, `/flows`) | Connected nodes, branching paths, lightning trigger                   | Empty list state (keep React Flow canvas uncluttered)                                  |
+| **AI Agents** (`/agents`)                          | Sparkle/bot outline, document pages, knowledge stack                  | Knowledge base dropzone, empty playground state                                        |
+| **Integrations** (`/integrations`)                 | Plug/webhook node, portal building + arrow, envelope                  | Connection status header, webhook empty state                                          |
+| **Auth** (`/login`, `/signup`, `/offline`)         | PropFlow skyline + chat-to-keys visual story                          | Auth side-panel / card accent, offline cloud/signal spot illustration                  |
