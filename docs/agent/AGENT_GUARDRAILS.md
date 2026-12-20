@@ -38,7 +38,7 @@ way an agent introduces a regression in this codebase.
 5. **Before finishing any task, run in order:** `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run test`. A task is not done if any fail.
 6. **Write or update tests** for new API routes, new `lib/` logic, and new database functions as part of the same task — this repo's existing convention is a co-located `<file>.test.ts` next to nearly every non-trivial module; match it.
 7. **When genuinely ambiguous**, pick the most conservative option consistent with existing conventions, state the assumption in the PR description, and proceed — don't block waiting for clarification unless the task is truly unresolvable without it.
-8. **Update `PROGRESS.md`** (create at repo root if absent) checking off the implementation-plan task ID with the PR link, so the next session (possibly a different agent/model) knows exactly what's already done.
+8. **Update `PROGRESS.md`** (create at repo root if absent) checking off the implementation-plan task ID with the PR link, so the next session (possibly a different agent/model) knows exactly what's already done. When completing a pilot launch task, also move/check off the corresponding card in `PILOT_PRODUCTION_BOARD.md` (preserving its Unified Kanban `##` lane headings and `- [ ]` / `- [x]` card format).
 
 ## Definition of done (apply per task, not just per section)
 

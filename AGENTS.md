@@ -39,6 +39,11 @@ infer or recall:
   environment setup, and what CI (`.github/workflows/`) already
   checks. Read this before opening a PR, adding a migration, or
   touching deploy config.
+- **[`PILOT_PRODUCTION_BOARD.md`](./PILOT_PRODUCTION_BOARD.md)** —
+  Unified Kanban (`kanban-plugin: basic`) checklist of remaining
+  production/pilot readiness tasks. Keep its YAML frontmatter, `##`
+  lane headings, `- [ ]` / `- [x]` card syntax, and `%% kanban:settings`
+  block intact when updating task status.
 
 If something in the implementation plan conflicts with what you find
 in the actual code, **the actual code wins** — update the plan's

@@ -1,0 +1,96 @@
+---
+kanban-plugin: basic
+---
+
+## To Do
+
+- [ ] **P0: Remove dev VisualSetFloatingToggle from production layout** #p0 #ui
+  - Remove `<VisualSetFloatingToggle />` from `src/app/layout.tsx` (or gate behind `NODE_ENV === 'development'`)
+  - Choose one final visual set (`chat` or `external`) in `src/hooks/use-visual-set.tsx` and delete `temp_wacrm_svgs.js`
+- [ ] **P0: Set real trial expiry (`current_period_end`) on new signups** #p0 #billing #migration
+  - Add migration `141_*.sql` updating `handle_new_user()` so new `accounts` get `current_period_end = now() + interval '14 days'` (instead of `NULL`)
+  - Backfill existing `trialing` accounts with `current_period_end IS NULL` and update `docs/agent/SCHEMA_REFERENCE.md` + `supabase/ci/verify-schema.sql`
+- [ ] **P0: Verify and fix default AI model IDs in `src/lib/ai/defaults.ts`** #p0 #ai
+  - Replace/verify `AI_PROVIDER_DEFAULT_MODEL` (`gemini-3.5-flash-lite`, `gpt-5.4-mini`) against live provider APIs (e.g. `gemini-2.5-flash`, `gpt-4o-mini`)
+  - Update `src/lib/ai/platform.test.ts` if defaults change
+- [ ] **P0: Fix Web Push payload structure and notification click URL** #p0 #push #inbox
+  - Change `/conversations/${conversation.id}` in `src/app/api/whatsapp/webhook/route.ts` to `/inbox?contactId=...` (or valid `/inbox` deep link)
+  - Align `src/lib/push/index.ts` payload (`{ title, body, data: { url } }`) with `public/sw.js` (`event.notification.data?.url`)
+  - Replace hardcoded `'mailto:admin@wacrm.example.com'` in `src/lib/push/index.ts` with `APP_SUPPORT_EMAIL` from `@/lib/brand`
+- [ ] **P0: Enforce admin role on broadcast resume endpoint** #p0 #rbac #security
+  - Change `requireRole('agent')` to `requireRole('admin')` in `src/app/api/whatsapp/broadcast/[id]/resume/route.ts` to match `POST /api/whatsapp/broadcast` and `canCreateBroadcast`
+- [ ] **P0: Gate `/api/v1/*` and Social routes by plan tier (`api_access`, `social_media`)** #p0 #billing #security
+  - Enforce `hasApiAccess(accountRow.plan_tier)` inside `requireApiKey()` (`src/lib/auth/api-context.ts`) so downgraded accounts cannot use existing keys
+  - Enforce `requireFeature(account, 'social_media')` in `src/app/api/social/generate-caption/route.ts` and `src/app/api/social/publish/route.ts`
+- [ ] **P0: Block paused/canceled/expired-trialing tenants on webhooks, crons, and engines** #p0 #billing #security
+  - Check `isSubscriptionBlocked()` in `src/app/api/webhooks/inbound-email/route.ts`, `src/app/api/portal/webhook/route.ts`, and `src/app/api/webhooks/meta-leads/route.ts`
+  - Skip blocked accounts in `src/app/api/automations/cron/route.ts`, `src/app/api/flows/cron/route.ts`, `src/lib/flows/engine.ts`, `src/lib/automations/engine.ts`, and `src/app/api/cron/weekly-report/route.ts`
+- [ ] **P1: Implement actual delivery for `/api/cron/weekly-report`** #p1 #cron
+  - Deliver weekly summary via in-app notification / WhatsApp template / email to workspace admins & owners instead of only `console.log`
+- [ ] **P1: Deduplicate daily stale-lead tasks and notifications** #p1 #cron
+  - Update `src/app/api/cron/stale-leads/route.ts` to skip creating duplicate follow-up tasks/notifications when an open stale-lead task already exists for the deal/contact
+- [ ] **P1: Purge Supabase Storage files on workspace deletion (`DELETE /api/account`)** #p1 #gdpr #storage
+  - Delete tenant objects under `account-<accountId>/` in `chat-media`, `social-media`, and `profile-avatars` inside `src/app/api/account/route.ts`
+- [ ] **P1: Align deployment configs (Docker/VPS vs Vercel vs Hostinger)** #p1 #infra
+  - Pick primary pilot hosting target and remove conflicting instructions/configs
+  - If Docker/VPS: pass all `NEXT_PUBLIC_*` build args (`META_*`, `STRIPE_*`, `VAPID_*`, `APP_*`) in `Dockerfile`, `docker-compose.yml`, and `.github/workflows/deploy.yml`; point `docker-compose.yml` healthcheck to `/api/health`; gate `deploy.yml` on `ci.yml` passing; wire external cron scheduler for all 6 endpoints
+  - If Vercel: upgrade to Pro (or use external cron pingers for sub-daily crons) and swap `src/lib/rate-limit.ts` to Upstash Redis
+- [ ] **P1: Deduplicate Social Post scheduler (`pg_cron` vs `/api/cron/social-posts`)** #p1 #infra #social
+  - Choose one scheduler path: either disable `pg_cron` job `social-post-scheduler` in a new migration and rely on `/api/cron/social-posts`, or deploy `supabase/functions/social-post-scheduler` with required secrets and Postgres settings
+- [ ] **P1: Add `automations` and `flows` jobs to Super Admin manual cron runner** #p1 #super-admin
+  - Extend `CronRunSchema` and `CRON_HANDLERS` in `src/app/api/super-admin/crons/run/route.ts` (and UI in `triage-queues-tab.tsx`)
+- [ ] **P1: Fix Social OAuth multi-page cookie size limit** #p1 #social
+  - Move `SOCIAL_OAUTH_PENDING_PAGES_COOKIE` payload in `src/app/api/social/callback/route.ts` / `src/lib/social/oauth-page-selection.ts` out of 4 KB cookies (or cap/store server-side) so users with 5+ Pages don't fail silently
+- [ ] **P2: Align Stripe pricing copy & payment methods with target market** #p2 #billing
+  - Reconcile `$49/$129/$299` (`src/lib/billing/plans.ts`, `messages/*.json`) vs `₹2,499/₹5,999/₹14,999` (`docs/SCALING_CAPACITY_AND_COST_MANAGEMENT_GUIDE.md`) and verify `payment_method_types` in `src/app/api/billing/checkout/route.ts`
+- [ ] **P2: Clean up compliance docs (`PRIVACY_POLICY.md`, `TERMS_OF_SERVICE.md`)** #p2 #legal
+  - Remove unrelated verticals (`Education`, `Solar`, `Architecture`) and update effective date in `docs/meta-compliance/`
+- [ ] **P2: Add `src/app/sitemap.ts` and `src/app/robots.ts`** #p2 #seo
+  - Expose public routes (`/`, `/privacy`, `/terms`, `/data-deletion`) and disallow `/super-admin`, `/dashboard`, `/api`
+- [ ] **P2: Update `.env.local.example` with all undocumented env vars** #p2 #dx
+  - Document `NEXT_PUBLIC_META_APP_ID`, `NEXT_PUBLIC_META_ES_CONFIG_ID`, `NEXT_PUBLIC_META_SOCIAL_CONFIG_ID`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `INBOUND_EMAIL_WEBHOOK_SECRET`, `META_LEADS_VERIFY_TOKEN`, `BILLING_COOKIE_SECRET`, and `NEXT_PUBLIC_APP_*` branding vars
+- [ ] **P2: Remove tracked scratch, audit, and debug files from Git** #p2 #cleanup
+  - Remove `audit/`, `scratch/`, `eslint-report.json`, `patch_step2.py`, `query_contacts.js`, `scratch_query.js`, `test-order.ts`, `test-query.js`, `test-query2.js`, `test_view.js`, `test_leads_import.csv`
+  - Fix ESLint `window.location.href` warnings in `src/app/(auth)/billing/billing-actions.tsx` and `src/components/layout/unlinked-workspace-state.tsx`
+- [ ] **P2: Sync stale migration references in project docs** #p2 #docs
+  - Update `AGENT_MASTER_CONTEXT.md` and `docs/agent/AGENT_GUARDRAILS.md` immutable migration range from `134`/`135` to `140`
+  - Update `docs/RE_ONBOARDING_PRESETS.md` stage 4 from `'Closed'` to `'Booking / Token Paid'`
+
+## Doing
+
+## Blocked / Human Ops
+
+- [ ] **Ops: Provision Production Supabase Project (Pro tier + Supavisor)** #ops #supabase
+  - Apply migrations `001`–`140+`, verify with `supabase/ci/verify-schema.sql` and `supabase/ci/verify-rls-isolation.sql`
+  - Configure Auth Site URL, Redirect URL (`https://<domain>/auth/callback`), custom SMTP, and daily backups
+- [ ] **Ops: Complete Meta App Business Verification, App Review & Tech Provider Onboarding** #ops #meta
+  - Required to lift the 10 customers / rolling 7 days Embedded Signup cap
+  - Request Advanced access for `whatsapp_business_messaging`, `whatsapp_business_management`, Pages, Instagram, and Lead Ads scopes
+  - Set Privacy/Terms/Data Deletion URLs, OAuth redirect URIs, Embedded Signup + Social `config_id`s, webhook subscriptions, and publish app Live
+- [ ] **Ops: Configure Live Stripe Products, Prices & Webhook** #ops #stripe
+  - Create Starter/Growth/Pro products in Stripe, enable Customer Portal, register `https://<domain>/api/billing/webhook`, and set `STRIPE_*` env vars
+- [ ] **Ops: Configure Production `.env` Secrets & Branding Vars** #ops #env
+  - Set `SUPER_ADMIN_EMAILS`, `PLATFORM_AI_PROVIDER`, `PLATFORM_AI_MODEL`, `OPENAI_EMBEDDINGS_API_KEY`, `BILLING_COOKIE_SECRET`, `META_LEADS_VERIFY_TOKEN`, and all `NEXT_PUBLIC_APP_*` brand/legal env vars
+- [ ] **Ops: Set up Inbound Email Capture MX / Worker (or disable UI tile)** #ops #integrations
+  - Deploy Cloudflare Email Worker / Postmark / Resend forwarder to `POST /api/webhooks/inbound-email` with `INBOUND_EMAIL_DOMAIN` + `INBOUND_EMAIL_WEBHOOK_SECRET`
+- [ ] **Ops: Enable GitHub Branch Protection & Monitoring** #ops #ci
+  - Require `CI` and `Migrations` status checks + `@myworkforce99` CODEOWNERS review on `main`
+  - Add uptime monitor on `GET /api/health` and error tracking (e.g. Sentry)
+- [ ] **QA: Run End-to-End Pilot Smoke Test & Physical Device Checklist** #qa #pilot
+  - Verify signup → trial expiry → Embedded Signup v4 → 24h window → Stripe checkout/sync → `/super-admin` on Android, iOS Safari PWA, and 3G throttling (`docs/agent/PILOT_GO_NO_GO.md`)
+
+## Done
+
+- [x] **Verify TypeScript, ESLint, Prettier, Vitest (205 suites / 1,575 tests), and Next.js production build** #verified
+- [x] **Complete full pre-pilot production audit and create Unified Kanban board (`PILOT_PRODUCTION_BOARD.md`)** #verified
+
+%% kanban:settings
+
+```json
+{
+  "kanban-plugin": "basic",
+  "show-checkboxes": true
+}
+```
+
+%%
