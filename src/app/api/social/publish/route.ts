@@ -9,12 +9,21 @@ import {
   publishInstagramPost,
   publishFacebookPost,
 } from '@/lib/social/meta-api';
-import {
-  isSubscriptionBlocked,
-  PlanGateError,
-  requireActiveSubscription,
-} from '@/lib/billing/entitlements';
+import { PlanGateError } from '@/lib/billing/entitlements';
+import { requireLiveFeature } from '@/lib/billing/catalog';
 import { loadPlatformControlStatus } from '@/lib/platform/status';
+
+function planGateErrorResponse(err: PlanGateError) {
+  return NextResponse.json(
+    {
+      error: err.message,
+      code: err.code,
+      ...(err.feature ? { feature: err.feature } : {}),
+      ...(err.requiredPlan ? { required_plan: err.requiredPlan } : {}),
+    },
+    { status: err.status }
+  );
+}
 
 export async function POST(request: NextRequest) {
   let accountId: string | null = null;
@@ -35,14 +44,11 @@ export async function POST(request: NextRequest) {
       if (!canPublishSocialPost(auth.role)) {
         return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
       }
-      requireActiveSubscription(auth.account);
+      await requireLiveFeature(auth.account, 'social_media');
       accountId = auth.accountId;
     } catch (err) {
       if (err instanceof PlanGateError) {
-        return NextResponse.json(
-          { error: err.message, code: err.code },
-          { status: err.status }
-        );
+        return planGateErrorResponse(err);
       }
       return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
     }
@@ -76,11 +82,11 @@ export async function POST(request: NextRequest) {
       )
     : await createClient();
 
-  // Fetch post + social account (+ account subscription status for internal calls)
+  // Fetch post + social account (+ account plan/subscription status for internal calls)
   let query = db
     .from('social_posts')
     .select(
-      '*, social_account:social_accounts(*), account:accounts(subscription_status, current_period_end)'
+      '*, social_account:social_accounts(*), account:accounts(plan_tier, subscription_status, current_period_end)'
     )
     .eq('id', postId);
 
@@ -97,23 +103,15 @@ export async function POST(request: NextRequest) {
   const postAccount = Array.isArray(post.account)
     ? post.account[0]
     : post.account;
-  if (
-    postAccount &&
-    isSubscriptionBlocked(
-      postAccount.subscription_status,
-      postAccount.current_period_end
-    )
-  ) {
-    return NextResponse.json(
-      {
-        error: 'Account subscription is inactive or suspended.',
-        code:
-          postAccount.subscription_status === 'trialing'
-            ? 'trial_expired'
-            : 'subscription_inactive',
-      },
-      { status: 402 }
-    );
+  if (postAccount) {
+    try {
+      await requireLiveFeature(postAccount, 'social_media');
+    } catch (err) {
+      if (err instanceof PlanGateError) {
+        return planGateErrorResponse(err);
+      }
+      throw err;
+    }
   }
 
   if (post.social_account.is_active === false) {

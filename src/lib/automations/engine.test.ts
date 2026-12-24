@@ -18,6 +18,7 @@ const h = vi.hoisted(() => ({
     logInserts: [] as Record<string, unknown>[],
     logUpdates: [] as Record<string, unknown>[],
     profiles: [] as Record<string, unknown>[],
+    accounts: null as Record<string, unknown> | null,
     conversationsCounts: {} as Record<string, number>,
     routingRules: [] as Record<string, unknown>[],
   },
@@ -73,6 +74,7 @@ vi.mock('./admin-client', () => {
     if (table === 'lead_routing_rules')
       return { data: state.routingRules, error: null };
     if (table === 'profiles') return { data: state.profiles, error: null };
+    if (table === 'accounts') return { data: state.accounts, error: null };
     if (table === 'conversations') {
       if (type === 'update') {
         state.updateCalls.push({
@@ -701,5 +703,35 @@ describe('assign_conversation — round_robin', () => {
         payload: expect.objectContaining({ reason: 'auto_round_robin' }),
       })
     );
+  });
+
+  it('skips automation dispatch when account subscription is blocked', async () => {
+    h.state.accounts = {
+      subscription_status: 'paused',
+      current_period_end: null,
+    };
+    h.state.owned = { id: 'c1' };
+    h.state.automations = [
+      {
+        id: 'a1',
+        account_id: ACCOUNT,
+        user_id: 'u1',
+        name: 'blocked test',
+        trigger_type: 'new_message_received',
+        trigger_config: {},
+        is_active: true,
+      },
+    ];
+    h.state.logInserts = [];
+
+    await runAutomationsForTrigger({
+      accountId: ACCOUNT,
+      triggerType: 'new_message_received',
+      contactId: 'c1',
+      context: {},
+    });
+
+    expect(h.state.logInserts).toHaveLength(0);
+    h.state.accounts = null;
   });
 });

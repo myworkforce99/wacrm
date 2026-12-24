@@ -71,6 +71,7 @@ describe('POST /api/social/publish', () => {
     mocks.getCurrentAccount.mockResolvedValue({
       role: 'admin',
       accountId: 'acc-1',
+      account: { plan_tier: 'growth', subscription_status: 'active' },
     });
 
     const req = new NextRequest('http://localhost/api/social/publish', {
@@ -86,6 +87,7 @@ describe('POST /api/social/publish', () => {
     mocks.getCurrentAccount.mockResolvedValue({
       role: 'admin',
       accountId: 'acc-1',
+      account: { plan_tier: 'growth', subscription_status: 'active' },
     });
 
     mocks.supabase.from.mockReturnValue({
@@ -113,6 +115,7 @@ describe('POST /api/social/publish', () => {
     mocks.getCurrentAccount.mockResolvedValue({
       role: 'admin',
       accountId: 'acc-1',
+      account: { plan_tier: 'growth', subscription_status: 'active' },
     });
 
     const updateMock = vi.fn().mockReturnValue({
@@ -178,6 +181,7 @@ describe('POST /api/social/publish', () => {
     mocks.getCurrentAccount.mockResolvedValue({
       role: 'admin',
       accountId: 'acc-1',
+      account: { plan_tier: 'growth', subscription_status: 'active' },
     });
 
     const updateMock = vi.fn().mockReturnValue({
@@ -238,6 +242,7 @@ describe('POST /api/social/publish', () => {
     mocks.getCurrentAccount.mockResolvedValue({
       role: 'admin',
       accountId: 'acc-1',
+      account: { plan_tier: 'growth', subscription_status: 'active' },
     });
 
     const updateMock = vi.fn().mockReturnValue({
@@ -294,6 +299,7 @@ describe('POST /api/social/publish', () => {
     mocks.getCurrentAccount.mockResolvedValue({
       role: 'admin',
       accountId: 'acc-1',
+      account: { plan_tier: 'growth', subscription_status: 'active' },
     });
 
     mocks.supabase.from.mockReturnValue({
@@ -355,6 +361,7 @@ describe('POST /api/social/publish', () => {
     mocks.getCurrentAccount.mockResolvedValue({
       role: 'admin',
       accountId: 'acc-1',
+      account: { plan_tier: 'growth', subscription_status: 'active' },
     });
     const statusMod = await import('@/lib/platform/status');
     const spy = vi
@@ -382,6 +389,7 @@ describe('POST /api/social/publish', () => {
       role: 'admin',
       accountId: 'acc-1',
       account: {
+        plan_tier: 'growth',
         subscription_status: 'paused',
         current_period_end: null,
       },
@@ -396,6 +404,30 @@ describe('POST /api/social/publish', () => {
     expect(res.status).toBe(402);
     await expect(res.json()).resolves.toMatchObject({
       code: 'subscription_inactive',
+    });
+  });
+
+  it('rejects starter plan with 403 plan_upgrade_required', async () => {
+    mocks.getCurrentAccount.mockResolvedValue({
+      role: 'admin',
+      accountId: 'acc-1',
+      account: {
+        plan_tier: 'starter',
+        subscription_status: 'active',
+        current_period_end: null,
+      },
+    });
+
+    const req = new NextRequest('http://localhost/api/social/publish', {
+      method: 'POST',
+      body: JSON.stringify({ post_id: 'post-1' }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(403);
+    await expect(res.json()).resolves.toMatchObject({
+      code: 'plan_upgrade_required',
+      feature: 'social_media',
     });
   });
 });

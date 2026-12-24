@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/automations/admin-client';
 import { resumePendingExecution } from '@/lib/automations/engine';
 import type { AutomationContext } from '@/lib/automations/engine';
 import { verifyCronAuth } from '@/lib/cron/auth';
+import { getBlockedAccountIds } from '@/lib/billing/entitlements';
 
 /**
  * Drain due `automation_pending_executions` rows. Meant to be hit
@@ -32,8 +33,14 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   if (!due || due.length === 0) return NextResponse.json({ processed: 0 });
 
+  const blockedAccountIds = await getBlockedAccountIds(
+    admin,
+    due.map((r) => r.account_id as string)
+  );
+
   let processed = 0;
   for (const row of due) {
+    if (blockedAccountIds.has(row.account_id as string)) continue;
     const { data: claim } = await admin
       .from('automation_pending_executions')
       .update({ status: 'running' })

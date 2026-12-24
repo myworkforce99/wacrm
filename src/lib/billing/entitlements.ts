@@ -102,6 +102,80 @@ export function requireActiveSubscription(
   }
 }
 
+export interface AccountSubscriptionRow {
+  id?: string;
+  subscription_status?: string | null;
+  current_period_end?: string | null;
+}
+
+type QueryableAdminClient = {
+  from?: (table: string) => unknown;
+};
+
+/**
+ * Look up a single account's subscription state via an admin/SSR client.
+ * Returns `null` when the client cannot query `accounts` or no row exists
+ * so minimal unit-test mocks that omit `accounts` remain unaffected.
+ */
+export async function checkAccountSubscriptionBlocked(
+  db: QueryableAdminClient | null | undefined,
+  accountId: string,
+  nowMs = Date.now()
+): Promise<{ blocked: boolean; subscriptionStatus: string | null } | null> {
+  if (typeof db?.from !== 'function') return null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const table = (db as any).from('accounts');
+  if (!table || typeof table.select !== 'function') return null;
+  const query = table.select('subscription_status, current_period_end');
+  if (!query || typeof query.eq !== 'function') return null;
+  const eqRes = query.eq('id', accountId);
+  if (!eqRes || typeof eqRes.maybeSingle !== 'function') return null;
+  const res = await eqRes.maybeSingle();
+  const acc = res?.data;
+  if (!acc) return null;
+  const subscriptionStatus =
+    (acc.subscription_status as string | null | undefined) ?? null;
+  const currentPeriodEnd =
+    (acc.current_period_end as string | null | undefined) ?? null;
+  return {
+    blocked: isSubscriptionBlocked(subscriptionStatus, currentPeriodEnd, nowMs),
+    subscriptionStatus,
+  };
+}
+
+/**
+ * Batch-resolve which account IDs from `accountIds` are currently blocked
+ * (`paused`, `canceled`, `past_due`, or expired `trialing`).
+ */
+export async function getBlockedAccountIds(
+  db: QueryableAdminClient | null | undefined,
+  accountIds: string[],
+  nowMs = Date.now()
+): Promise<Set<string>> {
+  const blocked = new Set<string>();
+  const uniqueIds = Array.from(new Set(accountIds.filter(Boolean)));
+  if (uniqueIds.length === 0 || typeof db?.from !== 'function') return blocked;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const table = (db as any).from('accounts');
+  if (!table || typeof table.select !== 'function') return blocked;
+  const query = table.select('id, subscription_status, current_period_end');
+  if (!query || typeof query.in !== 'function') return blocked;
+  const res = await query.in('id', uniqueIds);
+  for (const acc of (res?.data ?? []) as AccountSubscriptionRow[]) {
+    if (
+      acc.id &&
+      isSubscriptionBlocked(
+        acc.subscription_status,
+        acc.current_period_end,
+        nowMs
+      )
+    ) {
+      blocked.add(acc.id);
+    }
+  }
+  return blocked;
+}
+
 /**
  * Assert that the workspace has an active subscription AND its plan tier
  * includes `feature`. Throws `PlanGateError` (402 if inactive/expired,

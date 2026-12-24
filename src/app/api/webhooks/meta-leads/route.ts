@@ -7,6 +7,7 @@ import { decryptToken } from '@/lib/social/encryption';
 import { fetchMetaLeadDetails } from '@/lib/social/meta-api';
 import { normalizePortalPayload } from '@/lib/schemas/portal-lead';
 import { ingestPortalLead } from '@/lib/integrations/ingest-lead';
+import { checkAccountSubscriptionBlocked } from '@/lib/billing/entitlements';
 
 function safeEqual(a: string, b: string): boolean {
   const bufA = Buffer.from(a);
@@ -158,6 +159,16 @@ export async function processLeadgenEntries(
       }
 
       const socialAccount = socialAccounts[0];
+      const accountId = socialAccount.account_id as string;
+
+      const subCheck = await checkAccountSubscriptionBlocked(db, accountId);
+      if (subCheck?.blocked) {
+        console.warn(
+          '[meta-leads] Skipping leadgen for blocked account:',
+          accountId
+        );
+        continue;
+      }
 
       let accessToken: string;
       try {

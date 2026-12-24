@@ -5,6 +5,7 @@ import { hashApiKey, looksLikeApiKey } from '@/lib/api-keys/keys';
 import { getCurrentAccount } from '@/lib/auth/account';
 import { normalizePortalPayload } from '@/lib/schemas/portal-lead';
 import { ingestPortalLead } from '@/lib/integrations/ingest-lead';
+import { checkAccountSubscriptionBlocked } from '@/lib/billing/entitlements';
 
 async function resolveWebhookAccountId(
   request: Request
@@ -63,6 +64,20 @@ async function handlePortalLeadRequest(
     }
 
     const db = supabaseAdmin();
+    const subCheck = await checkAccountSubscriptionBlocked(db, accountId);
+    if (subCheck?.blocked) {
+      return NextResponse.json(
+        {
+          error: 'Account subscription is inactive or suspended.',
+          code:
+            subCheck.subscriptionStatus === 'trialing'
+              ? 'trial_expired'
+              : 'subscription_inactive',
+        },
+        { status: 402 }
+      );
+    }
+
     const result = await ingestPortalLead({
       db,
       accountId,

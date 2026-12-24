@@ -168,4 +168,49 @@ describe('POST /api/webhooks/inbound-email', () => {
       })
     );
   });
+
+  it('rejects paused/canceled/expired-trialing account with 402 without parsing email', async () => {
+    mocks.findActiveKeyByHash.mockResolvedValue({
+      account_id: 'acc-canceled',
+      scopes: ['contacts:write'],
+    });
+    mocks.fromMock.mockImplementation((table: string) => {
+      if (table === 'accounts') {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: vi.fn().mockResolvedValue({
+                data: {
+                  subscription_status: 'canceled',
+                  current_period_end: null,
+                },
+              }),
+            }),
+          }),
+        };
+      }
+      return {};
+    });
+
+    const req = new Request(
+      'http://localhost/api/webhooks/inbound-email?token=wacrm_live_abc',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: 'leads+acc@example.com',
+          subject: 'New lead',
+          text: 'Name: Rohan\nPhone: +919876543210',
+        }),
+      }
+    );
+
+    const res = await POST(req);
+    expect(res.status).toBe(402);
+    await expect(res.json()).resolves.toMatchObject({
+      code: 'subscription_inactive',
+    });
+    expect(mocks.parseInboundEmailEvent).not.toHaveBeenCalled();
+    expect(mocks.ingestPortalLead).not.toHaveBeenCalled();
+  });
 });

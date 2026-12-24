@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
 import { startOfDay, subDays } from 'date-fns';
 import { verifyCronAuth } from '@/lib/cron/auth';
+import { isSubscriptionBlocked } from '@/lib/billing/entitlements';
 import {
   extractWorkspaceSettings,
   formatDateInTimezone,
@@ -27,7 +28,9 @@ export async function GET(request: Request) {
 
     const { data: accounts, error: accErr } = await admin
       .from('accounts')
-      .select('id, name, default_currency, settings')
+      .select(
+        'id, name, default_currency, settings, subscription_status, current_period_end'
+      )
       .in('subscription_status', ['active', 'trialing']);
 
     if (accErr) {
@@ -43,6 +46,15 @@ export async function GET(request: Request) {
     const reports = [];
 
     for (const account of accounts || []) {
+      if (
+        isSubscriptionBlocked(
+          (account as { subscription_status?: string | null })
+            .subscription_status,
+          (account as { current_period_end?: string | null }).current_period_end
+        )
+      ) {
+        continue;
+      }
       // 1. New Leads
       const { count: newLeadsThisWeek } = await admin
         .from('contacts')

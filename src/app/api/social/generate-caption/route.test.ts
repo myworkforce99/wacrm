@@ -13,17 +13,13 @@ const mocks = vi.hoisted(() => ({
   supabase: {},
 }));
 
-vi.mock('@/lib/auth/account', () => ({
-  getCurrentAccount: mocks.getCurrentAccount,
-  toErrorResponse: vi.fn((err: unknown) => {
-    return new Response(
-      JSON.stringify({
-        error: err instanceof Error ? err.message : 'Internal error',
-      }),
-      { status: 500 }
-    );
-  }),
-}));
+vi.mock('@/lib/auth/account', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/auth/account')>();
+  return {
+    ...actual,
+    getCurrentAccount: mocks.getCurrentAccount,
+  };
+});
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi
@@ -71,6 +67,7 @@ describe('POST /api/social/generate-caption', () => {
       role: 'viewer',
       accountId: 'acc-1',
       userId: 'user-viewer',
+      account: { plan_tier: 'growth', subscription_status: 'active' },
     });
 
     const req = new NextRequest(
@@ -88,11 +85,69 @@ describe('POST /api/social/generate-caption', () => {
     expect(res.status).toBe(403);
   });
 
+  it('rejects starter plan with 403 plan_upgrade_required', async () => {
+    mocks.getCurrentAccount.mockResolvedValue({
+      role: 'agent',
+      accountId: 'acc-1',
+      userId: 'user-agent',
+      account: { plan_tier: 'starter', subscription_status: 'active' },
+    });
+
+    const req = new NextRequest(
+      'http://localhost/api/social/generate-caption',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          platform: 'instagram',
+          property_details: '3BHK in Noida',
+        }),
+      }
+    );
+
+    const res = await POST(req);
+    expect(res.status).toBe(403);
+    await expect(res.json()).resolves.toMatchObject({
+      code: 'plan_upgrade_required',
+      feature: 'social_media',
+    });
+  });
+
+  it('rejects expired trial with 402 trial_expired', async () => {
+    mocks.getCurrentAccount.mockResolvedValue({
+      role: 'agent',
+      accountId: 'acc-1',
+      userId: 'user-agent',
+      account: {
+        plan_tier: 'growth',
+        subscription_status: 'trialing',
+        current_period_end: '2020-01-01T00:00:00Z',
+      },
+    });
+
+    const req = new NextRequest(
+      'http://localhost/api/social/generate-caption',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          platform: 'instagram',
+          property_details: '3BHK in Noida',
+        }),
+      }
+    );
+
+    const res = await POST(req);
+    expect(res.status).toBe(402);
+    await expect(res.json()).resolves.toMatchObject({
+      code: 'trial_expired',
+    });
+  });
+
   it('rejects request with missing property_details', async () => {
     mocks.getCurrentAccount.mockResolvedValue({
       role: 'agent',
       accountId: 'acc-1',
       userId: 'user-agent',
+      account: { plan_tier: 'growth', subscription_status: 'active' },
     });
 
     const req = new NextRequest(
@@ -117,6 +172,7 @@ describe('POST /api/social/generate-caption', () => {
       role: 'agent',
       accountId: 'acc-1',
       userId: 'user-agent',
+      account: { plan_tier: 'growth', subscription_status: 'active' },
     });
     mocks.loadAiConfig.mockResolvedValue(null);
 
@@ -142,6 +198,7 @@ describe('POST /api/social/generate-caption', () => {
       role: 'agent',
       accountId: 'acc-1',
       userId: 'user-agent',
+      account: { plan_tier: 'growth', subscription_status: 'active' },
     });
     mocks.loadAiConfig.mockResolvedValue({
       provider: 'openai',
@@ -190,6 +247,7 @@ describe('POST /api/social/generate-caption', () => {
       role: 'admin',
       accountId: 'acc-1',
       userId: 'user-admin',
+      account: { plan_tier: 'growth', subscription_status: 'active' },
     });
     mocks.checkRateLimit.mockReturnValue({ success: false });
 
@@ -213,6 +271,7 @@ describe('POST /api/social/generate-caption', () => {
       role: 'admin',
       accountId: 'acc-1',
       userId: 'user-admin',
+      account: { plan_tier: 'growth', subscription_status: 'active' },
     });
     mocks.loadAiConfig.mockResolvedValue({
       provider: 'openai',

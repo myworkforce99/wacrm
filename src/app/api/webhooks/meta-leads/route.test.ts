@@ -111,23 +111,41 @@ describe('/api/webhooks/meta-leads', () => {
   });
 
   it('fetches leadgen details from Graph API and ingests into CRM', async () => {
-    mocks.fromMock.mockReturnValue({
-      select: () => ({
-        eq: () => ({
-          eq: () => ({
-            eq: () =>
-              Promise.resolve({
-                data: [
-                  {
-                    account_id: 'acc-1',
-                    access_token_enc: 'enc_page_tok',
+    mocks.fromMock.mockImplementation((table: string) => {
+      if (table === 'accounts') {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: () =>
+                Promise.resolve({
+                  data: {
+                    subscription_status: 'active',
+                    current_period_end: null,
                   },
-                ],
-                error: null,
-              }),
+                  error: null,
+                }),
+            }),
+          }),
+        };
+      }
+      return {
+        select: () => ({
+          eq: () => ({
+            eq: () => ({
+              eq: () =>
+                Promise.resolve({
+                  data: [
+                    {
+                      account_id: 'acc-1',
+                      access_token_enc: 'enc_page_tok',
+                    },
+                  ],
+                  error: null,
+                }),
+            }),
           }),
         }),
-      }),
+      };
     });
     mocks.decryptToken.mockReturnValue('plain_page_tok');
     mocks.fetchMetaLeadDetails.mockResolvedValue({
@@ -212,6 +230,61 @@ describe('/api/webhooks/meta-leads', () => {
       expect.stringContaining('Ambiguous multi-account Facebook page binding'),
       expect.objectContaining({ pageId: 'page_999', accountCount: 2 })
     );
+    expect(mocks.fetchMetaLeadDetails).not.toHaveBeenCalled();
+    expect(mocks.ingestPortalLead).not.toHaveBeenCalled();
+  });
+
+  it('skips leadgen ingestion when the linked account is paused or trial expired', async () => {
+    mocks.fromMock.mockImplementation((table: string) => {
+      if (table === 'accounts') {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: () =>
+                Promise.resolve({
+                  data: {
+                    subscription_status: 'paused',
+                    current_period_end: null,
+                  },
+                  error: null,
+                }),
+            }),
+          }),
+        };
+      }
+      return {
+        select: () => ({
+          eq: () => ({
+            eq: () => ({
+              eq: () =>
+                Promise.resolve({
+                  data: [
+                    {
+                      account_id: 'acc-paused',
+                      access_token_enc: 'enc_page_tok',
+                    },
+                  ],
+                  error: null,
+                }),
+            }),
+          }),
+        }),
+      };
+    });
+
+    await processLeadgenEntries([
+      {
+        id: 'page_999',
+        changes: [
+          {
+            field: 'leadgen',
+            value: { leadgen_id: 'lead_333', page_id: 'page_999' },
+          },
+        ],
+      },
+    ]);
+
+    expect(mocks.decryptToken).not.toHaveBeenCalled();
     expect(mocks.fetchMetaLeadDetails).not.toHaveBeenCalled();
     expect(mocks.ingestPortalLead).not.toHaveBeenCalled();
   });

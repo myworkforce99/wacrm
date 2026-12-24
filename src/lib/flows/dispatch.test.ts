@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   state: {
     /** Rows loadActiveRunForContact sees. Empty = no run in progress. */
     activeRuns: [] as unknown[],
+    accounts: [] as unknown[],
     flows: [] as unknown[],
     nodes: [] as unknown[],
     inserted: [] as { table: string; row: Record<string, unknown> }[],
@@ -25,6 +26,7 @@ const h = vi.hoisted(() => ({
 vi.mock('./admin-client', () => {
   function rows(table: string): unknown[] {
     if (table === 'flow_runs') return h.state.activeRuns;
+    if (table === 'accounts') return h.state.accounts;
     if (table === 'flows') return h.state.flows;
     if (table === 'flow_nodes') return h.state.nodes;
     return [];
@@ -313,5 +315,26 @@ describe('dispatchInboundToFlows — entry triggers (#490)', () => {
     expect(result.consumed).toBe(true);
     expect(result.flow_run_id).toBe('run-1');
     expect(startedRuns()).toHaveLength(1);
+  });
+
+  it('skips flow dispatch when account subscription is blocked', async () => {
+    h.state.accounts = [
+      {
+        id: 'acct-1',
+        subscription_status: 'paused',
+        current_period_end: null,
+      },
+    ];
+    h.state.flows = [KEYWORD_FLOW];
+
+    const result = await dispatch({
+      kind: 'text',
+      text: 'order status',
+      meta_message_id: 'm-blocked',
+    });
+
+    expect(result).toEqual({ consumed: false, outcome: 'no_match' });
+    expect(startedRuns()).toHaveLength(0);
+    h.state.accounts = [];
   });
 });

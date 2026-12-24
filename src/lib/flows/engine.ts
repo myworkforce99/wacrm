@@ -43,6 +43,7 @@ import { decideFallback, resolveFallbackPolicy } from './fallback';
 import { addContactTagAndDispatch } from '@/lib/contacts/tag-events';
 import { removeContactTag } from '@/lib/contacts/tag-write';
 import { resolveRoundRobinAgent } from '@/lib/routing/round-robin';
+import { checkAccountSubscriptionBlocked } from '@/lib/billing/entitlements';
 import {
   type CollectInputNodeConfig,
   type ConditionNodeConfig,
@@ -1038,6 +1039,11 @@ export async function dispatchInboundToFlows(
 ): Promise<DispatchInboundResult> {
   const db = supabaseAdmin();
   try {
+    const subCheck = await checkAccountSubscriptionBlocked(db, input.accountId);
+    if (subCheck?.blocked) {
+      return { consumed: false, outcome: 'no_match' };
+    }
+
     const activeRun = await loadActiveRunForContact(
       db,
       input.accountId,

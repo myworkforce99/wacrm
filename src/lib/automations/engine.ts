@@ -33,6 +33,7 @@ import { validateInteractivePayload } from '@/lib/whatsapp/interactive';
 import { isDeliverableUrl } from '@/lib/webhooks/ssrf';
 import { parseBudget } from '@/lib/contacts/parse-budget';
 import { resolveRoundRobinAgent } from '@/lib/routing/round-robin';
+import { checkAccountSubscriptionBlocked } from '@/lib/billing/entitlements';
 
 // ------------------------------------------------------------
 // Public API
@@ -78,6 +79,11 @@ export async function runAutomationsForTrigger(
 ): Promise<void> {
   try {
     const db = supabaseAdmin();
+
+    const subCheck = await checkAccountSubscriptionBlocked(db, input.accountId);
+    if (subCheck?.blocked) {
+      return;
+    }
 
     // Tenant isolation. `contactId` can be caller-supplied (the manual
     // POST /api/automations/engine entrypoint reads it straight from the
@@ -153,6 +159,14 @@ export async function resumePendingExecution(pending: {
   context: AutomationContext;
 }): Promise<void> {
   const db = supabaseAdmin();
+  const subCheck = await checkAccountSubscriptionBlocked(
+    db,
+    pending.account_id
+  );
+  if (subCheck?.blocked) {
+    return;
+  }
+
   const { data: automation, error } = await db
     .from('automations')
     .select('*')

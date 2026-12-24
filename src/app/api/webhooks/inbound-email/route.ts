@@ -6,6 +6,7 @@ import { parseInboundEmailEvent } from '@/lib/inbound-email/parser';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { ContactError } from '@/lib/api/v1/contacts';
 import { ingestPortalLead } from '@/lib/integrations/ingest-lead';
+import { checkAccountSubscriptionBlocked } from '@/lib/billing/entitlements';
 
 interface ParsedInboundPayload {
   to: string;
@@ -153,6 +154,21 @@ export async function POST(request: Request) {
       }
     }
 
+    const db = supabaseAdmin();
+    const subCheck = await checkAccountSubscriptionBlocked(db, accountId);
+    if (subCheck?.blocked) {
+      return NextResponse.json(
+        {
+          error: 'Account subscription is inactive or suspended.',
+          code:
+            subCheck.subscriptionStatus === 'trialing'
+              ? 'trial_expired'
+              : 'subscription_inactive',
+        },
+        { status: 402 }
+      );
+    }
+
     if (!payload.text && !payload.subject) {
       return NextResponse.json({ ok: true });
     }
@@ -167,8 +183,6 @@ export async function POST(request: Request) {
     if (!event) {
       return NextResponse.json({ ok: true }, { status: 200 });
     }
-
-    const db = supabaseAdmin();
 
     if (event.kind === 'gmail_confirmation') {
       const { data: acc } = await db

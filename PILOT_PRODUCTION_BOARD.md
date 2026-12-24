@@ -4,18 +4,6 @@ kanban-plugin: basic
 
 ## To Do
 
-- [ ] **P0: Fix Web Push payload structure and notification click URL** #p0 #push #inbox
-  - Change `/conversations/${conversation.id}` in `src/app/api/whatsapp/webhook/route.ts` to `/inbox?contactId=...` (or valid `/inbox` deep link)
-  - Align `src/lib/push/index.ts` payload (`{ title, body, data: { url } }`) with `public/sw.js` (`event.notification.data?.url`)
-  - Replace hardcoded `'mailto:admin@wacrm.example.com'` in `src/lib/push/index.ts` with `APP_SUPPORT_EMAIL` from `@/lib/brand`
-- [ ] **P0: Enforce admin role on broadcast resume endpoint** #p0 #rbac #security
-  - Change `requireRole('agent')` to `requireRole('admin')` in `src/app/api/whatsapp/broadcast/[id]/resume/route.ts` to match `POST /api/whatsapp/broadcast` and `canCreateBroadcast`
-- [ ] **P0: Gate `/api/v1/*` and Social routes by plan tier (`api_access`, `social_media`)** #p0 #billing #security
-  - Enforce `hasApiAccess(accountRow.plan_tier)` inside `requireApiKey()` (`src/lib/auth/api-context.ts`) so downgraded accounts cannot use existing keys
-  - Enforce `requireFeature(account, 'social_media')` in `src/app/api/social/generate-caption/route.ts` and `src/app/api/social/publish/route.ts`
-- [ ] **P0: Block paused/canceled/expired-trialing tenants on webhooks, crons, and engines** #p0 #billing #security
-  - Check `isSubscriptionBlocked()` in `src/app/api/webhooks/inbound-email/route.ts`, `src/app/api/portal/webhook/route.ts`, and `src/app/api/webhooks/meta-leads/route.ts`
-  - Skip blocked accounts in `src/app/api/automations/cron/route.ts`, `src/app/api/flows/cron/route.ts`, `src/lib/flows/engine.ts`, `src/lib/automations/engine.ts`, and `src/app/api/cron/weekly-report/route.ts`
 - [ ] **P1: Implement actual delivery for `/api/cron/weekly-report`** #p1 #cron
   - Deliver weekly summary via in-app notification / WhatsApp template / email to workspace admins & owners instead of only `console.log`
 - [ ] **P1: Deduplicate daily stale-lead tasks and notifications** #p1 #cron
@@ -75,6 +63,17 @@ kanban-plugin: basic
 
 ## Done
 
+- [x] **P0: Fix Web Push payload structure and notification click URL** #p0 #push #inbox
+  - Updated `src/app/api/whatsapp/webhook/route.ts` to link to `/inbox?c=${conversation.id}` and added `/site-visits` deep links in `src/app/api/cron/site-visits/route.ts`
+  - Aligned `src/lib/push/index.ts` payload (`{ title, body, data: { url } }`) with `public/sw.js` (`event.notification.data?.url`) and replaced `'mailto:admin@wacrm.example.com'` with `APP_SUPPORT_EMAIL` from `@/lib/brand`
+- [x] **P0: Enforce admin role on broadcast resume endpoint** #p0 #rbac #security
+  - Changed `requireRole('agent')` to `requireRole('admin')` in `src/app/api/whatsapp/broadcast/[id]/resume/route.ts` to match `POST /api/whatsapp/broadcast` and `canCreateBroadcast`
+- [x] **P0: Gate `/api/v1/*` and Social routes by plan tier (`api_access`, `social_media`)** #p0 #billing #security
+  - Enforced `hasLivePlanFeature(accountRow.plan_tier, 'api_access')` inside `requireApiKey()` (`src/lib/auth/api-context.ts`) so downgraded accounts cannot use existing keys
+  - Enforced `requireLiveFeature(account, 'social_media')` in `src/app/api/social/generate-caption/route.ts` and `src/app/api/social/publish/route.ts` (for both user and internal calls)
+- [x] **P0: Block paused/canceled/expired-trialing tenants on webhooks, crons, and engines** #p0 #billing #security
+  - Added `checkAccountSubscriptionBlocked()` & `getBlockedAccountIds()` in `src/lib/billing/entitlements.ts` and enforced them in `src/app/api/webhooks/inbound-email/route.ts`, `src/app/api/portal/webhook/route.ts`, and `src/app/api/webhooks/meta-leads/route.ts`
+  - Skipped blocked accounts in `src/app/api/automations/cron/route.ts`, `src/app/api/flows/cron/route.ts`, `src/lib/flows/engine.ts`, `src/lib/automations/engine.ts`, and `src/app/api/cron/weekly-report/route.ts`
 - [x] **P2: Sync stale migration & stage references in project docs (`AGENT_MASTER_CONTEXT.md`, `AGENT_GUARDRAILS.md`, `ARCHITECTURE.md`, `SCHEMA_REFERENCE.md`, `RE_ONBOARDING_PRESETS.md`)** #p2 #docs
 - [x] **P0: Set real trial expiry (`current_period_end`) on new signups & Super Admin Plans/Trials + INR India-first defaults** #p0 #billing #migration
   - Added migrations `141_trial_and_plan_catalog.sql` and `142_india_default_formats.sql` (`platform_settings` trial defaults, `plan_configs` table seeded with `INR` `₹2,499/₹5,999/₹14,999`, updated `handle_new_user()` with `INR`/`Asia/Kolkata` + trial expiry without backfilling existing dev accounts `current_period_end`) and updated `docs/agent/SCHEMA_REFERENCE.md` + `supabase/ci/verify-schema.sql`
@@ -83,5 +82,5 @@ kanban-plugin: basic
 - [x] **Complete full pre-pilot production audit and create Unified Kanban board (`PILOT_PRODUCTION_BOARD.md`)** #verified
 
 %% kanban:settings
-{"kanban-plugin":"basic","show-checkboxes":true,"set-view":"list"}
+{"kanban-plugin":"basic","show-checkboxes":true,"set-view":"board"}
 %%

@@ -5,6 +5,10 @@ const mocks = vi.hoisted(() => ({
   findActiveKeyByHash: vi.fn(),
   getCurrentAccount: vi.fn(),
   ingestPortalLead: vi.fn(),
+  accountRow: null as {
+    subscription_status: string | null;
+    current_period_end: string | null;
+  } | null,
 }));
 
 vi.mock('@/lib/api-keys/store', () => ({
@@ -21,7 +25,16 @@ vi.mock('@/lib/auth/account', () => ({
 }));
 
 vi.mock('@/lib/flows/admin-client', () => ({
-  supabaseAdmin: () => ({}),
+  supabaseAdmin: () => ({
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: () =>
+            Promise.resolve({ data: mocks.accountRow, error: null }),
+        }),
+      }),
+    }),
+  }),
 }));
 
 vi.mock('@/lib/integrations/ingest-lead', () => ({
@@ -31,6 +44,10 @@ vi.mock('@/lib/integrations/ingest-lead', () => ({
 describe('POST & GET /api/portal/webhook', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.accountRow = {
+      subscription_status: 'active',
+      current_period_end: null,
+    };
   });
 
   it('rejects unauthenticated requests with 401', async () => {
@@ -188,5 +205,32 @@ describe('POST & GET /api/portal/webhook', () => {
         }),
       })
     );
+  });
+
+  it('rejects blocked (paused / canceled / expired trial) account with 402', async () => {
+    mocks.findActiveKeyByHash.mockResolvedValue({
+      account_id: 'acc_paused',
+      scopes: ['contacts:write'],
+    });
+    mocks.accountRow = {
+      subscription_status: 'trialing',
+      current_period_end: '2020-01-01T00:00:00Z',
+    };
+
+    const req = new Request(
+      'http://localhost:3000/api/portal/webhook?token=wacrm_live_abc',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Test', phone: '+919876543210' }),
+      }
+    );
+
+    const res = await POST(req);
+    expect(res.status).toBe(402);
+    await expect(res.json()).resolves.toMatchObject({
+      code: 'trial_expired',
+    });
+    expect(mocks.ingestPortalLead).not.toHaveBeenCalled();
   });
 });
