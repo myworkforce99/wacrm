@@ -21,14 +21,11 @@ backfill `DO $$ ... $$` blocks to apply new presets to existing accounts.
 ```
 New user signup
     └─▶ handle_new_user() trigger
-            ├─ accounts + profiles rows
-            ├─ Real Estate pipeline + stages   (100)
-            ├─ Site-visit automations          (115)
-            ├─ Qualification flow              (118/123)
-            └─ seed_re_presets_for_account()   (126)
-                    ├─ Tags
-                    ├─ Custom Fields
-                    └─ Quick Replies
+            ├─ accounts + profiles rows      (017, trial/INR/IST defaults via 141/142)
+            ├─ Real Estate pipeline + stages (100, 'Booking / Token Paid' stage via 129)
+            ├─ Site-visit automations        (115)
+            ├─ Qualification flow            (118/123)
+            └─ RE presets & lost_reasons     (126, 129)
 ```
 
 ---
@@ -39,13 +36,13 @@ New user signup
 
 **Migration:** `100_real_estate_schema.sql` | **Status:** ✅ Live
 
-| Stage       | Position | Colour              |
-| ----------- | -------- | ------------------- |
-| New         | 0        | `#3b82f6` (blue)    |
-| Contacted   | 1        | `#8b5cf6` (violet)  |
-| Site Visit  | 2        | `#ec4899` (pink)    |
-| Negotiation | 3        | `#f59e0b` (amber)   |
-| Closed      | 4        | `#10b981` (emerald) |
+| Stage                | Position | Colour              |
+| -------------------- | -------- | ------------------- |
+| New                  | 0        | `#3b82f6` (blue)    |
+| Contacted            | 1        | `#8b5cf6` (violet)  |
+| Site Visit           | 2        | `#ec4899` (pink)    |
+| Negotiation          | 3        | `#f59e0b` (amber)   |
+| Booking / Token Paid | 4        | `#10b981` (emerald) |
 
 **Reasoning:** Mirrors the screenshot from Zakell.com demo and the canonical Indian
 real estate sales motion (lead → contact → visit → negotiate → book).

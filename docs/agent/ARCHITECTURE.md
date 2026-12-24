@@ -30,7 +30,7 @@ grows.
 | Charts              | `recharts`, plus a local `components/tremor/*` chart wrapper set                                                                                   |
 | Forms/validation    | Native controlled state / FormData patterns, plus `date-fns`, `xlsx` for spreadsheet parsing, `web-push`, and `stripe`                             |
 | Toasts              | `sonner`, wrapped by `components/themed-toaster.tsx`                                                                                               |
-| Tests               | `vitest` (`npm run test`, `npm run test:watch`) — 129 test suites, 1,288+ tests                                                                    |
+| Tests               | `vitest` (`npm run test`, `npm run test:watch`) — 207 test suites, 1,585+ tests                                                                    |
 
 **Node:** `>=20.0.0`. **Package manager:** npm (`packageManager: npm@10.9.9` — do not switch to pnpm/yarn).
 
@@ -57,7 +57,7 @@ Run `typecheck`, `lint`, `format:check`, and `test` before considering any task 
 ```
 src/
   app/
-    (auth)/                     # login, signup, forgot-password, reset-password — route group, shared layout.tsx
+    (auth)/                     # billing, forgot-password, login, reset-password, signup — route group, shared layout.tsx
     auth/callback/              # Supabase PKCE auth code exchange route
     (dashboard)/                # authenticated dashboard views — route group, shared layout.tsx + dashboard-shell.tsx
       dashboard/page.tsx        # Overview analytics, recent leads, today's visits/tasks
@@ -74,14 +74,22 @@ src/
       integrations/page.tsx     # Portal & social lead integrations (99acres, MagicBricks, Housing, NoBroker, JustDial, Meta Lead Ads, Gmail, WhatsApp, Instagram)
       agents/page.tsx           # AI playground, knowledge base dropzone, prompt editor
       notifications/page.tsx    # Notification center
-      settings/page.tsx         # Account settings (WhatsApp, Team, API keys, Billing, Appearance)
+      settings/page.tsx         # Account settings (Workspace, WhatsApp, Team, API keys, Deals, Billing, Audit logs, Appearance)
+    super-admin/                # Platform Super Admin Console (analytics, tenants, plans & trials, WA/AI ops, queues, health, support, governance)
     join/[token]/page.tsx       # invite-acceptance flow, own layout.tsx
     offline/page.tsx            # PWA offline fallback screen
+    privacy/ / terms/ / data-deletion/ # Public compliance pages
     api/
-      account/…                 # account, members, invitations, availability, routing rules, portal-connections (key & test)
-      ai/…                      # autoreply, draft, knowledge, playground, usage, social-caption
+      account/…                 # account, members, invitations, availability, routing rules, portal-connections (key & test), api-keys, audit-logs, export, locale
+      ai/…                      # autoreply, config, draft, knowledge, playground, usage, test
       automations/…             # execution triggers and logs
+      billing/…                 # checkout, portal, sync, webhook (Stripe)
+      cron/…                    # scheduled cron triggers (site-visits, social-posts, stale-leads, weekly-report)
       flows/…                   # visual builder execution
+      health/…                  # healthcheck probe
+      meta/…                    # Meta signed data-deletion webhook
+      platform/…                # cached public status & plan catalog (`/api/platform/status`, `/api/platform/plans`)
+      super-admin/…             # operator APIs: analytics, tenants, billing-config, platform-settings, admins, queues, crons, audit-logs
       contacts/[id]/tags/…      # contact tag actions
       deals/…                   # deal lifecycle updates and moves
       portal/…                  # inbound portal webhooks (POST/GET JSON & form-urlencoded)
@@ -105,19 +113,25 @@ src/
     site-visits/    # schedule-visit-sheet, visit cards, calendar view
     social/         # post-composer-sheet, post-calendar, post-grid-view, post-history-table, post-preview-dialog, property-attach-picker, template-picker, post-delete-dialog
     team/           # agent-card, agent-table, unassigned-pool, pipeline-funnel, set-target-modal
+    super-admin/    # overview analytics, tenants, plans-billing, whatsapp ops, ai ops, queues, health, support, governance
     flows/          # flow-builder, flow-canvas (React Flow), flow-editor-state, node-config-form
     automations/    # automation-builder.tsx
     contacts/       # contact-detail-view, contact-form, bulk-reassign-modal, custom-fields-manager, import-modal
     broadcasts/     # step1..step4 wizard components
-    settings/       # one file per settings sub-panel (whatsapp-config, ai-config, members-tab, …)
+    settings/       # one file per settings sub-panel (whatsapp-config, ai-config, billing-tab, members-tab, …)
     interactive/    # WhatsApp interactive-message builder/preview
     presence/       # presence-dot, presence-heartbeat
     tremor/         # local chart wrapper components (not the npm `tremor` package)
-  hooks/            # use-auth, use-realtime, use-presence, use-can, use-theme, use-total-unread, …
+  hooks/            # use-auth, use-realtime, use-presence, use-can, use-theme, use-total-unread, use-plan-catalog, …
   i18n/             # next-intl request.ts + message-safety tests
   lib/
     supabase/       # client.ts (browser), server.ts (SSR/server components)
-    auth/           # account.ts, api-context.ts, roles.ts, invitations.ts — see §3
+    auth/           # account.ts, api-context.ts, roles.ts, invitations.ts, super-admin.ts — see §3
+    audit/          # log.ts (tenant security/compliance audit log writer)
+    billing/        # plans.ts (INR defaults & formatters), catalog.ts (live plan_configs + trial loader), entitlements.ts, stripe.ts, sub-cookie.ts
+    platform/       # status.ts (cached kill-switches & maintenance banner)
+    super-admin/    # audit.ts, scrub.ts
+    workspace/      # branding.ts (Asia/Kolkata & workspace currency formatters)
     api/v1/         # shared helpers for the public API — pagination.ts, respond.ts, contacts.ts, conversations.ts, properties.ts, site-visits.ts
     api-keys/       # keys.ts (hash/format), scopes.ts, store.ts
     currency.ts     # formatINR(), formatINRRange(), formatCurrency()
@@ -230,4 +244,4 @@ npm run dev
 
 Required env vars (from `.env.local.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ENCRYPTION_KEY`, `META_APP_SECRET`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_APP_LOCALE`.
 
-Optional integration env vars: `NEXT_PUBLIC_META_APP_ID`, `NEXT_PUBLIC_META_ES_CONFIG_ID`, `NEXT_PUBLIC_META_SOCIAL_CONFIG_ID`, `INBOUND_EMAIL_DOMAIN`, `INBOUND_EMAIL_WEBHOOK_SECRET`, `META_LEADS_VERIFY_TOKEN`, `GEMINI_API_KEY`.
+Optional integration & SaaS env vars: `NEXT_PUBLIC_META_APP_ID`, `NEXT_PUBLIC_META_ES_CONFIG_ID`, `NEXT_PUBLIC_META_SOCIAL_CONFIG_ID`, `INBOUND_EMAIL_DOMAIN`, `INBOUND_EMAIL_WEBHOOK_SECRET`, `META_LEADS_VERIFY_TOKEN`, `GEMINI_API_KEY`, `SUPER_ADMIN_EMAILS`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_STARTER_PRICE_ID`, `STRIPE_GROWTH_PRICE_ID`, `STRIPE_PRO_PRICE_ID`, `BILLING_COOKIE_SECRET`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`.

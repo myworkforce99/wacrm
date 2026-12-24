@@ -109,7 +109,7 @@ Do NOT guess dependencies or framework versions. The repository relies on specif
 | **Drag & Drop** | `@dnd-kit/core` & `@dnd-kit/sortable`               | Used in Pipeline Kanban boards. Touch sensors configured for mobile.                                                                                                                                                        |
 | **Visual Flow** | `@xyflow/react` + `@dagrejs/dagre`                  | Visual flow canvas for qualifier and automation trees.                                                                                                                                                                      |
 | **Charts**      | `recharts` + `components/tremor/*`                  | Local chart wrappers for analytics and metric tiles.                                                                                                                                                                        |
-| **Testing**     | Vitest (`vitest run`)                               | **129 test suites with 1,288+ tests** must all pass without failures.                                                                                                                                                       |
+| **Testing**     | Vitest (`vitest run`)                               | **207 test suites with 1,585 tests** must all pass without failures.                                                                                                                                                        |
 
 ---
 
@@ -119,13 +119,13 @@ Do NOT guess dependencies or framework versions. The repository relies on specif
 wacrm/
 ├── messages/                  # next-intl translations (en.json, es.json, ko.json, pt.json) - STRICT PARITY
 ├── supabase/
-│   ├── migrations/            # SQL migrations (001_*.sql to 134_*.sql - IMMUTABLE; 135+ new)
+│   ├── migrations/            # SQL migrations (001_*.sql to 142_*.sql - IMMUTABLE; 143+ new)
 │   ├── functions/             # Supabase Edge Functions (social-post-scheduler)
 │   └── ci/                    # verify-schema.sql, verify-rls-isolation.sql
 ├── mcp-server/                # Model Context Protocol server (published as wacrm-mcp)
 ├── src/
 │   ├── app/
-│   │   ├── (auth)/            # Auth routes: login, signup, forgot-password, reset-password
+│   │   ├── (auth)/            # Auth routes: login, signup, forgot-password, reset-password, billing
 │   │   ├── auth/callback/     # Supabase PKCE auth code exchange route
 │   │   ├── (dashboard)/       # Authenticated dashboard views:
 │   │   │   ├── inbox/         # Shared WhatsApp chat workspace & conversation list
@@ -141,11 +141,18 @@ wacrm/
 │   │   │   ├── integrations/  # Portal & social lead connections (99acres, MagicBricks, Housing, NoBroker, Instagram, Facebook)
 │   │   │   ├── agents/        # AI playground, knowledge base dropzone, prompt editor
 │   │   │   ├── notifications/ # User and manager notification center
-│   │   │   └── settings/      # Account settings (WhatsApp, Team, API keys, Billing, Appearance)
+│   │   │   └── settings/      # Account settings (Workspace, WhatsApp, Team, API keys, Deals, Billing, Audit logs, Appearance)
+│   │   ├── super-admin/       # Platform Super Admin Console (analytics, tenants, plans & trials, WA/AI ops, queues, health, support, governance)
 │   │   ├── join/[token]/      # Invite-acceptance flow
 │   │   ├── offline/           # PWA offline fallback screen
+│   │   ├── privacy/ / terms/ / data-deletion/ # Public compliance pages
 │   │   └── api/
 │   │       ├── v1/            # PUBLIC REST API (scoped strictly by account_id via API key)
+│   │       ├── billing/       # Stripe checkout, portal, sync, and webhook handlers
+│   │       ├── platform/      # Cached public status & plan catalog (`/api/platform/status`, `/api/platform/plans`)
+│   │       ├── super-admin/   # Operator-only analytics, tenants, billing-config, platform-settings, admins, queues, crons, audit-logs
+│   │       ├── cron/          # Scheduled cron jobs (site-visits, social-posts, stale-leads, weekly-report)
+│   │       ├── health/ / meta/ # Healthcheck probe & Meta signed data-deletion callback
 │   │       ├── whatsapp/      # Meta webhook, outbound send, embedded-signup, media, templates (submit/sync/seed-starters), test connection
 │   │       ├── social/        # Meta OAuth connect (instagram, facebook, lead_ads), callback, account disconnect, post publish, draft management
 │   │       ├── portal/        # Inbound portal webhooks (POST/GET JSON & form-urlencoded)
@@ -163,12 +170,18 @@ wacrm/
 │   │   ├── social/            # post-composer-sheet, post-calendar, post-grid-view, post-history-table, post-preview-dialog, property-attach-picker, template-picker, post-delete-dialog
 │   │   ├── pipelines/         # deal-form, lost-reason-modal, pipeline-board, deal-table
 │   │   ├── team/              # agent-card, agent-table, unassigned-pool, pipeline-funnel, set-target-modal
+│   │   ├── super-admin/       # overview analytics, tenants, plans-billing, whatsapp ops, ai ops, queues, health, support, governance
 │   │   ├── flows/             # flow-builder, flow-canvas, node-config-form
 │   │   └── broadcasts/        # step1..step4 broadcast wizard components
-│   ├── hooks/                 # use-auth, use-can, use-realtime, use-presence, use-theme, use-total-unread
+│   ├── hooks/                 # use-auth, use-can, use-realtime, use-presence, use-theme, use-total-unread, use-plan-catalog
 │   ├── lib/
-│   │   ├── auth/              # roles.ts (SINGLE SOURCE OF TRUTH for RBAC), api-context.ts, account.ts
+│   │   ├── auth/              # roles.ts (SINGLE SOURCE OF TRUTH for RBAC), api-context.ts, account.ts, super-admin.ts
+│   │   ├── billing/           # plans.ts (INR defaults & formatters), catalog.ts (live plan_configs + trial loader), entitlements.ts, stripe.ts
 │   │   ├── currency.ts        # formatINR(), formatINRRange(), formatCurrency()
+│   │   ├── workspace/         # branding.ts (Asia/Kolkata & workspace currency formatters)
+│   │   ├── platform/          # status.ts (cached kill-switches & maintenance banner)
+│   │   ├── super-admin/       # audit.ts (super_admin_audit_logs helper), scrub.ts
+│   │   ├── audit/             # log.ts (tenant compliance audit log writer)
 │   │   ├── contacts/          # parse-budget.ts, dedupe.ts, tag-write.ts
 │   │   ├── integrations/      # ingest-lead.ts (unified portal/email/ad lead deduplication, routing & automation core)
 │   │   ├── inbound-email/     # parser.ts (regex + Gemini/OpenAI/Anthropic extraction & Gmail confirmation detection)
@@ -226,9 +239,8 @@ wacrm/
 
 ### D. Migration Rules
 
-- Existing migrations `001_*.sql` through `134_*.sql` are **IMMUTABLE**. Never edit, renumber, or delete them.
-- Migration `135_whatsapp_embedded_signup.sql` adds Embedded Signup v4 fields to `whatsapp_config` (`onboarding_method`, `business_id`, `webhook_subscribed_at`, `embedded_signup_completed_at`, `pin_enc`).
-- Any future schema change requires a strictly incremented migration file (`136_*.sql` onwards) and must update `docs/agent/SCHEMA_REFERENCE.md`.
+- Existing migrations `001_*.sql` through `142_*.sql` are **IMMUTABLE**. Never edit, renumber, or delete them.
+- Any future schema change requires a strictly incremented migration file (`143_*.sql` onwards) and must update `docs/agent/SCHEMA_REFERENCE.md` and `supabase/ci/verify-schema.sql`.
 
 ---
 
@@ -349,6 +361,7 @@ Incoming leads are routed through an automated hierarchy:
 - `social_accounts`: Multi-platform OAuth connections (`platform` enum `'instagram' | 'facebook'`, `display_name`, `platform_user_id`, `access_token_enc`, `token_expires_at`, `avatar_url`, `is_active`). Protected by RLS: read=all members, write=admin+. (Migration 131)
 - `social_posts`: Multi-channel marketing posts (`social_account_id`, `caption`, `media_url`, `media_storage_path`, `status` enum `'draft' | 'scheduled' | 'publishing' | 'published' | 'failed'`, `scheduled_at`, `platform_post_id`, `failure_reason`, `retry_count`, `last_attempt_at`, `created_by`). Storage bucket: `social-media` (16MB limit, images only). Protected by RLS: read=all members, write=agent+. (Migration 132)
 - `whatsapp_config`: Account-level Meta WhatsApp Cloud API configuration and credentials (`phone_number_id`, `waba_id`, `business_id`, `access_token_enc`, `pin_enc`, `onboarding_method`, `webhook_subscribed_at`, `embedded_signup_completed_at`, `mirror_inbound_media`). Protected by RLS: read=all members, write=admin+. (Migration 135)
+- `platform_admins`, `platform_settings`, `plan_configs`, `super_admin_audit_logs`, `audit_logs`, `data_deletion_requests`: Commercial SaaS governance, editable INR-first pricing/trial catalog (`₹2,499`/`₹5,999`/`₹14,999` + signup trial defaults), and operator/tenant compliance audit trails (Migrations 138–142). See `docs/agent/SCHEMA_REFERENCE.md` for full details.
 
 ---
 
@@ -429,7 +442,7 @@ The `mcp-server/` directory contains the official MCP server package (`wacrm-mcp
 
 ## 11. PROTECTED FILES (NEVER MODIFY WITHOUT FLAGGING)
 
-1. **`supabase/migrations/001_*.sql` through `135_*.sql`** — strictly immutable. Any new migration starts at `136_*.sql`.
+1. **`supabase/migrations/001_*.sql` through `142_*.sql`** — strictly immutable. Any new migration starts at `143_*.sql`.
 2. **Existing RLS Policies** — tenant isolation via `is_account_member(account_id, min_role)` is paramount.
 3. **`src/middleware.ts`** — contains critical session-refresh logic (`withRefreshedCookies`) fixing production bug #288 (session wedging after idle). Any redirect branch must reuse this helper.
 4. **`src/lib/rate-limit.ts`** — deliberately in-memory for single-instance VPS architecture.
@@ -455,7 +468,7 @@ npm run format:check
 # 4. i18n parity check (must pass all 10 tests across 4 locales)
 npx vitest run src/i18n/messages.test.ts
 
-# 5. Full test suite (all 129 test suites, 1,288+ tests must pass)
+# 5. Full test suite (all 207 test suites, 1,585+ tests must pass)
 npm run test
 ```
 
@@ -467,7 +480,7 @@ If any check fails, resolve it before declaring the task finished.
 
 ### Recipe 1: Adding a New Database Migration
 
-1. Name file `supabase/migrations/136_<snake_case_description>.sql` (strictly incremented from 135).
+1. Name file `supabase/migrations/143_<snake_case_description>.sql` (strictly incremented from 142).
 2. For account-scoped tables, always enforce RLS:
    ```sql
    ALTER TABLE my_table ENABLE ROW LEVEL SECURITY;

@@ -38,8 +38,8 @@ kanban-plugin: basic
   - Extend `CronRunSchema` and `CRON_HANDLERS` in `src/app/api/super-admin/crons/run/route.ts` (and UI in `triage-queues-tab.tsx`)
 - [ ] **P1: Fix Social OAuth multi-page cookie size limit** #p1 #social
   - Move `SOCIAL_OAUTH_PENDING_PAGES_COOKIE` payload in `src/app/api/social/callback/route.ts` / `src/lib/social/oauth-page-selection.ts` out of 4 KB cookies (or cap/store server-side) so users with 5+ Pages don't fail silently
-- [ ] **P2: Align Stripe pricing copy & payment methods with target market** #p2 #billing
-  - Reconcile `$49/$129/$299` (`src/lib/billing/plans.ts`, `messages/*.json`) vs `₹2,499/₹5,999/₹14,999` (`docs/SCALING_CAPACITY_AND_COST_MANAGEMENT_GUIDE.md`) and verify `payment_method_types` in `src/app/api/billing/checkout/route.ts`
+- [ ] **P2: Verify Stripe `payment_method_types` for Indian/global checkout** #p2 #billing
+  - Verify `payment_method_types` in `src/app/api/billing/checkout/route.ts` supports target market cards/UPI (INR/USD pricing reconciled to `₹2,499/₹5,999/₹14,999` in migration `142`)
 - [ ] **P2: Clean up compliance docs (`PRIVACY_POLICY.md`, `TERMS_OF_SERVICE.md`)** #p2 #legal
   - Remove unrelated verticals (`Education`, `Solar`, `Architecture`) and update effective date in `docs/meta-compliance/`
 - [ ] **P2: Add `src/app/sitemap.ts` and `src/app/robots.ts`** #p2 #seo
@@ -49,16 +49,13 @@ kanban-plugin: basic
 - [ ] **P2: Remove tracked scratch, audit, and debug files from Git** #p2 #cleanup
   - Remove `audit/`, `scratch/`, `eslint-report.json`, `patch_step2.py`, `query_contacts.js`, `scratch_query.js`, `test-order.ts`, `test-query.js`, `test-query2.js`, `test_view.js`, `test_leads_import.csv`
   - Fix ESLint `window.location.href` warnings in `src/app/(auth)/billing/billing-actions.tsx` and `src/components/layout/unlinked-workspace-state.tsx`
-- [ ] **P2: Sync stale migration references in project docs** #p2 #docs
-  - Update `AGENT_MASTER_CONTEXT.md` and `docs/agent/AGENT_GUARDRAILS.md` immutable migration range from `134`/`135` to `140`
-  - Update `docs/RE_ONBOARDING_PRESETS.md` stage 4 from `'Closed'` to `'Booking / Token Paid'`
 
 ## Doing
 
 ## Blocked / Human Ops
 
 - [ ] **Ops: Provision Production Supabase Project (Pro tier + Supavisor)** #ops #supabase
-  - Apply migrations `001`–`140+`, verify with `supabase/ci/verify-schema.sql` and `supabase/ci/verify-rls-isolation.sql`
+  - Apply migrations `001`–`142+`, verify with `supabase/ci/verify-schema.sql` and `supabase/ci/verify-rls-isolation.sql`
   - Configure Auth Site URL, Redirect URL (`https://<domain>/auth/callback`), custom SMTP, and daily backups
 - [ ] **Ops: Complete Meta App Business Verification, App Review & Tech Provider Onboarding** #ops #meta
   - Required to lift the 10 customers / rolling 7 days Embedded Signup cap
@@ -78,9 +75,10 @@ kanban-plugin: basic
 
 ## Done
 
-- [x] **P0: Set real trial expiry (`current_period_end`) on new signups & Super Admin Plans/Trials controls** #p0 #billing #migration
-  - Added migration `141_trial_and_plan_catalog.sql` (`platform_settings` trial defaults, `plan_configs` table, updated `handle_new_user()` without backfilling existing dev accounts) and updated `docs/agent/SCHEMA_REFERENCE.md` + `supabase/ci/verify-schema.sql`
-  - Added Super Admin Plans & Trials UI (`/super-admin?tab=plans`, `/api/super-admin/billing-config`), public catalog `/api/platform/plans`, live gating/SSR pricing/quotas across app & landing page, and verified live on `localhost:3000` + Supabase
+- [x] **P2: Sync stale migration & stage references in project docs (`AGENT_MASTER_CONTEXT.md`, `AGENT_GUARDRAILS.md`, `ARCHITECTURE.md`, `SCHEMA_REFERENCE.md`, `RE_ONBOARDING_PRESETS.md`)** #p2 #docs
+- [x] **P0: Set real trial expiry (`current_period_end`) on new signups & Super Admin Plans/Trials + INR India-first defaults** #p0 #billing #migration
+  - Added migrations `141_trial_and_plan_catalog.sql` and `142_india_default_formats.sql` (`platform_settings` trial defaults, `plan_configs` table seeded with `INR` `₹2,499/₹5,999/₹14,999`, updated `handle_new_user()` with `INR`/`Asia/Kolkata` + trial expiry without backfilling existing dev accounts `current_period_end`) and updated `docs/agent/SCHEMA_REFERENCE.md` + `supabase/ci/verify-schema.sql`
+  - Added Super Admin Plans & Trials UI (`/super-admin?tab=plans`, `/api/super-admin/billing-config`), public catalog `/api/platform/plans`, live gating/SSR pricing/quotas/India date & currency formats across app, analytics, and landing page, and verified live on `localhost:3000` + Supabase
 - [x] **Verify TypeScript, ESLint, Prettier, Vitest (205 suites / 1,575 tests), and Next.js production build** #verified
 - [x] **Complete full pre-pilot production audit and create Unified Kanban board (`PILOT_PRODUCTION_BOARD.md`)** #verified
 

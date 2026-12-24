@@ -13,7 +13,7 @@ running fork where migrations may have been added since this was written.
 - Migration files live at `supabase/migrations/NNN_description.sql`, three-digit, snake_case description.
 - `supabase/ci/verify-schema.sql` exists as a schema-check script — any new table should keep it passing; extend it if it asserts against a fixed table list.
 
-## Full table inventory (77 migrations, 54 tables, as of this document)
+## Full table inventory (85 migrations, 54 tables, as of this document)
 
 | Table                           | Introduced in                     | Notes                                                                                                                                                                                                                                                                                                                              |
 | ------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
