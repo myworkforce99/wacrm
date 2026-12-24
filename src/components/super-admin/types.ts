@@ -503,7 +503,12 @@ export interface FlowRunDetailResponse {
 }
 
 export type CronJobName =
-  'site-visits' | 'social-posts' | 'stale-leads' | 'weekly-report';
+  | 'site-visits'
+  | 'social-posts'
+  | 'stale-leads'
+  | 'weekly-report'
+  | 'automations'
+  | 'flows';
 
 export interface CronRunResponse {
   job: CronJobName;

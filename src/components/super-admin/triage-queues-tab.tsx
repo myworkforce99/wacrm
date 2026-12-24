@@ -82,7 +82,18 @@ const CRON_JOBS: CronJobName[] = [
   'social-posts',
   'stale-leads',
   'weekly-report',
+  'automations',
+  'flows',
 ];
+
+const CRON_JOB_PATHS: Record<CronJobName, string> = {
+  'site-visits': '/api/cron/site-visits',
+  'social-posts': '/api/cron/social-posts',
+  'stale-leads': '/api/cron/stale-leads',
+  'weekly-report': '/api/cron/weekly-report',
+  automations: '/api/automations/cron',
+  flows: '/api/flows/cron',
+};
 
 export function TriageQueuesTab({
   tenants,
@@ -731,7 +742,7 @@ export function TriageQueuesTab({
           <CardDescription>{t('cronRunnerDesc')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {CRON_JOBS.map((job) => (
               <div
                 key={job}
@@ -739,7 +750,7 @@ export function TriageQueuesTab({
               >
                 <div>
                   <p className="font-mono text-xs font-semibold">
-                    /api/cron/{job}
+                    {CRON_JOB_PATHS[job]}
                   </p>
                   <p className="text-muted-foreground mt-1 text-xs">
                     {t(`cronJobDesc.${job}`)}

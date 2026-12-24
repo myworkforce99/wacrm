@@ -8,19 +8,39 @@ import { GET as runSiteVisitsCron } from '@/app/api/cron/site-visits/route';
 import { GET as runSocialPostsCron } from '@/app/api/cron/social-posts/route';
 import { GET as runStaleLeadsCron } from '@/app/api/cron/stale-leads/route';
 import { GET as runWeeklyReportCron } from '@/app/api/cron/weekly-report/route';
+import { GET as runAutomationsCron } from '@/app/api/automations/cron/route';
+import { GET as runFlowsCron } from '@/app/api/flows/cron/route';
 
 const CronRunSchema = z.object({
-  job: z.enum(['site-visits', 'social-posts', 'stale-leads', 'weekly-report']),
+  job: z.enum([
+    'site-visits',
+    'social-posts',
+    'stale-leads',
+    'weekly-report',
+    'automations',
+    'flows',
+  ]),
 });
 
-const CRON_HANDLERS: Record<
-  z.infer<typeof CronRunSchema>['job'],
-  (request: Request) => Promise<Response>
-> = {
-  'site-visits': runSiteVisitsCron,
-  'social-posts': runSocialPostsCron,
-  'stale-leads': runStaleLeadsCron,
-  'weekly-report': runWeeklyReportCron,
+type CronJob = z.infer<typeof CronRunSchema>['job'];
+
+const CRON_HANDLERS: Record<CronJob, (request: Request) => Promise<Response>> =
+  {
+    'site-visits': runSiteVisitsCron,
+    'social-posts': runSocialPostsCron,
+    'stale-leads': runStaleLeadsCron,
+    'weekly-report': runWeeklyReportCron,
+    automations: runAutomationsCron,
+    flows: runFlowsCron,
+  };
+
+const CRON_URLS: Record<CronJob, string> = {
+  'site-visits': 'http://internal/api/cron/site-visits',
+  'social-posts': 'http://internal/api/cron/social-posts',
+  'stale-leads': 'http://internal/api/cron/stale-leads',
+  'weekly-report': 'http://internal/api/cron/weekly-report',
+  automations: 'http://internal/api/automations/cron',
+  flows: 'http://internal/api/flows/cron',
 };
 
 /**
@@ -60,7 +80,7 @@ export async function POST(request: Request) {
     const handler = CRON_HANDLERS[job];
     const startedAt = Date.now();
 
-    const cronReq = new Request(`http://internal/api/cron/${job}`, {
+    const cronReq = new Request(CRON_URLS[job], {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${cronSecret}`,

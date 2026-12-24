@@ -3,8 +3,85 @@ import { GET, POST, DELETE } from './route';
 import { NextRequest } from 'next/server';
 import {
   encodePendingPagesCookie,
+  savePendingPageSelection,
   SOCIAL_OAUTH_PENDING_PAGES_COOKIE,
 } from '@/lib/social/oauth-page-selection';
+
+const pendingStore = new Map<
+  string,
+  {
+    id: string;
+    account_id: string;
+    user_id: string;
+    payload_enc: string;
+    expires_at: string;
+  }
+>();
+
+vi.mock('@/lib/flows/admin-client', () => ({
+  supabaseAdmin: () => ({
+    from: (table: string) => {
+      if (table !== 'social_oauth_pending_selections') return {};
+      return {
+        insert: (row: {
+          account_id: string;
+          user_id: string;
+          payload_enc: string;
+          expires_at: string;
+        }) => ({
+          select: () => ({
+            single: async () => {
+              const id = '11111111-1111-4111-8111-111111111111';
+              pendingStore.set(id, { id, ...row });
+              return { data: { id }, error: null };
+            },
+          }),
+        }),
+        select: () => {
+          const filters: Record<string, string> = {};
+          const chain = {
+            eq: (col: string, val: string) => {
+              filters[col] = val;
+              return chain;
+            },
+            maybeSingle: async () => {
+              const row = pendingStore.get(filters.id);
+              if (
+                !row ||
+                row.user_id !== filters.user_id ||
+                row.account_id !== filters.account_id
+              ) {
+                return { data: null, error: null };
+              }
+              return { data: row, error: null };
+            },
+          };
+          return chain;
+        },
+        delete: () => {
+          const filters: Record<string, string> = {};
+          const chain: Record<string, unknown> = {
+            lt: () => Promise.resolve({ error: null }),
+            eq: (col: string, val: string) => {
+              filters[col] = val;
+              if (
+                filters.id &&
+                filters.user_id &&
+                filters.account_id &&
+                pendingStore.get(filters.id)?.user_id === filters.user_id &&
+                pendingStore.get(filters.id)?.account_id === filters.account_id
+              ) {
+                pendingStore.delete(filters.id);
+              }
+              return chain;
+            },
+          };
+          return chain;
+        },
+      };
+    },
+  }),
+}));
 
 const mocks = vi.hoisted(() => ({
   getCurrentAccount: vi.fn(),
@@ -41,6 +118,7 @@ describe('/api/social/select-page', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    pendingStore.clear();
     process.env = {
       ...originalEnv,
       ENCRYPTION_KEY:
@@ -169,8 +247,59 @@ describe('/api/social/select-page', () => {
   });
 
   it('DELETE clears the pending cookie', async () => {
-    const res = await DELETE();
+    const res = await DELETE(
+      new NextRequest('http://localhost/api/social/select-page', {
+        method: 'DELETE',
+      })
+    );
     expect(res.status).toBe(200);
     expect(res.cookies.get(SOCIAL_OAUTH_PENDING_PAGES_COOKIE)?.value).toBe('');
+  });
+
+  it('stores 20+ Meta pages server-side in a <200-byte cookie without exceeding 4 KB', async () => {
+    const manyCandidates = Array.from({ length: 20 }, (_, i) => ({
+      id: `page-${i + 1}`,
+      name: `PropFlow Realty Branch ${i + 1} Luxury Homes`,
+      accessToken: `EAAB_VERY_LONG_META_PAGE_ACCESS_TOKEN_${i}_${'x'.repeat(220)}`,
+      avatarUrl: null,
+    }));
+
+    const cookieToken = await savePendingPageSelection({
+      platform: 'facebook',
+      dbPlatform: 'facebook',
+      isLeadAds: false,
+      accountId: 'acc-1',
+      userId: 'user-1',
+      tokenExpiresAt: null,
+      iat: Date.now(),
+      candidates: manyCandidates,
+    });
+
+    expect(cookieToken.length).toBeLessThan(200);
+
+    const getRes = await GET(
+      new NextRequest('http://localhost/api/social/select-page', {
+        headers: {
+          cookie: `${SOCIAL_OAUTH_PENDING_PAGES_COOKIE}=${cookieToken}`,
+        },
+      })
+    );
+    expect(getRes.status).toBe(200);
+    const getJson = await getRes.json();
+    expect(getJson.pages).toHaveLength(20);
+    expect(getJson.pages[19].id).toBe('page-20');
+
+    const postRes = await POST(
+      new NextRequest('http://localhost/api/social/select-page', {
+        method: 'POST',
+        headers: {
+          cookie: `${SOCIAL_OAUTH_PENDING_PAGES_COOKIE}=${cookieToken}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ page_id: 'page-20' }),
+      })
+    );
+    expect(postRes.status).toBe(200);
+    expect(pendingStore.size).toBe(0);
   });
 });

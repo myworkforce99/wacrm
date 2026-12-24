@@ -9,8 +9,8 @@ import {
   verifySocialOAuthState,
 } from '@/lib/social/oauth-state';
 import {
-  encodePendingPagesCookie,
   persistConnectedSocialAccount,
+  savePendingPageSelection,
   SOCIAL_OAUTH_PENDING_PAGES_COOKIE,
   SOCIAL_OAUTH_PENDING_PAGES_TTL_MS,
   type PendingPageCandidate,
@@ -357,7 +357,7 @@ export async function GET(request: NextRequest) {
       }
 
       candidates = await Promise.all(
-        igMatches.slice(0, 15).map(async ({ igAccountId, lookupToken }) => {
+        igMatches.slice(0, 50).map(async ({ igAccountId, lookupToken }) => {
           const igDetailRes = await fetch(
             `${META_SOCIAL_GRAPH_BASE}/${encodeURIComponent(igAccountId)}?fields=name,username,profile_picture_url&access_token=${encodeURIComponent(lookupToken)}`
           );
@@ -385,7 +385,7 @@ export async function GET(request: NextRequest) {
           request
         );
       }
-      candidates = pages.slice(0, 15).map((page) => ({
+      candidates = pages.slice(0, 50).map((page) => ({
         id: page.id,
         name: page.name ?? 'Facebook Page',
         accessToken: page.access_token || resolvedAccessToken,
@@ -394,7 +394,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (candidates.length > 1) {
-      const encodedPages = encodePendingPagesCookie({
+      const cookieToken = await savePendingPageSelection({
         platform,
         dbPlatform: dbPlatform as 'instagram' | 'facebook',
         isLeadAds,
@@ -408,7 +408,7 @@ export async function GET(request: NextRequest) {
         `${siteUrl}${errorBasePath}?select_page=1`,
         request
       );
-      response.cookies.set(SOCIAL_OAUTH_PENDING_PAGES_COOKIE, encodedPages, {
+      response.cookies.set(SOCIAL_OAUTH_PENDING_PAGES_COOKIE, cookieToken, {
         httpOnly: true,
         sameSite: 'lax',
         secure: isHttpsRequest(request),

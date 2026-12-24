@@ -4,26 +4,8 @@ kanban-plugin: basic
 
 ## To Do
 
-- [ ] **P1: Implement actual delivery for `/api/cron/weekly-report`** #p1 #cron
-  - Deliver weekly summary via in-app notification / WhatsApp template / email to workspace admins & owners instead of only `console.log`
-- [ ] **P1: Deduplicate daily stale-lead tasks and notifications** #p1 #cron
-  - Update `src/app/api/cron/stale-leads/route.ts` to skip creating duplicate follow-up tasks/notifications when an open stale-lead task already exists for the deal/contact
-- [ ] **P1: Purge Supabase Storage files on workspace deletion (`DELETE /api/account`)** #p1 #gdpr #storage
-  - Delete tenant objects under `account-<accountId>/` in `chat-media`, `social-media`, and `profile-avatars` inside `src/app/api/account/route.ts`
-- [ ] **P1: Align deployment configs (Docker/VPS vs Vercel vs Hostinger)** #p1 #infra
-  - Pick primary pilot hosting target and remove conflicting instructions/configs
-  - If Docker/VPS: pass all `NEXT_PUBLIC_*` build args (`META_*`, `STRIPE_*`, `VAPID_*`, `APP_*`) in `Dockerfile`, `docker-compose.yml`, and `.github/workflows/deploy.yml`; point `docker-compose.yml` healthcheck to `/api/health`; gate `deploy.yml` on `ci.yml` passing; wire external cron scheduler for all 6 endpoints
-  - If Vercel: upgrade to Pro (or use external cron pingers for sub-daily crons) and swap `src/lib/rate-limit.ts` to Upstash Redis
-- [ ] **P1: Deduplicate Social Post scheduler (`pg_cron` vs `/api/cron/social-posts`)** #p1 #infra #social
-  - Choose one scheduler path: either disable `pg_cron` job `social-post-scheduler` in a new migration and rely on `/api/cron/social-posts`, or deploy `supabase/functions/social-post-scheduler` with required secrets and Postgres settings
-- [ ] **P1: Add `automations` and `flows` jobs to Super Admin manual cron runner** #p1 #super-admin
-  - Extend `CronRunSchema` and `CRON_HANDLERS` in `src/app/api/super-admin/crons/run/route.ts` (and UI in `triage-queues-tab.tsx`)
-- [ ] **P1: Fix Social OAuth multi-page cookie size limit** #p1 #social
-  - Move `SOCIAL_OAUTH_PENDING_PAGES_COOKIE` payload in `src/app/api/social/callback/route.ts` / `src/lib/social/oauth-page-selection.ts` out of 4 KB cookies (or cap/store server-side) so users with 5+ Pages don't fail silently
 - [ ] **P2: Verify Stripe `payment_method_types` for Indian/global checkout** #p2 #billing
   - Verify `payment_method_types` in `src/app/api/billing/checkout/route.ts` supports target market cards/UPI (INR/USD pricing reconciled to `₹2,499/₹5,999/₹14,999` in migration `142`)
-- [ ] **P2: Clean up compliance docs (`PRIVACY_POLICY.md`, `TERMS_OF_SERVICE.md`)** #p2 #legal
-  - Remove unrelated verticals (`Education`, `Solar`, `Architecture`) and update effective date in `docs/meta-compliance/`
 - [ ] **P2: Add `src/app/sitemap.ts` and `src/app/robots.ts`** #p2 #seo
   - Expose public routes (`/`, `/privacy`, `/terms`, `/data-deletion`) and disallow `/super-admin`, `/dashboard`, `/api`
 - [ ] **P2: Update `.env.local.example` with all undocumented env vars** #p2 #dx
@@ -39,6 +21,8 @@ kanban-plugin: basic
 - [ ] **P0: Verify and fix default AI model IDs in `src/lib/ai/defaults.ts`** #p0 #ai
   - Replace/verify `AI_PROVIDER_DEFAULT_MODEL` (`gemini-3.5-flash-lite`, `gpt-5.4-mini`) against live provider APIs (e.g. `gemini-2.5-flash`, `gpt-4o-mini`)
   - Update `src/lib/ai/platform.test.ts` if defaults change
+- [ ] **P2: Clean up compliance docs (`PRIVACY_POLICY.md`, `TERMS_OF_SERVICE.md`)** #p2 #legal
+  - Remove unrelated verticals (`Education`, `Solar`, `Architecture`) and update effective date in `docs/meta-compliance/`
 - [ ] **P0: Remove dev VisualSetFloatingToggle from production layout** #p0 #ui
   - Remove `<VisualSetFloatingToggle />` from `src/app/layout.tsx` (or gate behind `NODE_ENV === 'development'`)
   - Choose one final visual set (`chat` or `external`) in `src/hooks/use-visual-set.tsx` and delete `temp_wacrm_svgs.js`
@@ -63,6 +47,20 @@ kanban-plugin: basic
 
 ## Done
 
+- [x] **P1: Implement actual delivery for `/api/cron/weekly-report`** #p1 #cron
+  - Delivered weekly KPI summaries via deduplicated in-app `notifications` and `sendPushToUser()` (`/dashboard`) to workspace admins and owners
+- [x] **P1: Deduplicate daily stale-lead tasks and notifications** #p1 #cron
+  - Updated `src/app/api/cron/stale-leads/route.ts` to skip duplicate tasks/notifications when an open stale-lead follow-up task already exists for the contact (or same-run duplicate deals)
+- [x] **P1: Purge Supabase Storage files on workspace deletion (`DELETE /api/account`)** #p1 #gdpr #storage
+  - Added recursive `purgeAccountStorage()` across `chat-media`, `social-media`, `flow-media`, and `avatars` inside `src/app/api/account/route.ts`
+- [x] **P1: Align deployment configs (Docker/VPS vs Vercel vs Hostinger)** #p1 #infra
+  - Standardized on Docker/VPS (Oracle Cloud Always Free Ampere A1 / Linux VPS): forwarded all `NEXT_PUBLIC_*` build args in `Dockerfile`, `docker-compose.yml`, and `.github/workflows/deploy.yml` (with multi-arch `linux/amd64,linux/arm64` + `ci.yml` `workflow_call` gate), pointed healthcheck to `/api/health`, added `scripts/cron-ping.sh` for all 6 cron endpoints, and aligned `README.md`, `docs/docker.md`, and `docs/SCALING_CAPACITY_AND_COST_MANAGEMENT_GUIDE.md`
+- [x] **P1: Deduplicate Social Post scheduler (`pg_cron` vs `/api/cron/social-posts`)** #p1 #infra #social
+  - Added and applied migration `143_disable_pg_cron_social_scheduler.sql` to unschedule `pg_cron` job `social-post-scheduler`, leaving `/api/cron/social-posts` as the single canonical scheduler
+- [x] **P1: Add `automations` and `flows` jobs to Super Admin manual cron runner** #p1 #super-admin
+  - Extended `CronRunSchema`, `CRON_HANDLERS`, `CRON_URLS`, `CronJobName`, `triage-queues-tab.tsx`, and all 4 locale files (`messages/{en,es,ko,pt}.json`) with `automations` and `flows`
+- [x] **P1: Fix Social OAuth multi-page cookie size limit** #p1 #social
+  - Added migration `144_social_oauth_pending_selections.sql` and updated `src/lib/social/oauth-page-selection.ts`, `src/app/api/social/callback/route.ts`, and `src/app/api/social/select-page/route.ts` to store encrypted multi-page candidate payloads server-side behind a <200-byte HMAC-signed cookie reference
 - [x] **P0: Fix Web Push payload structure and notification click URL** #p0 #push #inbox
   - Updated `src/app/api/whatsapp/webhook/route.ts` to link to `/inbox?c=${conversation.id}` and added `/site-visits` deep links in `src/app/api/cron/site-visits/route.ts`
   - Aligned `src/lib/push/index.ts` payload (`{ title, body, data: { url } }`) with `public/sw.js` (`event.notification.data?.url`) and replaced `'mailto:admin@wacrm.example.com'` with `APP_SUPPORT_EMAIL` from `@/lib/brand`

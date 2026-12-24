@@ -68,9 +68,18 @@ docker run -d --env-file .env.local -e PORT=3000 -p 3000:3000 wacrm
   Attachment Storage; attachments received while it's off become
   unviewable once Meta drops them. Files over 16 MB (the bucket's
   limit) are never copied.
-- Nothing inside the container is scheduled. If you use automation
-  Wait steps or flows, point an external scheduler at
-  `GET /api/automations/cron` and `GET /api/flows/cron` on this
-  deployment, sending the shared secret in the `x-cron-secret` header
-  (`AUTOMATION_CRON_SECRET`, see `.env.local.example`). Both return
-  503 until that variable is set.
+- Nothing inside the container is scheduled automatically. On your VPS (e.g. Oracle Cloud Always Free Ampere A1), add all 6 cron endpoints to the host's `crontab -e` using `scripts/cron-ping.sh` (which reads `CRON_SECRET` / `AUTOMATION_CRON_SECRET` from `.env.local` and sends `Authorization: Bearer ...`):
+
+  ```cron
+  */5  * * * * /home/ubuntu/wacrm/scripts/cron-ping.sh /api/cron/social-posts
+  */15 * * * * /home/ubuntu/wacrm/scripts/cron-ping.sh /api/automations/cron
+  */15 * * * * /home/ubuntu/wacrm/scripts/cron-ping.sh /api/flows/cron
+  0    * * * * /home/ubuntu/wacrm/scripts/cron-ping.sh /api/cron/site-visits
+  0    3 * * * /home/ubuntu/wacrm/scripts/cron-ping.sh /api/cron/stale-leads
+  0    3 * * 1 /home/ubuntu/wacrm/scripts/cron-ping.sh /api/cron/weekly-report
+  ```
+
+  (Alternatively, ping the public HTTPS endpoints from an external scheduler such as `cron-job.org` with header `x-cron-secret: <CRON_SECRET>`.)
+
+- The container's `healthcheck` probes `GET /api/health` every 30s (`200` when DB-connected).
+- Put **Caddy** (or Nginx) in front of `127.0.0.1:3000` for automatic Let's Encrypt TLS—Meta WhatsApp Cloud API webhooks and OAuth callbacks require HTTPS.

@@ -13,15 +13,15 @@ Thanks to the production optimizations implemented (dropping `member_presence` f
 
 ### 1. High-Level Capacity Snapshot
 
-| Metric                                      |    Safe Operating Limit (100% Free Tiers)    | Notes                                                                          |
-| :------------------------------------------ | :------------------------------------------: | :----------------------------------------------------------------------------- |
-| **Active Real Estate Businesses (Tenants)** |               **3 to 5 teams**               | RLS multi-tenant database partitions data securely.                            |
-| **Team Size per Business**                  |         **5 to 15 agents / admins**          | Total of **25 to 60 active dashboard users** across all accounts.              |
-| **Simultaneous Online Agents**              |        **Up to 200 concurrent users**        | Bound by Supabase Realtime WebSocket client limit.                             |
-| **Total Leads & Contacts**                  |       **~150,000 to 200,000 contacts**       | Bound by Supabase 500 MB database disk storage.                                |
-| **Media Attachments (Brochures / Images)**  |          **~1,500 to 2,000 files**           | Bound by Supabase 1 GB Storage with client-side compression ($\le$ 1.5 MB).    |
-| **Free WhatsApp Conversations**             | **1,000 free service chats / mo / business** | Meta provides 1,000 customer-initiated service chats free per WABA each month. |
-| **Monthly Infrastructure Hosting Cost**     |              **$0.00 / month**               | Runs on Vercel Hobby + Supabase Free + cron-job.org.                           |
+| Metric                                      |    Safe Operating Limit (100% Free Tiers)    | Notes                                                                                                              |
+| :------------------------------------------ | :------------------------------------------: | :----------------------------------------------------------------------------------------------------------------- |
+| **Active Real Estate Businesses (Tenants)** |               **3 to 5 teams**               | RLS multi-tenant database partitions data securely.                                                                |
+| **Team Size per Business**                  |         **5 to 15 agents / admins**          | Total of **25 to 60 active dashboard users** across all accounts.                                                  |
+| **Simultaneous Online Agents**              |        **Up to 200 concurrent users**        | Bound by Supabase Realtime WebSocket client limit.                                                                 |
+| **Total Leads & Contacts**                  |       **~150,000 to 200,000 contacts**       | Bound by Supabase 500 MB database disk storage.                                                                    |
+| **Media Attachments (Brochures / Images)**  |          **~1,500 to 2,000 files**           | Bound by Supabase 1 GB Storage with client-side compression ($\le$ 1.5 MB).                                        |
+| **Free WhatsApp Conversations**             | **1,000 free service chats / mo / business** | Meta provides 1,000 customer-initiated service chats free per WABA each month.                                     |
+| **Monthly Infrastructure Hosting Cost**     |              **$0.00 / month**               | Runs on Oracle Cloud Always Free Ampere A1 (Docker/VPS) + Supabase Free + host `crontab` (`scripts/cron-ping.sh`). |
 
 ---
 
@@ -63,17 +63,14 @@ Thanks to the production optimizations implemented (dropping `member_presence` f
   - `social-post-scheduler` was optimized from 1-minute execution to 5-minute execution (`*/5 * * * *`).
   - At 5-minute intervals: $12 \text{ invocations/hour} \times 24 \times 30 = \mathbf{8,640 \text{ invocations/month}}$ (**1.7% of the free quota**).
 
-#### E. Next.js Web Application (Vercel Hobby)
+#### E. Next.js Web Application (Docker on Single VPS — Primary Pilot Target)
 
-- **Quota:** 100 GB bandwidth, 100 GB-hours serverless compute.
-- **Cron Limitation & Workaround:**
-  > [!WARNING]
-  > Vercel Hobby only permits cron jobs that execute **at most once per day** (`0 3 * * *`). It rejects sub-daily cron schedules (e.g. `0 * * * *` or `*/15 * * * *`).
-- **Zero-Cost Solution:**
-  Use the dual-header authentication helper (`@/lib/cron/auth.ts`) created in Phase 3. Setup a free account on [cron-job.org](https://cron-job.org) to ping your endpoints with header `x-cron-secret: <AUTOMATION_CRON_SECRET>`:
-  - `/api/cron/site-visits` (Every 1 hour)
-  - `/api/automations/cron` (Every 15 minutes)
-  - `/api/flows/cron` (Every 15 minutes)
+- **Recommended Free/Pilot Target:** **Oracle Cloud Always Free Ampere A1** (`2 OCPUs, 12 GB RAM, 10 TB egress` in Mumbai/Hyderabad) running the multi-stage `Dockerfile` (`output: 'standalone'`), or a 2–4 GB Linux KVM VPS.
+- **Why Docker/VPS over Vercel Hobby:**
+  1. Vercel Hobby prohibits commercial SaaS usage and rejects sub-daily crons in `vercel.json` (`*/5`, `*/15`, `0 *`).
+  2. `src/lib/rate-limit.ts` uses an in-memory `Map` designed for a single Node process (no Redis required).
+  3. Long-running `after()` broadcast/webhook fan-outs (`maxDuration = 300`) complete reliably inside the container.
+- **Cron Scheduling:** Configure host `crontab` via `scripts/cron-ping.sh` (or an external pinger with `x-cron-secret: <CRON_SECRET>`) for all 6 endpoints (`/api/cron/social-posts`, `/api/automations/cron`, `/api/flows/cron`, `/api/cron/site-visits`, `/api/cron/stale-leads`, `/api/cron/weekly-report`). See [docs/docker.md](./docker.md).
 
 #### F. Meta WhatsApp Cloud API
 
@@ -108,14 +105,14 @@ When you expand past 5 real estate teams or land enterprise property developers 
 ┌────────────────────────────────────────────────────────────────────────┐
 │                   STAGE 2: COMMERCIAL SCALE ARCHITECTURE               │
 ├────────────────────────────────────────────────────────────────────────┤
-│ 1. Frontend & API : Vercel Pro ($20/mo) - 1TB Bandwidth, 60s timeout  │
+│ 1. Frontend & API : Docker VPS (2–4 GB / OCI A1) or Vercel Pro ($20/mo)│
 │ 2. Database/Auth  : Supabase Pro ($25/mo) - 8GB DB, 100GB Storage      │
 │ 3. Connection Pool: Supavisor Transaction Pooler (Port 6543)           │
 │ 4. Media Caching  : Cloudflare Free CDN Caching on /storage/v1/object   │
 │ 5. WhatsApp API   : Direct Meta Card Billing or Pre-paid Wallet        │
-│ 6. Background Jobs: Supabase pg_cron + Native Vercel Pro Schedulers    │
+│ 6. Background Jobs: Host crontab (`scripts/cron-ping.sh`) / external   │
 ├────────────────────────────────────────────────────────────────────────┤
-│ TOTAL PLATFORM INFRASTRUCTURE COST: ~$45 / month (Serves 20–100 teams) │
+│ TOTAL PLATFORM INFRASTRUCTURE COST: ~$25–45 / month (Serves 20–100 teams) │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -250,8 +247,8 @@ Choose between two customer billing models:
 ### 4. Summary Checklist for Scaling
 
 ```
-[ ] Current (0–5 Teams)     : Vercel Hobby + Supabase Free + cron-job.org ($0/mo)
-[ ] Growth (5–20 Teams)     : Supabase Pro ($25/mo) + Vercel Hobby ($0/mo)
-[ ] Commercial (20–100 Teams): Supabase Pro ($25/mo) + Vercel Pro ($20/mo) + Supavisor (Port 6543)
+[ ] Current (0–5 Teams)     : Oracle Cloud Always Free A1 (Docker/VPS) + Supabase Free + crontab ($0/mo)
+[ ] Growth (5–20 Teams)     : Supabase Pro ($25/mo) + Docker VPS ($0–$10/mo)
+[ ] Commercial (20–100 Teams): Supabase Pro ($25/mo) + Supavisor (Port 6543) + 4 GB VPS (or Vercel Pro + Upstash Redis)
 [ ] High-Volume (100+ Teams): Add Upstash Redis / BullMQ for async broadcast queue + Cloudflare CDN
 ```

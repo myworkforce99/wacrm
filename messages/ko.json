@@ -3742,7 +3742,9 @@
       "site-visits": "T-24시간 / T-2시간 알림 전송 및 미방문 처리.",
       "social-posts": "예약된 Instagram 및 Facebook 게시물 게시.",
       "stale-leads": "48시간 이상 비활성 초기 거래 에스컬레이션.",
-      "weekly-report": "활성 워크스페이스의 주간 KPI 요약 계산."
+      "weekly-report": "활성 워크스페이스의 주간 KPI 요약 계산.",
+      "automations": "대기 시간이 지난 자동화 단계를 다시 실행합니다.",
+      "flows": "만료된 활성 자격 확인 플로우 실행을 정리합니다."
     },
     "runCronBtn": "지금 실행",
     "cronRunSuccess": "크론 작업 {job} 완료",

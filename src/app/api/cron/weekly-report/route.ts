@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/automations/admin-client';
 import { startOfDay, subDays } from 'date-fns';
 import { verifyCronAuth } from '@/lib/cron/auth';
 import { isSubscriptionBlocked } from '@/lib/billing/entitlements';
+import { sendPushToUser } from '@/lib/push';
 import {
   extractWorkspaceSettings,
   formatDateInTimezone,
@@ -189,10 +190,73 @@ export async function GET(request: Request) {
 
       reports.push(report);
 
-      console.log(
-        `[weekly-report] Sending to account ${account.name}:`,
-        JSON.stringify(report, null, 2)
+      // Deliver weekly summary to workspace owners & admins via in-app
+      // notifications + Web Push (deduplicated per title/day so cron retries
+      // do not spam recipients).
+      const summaryTitle = `Weekly Executive Summary (${report.date})`;
+      const summaryBody = `Leads: ${report.newLeadsThisWeek} (vs ${report.newLeadsLastWeek} last wk) • Visits: ${report.completedVisits} completed / ${report.scheduledVisits} upcoming / ${report.noShowVisits} no-show • Won: ${report.dealsCount} (${report.dealsValueFormatted}) • Top Agent: ${report.topAgentName} • Overdue: ${report.staleLeadsCount}`;
+
+      const { data: recipients } = await admin
+        .from('profiles')
+        .select('user_id')
+        .eq('account_id', account.id)
+        .in('account_role', ['owner', 'admin']);
+
+      const recipientIds = Array.from(
+        new Set(
+          (recipients ?? [])
+            .map((r: { user_id?: string | null }) => r.user_id)
+            .filter((id): id is string => Boolean(id))
+        )
       );
+
+      if (recipientIds.length > 0) {
+        const twelveHoursAgo = new Date(
+          now.getTime() - 12 * 60 * 60 * 1000
+        ).toISOString();
+        const { data: existingNotifs } = await admin
+          .from('notifications')
+          .select('user_id')
+          .eq('account_id', account.id)
+          .eq('title', summaryTitle)
+          .gte('created_at', twelveHoursAgo);
+
+        const alreadyNotified = new Set(
+          (existingNotifs ?? []).map((n: { user_id: string }) => n.user_id)
+        );
+        const pendingRecipients = recipientIds.filter(
+          (uid) => !alreadyNotified.has(uid)
+        );
+
+        if (pendingRecipients.length > 0) {
+          const notifRows = pendingRecipients.map((uid) => ({
+            account_id: account.id,
+            user_id: uid,
+            type: 'conversation_assigned' as const,
+            title: summaryTitle,
+            body: summaryBody,
+          }));
+          const { error: notifErr } = await admin
+            .from('notifications')
+            .insert(notifRows);
+          if (notifErr) {
+            console.error(
+              `[cron/weekly-report] notification insert failed for ${account.id}:`,
+              notifErr.message
+            );
+          }
+
+          await Promise.allSettled(
+            pendingRecipients.map((uid) =>
+              sendPushToUser(uid, {
+                title: summaryTitle,
+                body: summaryBody,
+                url: '/dashboard',
+              })
+            )
+          );
+        }
+      }
     }
 
     return NextResponse.json({ success: true, processed: reports.length });

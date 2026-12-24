@@ -40,6 +40,80 @@ export async function GET() {
 
 const MAX_NAME_LEN = 80;
 
+const TENANT_STORAGE_BUCKETS = [
+  'chat-media',
+  'social-media',
+  'flow-media',
+] as const;
+
+async function collectBucketPaths(
+  admin: ReturnType<typeof supabaseAdmin>,
+  bucket: string,
+  prefix: string
+): Promise<string[]> {
+  const collected: string[] = [];
+  let offset = 0;
+  const pageSize = 100;
+
+  while (true) {
+    const { data, error } = await admin.storage
+      .from(bucket)
+      .list(prefix, { limit: pageSize, offset });
+    if (error || !data || data.length === 0) break;
+
+    for (const item of data) {
+      if (!item.name) continue;
+      const fullPath = `${prefix}/${item.name}`;
+      // Supabase Storage marks folder entries with id === null
+      if (item.id === null) {
+        const nested = await collectBucketPaths(admin, bucket, fullPath);
+        collected.push(...nested);
+      } else {
+        collected.push(fullPath);
+      }
+    }
+
+    if (data.length < pageSize) break;
+    offset += pageSize;
+  }
+
+  return collected;
+}
+
+async function purgeAccountStorage(
+  admin: ReturnType<typeof supabaseAdmin>,
+  accountId: string,
+  ownerUserId: string
+): Promise<void> {
+  if (typeof admin?.storage?.from !== 'function') return;
+
+  const accountPrefix = `account-${accountId}`;
+  const targets: Array<{ bucket: string; prefix: string }> = [
+    ...TENANT_STORAGE_BUCKETS.map((bucket) => ({
+      bucket,
+      prefix: accountPrefix,
+    })),
+    { bucket: 'avatars', prefix: ownerUserId },
+    { bucket: 'avatars', prefix: accountPrefix },
+  ];
+
+  await Promise.allSettled(
+    targets.map(async ({ bucket, prefix }) => {
+      try {
+        const paths = await collectBucketPaths(admin, bucket, prefix);
+        for (let i = 0; i < paths.length; i += 100) {
+          await admin.storage.from(bucket).remove(paths.slice(i, i + 100));
+        }
+      } catch (storageErr) {
+        console.warn(
+          `[DELETE /api/account] storage cleanup warning (${bucket}/${prefix}):`,
+          storageErr
+        );
+      }
+    })
+  );
+}
+
 export async function PATCH(request: Request) {
   try {
     const ctx = await requireRole('admin');
@@ -291,7 +365,10 @@ export async function DELETE(request: Request) {
       );
     }
 
-    // 6. Best-effort deletion of the owner's Supabase Auth user record.
+    // 6. Purge tenant media from Supabase Storage buckets (best-effort).
+    await purgeAccountStorage(admin, ctx.accountId, ctx.userId);
+
+    // 7. Best-effort deletion of the owner's Supabase Auth user record.
     try {
       await admin.auth.admin.deleteUser(ctx.userId);
     } catch (authDelErr) {

@@ -3742,7 +3742,9 @@
       "site-visits": "Send T-24h / T-2h reminders & flag no-shows.",
       "social-posts": "Publish due scheduled Instagram & Facebook posts.",
       "stale-leads": "Escalate early-stage deals idle for >48h.",
-      "weekly-report": "Compute weekly KPI summaries for active workspaces."
+      "weekly-report": "Compute weekly KPI summaries for active workspaces.",
+      "automations": "Resume due delayed Wait steps in active automations.",
+      "flows": "Sweep and time out stale active qualification flow runs."
     },
     "runCronBtn": "Run Now",
     "cronRunSuccess": "Cron job {job} completed",

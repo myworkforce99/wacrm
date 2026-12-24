@@ -119,7 +119,7 @@ Do NOT guess dependencies or framework versions. The repository relies on specif
 wacrm/
 ├── messages/                  # next-intl translations (en.json, es.json, ko.json, pt.json) - STRICT PARITY
 ├── supabase/
-│   ├── migrations/            # SQL migrations (001_*.sql to 142_*.sql - IMMUTABLE; 143+ new)
+│   ├── migrations/            # SQL migrations (001_*.sql to 144_*.sql - IMMUTABLE; 145+ new)
 │   ├── functions/             # Supabase Edge Functions (social-post-scheduler)
 │   └── ci/                    # verify-schema.sql, verify-rls-isolation.sql
 ├── mcp-server/                # Model Context Protocol server (published as wacrm-mcp)
@@ -239,7 +239,7 @@ wacrm/
 
 ### D. Migration Rules
 
-- Existing migrations `001_*.sql` through `142_*.sql` are **IMMUTABLE**. Never edit, renumber, or delete them.
+- Existing migrations `001_*.sql` through `144_*.sql` are **IMMUTABLE**. Never edit, renumber, or delete them.
 - Any future schema change requires a strictly incremented migration file (`143_*.sql` onwards) and must update `docs/agent/SCHEMA_REFERENCE.md` and `supabase/ci/verify-schema.sql`.
 
 ---
@@ -442,7 +442,7 @@ The `mcp-server/` directory contains the official MCP server package (`wacrm-mcp
 
 ## 11. PROTECTED FILES (NEVER MODIFY WITHOUT FLAGGING)
 
-1. **`supabase/migrations/001_*.sql` through `142_*.sql`** — strictly immutable. Any new migration starts at `143_*.sql`.
+1. **`supabase/migrations/001_*.sql` through `144_*.sql`** — strictly immutable. Any new migration starts at `145_*.sql`.
 2. **Existing RLS Policies** — tenant isolation via `is_account_member(account_id, min_role)` is paramount.
 3. **`src/middleware.ts`** — contains critical session-refresh logic (`withRefreshedCookies`) fixing production bug #288 (session wedging after idle). Any redirect branch must reuse this helper.
 4. **`src/lib/rate-limit.ts`** — deliberately in-memory for single-instance VPS architecture.
@@ -480,7 +480,7 @@ If any check fails, resolve it before declaring the task finished.
 
 ### Recipe 1: Adding a New Database Migration
 
-1. Name file `supabase/migrations/143_<snake_case_description>.sql` (strictly incremented from 142).
+1. Name file `supabase/migrations/145_<snake_case_description>.sql` (strictly incremented from 144).
 2. For account-scoped tables, always enforce RLS:
    ```sql
    ALTER TABLE my_table ENABLE ROW LEVEL SECURITY;

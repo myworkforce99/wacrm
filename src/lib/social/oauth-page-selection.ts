@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { encryptToken } from '@/lib/social/encryption';
 import { subscribePageToLeadgen } from '@/lib/social/meta-api';
 import type { SocialOAuthPlatform } from '@/lib/social/oauth-state';
+import { supabaseAdmin } from '@/lib/flows/admin-client';
 import type { createClient } from '@/lib/supabase/server';
 
 export const SOCIAL_OAUTH_PENDING_PAGES_COOKIE = 'social_oauth_pending_pages';
@@ -105,6 +106,151 @@ export function clearPendingPagesCookie(response: NextResponse): NextResponse {
     maxAge: 0,
   });
   return response;
+}
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function signSelectionId(selectionId: string): string {
+  const key = getCookieCipherKey();
+  return crypto
+    .createHmac('sha256', key)
+    .update(`social-pending:${selectionId}`)
+    .digest('base64url');
+}
+
+function parseSelectionCookieToken(
+  rawCookie: string | undefined
+): string | null {
+  if (!rawCookie) return null;
+  const parts = rawCookie.split('.');
+  if (parts.length !== 2) return null;
+  const [selectionId, sig] = parts;
+  if (!UUID_RE.test(selectionId) || !sig) return null;
+  try {
+    const expected = signSelectionId(selectionId);
+    const a = Buffer.from(sig, 'utf8');
+    const b = Buffer.from(expected, 'utf8');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+    return selectionId;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Persist multi-page OAuth candidates server-side in
+ * `social_oauth_pending_selections` (encrypted with AES-256-GCM) and
+ * return a compact HMAC-signed `<uuid>.<sig>` cookie reference (~90 bytes)
+ * so 5+ Facebook/Instagram pages never exceed the 4 KB browser cookie limit.
+ */
+export async function savePendingPageSelection(
+  payload: PendingPagesPayload
+): Promise<string> {
+  const encryptedPayload = encodePendingPagesCookie(payload);
+  try {
+    const admin = supabaseAdmin();
+    if (typeof admin?.from === 'function') {
+      const nowIso = new Date().toISOString();
+      const expiresAt = new Date(
+        payload.iat + SOCIAL_OAUTH_PENDING_PAGES_TTL_MS
+      ).toISOString();
+
+      // Best-effort opportunistic purge of expired rows
+      void admin
+        .from('social_oauth_pending_selections')
+        .delete()
+        .lt('expires_at', nowIso);
+
+      const { data, error } = await admin
+        .from('social_oauth_pending_selections')
+        .insert({
+          account_id: payload.accountId,
+          user_id: payload.userId,
+          payload_enc: encryptedPayload,
+          expires_at: expiresAt,
+        })
+        .select('id')
+        .single();
+
+      if (!error && data?.id) {
+        const id = data.id as string;
+        return `${id}.${signSelectionId(id)}`;
+      }
+      if (error) {
+        console.error(
+          '[social/oauth] Failed to persist pending page selection:',
+          error.message
+        );
+      }
+    }
+  } catch (err) {
+    console.warn(
+      '[social/oauth] Pending page store unavailable, using cookie fallback:',
+      err instanceof Error ? err.message : err
+    );
+  }
+  // Fallback when DB table isn't configured/mocked in isolated unit tests
+  return encryptedPayload;
+}
+
+/**
+ * Load pending multi-page OAuth candidates from either a compact
+ * `<uuid>.<sig>` server-side reference or a legacy 3-part encrypted cookie.
+ */
+export async function loadPendingPageSelection(
+  rawCookie: string | undefined,
+  auth: { userId: string; accountId: string; now?: number }
+): Promise<{
+  payload: PendingPagesPayload;
+  selectionId: string | null;
+} | null> {
+  if (!rawCookie) return null;
+
+  const selectionId = parseSelectionCookieToken(rawCookie);
+  if (selectionId) {
+    const admin = supabaseAdmin();
+    if (typeof admin?.from !== 'function') return null;
+
+    const { data, error } = await admin
+      .from('social_oauth_pending_selections')
+      .select('payload_enc, expires_at')
+      .eq('id', selectionId)
+      .eq('user_id', auth.userId)
+      .eq('account_id', auth.accountId)
+      .maybeSingle();
+
+    if (error || !data?.payload_enc) return null;
+    const now = auth.now ?? Date.now();
+    if (data.expires_at && Date.parse(data.expires_at as string) < now) {
+      return null;
+    }
+
+    const decoded = decodePendingPagesCookie(data.payload_enc as string, auth);
+    return decoded ? { payload: decoded, selectionId } : null;
+  }
+
+  const legacy = decodePendingPagesCookie(rawCookie, auth);
+  return legacy ? { payload: legacy, selectionId: null } : null;
+}
+
+/**
+ * Remove a consumed or cancelled server-side pending page selection row.
+ */
+export async function deletePendingPageSelection(
+  rawCookie: string | undefined,
+  auth: { userId: string; accountId: string }
+): Promise<void> {
+  const selectionId = parseSelectionCookieToken(rawCookie);
+  if (!selectionId) return;
+  const admin = supabaseAdmin();
+  if (typeof admin?.from !== 'function') return;
+  await admin
+    .from('social_oauth_pending_selections')
+    .delete()
+    .eq('id', selectionId)
+    .eq('user_id', auth.userId)
+    .eq('account_id', auth.accountId);
 }
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;

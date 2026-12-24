@@ -12,9 +12,34 @@ const mocks = vi.hoisted(() => ({
   encryptToken: vi.fn().mockReturnValue('enc-token'),
   subscribePageToLeadgen: vi.fn().mockResolvedValue({ success: true }),
   upsert: vi.fn(),
+  pendingInsert: vi.fn(),
   supabase: {
     from: vi.fn(),
   },
+}));
+
+vi.mock('@/lib/flows/admin-client', () => ({
+  supabaseAdmin: () => ({
+    from: (table: string) => {
+      if (table !== 'social_oauth_pending_selections') return {};
+      return {
+        delete: () => ({
+          lt: () => Promise.resolve({ error: null }),
+        }),
+        insert: (row: Record<string, unknown>) => {
+          mocks.pendingInsert(row);
+          return {
+            select: () => ({
+              single: async () => ({
+                data: { id: '22222222-2222-4222-8222-222222222222' },
+                error: null,
+              }),
+            }),
+          };
+        },
+      };
+    },
+  }),
 }));
 
 vi.mock('@/lib/auth/account', () => ({
@@ -414,19 +439,20 @@ describe('GET /api/social/callback', () => {
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
 
-  it('redirects to ?select_page=1 and sets pending pages cookie when multiple Facebook pages exist', async () => {
+  it('redirects to ?select_page=1 and sets a compact server-referenced pending pages cookie when 10+ Facebook pages exist', async () => {
+    const pages = Array.from({ length: 12 }, (_, i) => ({
+      id: `page-${i + 1}`,
+      name: `Realty Page ${i + 1}`,
+      access_token: `ptok-${i + 1}-${'z'.repeat(200)}`,
+    }));
+
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({
         json: async () => ({ access_token: 'user-tok-1' }),
       })
       .mockResolvedValueOnce({
-        json: async () => ({
-          data: [
-            { id: 'page-1', name: 'Page One', access_token: 'ptok-1' },
-            { id: 'page-2', name: 'Page Two', access_token: 'ptok-2' },
-          ],
-        }),
+        json: async () => ({ data: pages }),
       });
     vi.stubGlobal('fetch', fetchMock);
 
@@ -437,7 +463,15 @@ describe('GET /api/social/callback', () => {
     expect(res.headers.get('location')).toBe(
       'https://crm.example.com/social-media?select_page=1'
     );
-    expect(res.cookies.get('social_oauth_pending_pages')?.value).toBeTruthy();
+    const cookieVal = res.cookies.get('social_oauth_pending_pages')?.value;
+    expect(cookieVal).toBeTruthy();
+    expect(cookieVal!.length).toBeLessThan(200);
+    expect(mocks.pendingInsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        account_id: 'acc-1',
+        user_id: 'user-1',
+      })
+    );
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
 });

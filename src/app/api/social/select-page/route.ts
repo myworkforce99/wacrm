@@ -4,7 +4,8 @@ import { canConnectSocialAccount } from '@/lib/auth/roles';
 import { createClient } from '@/lib/supabase/server';
 import {
   clearPendingPagesCookie,
-  decodePendingPagesCookie,
+  deletePendingPageSelection,
+  loadPendingPageSelection,
   persistConnectedSocialAccount,
   SOCIAL_OAUTH_PENDING_PAGES_COOKIE,
 } from '@/lib/social/oauth-page-selection';
@@ -19,9 +20,12 @@ export async function GET(request: NextRequest) {
     const rawCookie = request.cookies.get(
       SOCIAL_OAUTH_PENDING_PAGES_COOKIE
     )?.value;
-    const payload = decodePendingPagesCookie(rawCookie, { userId, accountId });
+    const loaded = await loadPendingPageSelection(rawCookie, {
+      userId,
+      accountId,
+    });
 
-    if (!payload) {
+    if (!loaded) {
       return NextResponse.json(
         { error: 'NO_PENDING_SELECTION' },
         { status: 404 }
@@ -29,8 +33,8 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json({
-      platform: payload.platform,
-      pages: payload.candidates.map((c) => ({
+      platform: loaded.payload.platform,
+      pages: loaded.payload.candidates.map((c) => ({
         id: c.id,
         name: c.name,
         avatarUrl: c.avatarUrl,
@@ -59,12 +63,16 @@ export async function POST(request: NextRequest) {
     const rawCookie = request.cookies.get(
       SOCIAL_OAUTH_PENDING_PAGES_COOKIE
     )?.value;
-    const payload = decodePendingPagesCookie(rawCookie, { userId, accountId });
+    const loaded = await loadPendingPageSelection(rawCookie, {
+      userId,
+      accountId,
+    });
 
-    if (!payload) {
+    if (!loaded) {
       return NextResponse.json({ error: 'SELECTION_EXPIRED' }, { status: 410 });
     }
 
+    const { payload } = loaded;
     const candidate = payload.candidates.find((c) => c.id === pageId);
     if (!candidate) {
       return NextResponse.json({ error: 'INVALID_PAGE_ID' }, { status: 400 });
@@ -79,6 +87,8 @@ export async function POST(request: NextRequest) {
       candidate,
       tokenExpiresAt: payload.tokenExpiresAt,
     });
+
+    await deletePendingPageSelection(rawCookie, { userId, accountId });
 
     if (!saveResult.ok) {
       const response = NextResponse.json(
@@ -99,12 +109,16 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(request: NextRequest) {
   try {
-    const { role } = await getCurrentAccount();
+    const { userId, accountId, role } = await getCurrentAccount();
     if (!canConnectSocialAccount(role)) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
+    const rawCookie = request.cookies.get(
+      SOCIAL_OAUTH_PENDING_PAGES_COOKIE
+    )?.value;
+    await deletePendingPageSelection(rawCookie, { userId, accountId });
     const response = NextResponse.json({ success: true });
     return clearPendingPagesCookie(response);
   } catch {

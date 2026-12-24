@@ -13,6 +13,8 @@ const profilesNeqMock = vi.fn();
 const whatsappDeleteEq = vi.fn();
 const socialDeleteEq = vi.fn();
 const apiKeysDeleteEq = vi.fn();
+const storageListMock = vi.fn();
+const storageRemoveMock = vi.fn();
 
 vi.mock('@/lib/auth/account', async () => {
   const actual =
@@ -69,6 +71,13 @@ vi.mock('@/lib/automations/admin-client', () => ({
         deleteUser: deleteUserMock,
       },
     },
+    storage: {
+      from: (bucket: string) => ({
+        list: (prefix: string, opts?: unknown) =>
+          storageListMock(bucket, prefix, opts),
+        remove: (paths: string[]) => storageRemoveMock(bucket, paths),
+      }),
+    },
   }),
 }));
 
@@ -100,6 +109,8 @@ describe('DELETE /api/account', () => {
     accountsDeleteEq.mockResolvedValue({ error: null });
     cancelSubMock.mockResolvedValue({ id: 'sub_123', status: 'canceled' });
     deleteUserMock.mockResolvedValue({ error: null });
+    storageListMock.mockResolvedValue({ data: [], error: null });
+    storageRemoveMock.mockResolvedValue({ data: [], error: null });
   });
 
   afterEach(() => {
@@ -162,5 +173,57 @@ describe('DELETE /api/account', () => {
     expect(apiKeysDeleteEq).toHaveBeenCalledWith('account_id', 'acc-1');
     expect(accountsDeleteEq).toHaveBeenCalledWith('id', 'acc-1');
     expect(deleteUserMock).toHaveBeenCalledWith('user-owner');
+  });
+
+  it('purges account-scoped storage objects across chat-media, social-media, flow-media, and avatars', async () => {
+    storageListMock.mockImplementation((bucket: string, prefix: string) => {
+      if (bucket === 'chat-media' && prefix === 'account-acc-1') {
+        return Promise.resolve({
+          data: [
+            { id: 'f1', name: 'brochure.pdf' },
+            { id: null, name: 'inbound' },
+          ],
+          error: null,
+        });
+      }
+      if (bucket === 'chat-media' && prefix === 'account-acc-1/inbound') {
+        return Promise.resolve({
+          data: [{ id: 'f2', name: 'photo.jpg' }],
+          error: null,
+        });
+      }
+      if (bucket === 'social-media' && prefix === 'account-acc-1') {
+        return Promise.resolve({
+          data: [{ id: 'f3', name: 'post.webp' }],
+          error: null,
+        });
+      }
+      if (bucket === 'avatars' && prefix === 'user-owner') {
+        return Promise.resolve({
+          data: [{ id: 'f4', name: 'avatar.png' }],
+          error: null,
+        });
+      }
+      return Promise.resolve({ data: [], error: null });
+    });
+
+    const res = await DELETE(
+      new Request('https://example.com/api/account', {
+        method: 'DELETE',
+        body: JSON.stringify({ confirmName: 'Apex Realty' }),
+      })
+    );
+
+    expect(res.status).toBe(200);
+    expect(storageRemoveMock).toHaveBeenCalledWith('chat-media', [
+      'account-acc-1/brochure.pdf',
+      'account-acc-1/inbound/photo.jpg',
+    ]);
+    expect(storageRemoveMock).toHaveBeenCalledWith('social-media', [
+      'account-acc-1/post.webp',
+    ]);
+    expect(storageRemoveMock).toHaveBeenCalledWith('avatars', [
+      'user-owner/avatar.png',
+    ]);
   });
 });

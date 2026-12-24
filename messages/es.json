@@ -3742,7 +3742,9 @@
       "site-visits": "Enviar recordatorios T-24h / T-2h y marcar ausencias.",
       "social-posts": "Publicar entradas programadas de Instagram y Facebook.",
       "stale-leads": "Escalar tratos iniciales inactivos >48h.",
-      "weekly-report": "Calcular resúmenes semanales de KPI."
+      "weekly-report": "Calcular resúmenes semanales de KPI.",
+      "automations": "Reanudar pasos de espera vencidos en automatizaciones.",
+      "flows": "Limpiar y expirar flujos de calificación inactivos."
     },
     "runCronBtn": "Ejecutar Ahora",
     "cronRunSuccess": "Cron {job} completado",

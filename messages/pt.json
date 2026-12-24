@@ -3742,7 +3742,9 @@
       "site-visits": "Enviar lembretes T-24h / T-2h e marcar ausências.",
       "social-posts": "Publicar posts agendados do Instagram e Facebook.",
       "stale-leads": "Escalar negócios iniciais ociosos >48h.",
-      "weekly-report": "Calcular resumos semanais de KPI."
+      "weekly-report": "Calcular resumos semanais de KPI.",
+      "automations": "Retomar etapas de espera vencidas nas automações.",
+      "flows": "Encerrar execuções inativas de fluxos de qualificação."
     },
     "runCronBtn": "Executar Agora",
     "cronRunSuccess": "Tarefa cron {job} concluída",

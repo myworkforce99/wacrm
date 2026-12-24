@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   socialPostsHandler: vi.fn(),
   staleLeadsHandler: vi.fn(),
   weeklyReportHandler: vi.fn(),
+  automationsHandler: vi.fn(),
+  flowsHandler: vi.fn(),
 }));
 
 vi.mock('@/lib/auth/super-admin', () => ({
@@ -24,6 +26,12 @@ vi.mock('@/app/api/cron/stale-leads/route', () => ({
 }));
 vi.mock('@/app/api/cron/weekly-report/route', () => ({
   GET: mocks.weeklyReportHandler,
+}));
+vi.mock('@/app/api/automations/cron/route', () => ({
+  GET: mocks.automationsHandler,
+}));
+vi.mock('@/app/api/flows/cron/route', () => ({
+  GET: mocks.flowsHandler,
 }));
 
 import { POST } from './route';
@@ -155,5 +163,59 @@ describe('POST /api/super-admin/crons/run', () => {
       result: { error: 'DB connection lost' },
     });
     expect(JSON.stringify(json)).not.toContain('auto-cron-fallback-456');
+  });
+
+  it('invokes automations and flows cron handlers with their internal URLs', async () => {
+    mocks.requireSuperAdmin.mockResolvedValue({
+      userId: 'sa-1',
+      email: 'ops@propflow.io',
+      admin: {},
+    });
+    mocks.automationsHandler.mockResolvedValue(
+      new Response(JSON.stringify({ processed: 2 }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+    mocks.flowsHandler.mockResolvedValue(
+      new Response(JSON.stringify({ swept: 3 }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+
+    const autoRes = await POST(
+      new Request('http://localhost/api/super-admin/crons/run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ job: 'automations' }),
+      })
+    );
+    expect(autoRes.status).toBe(200);
+    expect((mocks.automationsHandler.mock.calls[0]?.[0] as Request).url).toBe(
+      'http://internal/api/automations/cron'
+    );
+    await expect(autoRes.json()).resolves.toMatchObject({
+      job: 'automations',
+      ok: true,
+      result: { processed: 2 },
+    });
+
+    const flowsRes = await POST(
+      new Request('http://localhost/api/super-admin/crons/run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ job: 'flows' }),
+      })
+    );
+    expect(flowsRes.status).toBe(200);
+    expect((mocks.flowsHandler.mock.calls[0]?.[0] as Request).url).toBe(
+      'http://internal/api/flows/cron'
+    );
+    await expect(flowsRes.json()).resolves.toMatchObject({
+      job: 'flows',
+      ok: true,
+      result: { swept: 3 },
+    });
   });
 });

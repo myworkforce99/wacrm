@@ -216,6 +216,12 @@ BEGIN
     RAISE EXCEPTION 'plan_configs.currency default is not INR — migration 142 did not apply';
   END IF;
 
+  -- Social OAuth pending selection store invariants (144)
+  IF to_regclass('public.social_oauth_pending_selections') IS NULL THEN
+    RAISE EXCEPTION
+      'public.social_oauth_pending_selections is missing — migration 144 did not apply';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;
