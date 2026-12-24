@@ -1,9 +1,27 @@
+import type Stripe from 'stripe';
 import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { getLiveStripePriceIdForTier } from '@/lib/billing/catalog';
 import { isPlanTier } from '@/lib/billing/plans';
 import { BillingConfigError, getStripeClient } from '@/lib/billing/stripe';
 import { getRequestOrigin } from '@/lib/http/origin';
+
+/**
+ * Resolve optional `STRIPE_PAYMENT_METHOD_TYPES` override (comma-separated).
+ * When unset, `payment_method_types` is omitted so Stripe Checkout uses
+ * Dashboard-configured Dynamic Payment Methods (cards, UPI/wallets, Link)
+ * appropriate for the Price's currency (`INR` / `USD`).
+ */
+export function resolveCheckoutPaymentMethodTypes():
+  Stripe.Checkout.SessionCreateParams.PaymentMethodType[] | undefined {
+  const raw = process.env.STRIPE_PAYMENT_METHOD_TYPES?.trim();
+  if (!raw) return undefined;
+  const parsed = raw
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean) as Stripe.Checkout.SessionCreateParams.PaymentMethodType[];
+  return parsed.length > 0 ? parsed : undefined;
+}
 
 export async function POST(request: Request) {
   let ctx;
@@ -43,11 +61,14 @@ export async function POST(request: Request) {
   }
 
   const baseUrl = getRequestOrigin(request);
+  const paymentMethodTypes = resolveCheckoutPaymentMethodTypes();
 
   try {
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
-      payment_method_types: ['card'],
+      ...(paymentMethodTypes
+        ? { payment_method_types: paymentMethodTypes }
+        : {}),
       line_items: [
         {
           price: priceId,

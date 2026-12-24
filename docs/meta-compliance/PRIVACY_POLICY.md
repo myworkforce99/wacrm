@@ -1,7 +1,7 @@
 # Privacy Policy
 
-**Effective Date:** November 4, 2026  
-**Last Updated:** November 4, 2026
+**Effective Date:** December 25, 2026  
+**Last Updated:** December 25, 2026
 
 ---
 
@@ -9,7 +9,7 @@
 
 Welcome to **SmartShift CRM** ("we," "our," "us," or "the Platform"), a multi-tenant, WhatsApp-first B2B Vertical Customer Relationship Management (CRM) and business messaging suite operated by **[Company / Legal Entity Name]** ("Company", "Controller").
 
-SmartShift CRM provides an enterprise software platform designed to manage customer communication, multi-agent shared inboxes, lead qualification, and automated marketing across multiple commercial verticals—including **Real Estate & Property Development**, **Education & Coaching Institutes**, **Solar & Clean Energy**, **Architecture & Interior Design**, and other specialized service enterprises.
+SmartShift CRM provides an enterprise software platform designed to manage customer communication, multi-agent shared inboxes, lead qualification, property inventory sharing, site-visit scheduling, and automated marketing for **Real Estate & Property Development** teams (including builders, developers, brokerages, and channel partners).
 
 This Privacy Policy describes how we collect, use, store, process, and protect your information when you access or use:
 
@@ -34,7 +34,7 @@ To clarify our privacy responsibilities, please note the two distinct capacities
    We act as a Data Controller for our registered business customers' account data—including organizational profiles, administrator and team member credentials, billing/subscription records, service telemetry, and direct support communications.
 
 2. **SmartShift CRM as a Data Processor / Intermediary:**  
-   When our business customers (e.g., real estate brokerages, coaching academies, solar project developers, design agencies) use SmartShift CRM to manage customer leads, communicate with prospective clients via WhatsApp, ingest portal leads, and progress sales pipelines, **the customer organization acts as the Data Controller** and **SmartShift CRM acts as the Data Processor**. We process such customer and messaging data strictly under the customer organization's instruction and our [Terms of Service](#).
+   When our business customers (e.g., real estate brokerages, property developers, and channel partners) use SmartShift CRM to manage customer leads, communicate with prospective buyers/tenants via WhatsApp, ingest portal leads, and progress sales pipelines, **the customer organization acts as the Data Controller** and **SmartShift CRM acts as the Data Processor**. We process such customer and messaging data strictly under the customer organization's instruction and our [Terms of Service](#).
 
 ---
 
@@ -45,12 +45,9 @@ We collect information directly from you, automatically through your use of the 
 ### A. Information Provided by Registered Business Users
 
 - **Account & Profile Data:** Full name, business email address, phone number, company/organization name, team role (`owner`, `admin`, `agent`, `viewer`), profile avatar, and login credentials.
-- **Vertical Business Inventory & Catalog Data:**
-  - _Real Estate:_ Property listings, unit configurations (`1BHK`-`4BHK`, Villa, Plot), carpet areas, pricing in Indian Rupees (₹ INR) or local currencies, unit facing directions, possession timelines, floor plans, and **RERA registration IDs**.
-  - _Education & Coaching:_ Course listings, batch timings, curriculum brochures, exam qualification programs, and fee structures.
-  - _Solar & Clean Energy:_ System capacities (kW/MW), panel specifications, rooftop survey assessments, and quotation sheets.
-  - _Architecture & Interior Design:_ Project portfolios, design specifications, 3D renderings, and consultation packages.
-- **Lead Ingestion & Qualification Data:** Contact details of prospective clients (names, phone numbers, email addresses), budget ranges, location preferences, purchase/enrollment intent, scheduled appointments/site visits, and consultation notes.
+- **Property Inventory & Catalog Data:**
+  - _Real Estate:_ Property listings, unit configurations (`1BHK`-`4BHK`, Villa, Plot, Commercial), carpet areas, pricing in Indian Rupees (₹ INR) or local currencies, unit facing directions, possession timelines, floor plans, brochures, cost sheets, and **RERA registration IDs**.
+- **Lead Ingestion & Qualification Data:** Contact details of prospective buyers and tenants (names, phone numbers, email addresses), budget ranges, location preferences, BHK/configuration preferences, purchase intent, scheduled site visits, and consultation notes.
 - **Support Inquiries:** Information submitted when requesting technical assistance or filing product feedback.
 
 ### B. Meta Platform Data (Collected via Meta APIs & OAuth)
@@ -88,7 +85,7 @@ We process information strictly for legitimate commercial, operational, and regu
 | **Operating the Shared WhatsApp Inbox**       | Performance of Contract         | Lead phone numbers, message content, timestamps, delivery telemetry.                                                                                   |
 | **Enforcing the 24-Hour Meta Service Window** | Compliance with Platform Rules  | Timestamps of customer inbound messages to enforce free-form vs. approved template messaging.                                                          |
 | **Lead Routing & Anti-Poaching Controls**     | Legitimate Interests / Contract | Round-robin distribution, agent workloads, team availability, atomic lead claims.                                                                      |
-| **Vertical Compliance & Catalog Management**  | Compliance with Laws & Contract | Real estate RERA verification, education fee disclosures, solar quote integrity.                                                                       |
+| **Real Estate Compliance & Catalog Management** | Compliance with Laws & Contract | Real estate RERA verification, accurate property pricing, and listing integrity.                                                                    |
 | **Multi-Channel Social Media Marketing**      | Consent / Contract              | Captions, attached inventory specs, media assets, Meta Graph API tokens.                                                                               |
 | **Appointment & Site Visit Logistics**        | Performance of Contract         | Scheduled dates, consultation locations, automated WhatsApp reminders at T-24h and T-2h.                                                               |
 | **AI Draft Assistance & Co-Pilot**            | Legitimate Interests / Consent  | Agent message drafts, knowledge base embeddings (`pgvector`), caption tone styling. _(Customer data is never used to train public foundation models)._ |
@@ -129,26 +126,13 @@ We employ enterprise-grade technical and organizational safeguards:
 
 ---
 
-## 8. Specific Vertical Considerations
+## 8. Real Estate Regulatory & Industry Considerations
 
-### A. Real Estate & Construction
+### Real Estate & Property Development
 
 - Real estate inventory is tracked alongside verified **RERA registration IDs** (`rera_id`) under the Real Estate (Regulation and Development) Act, 2016.
-- Property pricing is formatted in local currencies and Indian Rupees (`formatINR()`).
-
-### B. Education, Coaching & EdTech
-
-- When prospective students or parents submit inquiries, records are processed exclusively for academic counseling, course information, and enrollment logistics.
-- We do not sell student inquiry data to third-party advertisers or unverified lead brokers.
-- Parental or guardian consent is required when communicating with minors.
-
-### C. Solar, Clean Energy & Contracting
-
-- Roof survey coordinates, utility bills, and energy consumption metrics provided by prospective clients are treated as confidential commercial data used solely for feasibility assessments and cost estimates.
-
-### D. Architecture & Interior Design
-
-- Architectural blueprints, 3D renderings, and floor plans uploaded to the platform remain the intellectual property of the respective design studio or customer.
+- Property pricing is formatted in Indian Rupees (`formatINR()`) and configured workspace currencies.
+- Floor plans, brochures, and cost sheets uploaded by a workspace remain the confidential commercial property of that organization.
 
 ---
 
@@ -197,7 +181,7 @@ Our platform is engineered from the ground up to uphold the **WhatsApp Business 
 
 ## 12. Children's Privacy
 
-The Platform is a business-to-business (B2B) software suite designed for commercial organizations and adult professionals. While educational institutions may use the Platform to communicate course logistics with prospective students or parents, the Platform is not directed to children under 13. Where inquiries involve minors, the customer organization is obligated to obtain necessary parental or guardian consent before initiating communications.
+The Platform is a business-to-business (B2B) software suite designed strictly for commercial organizations and adult professionals. It is not directed to individuals under 18 years of age, and we do not knowingly collect personal data from children.
 
 ---
 

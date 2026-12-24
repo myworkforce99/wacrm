@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { AlertTriangle, LogOut, ShieldCheck } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -22,6 +23,7 @@ export function UnlinkedWorkspaceState({
   showDashboardLink?: boolean;
 }) {
   const t = useTranslations('UnlinkedWorkspace');
+  const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
 
   const handleSignOut = async () => {
@@ -30,7 +32,8 @@ export function UnlinkedWorkspaceState({
       const supabase = createClient();
       await supabase.auth.signOut();
     } finally {
-      window.location.href = '/login';
+      router.push('/login');
+      router.refresh();
     }
   };
 

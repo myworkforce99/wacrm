@@ -1,7 +1,7 @@
 # User Data Deletion Instructions & Policy
 
-**Effective Date:** November 4, 2026  
-**Last Updated:** November 4, 2026
+**Effective Date:** December 25, 2026  
+**Last Updated:** December 25, 2026
 
 ---
 
@@ -9,13 +9,13 @@
 
 According to **Meta Platform Terms**, **WhatsApp Business Policies**, and international privacy frameworks (including the **GDPR**, **CCPA**, and the **Indian DPDP Act, 2023**), any user who interacts with **SmartShift CRM** ("we," "our," or "the Platform") through Facebook Login, WhatsApp Business Cloud API, Instagram Graph API, or Meta Lead Ads has the right to request the deletion of their personal data and revoke application permissions.
 
-SmartShift CRM operates as a multi-tenant business messaging and vertical CRM platform serving organizations across various industries (including Real Estate, Education & Coaching, Solar & Clean Energy, Architecture & Interior Design, and Professional Services). This policy applies universally across all customer accounts and industry verticals.
+SmartShift CRM operates as a multi-tenant business messaging and Real Estate CRM platform serving property developers, brokerages, and sales teams. This policy applies across all customer workspaces and connected Meta integrations.
 
 This page provides transparent, step-by-step instructions on how:
 
 1. **Meta / Facebook Users** can remove the app and revoke permissions from their Meta account.
 2. **Business Customers (Administrators & Agents)** can disconnect Meta integrations and purge organization data directly from SmartShift CRM.
-3. **End-User Consumers & Leads (Prospective Clients, Buyers, Students, Inquirers)** can request the complete erasure of their personal information and conversation history.
+3. **End-User Consumers & Leads (Prospective Buyers, Tenants & Inquirers)** can request the complete erasure of their personal information and conversation history.
 4. **Developers & Reviewers** can verify our automated Data Deletion Callback architecture and compliance tracking mechanism.
 
 ---
@@ -74,9 +74,9 @@ If an Account Owner wishes to permanently close their entire workspace and wipe 
 
 ---
 
-## 4. Method 3: End-User & Lead Data Deletion (Prospective Clients, Buyers, Students & Inquirers)
+## 4. Method 3: End-User & Lead Data Deletion (Prospective Buyers, Tenants & Inquirers)
 
-If you are an individual consumer, prospective client, buyer, or student who received WhatsApp messages from an organization using SmartShift CRM, or if you submitted your contact details through a Meta Lead Ad or business inquiry form, you have the right to request the complete deletion of your contact profile and chat history.
+If you are an individual consumer or prospective buyer/tenant who received WhatsApp messages from an organization using SmartShift CRM, or if you submitted your contact details through a Meta Lead Ad or property inquiry form, you have the right to request the complete deletion of your contact profile and chat history.
 
 You can initiate deletion through either of the following channels:
 
@@ -98,7 +98,7 @@ To request a permanent, across-the-board deletion of your personal records from 
 - **Information to Include in the Body:**
   - Your Full Name
   - Your WhatsApp Phone Number (in full international format, e.g., `+91 98765 43210`)
-  - The Name of the Organization / Business / Institute you interacted with (if known)
+  - The Name of the Brokerage / Property Developer / Organization you interacted with (if known)
   - A clear statement requesting the deletion of your personal information.
 
 ---
@@ -107,14 +107,14 @@ To request a permanent, across-the-board deletion of your personal records from 
 
 When a valid data deletion request is processed, our system executes the following operations:
 
-| Category                 | Specific Data Elements                                                                                                                    | Action Taken                                                                                                        |
-| :----------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
-| **Meta Credentials**     | WhatsApp Business tokens, 2FA PINs, Facebook/Instagram OAuth tokens.                                                                      | **Permanently purged immediately** from encrypted storage.                                                          |
-| **Messaging & Chats**    | Inbound & outbound messages, audio notes, location coordinates, interactive button selections.                                            | **Permanently deleted** from the `messages` and `conversations` tables.                                             |
-| **Media Files**          | Uploaded catalogs, photos, PDF brochures, cost sheets, course guides, design files.                                                       | **Permanently wiped** from Supabase Storage buckets.                                                                |
-| **Lead Profiles**        | Phone number, name, email, qualification details (budget, property preference, course interest, solar capacity, design scope), and notes. | **Permanently erased** from `contacts` and `lead_details` tables.                                                   |
-| **Appointments & Deals** | Scheduled appointments, site visit logs, consultation bookings, deal pipeline stages.                                                     | **Permanently deleted** or unlinked and purged.                                                                     |
-| **Statutory Audit Logs** | Financial billing invoices (for SaaS subscription) and compliance audit timestamps.                                                       | **Retained in anonymized format** strictly for legal, tax, or anti-fraud compliance for the period mandated by law. |
+| Category                 | Specific Data Elements                                                                                                             | Action Taken                                                                                                        |
+| :----------------------- | :--------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
+| **Meta Credentials**     | WhatsApp Business tokens, 2FA PINs, Facebook/Instagram OAuth tokens.                                                               | **Permanently purged immediately** from encrypted storage.                                                          |
+| **Messaging & Chats**    | Inbound & outbound messages, audio notes, location coordinates, interactive button selections.                                     | **Permanently deleted** from the `messages` and `conversations` tables.                                             |
+| **Media Files**          | Uploaded property catalogs, photos, PDF brochures, floor plans, cost sheets.                                                       | **Permanently wiped** from Supabase Storage buckets.                                                                |
+| **Lead Profiles**        | Phone number, name, email, qualification details (budget, location preference, BHK/property type, possession timeline), and notes. | **Permanently erased** from `contacts` and `lead_details` tables.                                                   |
+| **Appointments & Deals** | Scheduled appointments, site visit logs, consultation bookings, deal pipeline stages.                                              | **Permanently deleted** or unlinked and purged.                                                                     |
+| **Statutory Audit Logs** | Financial billing invoices (for SaaS subscription) and compliance audit timestamps.                                                | **Retained in anonymized format** strictly for legal, tax, or anti-fraud compliance for the period mandated by law. |
 
 ---
 

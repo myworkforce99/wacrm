@@ -1,7 +1,7 @@
 # Terms of Service
 
-**Effective Date:** November 4, 2026  
-**Last Updated:** November 4, 2026
+**Effective Date:** December 25, 2026  
+**Last Updated:** December 25, 2026
 
 ---
 
@@ -17,26 +17,17 @@ By creating an account, connecting via Meta Embedded Signup, accessing our dashb
 
 ## 2. Description of the Service & Vertical Modules
 
-**SmartShift CRM** is an extensible, multi-tenant, WhatsApp-first B2B Vertical Customer Relationship Management (CRM) and business messaging suite. The Service provides a robust foundation for multi-agent communication, lead qualification, and pipeline tracking across diverse industry verticals through specialized modules and plugins:
+**SmartShift CRM** is a multi-tenant, WhatsApp-first B2B Real Estate Customer Relationship Management (CRM) and business messaging suite. The Service provides multi-agent communication, lead qualification, property inventory management, site-visit scheduling, and pipeline tracking:
 
-### 2.1 Core Base Features (Universal Across All Verticals)
+### 2.1 Core Platform Features
 
 - **Multi-Agent WhatsApp Shared Inbox:** Real-time conversation management, team routing, lead assignment, and customer communication via the Meta WhatsApp Business Cloud API.
-- **Lead Qualification & Portal Integration:** Ingestion of leads from online portals, website webhooks, and Meta Lead Ads; automated phone normalization (`+91` E.164); custom qualification fields; and first-response SLA monitoring.
+- **Lead Qualification & Portal Integration:** Ingestion of leads from real estate portals (99acres, MagicBricks, Housing.com, NoBroker, JustDial), website webhooks, inbound email forwarding, and Meta Lead Ads; automated phone normalization (`+91` E.164); custom qualification fields; and first-response SLA monitoring.
+- **Property Inventory & Site Visits:** Property listings, verified RERA registration indicators (`rera_id`), floor plan and brochure sharing, Indian Rupee (`formatINR()`) pricing, and site visit scheduling with pickup logistics and automated reminders.
 - **Deals & Pipeline Tracking:** Customizable sales stages, Kanban boards, stage-weighted forecasting, and deal lifecycle auditing.
 - **Multi-Channel Social Media Marketing:** Marketing post composition, AI-assisted caption drafting, post approval workflows, and automated scheduling to connected Facebook Pages and Instagram Professional accounts via Meta Graph API.
 - **Visual Automations & Qualifier Flows:** Drag-and-drop conversational bots for 24/7 lead qualification before human agent handoff.
 - **Developer Interfaces:** Scoped Public REST API (`/api/v1`) and Model Context Protocol (MCP) server.
-
-### 2.2 Specialized Vertical Plugins & Modules
-
-The Platform supports vertical-specific modules tailored to specialized commercial workflows:
-
-1. **Real Estate & Property Development:** Inventory listings, verified RERA registration indicators, floor plan sharing, Indian Rupee (`formatINR()`) pricing, and site visit scheduling with pickup logistics.
-2. **Education, Coaching & EdTech:** Course catalogs, batch scheduling, prospective student counseling, admission pipeline tracking, and academic reminder broadcasts.
-3. **Renewable Energy & Solar Installations:** Solar capacity requirements (kW/MW), rooftop assessment scheduling, proposal tracking, and system quotation delivery.
-4. **Architecture, Interior Design & Contracting:** Design portfolio dispatch, project consultation bookings, blueprint/media distribution, and milestone tracking.
-5. **Professional & Enterprise Services:** Client onboarding, appointment booking, document exchange, and client support workflows.
 
 ---
 
@@ -97,27 +88,13 @@ You acknowledge and agree to Meta's 24-hour service window rules enforced by the
 
 ---
 
-## 5. Specific Vertical Regulatory & Operating Terms
-
-Depending on the vertical plugin or industry modules utilized by your organization, you agree to adhere to the corresponding regulatory standards:
+## 5. Real Estate Regulatory & Operating Terms
 
 ### 5.1 Real Estate & Property Development
 
 - **RERA Compliance:** You agree to input and verify authentic registration numbers (`rera_id`) for all commercial and residential projects listed or promoted through the Platform under the **Real Estate (Regulation and Development) Act, 2016 (RERA)** in India (or equivalent local laws).
 - **Accurate Listings:** All property details—including carpet area, configurations, facing, amenities, possession dates, and pricing in Indian Rupees (₹ INR)—must be truthful and non-misleading.
-
-### 5.2 Education, Coaching & EdTech
-
-- **Academic Integrity:** All course descriptions, faculty credentials, syllabus coverage, and fee structures must be accurate. Misleading claims regarding guaranteed exam ranks or fraudulent job guarantees are strictly prohibited.
-- **Parental Consent:** Where communications involve students who are minors (under 18 years of age), you warrant that proper parental or guardian consent has been obtained.
-
-### 5.3 Solar & Clean Energy
-
-- **Technical & Pricing Accuracy:** You agree to ensure that rooftop solar capacity feasibility, estimated power generation, and government subsidy calculations shared with clients are realistic and transparent.
-
-### 5.4 Architecture, Interior Design & Contracting
-
-- **Intellectual Property:** You warrant that all design portfolios, 3D renderings, and architectural drawings uploaded to the Platform are owned by your firm or licensed for promotional distribution.
+- **Intellectual Property:** You warrant that all brochures, floor plans, project imagery, and cost sheets uploaded to the Platform are owned by your organization or properly licensed for commercial distribution.
 
 ---
 
@@ -215,7 +192,7 @@ TO THE MAXIMUM EXTENT PERMITTED BY LAW, OUR TOTAL AGGREGATE LIABILITY ARISING OU
 
 You agree to defend, indemnify, and hold harmless [Company Name], its affiliates, officers, directors, and employees from and against any claims, liabilities, damages, losses, and reasonable legal fees arising out of or in any way connected with:
 
-1. Your violation of these Terms or applicable vertical laws (including real estate RERA regulations or educational disclosures);
+1. Your violation of these Terms or applicable laws (including real estate RERA regulations);
 2. Your violation of Meta’s Platform Terms or WhatsApp Business Messaging Policies;
 3. Any spam, unsolicited messaging, or privacy claims initiated by recipients of communications sent through your account; or
 4. Any business listing, property catalog, or customer qualification content created, uploaded, or transmitted by you.

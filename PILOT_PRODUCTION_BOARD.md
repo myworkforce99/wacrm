@@ -4,16 +4,6 @@ kanban-plugin: basic
 
 ## To Do
 
-- [ ] **P2: Verify Stripe `payment_method_types` for Indian/global checkout** #p2 #billing
-  - Verify `payment_method_types` in `src/app/api/billing/checkout/route.ts` supports target market cards/UPI (INR/USD pricing reconciled to `₹2,499/₹5,999/₹14,999` in migration `142`)
-- [ ] **P2: Add `src/app/sitemap.ts` and `src/app/robots.ts`** #p2 #seo
-  - Expose public routes (`/`, `/privacy`, `/terms`, `/data-deletion`) and disallow `/super-admin`, `/dashboard`, `/api`
-- [ ] **P2: Update `.env.local.example` with all undocumented env vars** #p2 #dx
-  - Document `NEXT_PUBLIC_META_APP_ID`, `NEXT_PUBLIC_META_ES_CONFIG_ID`, `NEXT_PUBLIC_META_SOCIAL_CONFIG_ID`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `INBOUND_EMAIL_WEBHOOK_SECRET`, `META_LEADS_VERIFY_TOKEN`, `BILLING_COOKIE_SECRET`, and `NEXT_PUBLIC_APP_*` branding vars
-- [ ] **P2: Remove tracked scratch, audit, and debug files from Git** #p2 #cleanup
-  - Remove `audit/`, `scratch/`, `eslint-report.json`, `patch_step2.py`, `query_contacts.js`, `scratch_query.js`, `test-order.ts`, `test-query.js`, `test-query2.js`, `test_view.js`, `test_leads_import.csv`
-  - Fix ESLint `window.location.href` warnings in `src/app/(auth)/billing/billing-actions.tsx` and `src/components/layout/unlinked-workspace-state.tsx`
-
 ## Doing
 
 ## Blocked / Human Ops
@@ -21,8 +11,6 @@ kanban-plugin: basic
 - [ ] **P0: Verify and fix default AI model IDs in `src/lib/ai/defaults.ts`** #p0 #ai
   - Replace/verify `AI_PROVIDER_DEFAULT_MODEL` (`gemini-3.5-flash-lite`, `gpt-5.4-mini`) against live provider APIs (e.g. `gemini-2.5-flash`, `gpt-4o-mini`)
   - Update `src/lib/ai/platform.test.ts` if defaults change
-- [ ] **P2: Clean up compliance docs (`PRIVACY_POLICY.md`, `TERMS_OF_SERVICE.md`)** #p2 #legal
-  - Remove unrelated verticals (`Education`, `Solar`, `Architecture`) and update effective date in `docs/meta-compliance/`
 - [ ] **P0: Remove dev VisualSetFloatingToggle from production layout** #p0 #ui
   - Remove `<VisualSetFloatingToggle />` from `src/app/layout.tsx` (or gate behind `NODE_ENV === 'development'`)
   - Choose one final visual set (`chat` or `external`) in `src/hooks/use-visual-set.tsx` and delete `temp_wacrm_svgs.js`
@@ -47,6 +35,16 @@ kanban-plugin: basic
 
 ## Done
 
+- [x] **P2: Verify Stripe `payment_method_types` for Indian/global checkout** #p2 #billing
+  - Updated `src/app/api/billing/checkout/route.ts` to omit `payment_method_types` by default (using Stripe Dashboard Dynamic Payment Methods for INR/USD cards, UPI, and wallets) with an optional `STRIPE_PAYMENT_METHOD_TYPES` override, and added unit tests
+- [x] **P2: Clean up compliance docs (`PRIVACY_POLICY.md`, `TERMS_OF_SERVICE.md`)** #p2 #legal
+  - Removed unrelated verticals (`Education`, `Solar`, `Architecture`) across `docs/meta-compliance/` and updated effective/last-updated dates to December 25, 2026
+- [x] **P2: Add `src/app/sitemap.ts` and `src/app/robots.ts`** #p2 #seo
+  - Added `src/app/sitemap.ts` (`/`, `/privacy`, `/terms`, `/data-deletion`) and `src/app/robots.ts` (disallowing `/super-admin`, `/dashboard`, `/api`, and authenticated routes) with unit tests in `src/app/seo.test.ts`
+- [x] **P2: Update `.env.local.example` with all undocumented env vars** #p2 #dx
+  - Documented `NEXT_PUBLIC_META_*`, `META_SOCIAL_CONFIG_ID`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `INBOUND_EMAIL_WEBHOOK_SECRET`, `META_LEADS_VERIFY_TOKEN`, `BILLING_COOKIE_SECRET`, `STRIPE_PAYMENT_METHOD_TYPES`, `HOST_PORT`, and all `NEXT_PUBLIC_APP_*` / `NEXT_PUBLIC_*` branding vars
+- [x] **P2: Remove tracked scratch, audit, and debug files from Git** #p2 #cleanup
+  - Removed `audit/`, `scratch/`, `eslint-report.json`, `patch_step2.py`, `query_contacts.js`, `scratch_query.js`, `test-order.ts`, `test-query.js`, `test-query2.js`, `test_view.js`, `test_leads_import.csv` from Git and replaced `window.location.href = '/login'` with `useRouter().push('/login')` in `billing-actions.tsx` and `unlinked-workspace-state.tsx`
 - [x] **P1: Implement actual delivery for `/api/cron/weekly-report`** #p1 #cron
   - Delivered weekly KPI summaries via deduplicated in-app `notifications` and `sendPushToUser()` (`/dashboard`) to workspace admins and owners
 - [x] **P1: Deduplicate daily stale-lead tasks and notifications** #p1 #cron

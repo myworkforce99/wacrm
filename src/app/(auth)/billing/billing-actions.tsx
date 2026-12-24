@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Check, Lock, LogOut } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -33,6 +34,7 @@ export default function BillingActions({
   catalog?: PublicBillingCatalog;
 }) {
   const t = useTranslations('BillingPage');
+  const router = useRouter();
   const liveCatalog = usePlanCatalog();
   const plans = initialCatalog?.plans ?? liveCatalog.plans;
   const orderedPlans = (
@@ -51,7 +53,8 @@ export default function BillingActions({
       const supabase = createClient();
       await supabase.auth.signOut();
     } finally {
-      window.location.href = '/login';
+      router.push('/login');
+      router.refresh();
     }
   };
 

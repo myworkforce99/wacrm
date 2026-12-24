@@ -1,8 +1,8 @@
-# Meta App Review & Legal Compliance Suite (Multi-Vertical Ready)
+# Meta App Review & Legal Compliance Suite (Real Estate CRM)
 
 This directory contains the complete, legally grounded, and technical architecture-aligned documents required by **Meta Platforms, Inc.** for **App Review, Business Verification, and WhatsApp Tech Provider Onboarding**.
 
-The suite is **future-proofed**: It defines **SmartShift CRM** as a **Multi-Tenant Vertical Business Messaging & CRM Platform**, featuring **Real Estate** as the flagship vertical alongside modular architecture for **Education & Coaching**, **Solar & Clean Energy**, **Architecture & Interior Design**, and **Professional Services**.
+The suite defines **SmartShift CRM** as a **Multi-Tenant Real Estate WhatsApp CRM Platform** for property developers, brokerages, and sales teams.
 
 ---
 
@@ -57,10 +57,9 @@ Go to [Meta for Developers](https://developers.facebook.com/apps) > Your App:
 
 ---
 
-## 🛡️ Multi-Vertical Architecture & Future Expansion
+## 🛡️ Real Estate & Meta Compliance Alignment
 
-These documents are structured with a **core + modular vertical design**:
+These documents mirror the platform's exact technical safeguards:
 
-- **Universal Meta Ground Truth:** All verticals share the exact same WhatsApp Cloud API rules (24-hour service window, opt-in consent, template message approval, AES-256-GCM token encryption, multi-tenant RLS isolation, and data deletion workflows).
-- **Modular Vertical Plugins:** Real Estate (RERA compliance), Coaching (student data privacy), Solar (quotation transparency), and Architecture (design IP) sit within dedicated clauses.
-- **Zero Re-Review Risk:** As you launch new vertical plugins or onboarding flows, you will **not** trigger Meta verification failures or re-reviews, because the overarching data handling and Meta compliance invariants remain valid and consistent.
+- **Universal Meta Ground Truth:** Enforces the WhatsApp Cloud API rules (24-hour service window, opt-in consent, template message approval, AES-256-GCM token encryption, multi-tenant RLS isolation, and automated `signed_request` data deletion workflows).
+- **Real Estate Vertical Compliance:** Covers RERA registration ID tracking (`rera_id`), INR currency formatting, property brochure/cost-sheet sharing, and site-visit logistics.
