@@ -4,6 +4,7 @@ import { getCurrentAccount, UnauthorizedError } from '@/lib/auth/account';
 import { canManageBilling } from '@/lib/auth/roles';
 import { isSuperAdminUser } from '@/lib/auth/super-admin';
 import { isSubscriptionBlocked } from '@/lib/billing/entitlements';
+import { loadPlanCatalog, toPublicPlanCatalog } from '@/lib/billing/catalog';
 import { createClient } from '@/lib/supabase/server';
 import { UnlinkedWorkspaceState } from '@/components/layout/unlinked-workspace-state';
 import BillingActions from './billing-actions';
@@ -81,6 +82,9 @@ export default async function BillingPage() {
           ? t('descTrialExpired', { name: account.name })
           : t('descCanceled', { name: account.name });
 
+  const catalog = await loadPlanCatalog();
+  const publicCatalog = toPublicPlanCatalog(catalog);
+
   return (
     <div className="bg-background flex min-h-screen items-center justify-center px-4 py-8">
       <Card className="border-border bg-card w-full max-w-lg">
@@ -99,6 +103,7 @@ export default async function BillingPage() {
             planTier={account.plan_tier}
             isOwner={canManageBilling(role)}
             hasStripeCustomer={Boolean(stripeMeta?.stripe_customer_id)}
+            catalog={publicCatalog}
           />
         </CardContent>
       </Card>

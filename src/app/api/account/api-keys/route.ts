@@ -26,7 +26,8 @@ import {
 } from '@/lib/auth/account';
 import { generateApiKey } from '@/lib/api-keys/keys';
 import { normalizeScopes } from '@/lib/api-keys/scopes';
-import { PlanGateError, requireFeature } from '@/lib/billing/entitlements';
+import { PlanGateError } from '@/lib/billing/entitlements';
+import { requireLiveFeature } from '@/lib/billing/catalog';
 import { recordAuditLog } from '@/lib/audit/log';
 import {
   checkRateLimit,
@@ -75,7 +76,7 @@ export async function POST(request: Request) {
     const ctx = await requireRole('admin');
 
     try {
-      requireFeature(ctx.account, 'api_access');
+      await requireLiveFeature(ctx.account, 'api_access');
     } catch (err) {
       if (err instanceof PlanGateError) {
         return NextResponse.json(

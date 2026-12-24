@@ -2,10 +2,12 @@ import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
 import {
-  getPlanDefinition,
+  getLivePlanDefinition,
+  resolveLivePlanTierFromPriceId,
+} from '@/lib/billing/catalog';
+import {
   isPlanTier,
   resolvePlanTier,
-  resolvePlanTierFromPriceId,
   type PlanTier,
 } from '@/lib/billing/plans';
 import {
@@ -117,7 +119,7 @@ export async function POST(request: Request) {
           }
           if (!planTier) {
             const priceId = subscription.items?.data?.[0]?.price?.id;
-            planTier = resolvePlanTierFromPriceId(priceId);
+            planTier = await resolveLivePlanTierFromPriceId(priceId);
           }
           const mapped = mapStripeSubscriptionStatus(subscription.status);
           if (mapped) {
@@ -126,7 +128,7 @@ export async function POST(request: Request) {
         }
 
         const resolvedTier = resolvePlanTier(planTier);
-        const plan = getPlanDefinition(resolvedTier);
+        const plan = await getLivePlanDefinition(resolvedTier);
 
         const { error } = await supabase
           .from('accounts')
@@ -162,20 +164,24 @@ export async function POST(request: Request) {
         const subscription = event.data.object as Stripe.Subscription;
         const priceId = subscription.items?.data?.[0]?.price?.id;
         const resolvedTier: PlanTier | null =
-          resolvePlanTierFromPriceId(priceId) ??
+          (await resolveLivePlanTierFromPriceId(priceId)) ??
           (isPlanTier(subscription.metadata?.plan_tier)
             ? subscription.metadata.plan_tier
             : null);
 
         const mappedStatus = mapStripeSubscriptionStatus(subscription.status);
         const periodEnd = subscription.items?.data?.[0]?.current_period_end;
+        const resolvedSeatLimit = resolvedTier
+          ? (await getLivePlanDefinition(resolvedTier)).seatLimit
+          : null;
 
         const updatePayload: Record<string, unknown> = {
           ...(mappedStatus && { subscription_status: mappedStatus }),
-          ...(resolvedTier && {
-            plan_tier: resolvedTier,
-            seat_limit: getPlanDefinition(resolvedTier).seatLimit,
-          }),
+          ...(resolvedTier &&
+            resolvedSeatLimit !== null && {
+              plan_tier: resolvedTier,
+              seat_limit: resolvedSeatLimit,
+            }),
           ...(typeof periodEnd === 'number' && {
             current_period_end: new Date(periodEnd * 1000).toISOString(),
           }),

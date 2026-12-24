@@ -3,11 +3,10 @@ import { toErrorResponse } from '@/lib/auth/account';
 import { requireSuperAdmin } from '@/lib/auth/super-admin';
 import { recordSuperAdminAudit } from '@/lib/super-admin/audit';
 import {
-  getPlanDefinition,
-  isPlanTier,
-  resolvePlanTierFromPriceId,
-  type PlanTier,
-} from '@/lib/billing/plans';
+  getLivePlanDefinition,
+  resolveLivePlanTierFromPriceId,
+} from '@/lib/billing/catalog';
+import { isPlanTier, type PlanTier } from '@/lib/billing/plans';
 import { BillingConfigError, getStripeClient } from '@/lib/billing/stripe';
 
 type AccountSubStatus =
@@ -91,7 +90,7 @@ export async function POST(request: Request, { params }: Params) {
 
     const priceId = subscription.items?.data?.[0]?.price?.id;
     const resolvedTier: PlanTier | null =
-      resolvePlanTierFromPriceId(priceId) ??
+      (await resolveLivePlanTierFromPriceId(priceId)) ??
       (isPlanTier(subscription.metadata?.plan_tier)
         ? subscription.metadata.plan_tier
         : null);
@@ -101,12 +100,17 @@ export async function POST(request: Request, { params }: Params) {
       subscription.items?.data?.[0]?.current_period_end ??
       (subscription as { current_period_end?: number }).current_period_end;
 
+    const resolvedSeatLimit = resolvedTier
+      ? (await getLivePlanDefinition(resolvedTier)).seatLimit
+      : null;
+
     const updatePayload: Record<string, unknown> = {
       ...(mappedStatus && { subscription_status: mappedStatus }),
-      ...(resolvedTier && {
-        plan_tier: resolvedTier,
-        seat_limit: getPlanDefinition(resolvedTier).seatLimit,
-      }),
+      ...(resolvedTier &&
+        resolvedSeatLimit !== null && {
+          plan_tier: resolvedTier,
+          seat_limit: resolvedSeatLimit,
+        }),
       ...(typeof periodEnd === 'number' && {
         current_period_end: new Date(periodEnd * 1000).toISOString(),
       }),

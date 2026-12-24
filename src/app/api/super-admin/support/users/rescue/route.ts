@@ -7,6 +7,7 @@ import {
   inviteExpiresAt,
   inviteUrl,
 } from '@/lib/auth/invitations';
+import { computeTrialPeriodEnd, loadPlanCatalog } from '@/lib/billing/catalog';
 import { recordSuperAdminAudit } from '@/lib/super-admin/audit';
 import { getRequestOrigin } from '@/lib/http/origin';
 
@@ -117,13 +118,24 @@ export async function POST(request: Request) {
       const fullName = rawName || existingProf?.full_name?.trim() || '';
       const workspaceName = fullName || userEmail || 'My account';
 
+      const catalog = await loadPlanCatalog();
+      const trialTier = catalog.trial.defaultTrialPlanTier;
+      const trialPeriodEnd = computeTrialPeriodEnd(catalog.trial);
+      const seatLimit = catalog.plans[trialTier].seatLimit;
+
       const { data: newAccount, error: accErr } = await admin
         .from('accounts')
         .insert({
           name: workspaceName,
           owner_user_id: input.user_id,
+          subscription_status: 'trialing',
+          plan_tier: trialTier,
+          seat_limit: seatLimit,
+          current_period_end: trialPeriodEnd,
+          default_currency: 'INR',
+          settings: { timezone: 'Asia/Kolkata' },
         })
-        .select('id, name')
+        .select('id, name, plan_tier, seat_limit, current_period_end')
         .single();
 
       if (accErr || !newAccount) {

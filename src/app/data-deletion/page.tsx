@@ -65,20 +65,20 @@ export default async function DataDeletionPage({
           </p>
           <p className="text-muted-foreground text-xs">
             Requested on{' '}
-            {new Date(statusRow.requested_at).toLocaleString('en-US', {
+            {new Date(statusRow.requested_at).toLocaleString('en-IN', {
               dateStyle: 'medium',
               timeStyle: 'short',
-              timeZone: 'UTC',
+              timeZone: 'Asia/Kolkata',
             })}{' '}
-            UTC
+            IST
             {statusRow.completed_at
               ? ` · Completed on ${new Date(
                   statusRow.completed_at
-                ).toLocaleString('en-US', {
+                ).toLocaleString('en-IN', {
                   dateStyle: 'medium',
                   timeStyle: 'short',
-                  timeZone: 'UTC',
-                })} UTC`
+                  timeZone: 'Asia/Kolkata',
+                })} IST`
               : ''}
             . All associated Meta credentials and tokens have been purged.
           </p>

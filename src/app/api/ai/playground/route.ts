@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
-import { requireFeature } from '@/lib/billing/entitlements';
+import { requireLiveFeature } from '@/lib/billing/catalog';
 import {
   checkRateLimit,
   rateLimitResponse,
@@ -32,7 +32,7 @@ const MAX_TURNS = 20;
 export async function POST(request: Request) {
   try {
     const { supabase, accountId, userId, account } = await requireRole('agent');
-    requireFeature(account, 'ai_drafts');
+    await requireLiveFeature(account, 'ai_drafts');
 
     const limit = checkRateLimit(
       `ai-playground:${userId}`,

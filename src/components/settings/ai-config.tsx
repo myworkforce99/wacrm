@@ -6,7 +6,8 @@ import { toast } from 'sonner';
 import { Loader2, Sparkles, RotateCcw } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { canEditSettings } from '@/lib/auth/roles';
-import { hasPlanFeature } from '@/lib/billing/entitlements';
+import { resolvePlanTier } from '@/lib/billing/entitlements';
+import { usePlanCatalog } from '@/hooks/use-plan-catalog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -38,8 +39,10 @@ const HANDOFF_QUEUE = '__queue__';
 
 export function AiConfig() {
   const { accountId, accountRole, account, profileLoading } = useAuth();
+  const { plans } = usePlanCatalog();
   const canEdit = accountRole ? canEditSettings(accountRole) : false;
-  const hasAutoReplyPlan = hasPlanFeature(account?.plan_tier, 'ai_auto_reply');
+  const hasAutoReplyPlan =
+    plans[resolvePlanTier(account?.plan_tier)].features.ai_auto_reply;
   const t = useTranslations('Settings.aiConfig');
 
   const [loading, setLoading] = useState(true);

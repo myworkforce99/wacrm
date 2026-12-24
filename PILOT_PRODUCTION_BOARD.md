@@ -7,9 +7,6 @@ kanban-plugin: basic
 - [ ] **P0: Remove dev VisualSetFloatingToggle from production layout** #p0 #ui
   - Remove `<VisualSetFloatingToggle />` from `src/app/layout.tsx` (or gate behind `NODE_ENV === 'development'`)
   - Choose one final visual set (`chat` or `external`) in `src/hooks/use-visual-set.tsx` and delete `temp_wacrm_svgs.js`
-- [ ] **P0: Set real trial expiry (`current_period_end`) on new signups** #p0 #billing #migration
-  - Add migration `141_*.sql` updating `handle_new_user()` so new `accounts` get `current_period_end = now() + interval '14 days'` (instead of `NULL`)
-  - Backfill existing `trialing` accounts with `current_period_end IS NULL` and update `docs/agent/SCHEMA_REFERENCE.md` + `supabase/ci/verify-schema.sql`
 - [ ] **P0: Verify and fix default AI model IDs in `src/lib/ai/defaults.ts`** #p0 #ai
   - Replace/verify `AI_PROVIDER_DEFAULT_MODEL` (`gemini-3.5-flash-lite`, `gpt-5.4-mini`) against live provider APIs (e.g. `gemini-2.5-flash`, `gpt-4o-mini`)
   - Update `src/lib/ai/platform.test.ts` if defaults change
@@ -81,16 +78,12 @@ kanban-plugin: basic
 
 ## Done
 
+- [x] **P0: Set real trial expiry (`current_period_end`) on new signups & Super Admin Plans/Trials controls** #p0 #billing #migration
+  - Added migration `141_trial_and_plan_catalog.sql` (`platform_settings` trial defaults, `plan_configs` table, updated `handle_new_user()` without backfilling existing dev accounts) and updated `docs/agent/SCHEMA_REFERENCE.md` + `supabase/ci/verify-schema.sql`
+  - Added Super Admin Plans & Trials UI (`/super-admin?tab=plans`, `/api/super-admin/billing-config`), public catalog `/api/platform/plans`, live gating/SSR pricing/quotas across app & landing page, and verified live on `localhost:3000` + Supabase
 - [x] **Verify TypeScript, ESLint, Prettier, Vitest (205 suites / 1,575 tests), and Next.js production build** #verified
 - [x] **Complete full pre-pilot production audit and create Unified Kanban board (`PILOT_PRODUCTION_BOARD.md`)** #verified
 
 %% kanban:settings
-
-```json
-{
-  "kanban-plugin": "basic",
-  "show-checkboxes": true
-}
-```
-
+{"kanban-plugin":"basic","show-checkboxes":true,"set-view":"list"}
 %%

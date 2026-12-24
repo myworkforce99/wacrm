@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
-import { getPlanDefinition, requireFeature } from '@/lib/billing/entitlements';
+import {
+  getLivePlanDefinition,
+  requireLiveFeature,
+} from '@/lib/billing/catalog';
 import { sendTemplateMessage } from '@/lib/whatsapp/meta-api';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import type { SendTimeParams } from '@/lib/whatsapp/template-send-builder';
@@ -75,7 +78,7 @@ export async function POST(request: Request) {
     // Nothing about that is recoverable after the fact, so the check has
     // to happen here.
     const { supabase, accountId, userId, account } = await requireRole('admin');
-    requireFeature(account, 'broadcasts');
+    await requireLiveFeature(account, 'broadcasts');
 
     const platformStatus = await loadPlatformControlStatus();
     if (!platformStatus.broadcasts_enabled) {
@@ -136,9 +139,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const maxRecipients = getPlanDefinition(
-      account.plan_tier
-    ).maxBroadcastRecipients;
+    const maxRecipients = (await getLivePlanDefinition(account.plan_tier))
+      .maxBroadcastRecipients;
     if (recipients.length > maxRecipients) {
       return NextResponse.json(
         {

@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account';
 import { canConnectSocialAccount } from '@/lib/auth/roles';
+import { PlanGateError } from '@/lib/billing/entitlements';
 import {
-  getPlanDefinition,
-  PlanGateError,
-  requireFeature,
-} from '@/lib/billing/entitlements';
+  getLivePlanDefinition,
+  requireLiveFeature,
+} from '@/lib/billing/catalog';
 import { META_OAUTH_DIALOG_BASE } from '@/lib/meta/constants';
 import { createClient } from '@/lib/supabase/server';
 import { getRequestOrigin, isHttpsRequest } from '@/lib/http/origin';
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    requireFeature(account, 'social_media');
+    await requireLiveFeature(account, 'social_media');
 
     if (!isSocialOAuthPlatform(rawPlatform)) {
       return buildSocialErrorResponse({
@@ -70,9 +70,8 @@ export async function GET(request: NextRequest) {
     const platform = rawPlatform;
 
     const dbPlatform = platform === 'lead_ads' ? 'facebook' : platform;
-    const maxSocialAccounts = getPlanDefinition(
-      account?.plan_tier
-    ).maxSocialAccounts;
+    const maxSocialAccounts = (await getLivePlanDefinition(account?.plan_tier))
+      .maxSocialAccounts;
     const supabase = await createClient();
     const { data: activeSocial } = await supabase
       .from('social_accounts')

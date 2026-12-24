@@ -183,6 +183,39 @@ BEGIN
       'platform_settings kill-switch/banner columns are missing — migration 140 did not apply';
   END IF;
 
+  -- Trial & Plan Catalog schema invariants (141)
+  IF to_regclass('public.plan_configs') IS NULL THEN
+    RAISE EXCEPTION 'public.plan_configs is missing — migration 141 did not apply';
+  END IF;
+  IF (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'platform_settings'
+      AND column_name IN (
+        'default_trial_days',
+        'default_trial_plan_tier',
+        'trial_expiry_mode'
+      )
+  ) <> 3 THEN
+    RAISE EXCEPTION
+      'platform_settings trial default columns are missing — migration 141 did not apply';
+  END IF;
+
+  -- India currency default invariants (142)
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'accounts'
+      AND column_name = 'default_currency' AND column_default ILIKE '%INR%'
+  ) THEN
+    RAISE EXCEPTION 'accounts.default_currency default is not INR — migration 142 did not apply';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'plan_configs'
+      AND column_name = 'currency' AND column_default ILIKE '%INR%'
+  ) THEN
+    RAISE EXCEPTION 'plan_configs.currency default is not INR — migration 142 did not apply';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

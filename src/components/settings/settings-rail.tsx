@@ -6,7 +6,8 @@ import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/use-auth';
 import { canEditSettings } from '@/lib/auth/roles';
-import { hasApiAccess } from '@/lib/billing/entitlements';
+import { resolvePlanTier } from '@/lib/billing/entitlements';
+import { usePlanCatalog } from '@/hooks/use-plan-catalog';
 import {
   RAIL_GROUPS,
   SECTION_META,
@@ -36,7 +37,9 @@ export function SettingsRail({
 }) {
   const t = useTranslations('Settings');
   const { account, accountRole } = useAuth();
-  const apiEnabled = hasApiAccess(account?.plan_tier);
+  const { plans } = usePlanCatalog();
+  const apiEnabled =
+    plans[resolvePlanTier(account?.plan_tier)].features.api_access;
   const canSeeAdminSections = Boolean(
     accountRole && canEditSettings(accountRole)
   );

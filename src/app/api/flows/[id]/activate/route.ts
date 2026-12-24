@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
-import { requireFeature } from '@/lib/billing/entitlements';
+import { requireLiveFeature } from '@/lib/billing/catalog';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { validateFlowForActivation } from '@/lib/flows/validate';
 
@@ -57,7 +57,7 @@ export async function POST(
 
   if (status === 'active') {
     try {
-      requireFeature(accountCtx.account, 'flows');
+      await requireLiveFeature(accountCtx.account, 'flows');
     } catch (err) {
       return toErrorResponse(err);
     }

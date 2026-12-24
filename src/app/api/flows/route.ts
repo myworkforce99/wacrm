@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
-import { requireFeature } from '@/lib/billing/entitlements';
+import { requireLiveFeature } from '@/lib/billing/catalog';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { getFlowTemplate } from '@/lib/flows/templates';
 
@@ -58,7 +58,7 @@ export async function POST(request: Request) {
   let accountId: string;
   try {
     const ctx = await requireRole('agent');
-    requireFeature(ctx.account, 'flows');
+    await requireLiveFeature(ctx.account, 'flows');
     userId = ctx.userId;
     accountId = ctx.accountId;
   } catch (err) {

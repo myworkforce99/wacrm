@@ -1,6 +1,7 @@
 export type SuperAdminTab =
   | 'overview'
   | 'tenants'
+  | 'plans'
   | 'whatsapp'
   | 'ai'
   | 'queues'
@@ -47,6 +48,7 @@ export interface AnalyticsResponse {
     canceled: number;
     trials_expiring_soon: number;
     estimated_mrr_usd: number;
+    mrr_currency?: string;
     ai_tokens_window: number;
     ai_calls_window: number;
   };
@@ -613,6 +615,45 @@ export interface SuperAdminAuditLogItem {
   metadata: Record<string, unknown>;
   ip_address: string | null;
   created_at: string;
+}
+
+export interface BillingPlanConfigItem {
+  id: 'starter' | 'growth' | 'pro';
+  name: string;
+  description: string;
+  currency: string;
+  monthly_price: number;
+  seat_limit: number;
+  monthly_ai_tokens: number;
+  max_broadcast_recipients: number;
+  max_social_accounts: number;
+  features: {
+    ai_drafts: boolean;
+    ai_auto_reply: boolean;
+    broadcasts: boolean;
+    flows: boolean;
+    social_media: boolean;
+    api_access: boolean;
+  };
+  stripe_price_id: string | null;
+  effective_stripe_price_id: string | null;
+  is_popular: boolean;
+  is_visible: boolean;
+  sort_order: number;
+  updated_at: string | null;
+}
+
+export interface BillingTrialConfigState {
+  default_trial_days: number;
+  default_trial_plan_tier: 'starter' | 'growth' | 'pro';
+  trial_expiry_mode: 'days' | 'none';
+}
+
+export interface BillingConfigResponse {
+  trial: BillingTrialConfigState;
+  plans: BillingPlanConfigItem[];
+  envStripeFallback: Record<'starter' | 'growth' | 'pro', string | null>;
+  fetchedAt: string | null;
 }
 
 export interface DataDeletionRequestItem {

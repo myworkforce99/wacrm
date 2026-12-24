@@ -21,20 +21,91 @@ export type PlanFeature =
 export interface PlanDefinition {
   id: PlanTier;
   name: string;
-  /** Catalog monthly USD price used for pricing display and MRR estimation. */
+  description?: string;
+  currency?: string;
+  /** Catalog monthly price used for pricing display and MRR estimation. */
   monthlyPriceUsd: number;
   seatLimit: number;
   monthlyAiTokens: number;
   maxBroadcastRecipients: number;
   maxSocialAccounts: number;
   features: Record<PlanFeature, boolean>;
+  isPopular?: boolean;
+  isVisible?: boolean;
+  sortOrder?: number;
 }
 
+export type TrialExpiryMode = 'days' | 'none';
+
+export interface TrialDefaultsConfig {
+  defaultTrialDays: number;
+  defaultTrialPlanTier: PlanTier;
+  trialExpiryMode: TrialExpiryMode;
+}
+
+export interface PublicPlanDefinition extends PlanDefinition {
+  description: string;
+  currency: string;
+  isPopular: boolean;
+  isVisible: boolean;
+  sortOrder: number;
+  updatedAt: string | null;
+}
+
+export interface PublicBillingCatalog {
+  plans: Record<PlanTier, PublicPlanDefinition>;
+  orderedPlans: PublicPlanDefinition[];
+  trial: TrialDefaultsConfig;
+  fetchedAt: string | null;
+}
+
+/**
+ * Compute `current_period_end` ISO timestamp for a newly created account.
+ * When mode is `'none'` or days <= 0, sets expiry 1s in the past so the
+ * subscription gate immediately prompts the user to select a plan.
+ */
+export function computeTrialPeriodEnd(
+  trial: TrialDefaultsConfig,
+  nowMs = Date.now()
+): string {
+  if (trial.trialExpiryMode === 'none' || trial.defaultTrialDays <= 0) {
+    return new Date(nowMs - 1000).toISOString();
+  }
+  return new Date(
+    nowMs + trial.defaultTrialDays * 24 * 60 * 60 * 1000
+  ).toISOString();
+}
+
+export function formatPlanPrice(
+  amount: number,
+  currency = 'INR',
+  locale?: string
+): string {
+  const code = (currency || 'INR').toUpperCase();
+  const resolvedLocale = locale ?? (code === 'INR' ? 'en-IN' : 'en-US');
+  const hasFraction = Math.abs(amount - Math.round(amount)) > 0.001;
+  try {
+    return new Intl.NumberFormat(resolvedLocale, {
+      style: 'currency',
+      currency: code,
+      minimumFractionDigits: hasFraction ? 2 : 0,
+      maximumFractionDigits: hasFraction ? 2 : 0,
+    }).format(amount);
+  } catch {
+    return `${code} ${hasFraction ? amount.toFixed(2) : Math.round(amount)}`;
+  }
+}
+
+/**
+ * Default India-first plans (Starter ₹2,499, Growth ₹5,999, Pro ₹14,999 INR).
+ * Used as fallback when `plan_configs` is unavailable (unit tests / offline).
+ */
 export const PLANS: Record<PlanTier, PlanDefinition> = {
   starter: {
     id: 'starter',
     name: 'Starter',
-    monthlyPriceUsd: 49,
+    currency: 'INR',
+    monthlyPriceUsd: 2499,
     seatLimit: 3,
     monthlyAiTokens: 50_000,
     maxBroadcastRecipients: 0,
@@ -51,7 +122,8 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
   growth: {
     id: 'growth',
     name: 'Growth',
-    monthlyPriceUsd: 129,
+    currency: 'INR',
+    monthlyPriceUsd: 5999,
     seatLimit: 10,
     monthlyAiTokens: 500_000,
     maxBroadcastRecipients: 500,
@@ -68,7 +140,8 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
   pro: {
     id: 'pro',
     name: 'Pro',
-    monthlyPriceUsd: 299,
+    currency: 'INR',
+    monthlyPriceUsd: 14999,
     seatLimit: 25,
     monthlyAiTokens: 2_000_000,
     maxBroadcastRecipients: 1000,

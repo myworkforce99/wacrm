@@ -3842,7 +3842,47 @@
     "confirmKillSwitchDesc": "\"{service}\"를 비활성화하면 다시 활성화할 때까지 모든 워크스페이스에서 즉시 일시 중지됩니다.",
     "confirmPauseBtn": "서비스 일시 중지",
     "confirmRevokeAdminTitle": "슈퍼 관리자 권한을 회수하시겠습니까?",
-    "confirmRevokeAdminDesc": "platform_admins에서 {email}을(를) 제거하시겠습니까? SUPER_ADMIN_EMAILS에 없으면 즉시 /super-admin 접근 권한을 잃게 됩니다."
+    "confirmRevokeAdminDesc": "platform_admins에서 {email}을(를) 제거하시겠습니까? SUPER_ADMIN_EMAILS에 없으면 즉시 /super-admin 접근 권한을 잃게 됩니다.",
+    "tabPlans": "요금제 및 체험",
+    "plansBillingTitle": "요금제 및 체험판 정책",
+    "plansBillingDesc": "신규 가입자 체험 만료 규칙과 요금제별 가격, 할당량 및 Stripe Price ID를 설정합니다.",
+    "saveAllPlansBtn": "모든 요금제 저장",
+    "trialDefaultsTitle": "신규 가입 체험 기본값",
+    "trialDefaultsDesc": "신규 가입 및 복구된 개인 워크스페이스의 초기 요금제, 좌석 제한 및 current_period_end를 제어합니다.",
+    "saveTrialDefaultsBtn": "체험 정책 저장",
+    "trialModeLabel": "만료 동작",
+    "trialModeDays": "무료 체험 기간(일)",
+    "trialModeNone": "무료 체험 없음(즉시 결제 화면)",
+    "trialDurationDaysLabel": "체험 기간(일)",
+    "noTrialShort": "0일(체험 없음)",
+    "defaultTrialTierLabel": "기본 시작 등급",
+    "trialPreviewDays": "신규 가입자는 결제 전 {days}일 체험과 함께 {tier}({seats}석) 등급으로 시작합니다.",
+    "trialPreviewImmediate": "신규 가입자는 {tier} 등급으로 시작하며 즉시 결제 화면으로 안내됩니다.",
+    "trialNoBackfillHint": "이 기본값을 변경해도 기존 데이터베이스 워크스페이스는 소급 수정되지 않습니다.",
+    "planPopularFlag": "인기 배지",
+    "planVisibleFlag": "가격표에 표시",
+    "planNameLabel": "요금제 이름",
+    "planCurrencyLabel": "통화 (ISO)",
+    "planDescriptionLabel": "설명",
+    "planMonthlyPriceLabel": "월 요금",
+    "planSeatLimitLabel": "좌석 제한",
+    "planAiTokensLabel": "월간 AI 토큰",
+    "planBroadcastCapLabel": "최대 브로드캐스트 수신자",
+    "planSocialCapLabel": "최대 소셜 계정",
+    "planSortOrderLabel": "정렬 순서",
+    "planStripePriceIdLabel": "Stripe Price ID 재정의",
+    "planStripeEnvFallback": ".env 기본값 사용 중: {id}",
+    "planFeaturesTitle": "포함 기능",
+    "featureAiDraftsLabel": "AI 초안",
+    "featureAiAutoReplyLabel": "AI 자동 응답",
+    "featureBroadcastsLabel": "브로드캐스트",
+    "featureFlowsLabel": "플로우 빌더",
+    "featureSocialMediaLabel": "소셜 미디어",
+    "featureApiAccessLabel": "REST API 액세스",
+    "savePlanTierBtn": "요금제 저장",
+    "trialConfigSaved": "신규 가입 체험 기본값이 저장되었습니다.",
+    "planConfigSaved": "요금제 설정이 저장되었습니다.",
+    "applyTierSeatLimit": "요금제 기본값 적용 ({seats}석)"
   },
   "BillingPage": {
     "titlePastDue": "계정 결제 연체",
@@ -3931,17 +3971,17 @@
         "starter": {
           "name": "Starter",
           "desc": "공유 WhatsApp 리드 관리를 시작하는 소규모 중개팀에 적합합니다.",
-          "price": "$49"
+          "price": "₹2,499"
         },
         "growth": {
           "name": "Growth",
           "desc": "자격 심사, 브로드캐스트, 방문 관리를 자동화하는 성장형 부동산 팀을 위한 플랜입니다.",
-          "price": "$129"
+          "price": "₹5,999"
         },
         "pro": {
           "name": "Pro",
           "desc": "대규모 좌석과 API 연동이 필요한 대형 분양사 및 개발사를 위한 플랜입니다.",
-          "price": "$299"
+          "price": "₹14,999"
         }
       }
     },

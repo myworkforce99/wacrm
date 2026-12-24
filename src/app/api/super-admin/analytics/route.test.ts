@@ -137,7 +137,8 @@ describe('GET /api/super-admin/analytics', () => {
       trialing: 1,
       past_due_or_paused: 1,
       trials_expiring_soon: 1,
-      estimated_mrr_usd: 299 + 129,
+      estimated_mrr_usd: 14999 + 5999,
+      mrr_currency: 'INR',
       ai_tokens_window: 2000,
       ai_calls_window: 2,
     });

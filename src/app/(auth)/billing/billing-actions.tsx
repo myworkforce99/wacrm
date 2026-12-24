@@ -6,11 +6,12 @@ import { Check, Lock, LogOut } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import {
-  PLAN_TIERS,
-  PLANS,
+  formatPlanPrice,
   resolvePlanTier,
   type PlanTier,
+  type PublicBillingCatalog,
 } from '@/lib/billing/plans';
+import { usePlanCatalog } from '@/hooks/use-plan-catalog';
 
 function formatTokens(n: number): string {
   if (n >= 1_000_000) return `${Math.round(n / 1_000_000)}M`;
@@ -23,13 +24,20 @@ export default function BillingActions({
   planTier,
   isOwner = true,
   hasStripeCustomer = false,
+  catalog: initialCatalog,
 }: {
   status: string;
   planTier: string;
   isOwner?: boolean;
   hasStripeCustomer?: boolean;
+  catalog?: PublicBillingCatalog;
 }) {
   const t = useTranslations('BillingPage');
+  const liveCatalog = usePlanCatalog();
+  const plans = initialCatalog?.plans ?? liveCatalog.plans;
+  const orderedPlans = (
+    initialCatalog?.orderedPlans ?? liveCatalog.orderedPlans
+  ).filter((p) => p.isVisible || p.id === resolvePlanTier(planTier));
   const [selectedTier, setSelectedTier] = useState<PlanTier>(() =>
     resolvePlanTier(planTier)
   );
@@ -81,12 +89,15 @@ export default function BillingActions({
     }
   };
 
-  const tierLabel = (tier: PlanTier) =>
-    tier === 'starter'
+  const tierLabel = (tier: PlanTier) => {
+    const liveName = plans[tier]?.name?.trim();
+    if (liveName) return liveName;
+    return tier === 'starter'
       ? t('tierStarter')
       : tier === 'growth'
         ? t('tierGrowth')
         : t('tierPro');
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -119,8 +130,8 @@ export default function BillingActions({
               {t('selectPlanLabel')}
             </p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              {PLAN_TIERS.map((tier) => {
-                const plan = PLANS[tier];
+              {orderedPlans.map((plan) => {
+                const tier = plan.id;
                 const active = selectedTier === tier;
                 return (
                   <button
@@ -140,6 +151,9 @@ export default function BillingActions({
                       </span>
                       {active && <Check className="text-primary size-3.5" />}
                     </div>
+                    <p className="text-foreground mt-0.5 text-xs font-medium">
+                      {formatPlanPrice(plan.monthlyPriceUsd, plan.currency)}/mo
+                    </p>
                     <p className="text-muted-foreground mt-1 text-[11px]">
                       {t('seatsSummary', {
                         count: plan.seatLimit,

@@ -22,7 +22,8 @@ import {
   APP_NAME,
   APP_SUPPORT_EMAIL,
 } from '@/lib/brand';
-import { PLAN_TIERS, PLANS } from '@/lib/billing/plans';
+import { formatPlanPrice, loadPlanCatalog } from '@/lib/billing/catalog';
+import { PLAN_TIERS } from '@/lib/billing/plans';
 import { PageBannerIllustration } from '@/components/visuals';
 
 export const dynamic = 'force-dynamic';
@@ -252,125 +253,158 @@ export default async function RootPage() {
               </p>
             </div>
 
-            <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
-              {PLAN_TIERS.map((tier) => {
-                const plan = PLANS[tier];
-                const isPopular = tier === 'growth';
+            {await (async () => {
+              const catalog = await loadPlanCatalog();
+              const ordered = PLAN_TIERS.map((tier) => catalog.plans[tier])
+                .sort((a, b) => a.sortOrder - b.sortOrder)
+                .filter((p) => p.isVisible);
+              const displayPlans =
+                ordered.length > 0
+                  ? ordered
+                  : PLAN_TIERS.map((tier) => catalog.plans[tier]);
 
-                const rows = [
-                  {
-                    included: true,
-                    label: t('pricing.seats', { count: plan.seatLimit }),
-                  },
-                  {
-                    included: true,
-                    label: t('pricing.aiTokens', {
-                      tokens: formatTokenCount(plan.monthlyAiTokens),
-                    }),
-                  },
-                  {
-                    included: plan.features.broadcasts,
-                    label: plan.features.broadcasts
-                      ? t('pricing.broadcasts', {
-                          count: plan.maxBroadcastRecipients,
-                        })
-                      : t('pricing.noBroadcasts'),
-                  },
-                  {
-                    included: plan.features.social_media,
-                    label: plan.features.social_media
-                      ? t('pricing.social', { count: plan.maxSocialAccounts })
-                      : t('pricing.noSocial'),
-                  },
-                  {
-                    included: plan.features.ai_auto_reply,
-                    label: t('pricing.autoReply'),
-                  },
-                  {
-                    included: plan.features.flows,
-                    label: t('pricing.flows'),
-                  },
-                  {
-                    included: plan.features.api_access,
-                    label: t('pricing.apiAccess'),
-                  },
-                ];
+              return (
+                <div
+                  className={`mt-12 grid grid-cols-1 gap-6 ${
+                    displayPlans.length === 1
+                      ? 'lg:mx-auto lg:max-w-md lg:grid-cols-1'
+                      : displayPlans.length === 2
+                        ? 'lg:mx-auto lg:max-w-4xl lg:grid-cols-2'
+                        : 'lg:grid-cols-3'
+                  }`}
+                >
+                  {displayPlans.map((plan) => {
+                    const tier = plan.id;
+                    const isPopular = plan.isPopular;
 
-                return (
-                  <div
-                    key={tier}
-                    className={`bg-card flex flex-col justify-between rounded-2xl border p-6 ${
-                      isPopular
-                        ? 'border-primary ring-primary/20 shadow-md ring-2'
-                        : 'border-border'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-foreground flex items-center gap-2 text-lg font-semibold">
-                          {isPopular && (
-                            <Sparkles className="text-primary size-4" />
-                          )}
-                          {t(`pricing.tiers.${tier}.name`)}
-                        </h3>
-                        {isPopular && (
-                          <span className="bg-primary/10 text-primary rounded-full px-2.5 py-0.5 text-xs font-medium">
-                            {t('pricing.popular')}
-                          </span>
-                        )}
-                      </div>
+                    const rows = [
+                      {
+                        included: true,
+                        label: t('pricing.seats', { count: plan.seatLimit }),
+                      },
+                      {
+                        included: true,
+                        label: t('pricing.aiTokens', {
+                          tokens: formatTokenCount(plan.monthlyAiTokens),
+                        }),
+                      },
+                      {
+                        included: plan.features.broadcasts,
+                        label: plan.features.broadcasts
+                          ? t('pricing.broadcasts', {
+                              count: plan.maxBroadcastRecipients,
+                            })
+                          : t('pricing.noBroadcasts'),
+                      },
+                      {
+                        included: plan.features.social_media,
+                        label: plan.features.social_media
+                          ? t('pricing.social', {
+                              count: plan.maxSocialAccounts,
+                            })
+                          : t('pricing.noSocial'),
+                      },
+                      {
+                        included: plan.features.ai_auto_reply,
+                        label: t('pricing.autoReply'),
+                      },
+                      {
+                        included: plan.features.flows,
+                        label: t('pricing.flows'),
+                      },
+                      {
+                        included: plan.features.api_access,
+                        label: t('pricing.apiAccess'),
+                      },
+                    ];
 
-                      <p className="text-muted-foreground mt-2 text-xs leading-relaxed">
-                        {t(`pricing.tiers.${tier}.desc`)}
-                      </p>
+                    const planDisplayName =
+                      plan.name || t(`pricing.tiers.${tier}.name`);
 
-                      <div className="mt-5 flex items-baseline gap-1">
-                        <span className="text-foreground text-3xl font-bold tracking-tight">
-                          {t(`pricing.tiers.${tier}.price`)}
-                        </span>
-                        <span className="text-muted-foreground text-xs">
-                          {t('pricing.perMonth')}
-                        </span>
-                      </div>
-
-                      <ul className="mt-6 space-y-2.5 text-sm">
-                        {rows.map((row, idx) => (
-                          <li key={idx} className="flex items-start gap-2.5">
-                            {row.included ? (
-                              <Check className="mt-0.5 size-4 shrink-0 text-emerald-500" />
-                            ) : (
-                              <X className="text-muted-foreground/40 mt-0.5 size-4 shrink-0" />
+                    return (
+                      <div
+                        key={tier}
+                        className={`bg-card flex flex-col justify-between rounded-2xl border p-6 ${
+                          isPopular
+                            ? 'border-primary ring-primary/20 shadow-md ring-2'
+                            : 'border-border'
+                        }`}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-foreground flex items-center gap-2 text-lg font-semibold">
+                              {isPopular && (
+                                <Sparkles className="text-primary size-4" />
+                              )}
+                              {planDisplayName}
+                            </h3>
+                            {isPopular && (
+                              <span className="bg-primary/10 text-primary rounded-full px-2.5 py-0.5 text-xs font-medium">
+                                {t('pricing.popular')}
+                              </span>
                             )}
-                            <span
-                              className={
-                                row.included
-                                  ? 'text-foreground text-xs'
-                                  : 'text-muted-foreground/70 text-xs line-through'
-                              }
-                            >
-                              {row.label}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                          </div>
 
-                    <Link
-                      href={`/signup?plan=${tier}`}
-                      className={`mt-8 inline-flex h-10 w-full items-center justify-center rounded-xl text-sm font-semibold transition-colors ${
-                        isPopular
-                          ? 'bg-primary text-primary-foreground hover:bg-primary/90'
-                          : 'border-border bg-muted/60 hover:bg-muted text-foreground border'
-                      }`}
-                    >
-                      {t('pricing.cta', {
-                        plan: t(`pricing.tiers.${tier}.name`),
-                      })}
-                    </Link>
-                  </div>
-                );
-              })}
-            </div>
+                          <p className="text-muted-foreground mt-2 text-xs leading-relaxed">
+                            {plan.description ||
+                              t(`pricing.tiers.${tier}.desc`)}
+                          </p>
+
+                          <div className="mt-5 flex items-baseline gap-1">
+                            <span className="text-foreground text-3xl font-bold tracking-tight">
+                              {formatPlanPrice(
+                                plan.monthlyPriceUsd,
+                                plan.currency
+                              )}
+                            </span>
+                            <span className="text-muted-foreground text-xs">
+                              {t('pricing.perMonth')}
+                            </span>
+                          </div>
+
+                          <ul className="mt-6 space-y-2.5 text-sm">
+                            {rows.map((row, idx) => (
+                              <li
+                                key={idx}
+                                className="flex items-start gap-2.5"
+                              >
+                                {row.included ? (
+                                  <Check className="mt-0.5 size-4 shrink-0 text-emerald-500" />
+                                ) : (
+                                  <X className="text-muted-foreground/40 mt-0.5 size-4 shrink-0" />
+                                )}
+                                <span
+                                  className={
+                                    row.included
+                                      ? 'text-foreground text-xs'
+                                      : 'text-muted-foreground/70 text-xs line-through'
+                                  }
+                                >
+                                  {row.label}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <Link
+                          href={`/signup?plan=${tier}`}
+                          className={`mt-8 inline-flex h-10 w-full items-center justify-center rounded-xl text-sm font-semibold transition-colors ${
+                            isPopular
+                              ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+                              : 'border-border bg-muted/60 hover:bg-muted text-foreground border'
+                          }`}
+                        >
+                          {t('pricing.cta', {
+                            plan: planDisplayName,
+                          })}
+                        </Link>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </div>
         </section>
       </main>

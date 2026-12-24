@@ -457,6 +457,12 @@ export function GovernanceTab({
                   <SelectItem value="kill_switch.updated">
                     kill_switch.updated
                   </SelectItem>
+                  <SelectItem value="billing_config.updated">
+                    billing_config.updated
+                  </SelectItem>
+                  <SelectItem value="plan_config.updated">
+                    plan_config.updated
+                  </SelectItem>
                   <SelectItem value="platform_admin.added">
                     platform_admin.added
                   </SelectItem>

@@ -1,10 +1,8 @@
 import { supabaseAdmin } from './admin-client';
 import { loadAiConfig } from './config';
 import { assertAccountWithinAiQuota } from './platform';
-import {
-  hasPlanFeature,
-  isSubscriptionBlocked,
-} from '@/lib/billing/entitlements';
+import { hasLivePlanFeature } from '@/lib/billing/catalog';
+import { isSubscriptionBlocked } from '@/lib/billing/entitlements';
 import { buildConversationContext } from './context';
 import { retrieveKnowledge } from './knowledge';
 import { generateReply } from './generate';
@@ -83,7 +81,7 @@ export async function dispatchInboundToAiReply(
     if (
       acctGate &&
       typeof acctGate.plan_tier === 'string' &&
-      (!hasPlanFeature(acctGate.plan_tier, 'ai_auto_reply') ||
+      (!(await hasLivePlanFeature(acctGate.plan_tier, 'ai_auto_reply')) ||
         isSubscriptionBlocked(
           acctGate.subscription_status,
           acctGate.current_period_end

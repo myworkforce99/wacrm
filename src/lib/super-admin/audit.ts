@@ -27,7 +27,9 @@ export type SuperAdminAuditAction =
   | 'support.test_lead_injected'
   | 'platform_admin.added'
   | 'platform_admin.removed'
-  | 'kill_switch.updated';
+  | 'kill_switch.updated'
+  | 'billing_config.updated'
+  | 'plan_config.updated';
 
 export interface RecordSuperAdminAuditInput {
   admin?: SupabaseClient;

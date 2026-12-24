@@ -12,7 +12,7 @@ import {
   UserPlus,
   MessageSquare,
   Calendar,
-  DollarSign,
+  IndianRupee,
   AlertTriangle,
   Building2,
 } from 'lucide-react';
@@ -53,7 +53,7 @@ function getNotificationIcon(n: Notification) {
     text.includes('crore') ||
     text.includes('lakh')
   ) {
-    return DollarSign;
+    return IndianRupee;
   }
   if (text.includes('property') || text.includes('unit')) {
     return Building2;

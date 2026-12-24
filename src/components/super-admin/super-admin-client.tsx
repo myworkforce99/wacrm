@@ -11,6 +11,7 @@ import {
   BarChart3,
   Bot,
   Building2,
+  CreditCard,
   LifeBuoy,
   Loader2,
   LogOut,
@@ -44,6 +45,7 @@ import { GovernanceTab } from './governance-tab';
 import { HealthTab } from './health-tab';
 import { OpsCommandPalette } from './ops-command-palette';
 import { OverviewAnalyticsTab } from './overview-analytics-tab';
+import { PlansBillingTab } from './plans-billing-tab';
 import { SupportRescueTab } from './support-rescue-tab';
 import { TenantDetailDrawer } from './tenant-detail-drawer';
 import { TenantsTab } from './tenants-tab';
@@ -52,6 +54,9 @@ import { WhatsAppOpsTab } from './whatsapp-ops-tab';
 import type {
   AiUsageResponse,
   AnalyticsResponse,
+  BillingConfigResponse,
+  BillingPlanConfigItem,
+  BillingTrialConfigState,
   CronJobName,
   CronRunResponse,
   DataDeletionRequestItem,
@@ -75,6 +80,7 @@ const TENANTS_PAGE_SIZE = 50;
 const VALID_TABS = new Set<SuperAdminTab>([
   'overview',
   'tenants',
+  'plans',
   'whatsapp',
   'ai',
   'queues',
@@ -191,6 +197,98 @@ export function SuperAdminClient({
   const [workspaceOptions, setWorkspaceOptions] = useState<TenantItem[]>([]);
   const [drawerRefreshKey, setDrawerRefreshKey] = useState(0);
   const [signingOut, setSigningOut] = useState(false);
+
+  // Plans & Trial policy state
+  const [billingConfig, setBillingConfig] =
+    useState<BillingConfigResponse | null>(null);
+  const [billingConfigLoading, setBillingConfigLoading] = useState(false);
+  const [savingTrialConfig, setSavingTrialConfig] = useState(false);
+  const [savingPlanTier, setSavingPlanTier] = useState<string | null>(null);
+
+  const loadBillingConfig = useCallback(async () => {
+    setBillingConfigLoading(true);
+    try {
+      const res = await fetch('/api/super-admin/billing-config', {
+        cache: 'no-store',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('loadFailed'));
+        return;
+      }
+      setBillingConfig(data as BillingConfigResponse);
+    } catch {
+      toast.error(t('loadFailed'));
+    } finally {
+      setBillingConfigLoading(false);
+    }
+  }, [t]);
+
+  const handleSaveTrialDefaults = async (trial: BillingTrialConfigState) => {
+    setSavingTrialConfig(true);
+    try {
+      const res = await fetch('/api/super-admin/billing-config', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ trial }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('saveFailed'));
+        return;
+      }
+      setBillingConfig(data as BillingConfigResponse);
+      toast.success(t('trialConfigSaved'));
+    } catch {
+      toast.error(t('saveFailed'));
+    } finally {
+      setSavingTrialConfig(false);
+    }
+  };
+
+  const handleSavePlanTier = async (plan: BillingPlanConfigItem) => {
+    setSavingPlanTier(plan.id);
+    try {
+      const res = await fetch('/api/super-admin/billing-config', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('saveFailed'));
+        return;
+      }
+      setBillingConfig(data as BillingConfigResponse);
+      toast.success(t('planConfigSaved'));
+    } catch {
+      toast.error(t('saveFailed'));
+    } finally {
+      setSavingPlanTier(null);
+    }
+  };
+
+  const handleSaveAllPlans = async (plans: BillingPlanConfigItem[]) => {
+    setSavingPlanTier('all');
+    try {
+      const res = await fetch('/api/super-admin/billing-config', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plans }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('saveFailed'));
+        return;
+      }
+      setBillingConfig(data as BillingConfigResponse);
+      toast.success(t('planConfigSaved'));
+    } catch {
+      toast.error(t('saveFailed'));
+    } finally {
+      setSavingPlanTier(null);
+    }
+  };
 
   const loadAnalytics = useCallback(async () => {
     setAnalyticsLoading(true);
@@ -539,6 +637,8 @@ export function SuperAdminClient({
     const timer = setTimeout(() => {
       if (tab === 'overview') {
         void loadAnalytics();
+      } else if (tab === 'plans') {
+        void loadBillingConfig();
       } else if (tab === 'whatsapp') {
         if (selectedWaAccountId) {
           void loadWhatsApp(selectedWaAccountId, false);
@@ -563,6 +663,7 @@ export function SuperAdminClient({
     selectedWaAccountId,
     selectedPortalAccountId,
     loadAnalytics,
+    loadBillingConfig,
     loadWhatsApp,
     loadSocialWatchdog,
     loadAiUsage,
@@ -1108,6 +1209,7 @@ export function SuperAdminClient({
       items: [
         { id: 'overview', label: t('tabOverview'), icon: BarChart3 },
         { id: 'tenants', label: t('tabTenants'), icon: Building2 },
+        { id: 'plans', label: t('tabPlans'), icon: CreditCard },
         {
           id: 'support',
           label: t('tabSupport'),
@@ -1323,6 +1425,19 @@ export function SuperAdminClient({
             />
           )}
 
+          {tab === 'plans' && (
+            <PlansBillingTab
+              config={billingConfig}
+              loading={billingConfigLoading}
+              savingTrial={savingTrialConfig}
+              savingTier={savingPlanTier}
+              onRefresh={() => void loadBillingConfig()}
+              onSaveTrial={(trial) => void handleSaveTrialDefaults(trial)}
+              onSavePlan={(plan) => void handleSavePlanTier(plan)}
+              onSaveAllPlans={(plans) => void handleSaveAllPlans(plans)}
+            />
+          )}
+
           {tab === 'whatsapp' && (
             <WhatsAppOpsTab
               tenants={workspaceOptions.length > 0 ? workspaceOptions : tenants}
@@ -1535,7 +1650,27 @@ export function SuperAdminClient({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>{t('seatLimitLabel')}</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label>{t('seatLimitLabel')}</Label>
+                  {billingConfig?.plans.find((p) => p.id === editTier) && (
+                    <button
+                      type="button"
+                      className="text-primary text-[11px] hover:underline"
+                      onClick={() => {
+                        const match = billingConfig.plans.find(
+                          (p) => p.id === editTier
+                        );
+                        if (match) setEditSeats(String(match.seat_limit));
+                      }}
+                    >
+                      {t('applyTierSeatLimit', {
+                        seats:
+                          billingConfig.plans.find((p) => p.id === editTier)
+                            ?.seat_limit ?? 3,
+                      })}
+                    </button>
+                  )}
+                </div>
                 <Input
                   type="number"
                   min={1}

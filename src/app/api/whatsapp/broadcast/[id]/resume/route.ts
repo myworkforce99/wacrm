@@ -18,7 +18,7 @@ import { NextResponse } from 'next/server';
 import { after } from 'next/server';
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
-import { requireFeature } from '@/lib/billing/entitlements';
+import { requireLiveFeature } from '@/lib/billing/catalog';
 import { isPlatformServiceEnabled } from '@/lib/platform/status';
 import {
   BroadcastError,
@@ -54,7 +54,7 @@ export async function POST(
     // write, and viewers are read-only. Resuming is no different — it
     // puts real messages on real phones.
     const { supabase, accountId, userId, account } = await requireRole('agent');
-    requireFeature(account, 'broadcasts');
+    await requireLiveFeature(account, 'broadcasts');
 
     if (!(await isPlatformServiceEnabled('broadcasts_enabled'))) {
       return NextResponse.json(

@@ -25,11 +25,11 @@
 import { after } from 'next/server';
 
 import { requireApiKey } from '@/lib/auth/api-context';
+import { PlanGateError } from '@/lib/billing/entitlements';
 import {
-  getPlanDefinition,
-  PlanGateError,
-  requireFeature,
-} from '@/lib/billing/entitlements';
+  getLivePlanDefinition,
+  requireLiveFeature,
+} from '@/lib/billing/catalog';
 
 // The `after()` fan-out below sends to every recipient sequentially and
 // runs within this route's max duration (the same constraint the
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
       .maybeSingle();
 
     if (acctGate) {
-      requireFeature(acctGate, 'broadcasts');
+      await requireLiveFeature(acctGate, 'broadcasts');
     }
 
     if (!(await isPlatformServiceEnabled('broadcasts_enabled'))) {
@@ -84,9 +84,8 @@ export async function POST(request: Request) {
     const recipients = Array.isArray(body.recipients) ? body.recipients : [];
 
     if (acctGate) {
-      const maxRecipients = getPlanDefinition(
-        acctGate.plan_tier
-      ).maxBroadcastRecipients;
+      const maxRecipients = (await getLivePlanDefinition(acctGate.plan_tier))
+        .maxBroadcastRecipients;
       if (recipients.length > maxRecipients) {
         return fail(
           'broadcast_limit_exceeded',

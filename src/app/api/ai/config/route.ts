@@ -4,7 +4,7 @@ import {
   requireRole,
   toErrorResponse,
 } from '@/lib/auth/account';
-import { requireFeature } from '@/lib/billing/entitlements';
+import { requireLiveFeature } from '@/lib/billing/catalog';
 import {
   checkRateLimit,
   rateLimitResponse,
@@ -123,7 +123,7 @@ export async function POST(request: Request) {
     const autoReplyEnabled = body.auto_reply_enabled === true;
 
     if (autoReplyEnabled) {
-      requireFeature(account, 'ai_auto_reply');
+      await requireLiveFeature(account, 'ai_auto_reply');
     }
 
     let maxPer = Number(body.auto_reply_max_per_conversation);

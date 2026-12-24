@@ -1,11 +1,8 @@
 import { NextResponse } from 'next/server';
 import { toErrorResponse } from '@/lib/auth/account';
 import { requireSuperAdmin } from '@/lib/auth/super-admin';
-import {
-  getPlanDefinition,
-  PLAN_TIERS,
-  resolvePlanTier,
-} from '@/lib/billing/plans';
+import { loadPlanCatalog } from '@/lib/billing/catalog';
+import { PLAN_TIERS, resolvePlanTier } from '@/lib/billing/plans';
 import { utcDayKeys, utcDaysAgoStart } from '@/lib/super-admin/scrub';
 
 const DEFAULT_AI_DAYS = 30;
@@ -156,10 +153,11 @@ export async function GET(request: Request) {
     }> = [];
 
     const expiryCutoffMs = nowMs + TRIAL_EXPIRING_HOURS * 3_600_000;
+    const catalog = await loadPlanCatalog();
 
     for (const acc of accounts) {
       const tier = resolvePlanTier(acc.plan_tier);
-      const planDef = getPlanDefinition(tier);
+      const planDef = catalog.plans[tier];
       const planBucket = planCounts.get(tier)!;
       planBucket.count += 1;
 
@@ -329,6 +327,12 @@ export async function GET(request: Request) {
         ? Number(((msgTotals.failed / msgTotals.total) * 100).toFixed(2))
         : 0;
 
+    const primaryCurrency =
+      catalog.plans.starter.currency ||
+      catalog.plans.growth.currency ||
+      catalog.plans.pro.currency ||
+      'INR';
+
     return NextResponse.json({
       ai_window_days: aiDays,
       message_window_days: msgDays,
@@ -340,6 +344,7 @@ export async function GET(request: Request) {
         canceled,
         trials_expiring_soon: trialsExpiringSoon,
         estimated_mrr_usd: estimatedMrrUsd,
+        mrr_currency: primaryCurrency,
         ai_tokens_window: aiTotalTokens,
         ai_calls_window: aiTotalCalls,
       },

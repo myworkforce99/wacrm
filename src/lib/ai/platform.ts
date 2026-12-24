@@ -9,7 +9,7 @@
 // ============================================================
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { getPlanDefinition } from '@/lib/billing/plans';
+import { getLivePlanDefinition } from '@/lib/billing/catalog';
 import { AI_PROVIDER_DEFAULT_MODEL } from './defaults';
 import { AiError, type AiProvider } from './types';
 import { supabaseAdmin } from './admin-client';
@@ -193,7 +193,7 @@ export async function assertAccountWithinAiQuota(
       typeof explicitLimit === 'number' && Number.isFinite(explicitLimit)
         ? explicitLimit
         : typeof acct.plan_tier === 'string'
-          ? getPlanDefinition(acct.plan_tier).monthlyAiTokens
+          ? (await getLivePlanDefinition(acct.plan_tier)).monthlyAiTokens
           : null;
     if (limit === null) return;
 

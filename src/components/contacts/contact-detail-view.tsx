@@ -784,9 +784,9 @@ export function ContactDetailView({
             <div className="border-border/50 flex items-center justify-between border-t pt-2 text-[11px]">
               <span className="text-muted-foreground">{t('createdAt')}</span>
               <span className="text-muted-foreground">
-                {new Date(contact.created_at).toLocaleDateString('en-US', {
+                {new Date(contact.created_at).toLocaleDateString('en-IN', {
+                  day: '2-digit',
                   month: 'short',
-                  day: 'numeric',
                   year: 'numeric',
                 })}
               </span>
@@ -846,10 +846,10 @@ export function ContactDetailView({
         <div className="space-y-2.5">
           {visits.map((v) => {
             const visitDate = v.scheduled_at
-              ? new Date(v.scheduled_at).toLocaleDateString('en-US', {
+              ? new Date(v.scheduled_at).toLocaleDateString('en-IN', {
                   weekday: 'short',
+                  day: '2-digit',
                   month: 'short',
-                  day: 'numeric',
                   hour: '2-digit',
                   minute: '2-digit',
                 })
@@ -1061,9 +1061,9 @@ export function ContactDetailView({
                 </button>
               </div>
               <p className="text-muted-foreground mt-1.5 text-[10px]">
-                {new Date(note.created_at).toLocaleDateString('en-US', {
+                {new Date(note.created_at).toLocaleDateString('en-IN', {
+                  day: '2-digit',
                   month: 'short',
-                  day: 'numeric',
                   year: 'numeric',
                   hour: '2-digit',
                   minute: '2-digit',

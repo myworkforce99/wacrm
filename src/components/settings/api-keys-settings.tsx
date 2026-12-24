@@ -36,7 +36,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RequireRole } from '@/components/auth/require-role';
 import { useAuth } from '@/hooks/use-auth';
-import { hasApiAccess } from '@/lib/billing/entitlements';
+import { resolvePlanTier } from '@/lib/billing/entitlements';
+import { usePlanCatalog } from '@/hooks/use-plan-catalog';
 import {
   API_SCOPES,
   SCOPE_DESCRIPTIONS,
@@ -73,8 +74,10 @@ function keyStatus(k: ApiKey): 'active' | 'revoked' | 'expired' {
 
 export function ApiKeysSettings() {
   const { canEditSettings, account, profileLoading } = useAuth();
+  const { plans } = usePlanCatalog();
   const t = useTranslations('Settings.apiKeys');
-  const apiEnabled = hasApiAccess(account?.plan_tier);
+  const apiEnabled =
+    plans[resolvePlanTier(account?.plan_tier)].features.api_access;
 
   const [keys, setKeys] = useState<ApiKey[]>([]);
   const [loading, setLoading] = useState(true);

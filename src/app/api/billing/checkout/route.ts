@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
-import { getStripePriceIdForTier, isPlanTier } from '@/lib/billing/plans';
+import { getLiveStripePriceIdForTier } from '@/lib/billing/catalog';
+import { isPlanTier } from '@/lib/billing/plans';
 import { BillingConfigError, getStripeClient } from '@/lib/billing/stripe';
 import { getRequestOrigin } from '@/lib/http/origin';
 
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid plan_tier' }, { status: 400 });
   }
 
-  const priceId = getStripePriceIdForTier(plan_tier);
+  const priceId = await getLiveStripePriceIdForTier(plan_tier);
 
   if (!priceId) {
     return NextResponse.json(

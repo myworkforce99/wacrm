@@ -3,10 +3,12 @@ import type Stripe from 'stripe';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
 import {
-  getPlanDefinition,
+  getLivePlanDefinition,
+  resolveLivePlanTierFromPriceId,
+} from '@/lib/billing/catalog';
+import {
   isPlanTier,
   resolvePlanTier,
-  resolvePlanTierFromPriceId,
   type PlanTier,
 } from '@/lib/billing/plans';
 import { isSubscriptionBlocked } from '@/lib/billing/entitlements';
@@ -151,13 +153,13 @@ export async function POST(request: Request) {
       ctx.account.subscription_status;
     const priceId = subscription.items?.data?.[0]?.price?.id;
     const resolvedTier = resolvePlanTier(
-      resolvePlanTierFromPriceId(priceId) ??
+      (await resolveLivePlanTierFromPriceId(priceId)) ??
         (isPlanTier(subscription.metadata?.plan_tier)
           ? subscription.metadata.plan_tier
           : sessionPlanTier) ??
         ctx.account.plan_tier
     );
-    const plan = getPlanDefinition(resolvedTier);
+    const plan = await getLivePlanDefinition(resolvedTier);
     const periodEnd = subscription.items?.data?.[0]?.current_period_end;
     const periodEndIso =
       typeof periodEnd === 'number'

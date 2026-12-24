@@ -3842,7 +3842,47 @@
     "confirmKillSwitchDesc": "Desativar \"{service}\" o pausará imediatamente em todos os workspaces até ser reativado.",
     "confirmPauseBtn": "Pausar Serviço",
     "confirmRevokeAdminTitle": "Revogar Acesso Super Admin?",
-    "confirmRevokeAdminDesc": "Remover {email} de platform_admins? O acesso a /super-admin será perdido imediatamente, salvo se estiver em SUPER_ADMIN_EMAILS."
+    "confirmRevokeAdminDesc": "Remover {email} de platform_admins? O acesso a /super-admin será perdido imediatamente, salvo se estiver em SUPER_ADMIN_EMAILS.",
+    "tabPlans": "Planos e Testes",
+    "plansBillingTitle": "Política de Planos e Testes",
+    "plansBillingDesc": "Configure regras de expiração de teste para novos usuários, preços, cotas e Stripe Price IDs por plano.",
+    "saveAllPlansBtn": "Salvar Todos os Planos",
+    "trialDefaultsTitle": "Padrões de Teste para Novos Cadastros",
+    "trialDefaultsDesc": "Controla o plano inicial, limite de assentos e current_period_end para novos cadastros e espaços resgatados.",
+    "saveTrialDefaultsBtn": "Salvar Política de Teste",
+    "trialModeLabel": "Comportamento de Expiração",
+    "trialModeDays": "Período de teste gratuito (dias)",
+    "trialModeNone": "Sem teste gratuito (cobrança imediata)",
+    "trialDurationDaysLabel": "Duração do Teste (Dias)",
+    "noTrialShort": "0d (Sem teste)",
+    "defaultTrialTierLabel": "Plano Inicial Padrão",
+    "trialPreviewDays": "Novos cadastros iniciam em {tier} ({seats} assentos) com teste de {days} dias antes do pagamento.",
+    "trialPreviewImmediate": "Novos cadastros iniciam em {tier} com teste expirado e são levados diretamente para cobrança.",
+    "trialNoBackfillHint": "Espaços de trabalho existentes nunca são alterados retroativamente quando estes padrões mudam.",
+    "planPopularFlag": "Selo popular",
+    "planVisibleFlag": "Visível nos preços",
+    "planNameLabel": "Nome do Plano",
+    "planCurrencyLabel": "Moeda (ISO)",
+    "planDescriptionLabel": "Descrição",
+    "planMonthlyPriceLabel": "Preço Mensal",
+    "planSeatLimitLabel": "Limite de Assentos",
+    "planAiTokensLabel": "Tokens de IA Mensais",
+    "planBroadcastCapLabel": "Máx. Destinatários de Transmissão",
+    "planSocialCapLabel": "Máx. Contas Sociais",
+    "planSortOrderLabel": "Ordem",
+    "planStripePriceIdLabel": "Substituição Stripe Price ID",
+    "planStripeEnvFallback": "Usando fallback .env: {id}",
+    "planFeaturesTitle": "Recursos Incluídos",
+    "featureAiDraftsLabel": "Rascunhos IA",
+    "featureAiAutoReplyLabel": "Auto-Resposta IA",
+    "featureBroadcastsLabel": "Transmissões",
+    "featureFlowsLabel": "Construtor de Fluxos",
+    "featureSocialMediaLabel": "Mídias Sociais",
+    "featureApiAccessLabel": "Acesso API REST",
+    "savePlanTierBtn": "Salvar Plano",
+    "trialConfigSaved": "Padrões de teste salvos.",
+    "planConfigSaved": "Configuração de planos salva.",
+    "applyTierSeatLimit": "Aplicar padrão do plano ({seats} assentos)"
   },
   "BillingPage": {
     "titlePastDue": "Conta em atraso",
@@ -3931,17 +3971,17 @@
         "starter": {
           "name": "Starter",
           "desc": "Para pequenas imobiliárias iniciando a gestão compartilhada de leads no WhatsApp.",
-          "price": "$49"
+          "price": "₹2,499"
         },
         "growth": {
           "name": "Growth",
           "desc": "Para equipes em crescimento que automatizam qualificação, transmissões e visitas.",
-          "price": "$129"
+          "price": "₹5,999"
         },
         "pro": {
           "name": "Pro",
           "desc": "Para incorporadoras de alto volume que precisam de mais assentos e integrações via API.",
-          "price": "$299"
+          "price": "₹14,999"
         }
       }
     },

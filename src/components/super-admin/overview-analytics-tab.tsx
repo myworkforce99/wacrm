@@ -11,6 +11,7 @@ import {
   Clock,
   DollarSign,
   Eye,
+  IndianRupee,
   Loader2,
   MessageSquare,
   RefreshCw,
@@ -25,6 +26,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { BarChart } from '@/components/tremor/bar-chart';
+import { formatPlanPrice } from '@/lib/billing/plans';
 import type { AnalyticsResponse } from './types';
 
 interface OverviewAnalyticsTabProps {
@@ -74,6 +76,8 @@ export function OverviewAnalyticsTab({
   }
 
   const { kpis } = analytics;
+  const mrrCurrency = kpis.mrr_currency ?? 'INR';
+  const MrrCurrencyIcon = mrrCurrency === 'INR' ? IndianRupee : DollarSign;
   const aiChartData = analytics.ai_daily.map((d) => ({
     ...d,
     label: d.date.slice(5),
@@ -184,11 +188,11 @@ export function OverviewAnalyticsTab({
         <Card>
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-1.5 text-xs">
-              <DollarSign className="text-primary size-3.5" />
+              <MrrCurrencyIcon className="text-primary size-3.5" />
               {t('kpiEstimatedMrr')}
             </CardDescription>
             <CardTitle className="text-2xl tabular-nums">
-              ${kpis.estimated_mrr_usd.toLocaleString()}
+              {formatPlanPrice(kpis.estimated_mrr_usd, mrrCurrency)}
             </CardTitle>
           </CardHeader>
         </Card>
@@ -326,8 +330,9 @@ export function OverviewAnalyticsTab({
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-medium capitalize">{item.tier}</span>
                     <span className="text-muted-foreground tabular-nums">
-                      {item.count} ({item.active_count} {t('activeShort')} · $
-                      {item.mrr_usd.toLocaleString()})
+                      {item.count.toLocaleString('en-IN')} ({item.active_count}{' '}
+                      {t('activeShort')} ·{' '}
+                      {formatPlanPrice(item.mrr_usd, mrrCurrency)})
                     </span>
                   </div>
                   <div className="bg-muted h-2 overflow-hidden rounded-full">

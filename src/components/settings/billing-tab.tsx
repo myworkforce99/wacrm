@@ -9,11 +9,11 @@ import {
   getPlanDefinition,
   isSubscriptionBlocked,
   PLAN_TIERS,
-  PLANS,
   resolvePlanTier,
   type PlanTier,
 } from '@/lib/billing/entitlements';
-import { isPlanTier } from '@/lib/billing/plans';
+import { formatPlanPrice, isPlanTier } from '@/lib/billing/plans';
+import { usePlanCatalog } from '@/hooks/use-plan-catalog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -46,6 +46,7 @@ function formatTokenCount(count: number): string {
 
 export function BillingTab() {
   const t = useTranslations('Settings.billingTab');
+  const { plans, orderedPlans } = usePlanCatalog();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { isOwner, accountId, profileLoading } = useAuth();
@@ -67,7 +68,7 @@ export function BillingTab() {
     seat_usage: number;
     has_stripe_subscription: boolean;
     ai_tokens_used: number;
-    ai_tokens_limit: number;
+    ai_tokens_limit_override: number | null;
   } | null>(null);
 
   useEffect(() => {
@@ -149,30 +150,31 @@ export function BillingTab() {
         if (profilesRes.error) throw profilesRes.error;
 
         const planTier = resolvePlanTier(accountRes.data.plan_tier);
-        const planDef = getPlanDefinition(planTier);
         const aiTokensUsed = (aiUsageRes.data ?? []).reduce(
           (sum, row) =>
             sum + (typeof row.total_tokens === 'number' ? row.total_tokens : 0),
           0
         );
-        const aiTokensLimit =
+        const aiTokensLimitOverride =
           typeof accountRes.data.ai_monthly_token_limit === 'number' &&
           Number.isFinite(accountRes.data.ai_monthly_token_limit)
             ? accountRes.data.ai_monthly_token_limit
-            : planDef.monthlyAiTokens;
+            : null;
 
         if (!cancelled) {
           setData({
             subscription_status: accountRes.data.subscription_status,
             plan_tier: planTier,
             current_period_end: accountRes.data.current_period_end,
-            seat_limit: accountRes.data.seat_limit ?? planDef.seatLimit,
+            seat_limit:
+              accountRes.data.seat_limit ??
+              getPlanDefinition(planTier).seatLimit,
             seat_usage: profilesRes.count || 0,
             has_stripe_subscription: Boolean(
               accountRes.data.stripe_subscription_id
             ),
             ai_tokens_used: aiTokensUsed,
-            ai_tokens_limit: aiTokensLimit,
+            ai_tokens_limit_override: aiTokensLimitOverride,
           });
         }
       } catch (err: unknown) {
@@ -283,17 +285,24 @@ export function BillingTab() {
     paused: 'bg-amber-500/10 text-amber-500',
   };
 
+  const formatBillingDate = (iso: string) =>
+    new Date(iso).toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+
   const renewalText = data.current_period_end
     ? trialExpired
       ? t('trialExpiredOn', {
-          date: new Date(data.current_period_end).toLocaleDateString(),
+          date: formatBillingDate(data.current_period_end),
         })
       : data.subscription_status === 'trialing'
         ? t('trialEndsOn', {
-            date: new Date(data.current_period_end).toLocaleDateString(),
+            date: formatBillingDate(data.current_period_end),
           })
         : t('renewsOn', {
-            date: new Date(data.current_period_end).toLocaleDateString(),
+            date: formatBillingDate(data.current_period_end),
           })
     : t('noActiveRenewal');
 
@@ -303,12 +312,15 @@ export function BillingTab() {
       : 100;
   const seatLimitReached = data.seat_usage >= data.seat_limit;
 
+  const effectiveAiTokensLimit =
+    data.ai_tokens_limit_override ?? plans[data.plan_tier].monthlyAiTokens;
+
   const aiPct =
-    data.ai_tokens_limit > 0
-      ? Math.min(100, (data.ai_tokens_used / data.ai_tokens_limit) * 100)
+    effectiveAiTokensLimit > 0
+      ? Math.min(100, (data.ai_tokens_used / effectiveAiTokensLimit) * 100)
       : 100;
   const aiLimitReached =
-    data.ai_tokens_limit > 0 && data.ai_tokens_used >= data.ai_tokens_limit;
+    effectiveAiTokensLimit > 0 && data.ai_tokens_used >= effectiveAiTokensLimit;
 
   const currentTierIndex = PLAN_TIERS.indexOf(data.plan_tier);
   const actionBusy = actionTier !== null;
@@ -333,7 +345,9 @@ export function BillingTab() {
             <div>
               <CardTitle className="flex items-center gap-2">
                 <span>
-                  {t(`tierNames.${data.plan_tier}`)} {t('planSuffix')}
+                  {plans[data.plan_tier]?.name ||
+                    t(`tierNames.${data.plan_tier}`)}{' '}
+                  {t('planSuffix')}
                 </span>
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusColors[statusKey] || statusColors.canceled}`}
@@ -394,7 +408,7 @@ export function BillingTab() {
               <span className="text-muted-foreground text-sm whitespace-nowrap">
                 {t('aiTokensUsed', {
                   used: formatTokenCount(data.ai_tokens_used),
-                  limit: formatTokenCount(data.ai_tokens_limit),
+                  limit: formatTokenCount(effectiveAiTokensLimit),
                 })}
               </span>
             </div>
@@ -417,149 +431,160 @@ export function BillingTab() {
         </div>
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          {PLAN_TIERS.map((tier, idx) => {
-            const plan = PLANS[tier];
-            const isCurrent =
-              data.plan_tier === tier &&
-              !trialExpired &&
-              data.subscription_status !== 'canceled';
-            const isUpgrade = idx > currentTierIndex;
-            const usePortalToSwitch =
-              data.has_stripe_subscription &&
-              data.subscription_status === 'active';
+          {orderedPlans
+            .filter((p) => p.isVisible || data.plan_tier === p.id)
+            .map((plan) => {
+              const tier = plan.id;
+              const idx = PLAN_TIERS.indexOf(tier);
+              const isCurrent =
+                data.plan_tier === tier &&
+                !trialExpired &&
+                data.subscription_status !== 'canceled';
+              const isUpgrade = idx > currentTierIndex;
+              const usePortalToSwitch =
+                data.has_stripe_subscription &&
+                data.subscription_status === 'active';
 
-            const tierName = t(`tierNames.${tier}`);
+              const tierName = plan.name || t(`tierNames.${tier}`);
 
-            const featureRows = [
-              {
-                included: true,
-                label: t('seatsLabel', { count: plan.seatLimit }),
-              },
-              {
-                included: true,
-                label: t('aiAllowanceLabel', {
-                  tokens: formatTokenCount(plan.monthlyAiTokens),
-                }),
-              },
-              {
-                included: plan.features.broadcasts,
-                label: plan.features.broadcasts
-                  ? t('broadcastIncluded', {
-                      count: plan.maxBroadcastRecipients,
-                    })
-                  : t('broadcastExcluded'),
-              },
-              {
-                included: plan.features.social_media,
-                label: plan.features.social_media
-                  ? t('socialIncluded', { count: plan.maxSocialAccounts })
-                  : t('socialExcluded'),
-              },
-              {
-                included: plan.features.ai_drafts,
-                label: t('featureAiDrafts'),
-              },
-              {
-                included: plan.features.ai_auto_reply,
-                label: t('featureAutoReply'),
-              },
-              {
-                included: plan.features.flows,
-                label: t('featureFlows'),
-              },
-              {
-                included: plan.features.api_access,
-                label: t('featureApiAccess'),
-              },
-            ];
+              const featureRows = [
+                {
+                  included: true,
+                  label: t('seatsLabel', { count: plan.seatLimit }),
+                },
+                {
+                  included: true,
+                  label: t('aiAllowanceLabel', {
+                    tokens: formatTokenCount(plan.monthlyAiTokens),
+                  }),
+                },
+                {
+                  included: plan.features.broadcasts,
+                  label: plan.features.broadcasts
+                    ? t('broadcastIncluded', {
+                        count: plan.maxBroadcastRecipients,
+                      })
+                    : t('broadcastExcluded'),
+                },
+                {
+                  included: plan.features.social_media,
+                  label: plan.features.social_media
+                    ? t('socialIncluded', { count: plan.maxSocialAccounts })
+                    : t('socialExcluded'),
+                },
+                {
+                  included: plan.features.ai_drafts,
+                  label: t('featureAiDrafts'),
+                },
+                {
+                  included: plan.features.ai_auto_reply,
+                  label: t('featureAutoReply'),
+                },
+                {
+                  included: plan.features.flows,
+                  label: t('featureFlows'),
+                },
+                {
+                  included: plan.features.api_access,
+                  label: t('featureApiAccess'),
+                },
+              ];
 
-            return (
-              <Card
-                key={tier}
-                className={`flex flex-col ${
-                  isCurrent || highlightedPlan === tier
-                    ? 'border-primary ring-primary/20 ring-1'
-                    : ''
-                }`}
-              >
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <CardTitle className="flex items-center gap-2 text-base">
-                      {tier === 'growth' && (
-                        <Sparkles className="text-primary size-4" />
-                      )}
-                      {tierName}
-                    </CardTitle>
-                    {isCurrent && (
-                      <Badge variant="secondary">{t('currentPlanBadge')}</Badge>
-                    )}
-                  </div>
-                  <CardDescription className="text-xs">
-                    {t(`tierDescriptions.${tier}`)}
-                  </CardDescription>
-                </CardHeader>
-
-                <CardContent className="flex flex-1 flex-col justify-between gap-4">
-                  <ul className="space-y-2 text-xs">
-                    {featureRows.map((item, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        {item.included ? (
-                          <Check className="mt-0.5 size-3.5 shrink-0 text-emerald-500" />
-                        ) : (
-                          <X className="text-muted-foreground/50 mt-0.5 size-3.5 shrink-0" />
+              return (
+                <Card
+                  key={tier}
+                  className={`flex flex-col ${
+                    isCurrent || highlightedPlan === tier
+                      ? 'border-primary ring-primary/20 ring-1'
+                      : ''
+                  }`}
+                >
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <CardTitle className="flex items-center gap-2 text-base">
+                        {plan.isPopular && (
+                          <Sparkles className="text-primary size-4" />
                         )}
-                        <span
-                          className={
-                            item.included
-                              ? 'text-foreground'
-                              : 'text-muted-foreground/70 line-through'
-                          }
-                        >
-                          {item.label}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                        {tierName}
+                      </CardTitle>
+                      {isCurrent && (
+                        <Badge variant="secondary">
+                          {t('currentPlanBadge')}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-foreground text-lg font-semibold">
+                      {formatPlanPrice(plan.monthlyPriceUsd, plan.currency)}
+                      <span className="text-muted-foreground text-xs font-normal">
+                        /mo
+                      </span>
+                    </p>
+                    <CardDescription className="text-xs">
+                      {plan.description || t(`tierDescriptions.${tier}`)}
+                    </CardDescription>
+                  </CardHeader>
 
-                  {isCurrent ? (
-                    <Button variant="outline" disabled className="w-full">
-                      {t('currentPlanBtn')}
-                    </Button>
-                  ) : usePortalToSwitch ? (
-                    <Button
-                      variant={isUpgrade ? 'default' : 'outline'}
-                      onClick={handlePortal}
-                      disabled={actionBusy}
-                      className="w-full"
-                    >
-                      {actionTier === 'portal' && (
-                        <Loader2 className="mr-2 size-4 animate-spin" />
-                      )}
-                      {t('switchInPortal')}
-                    </Button>
-                  ) : (
-                    <Button
-                      variant={
-                        isUpgrade || tier === 'growth' ? 'default' : 'outline'
-                      }
-                      onClick={() => handleCheckout(tier)}
-                      disabled={actionBusy}
-                      className="w-full"
-                    >
-                      {actionTier === tier && (
-                        <Loader2 className="mr-2 size-4 animate-spin" />
-                      )}
-                      {data.subscription_status === 'canceled'
-                        ? t('reactivatePlan', { plan: tierName })
-                        : isUpgrade
-                          ? t('upgradeTo', { plan: tierName })
-                          : t('choosePlan', { plan: tierName })}
-                    </Button>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })}
+                  <CardContent className="flex flex-1 flex-col justify-between gap-4">
+                    <ul className="space-y-2 text-xs">
+                      {featureRows.map((item, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          {item.included ? (
+                            <Check className="mt-0.5 size-3.5 shrink-0 text-emerald-500" />
+                          ) : (
+                            <X className="text-muted-foreground/50 mt-0.5 size-3.5 shrink-0" />
+                          )}
+                          <span
+                            className={
+                              item.included
+                                ? 'text-foreground'
+                                : 'text-muted-foreground/70 line-through'
+                            }
+                          >
+                            {item.label}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    {isCurrent ? (
+                      <Button variant="outline" disabled className="w-full">
+                        {t('currentPlanBtn')}
+                      </Button>
+                    ) : usePortalToSwitch ? (
+                      <Button
+                        variant={isUpgrade ? 'default' : 'outline'}
+                        onClick={handlePortal}
+                        disabled={actionBusy}
+                        className="w-full"
+                      >
+                        {actionTier === 'portal' && (
+                          <Loader2 className="mr-2 size-4 animate-spin" />
+                        )}
+                        {t('switchInPortal')}
+                      </Button>
+                    ) : (
+                      <Button
+                        variant={
+                          isUpgrade || tier === 'growth' ? 'default' : 'outline'
+                        }
+                        onClick={() => handleCheckout(tier)}
+                        disabled={actionBusy}
+                        className="w-full"
+                      >
+                        {actionTier === tier && (
+                          <Loader2 className="mr-2 size-4 animate-spin" />
+                        )}
+                        {data.subscription_status === 'canceled'
+                          ? t('reactivatePlan', { plan: tierName })
+                          : isUpgrade
+                            ? t('upgradeTo', { plan: tierName })
+                            : t('choosePlan', { plan: tierName })}
+                      </Button>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })}
         </div>
       </div>
     </div>

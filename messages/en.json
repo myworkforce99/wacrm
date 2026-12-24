@@ -3842,7 +3842,47 @@
     "confirmKillSwitchDesc": "Disabling \"{service}\" immediately pauses it across all customer workspaces until you re-enable it.",
     "confirmPauseBtn": "Pause Service",
     "confirmRevokeAdminTitle": "Revoke Super Admin Access?",
-    "confirmRevokeAdminDesc": "Remove {email} from platform_admins? They will immediately lose access to /super-admin unless listed in SUPER_ADMIN_EMAILS."
+    "confirmRevokeAdminDesc": "Remove {email} from platform_admins? They will immediately lose access to /super-admin unless listed in SUPER_ADMIN_EMAILS.",
+    "tabPlans": "Plans & Trials",
+    "plansBillingTitle": "Plans & Trial Policy",
+    "plansBillingDesc": "Configure new-user trial expiry rules and pricing, quotas, and Stripe Price IDs across plan tiers.",
+    "saveAllPlansBtn": "Save All Tiers",
+    "trialDefaultsTitle": "New Signup Trial Defaults",
+    "trialDefaultsDesc": "Controls initial plan tier, seat limit, and current_period_end for new signups and rescued solo workspaces.",
+    "saveTrialDefaultsBtn": "Save Trial Policy",
+    "trialModeLabel": "Expiry Behavior",
+    "trialModeDays": "Free trial period (days)",
+    "trialModeNone": "No free trial (immediate paywall)",
+    "trialDurationDaysLabel": "Trial Duration (Days)",
+    "noTrialShort": "0d (No trial)",
+    "defaultTrialTierLabel": "Default Starting Tier",
+    "trialPreviewDays": "New signups start on {tier} ({seats} seats) with a {days}-day trial before payment is required.",
+    "trialPreviewImmediate": "New signups start on {tier} with an already-expired trial and are routed to the billing screen immediately.",
+    "trialNoBackfillHint": "Existing workspaces in the database are never backfilled when these defaults change.",
+    "planPopularFlag": "Popular badge",
+    "planVisibleFlag": "Visible on pricing",
+    "planNameLabel": "Plan Name",
+    "planCurrencyLabel": "Currency (ISO)",
+    "planDescriptionLabel": "Description",
+    "planMonthlyPriceLabel": "Monthly Price",
+    "planSeatLimitLabel": "Seat Limit",
+    "planAiTokensLabel": "Monthly AI Tokens",
+    "planBroadcastCapLabel": "Max Broadcast Recipients",
+    "planSocialCapLabel": "Max Social Accounts",
+    "planSortOrderLabel": "Sort Order",
+    "planStripePriceIdLabel": "Stripe Price ID Override",
+    "planStripeEnvFallback": "Using .env fallback: {id}",
+    "planFeaturesTitle": "Included Features",
+    "featureAiDraftsLabel": "AI Drafts",
+    "featureAiAutoReplyLabel": "AI Auto-Reply",
+    "featureBroadcastsLabel": "Broadcasts",
+    "featureFlowsLabel": "Flows Builder",
+    "featureSocialMediaLabel": "Social Media",
+    "featureApiAccessLabel": "REST API Access",
+    "savePlanTierBtn": "Save Tier",
+    "trialConfigSaved": "New-user trial defaults saved.",
+    "planConfigSaved": "Plan configuration saved.",
+    "applyTierSeatLimit": "Apply tier default ({seats} seats)"
   },
   "BillingPage": {
     "titlePastDue": "Account Past Due",
@@ -3931,17 +3971,17 @@
         "starter": {
           "name": "Starter",
           "desc": "For boutique brokerages getting started with shared WhatsApp lead management.",
-          "price": "$49"
+          "price": "₹2,499"
         },
         "growth": {
           "name": "Growth",
           "desc": "For growing real estate teams automating qualification, broadcasts, and site visits.",
-          "price": "$129"
+          "price": "₹5,999"
         },
         "pro": {
           "name": "Pro",
           "desc": "For high-volume developers needing larger seat capacity and API integrations.",
-          "price": "$299"
+          "price": "₹14,999"
         }
       }
     },
