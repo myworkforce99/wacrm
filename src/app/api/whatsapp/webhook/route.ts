@@ -906,7 +906,7 @@ async function processMessage(
     sendPushToAccount(accountId, {
       title: 'New Lead',
       body: `${contactRecord.name} sent their first message!`,
-      url: `/conversations/${conversation.id}`,
+      url: `/inbox?c=${conversation.id}`,
     }).catch(console.error);
   }
 

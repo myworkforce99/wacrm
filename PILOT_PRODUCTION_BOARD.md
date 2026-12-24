@@ -4,12 +4,6 @@ kanban-plugin: basic
 
 ## To Do
 
-- [ ] **P0: Remove dev VisualSetFloatingToggle from production layout** #p0 #ui
-  - Remove `<VisualSetFloatingToggle />` from `src/app/layout.tsx` (or gate behind `NODE_ENV === 'development'`)
-  - Choose one final visual set (`chat` or `external`) in `src/hooks/use-visual-set.tsx` and delete `temp_wacrm_svgs.js`
-- [ ] **P0: Verify and fix default AI model IDs in `src/lib/ai/defaults.ts`** #p0 #ai
-  - Replace/verify `AI_PROVIDER_DEFAULT_MODEL` (`gemini-3.5-flash-lite`, `gpt-5.4-mini`) against live provider APIs (e.g. `gemini-2.5-flash`, `gpt-4o-mini`)
-  - Update `src/lib/ai/platform.test.ts` if defaults change
 - [ ] **P0: Fix Web Push payload structure and notification click URL** #p0 #push #inbox
   - Change `/conversations/${conversation.id}` in `src/app/api/whatsapp/webhook/route.ts` to `/inbox?contactId=...` (or valid `/inbox` deep link)
   - Align `src/lib/push/index.ts` payload (`{ title, body, data: { url } }`) with `public/sw.js` (`event.notification.data?.url`)
@@ -54,6 +48,12 @@ kanban-plugin: basic
 
 ## Blocked / Human Ops
 
+- [ ] **P0: Verify and fix default AI model IDs in `src/lib/ai/defaults.ts`** #p0 #ai
+  - Replace/verify `AI_PROVIDER_DEFAULT_MODEL` (`gemini-3.5-flash-lite`, `gpt-5.4-mini`) against live provider APIs (e.g. `gemini-2.5-flash`, `gpt-4o-mini`)
+  - Update `src/lib/ai/platform.test.ts` if defaults change
+- [ ] **P0: Remove dev VisualSetFloatingToggle from production layout** #p0 #ui
+  - Remove `<VisualSetFloatingToggle />` from `src/app/layout.tsx` (or gate behind `NODE_ENV === 'development'`)
+  - Choose one final visual set (`chat` or `external`) in `src/hooks/use-visual-set.tsx` and delete `temp_wacrm_svgs.js`
 - [ ] **Ops: Provision Production Supabase Project (Pro tier + Supavisor)** #ops #supabase
   - Apply migrations `001`–`142+`, verify with `supabase/ci/verify-schema.sql` and `supabase/ci/verify-rls-isolation.sql`
   - Configure Auth Site URL, Redirect URL (`https://<domain>/auth/callback`), custom SMTP, and daily backups

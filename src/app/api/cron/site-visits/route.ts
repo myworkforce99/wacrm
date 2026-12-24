@@ -84,6 +84,7 @@ export async function GET(request: Request) {
       sendPushToAccount(visit.account_id, {
         title: 'Visit Reminder (24h)',
         body: `Upcoming visit tomorrow at ${visit.properties?.title || 'property'} for ${visit.contacts?.name || 'client'}`,
+        url: '/site-visits',
       }).catch(console.error);
     }
   }
@@ -136,6 +137,7 @@ export async function GET(request: Request) {
       sendPushToAccount(visit.account_id, {
         title: 'Visit Reminder (2h)',
         body: `Upcoming visit in 2 hours at ${visit.properties?.title || 'property'} for ${visit.contacts?.name || 'client'}`,
+        url: '/site-visits',
       }).catch(console.error);
     }
   }
