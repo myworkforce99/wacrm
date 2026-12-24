@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ConversationsSeriesPoint } from '@/lib/dashboard/types';
+import { formatDate } from '@/lib/date';
 import { IllustratedEmptyState } from '@/components/visuals';
 import { Skeleton } from './skeleton';
 import { cn } from '@/lib/utils';
@@ -362,21 +363,12 @@ function LegendDot({ color, label }: { color: string; label: string }) {
 }
 
 function shortDayLabel(key: string): string {
-  // key is YYYY-MM-DD; return "Apr 17"-style. Using Date with an
-  // appended time avoids timezone-shift surprises across midnight.
-  const [y, m, d] = key.split('-').map(Number);
-  const date = new Date(y, m - 1, d);
-  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  // key is YYYY-MM-DD; return "17 Apr"-style in en-IN.
+  return formatDate(key, 'short');
 }
 
 function longDayLabel(key: string): string {
-  const [y, m, d] = key.split('-').map(Number);
-  const date = new Date(y, m - 1, d);
-  return date.toLocaleDateString(undefined, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
+  return formatDate(key, 'weekdayShort');
 }
 
 /**

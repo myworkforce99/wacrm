@@ -22,6 +22,8 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
+import { dateToIsoDateString, parseDateValue } from '@/lib/date';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -703,8 +705,9 @@ export function SuperAdminClient({
     setEditStatus(tenant.subscription_status);
     setEditTier(tenant.plan_tier);
     setEditSeats(String(tenant.seat_limit));
+    const parsedPeriodEnd = parseDateValue(tenant.current_period_end);
     setEditPeriodEnd(
-      tenant.current_period_end ? tenant.current_period_end.slice(0, 10) : ''
+      parsedPeriodEnd ? dateToIsoDateString(parsedPeriodEnd) : ''
     );
     setEditAiLimit(
       tenant.ai_monthly_token_limit != null
@@ -733,9 +736,13 @@ export function SuperAdminClient({
     setSavingTenant(true);
     try {
       const seats = Math.max(1, Math.floor(Number(editSeats) || 1));
-      const periodIso = editPeriodEnd.trim()
-        ? new Date(`${editPeriodEnd.trim()}T23:59:59.000Z`).toISOString()
+      const parsedPeriod = editPeriodEnd.trim()
+        ? parseDateValue(editPeriodEnd.trim())
         : null;
+      if (parsedPeriod) {
+        parsedPeriod.setHours(23, 59, 59, 999);
+      }
+      const periodIso = parsedPeriod ? parsedPeriod.toISOString() : null;
 
       const res = await fetch(`/api/super-admin/tenants/${savedId}`, {
         method: 'PATCH',
@@ -1680,11 +1687,7 @@ export function SuperAdminClient({
               </div>
               <div className="space-y-1.5">
                 <Label>{t('periodEndLabel')}</Label>
-                <Input
-                  type="date"
-                  value={editPeriodEnd}
-                  onChange={(e) => setEditPeriodEnd(e.target.value)}
-                />
+                <DatePicker value={editPeriodEnd} onChange={setEditPeriodEnd} />
               </div>
             </div>
 

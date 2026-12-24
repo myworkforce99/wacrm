@@ -677,7 +677,7 @@ export function ContactSidebar({
                       {note.note_text}
                     </p>
                     <p className="text-muted-foreground/80 mt-1 text-[10px]">
-                      {format(new Date(note.created_at), 'MMM d, yyyy HH:mm')}
+                      {format(new Date(note.created_at), 'dd MMM yyyy, HH:mm')}
                     </p>
                   </div>
                 ))}

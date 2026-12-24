@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { formatPlanPrice, type PlanFeature } from '@/lib/billing/plans';
+import { formatDateTime } from '@/lib/date';
 import type {
   BillingConfigResponse,
   BillingPlanConfigItem,
@@ -656,10 +657,7 @@ export function PlansBillingTab({
                 <div className="flex items-center justify-between pt-1">
                   <span className="text-muted-foreground text-[11px]">
                     {plan.updated_at
-                      ? new Date(plan.updated_at).toLocaleString('en-IN', {
-                          dateStyle: 'medium',
-                          timeStyle: 'short',
-                        })
+                      ? formatDateTime(plan.updated_at, 'medium')
                       : ''}
                   </span>
                   <Button

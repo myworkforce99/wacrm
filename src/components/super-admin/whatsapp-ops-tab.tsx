@@ -41,6 +41,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { formatDate, formatDateTime } from '@/lib/date';
 import type {
   SocialWatchdogResponse,
   TemplateSyncResponse,
@@ -319,11 +320,23 @@ export function WhatsAppOpsTab({
                     </p>
                     <p>
                       <strong>{t('waRegisteredAtLabel')}:</strong>{' '}
-                      {waDetails.config?.registered_at || '—'}
+                      {waDetails.config?.registered_at
+                        ? formatDateTime(
+                            waDetails.config.registered_at,
+                            'medium',
+                            '—'
+                          )
+                        : '—'}
                     </p>
                     <p>
                       <strong>{t('waSubscribedAtLabel')}:</strong>{' '}
-                      {waDetails.config?.subscribed_apps_at || '—'}
+                      {waDetails.config?.subscribed_apps_at
+                        ? formatDateTime(
+                            waDetails.config.subscribed_apps_at,
+                            'medium',
+                            '—'
+                          )
+                        : '—'}
                     </p>
                     {waDetails.config?.last_registration_error && (
                       <p className="text-destructive">
@@ -487,7 +500,7 @@ export function WhatsAppOpsTab({
                     </p>
                     <p className="text-muted-foreground">
                       {acc.token_expires_at
-                        ? acc.token_expires_at.slice(0, 10)
+                        ? formatDate(acc.token_expires_at, 'medium')
                         : t('socialNoExpiry')}
                     </p>
                   </div>

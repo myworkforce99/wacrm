@@ -266,7 +266,9 @@ function RunCard({
           </div>
           <div className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-2 text-[11px]">
             <span>
-              {t('started', { time: format(new Date(run.started_at), 'PP p') })}
+              {t('started', {
+                time: format(new Date(run.started_at), 'dd MMM yyyy, p'),
+              })}
             </span>
             {run.reprompt_count > 0 && (
               <span>· {t('reprompts', { count: run.reprompt_count })}</span>

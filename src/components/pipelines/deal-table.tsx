@@ -28,6 +28,7 @@ import { BrokerageBadge } from '@/components/pipelines/brokerage-badge';
 import { SourceBadge } from '@/components/ui/source-badge';
 import { avatarColorForName, initialsForName } from '@/lib/avatar-color';
 import { formatCurrency, formatINR } from '@/lib/currency';
+import { dateToIsoDateString, formatDate } from '@/lib/date';
 import {
   Calendar,
   Phone,
@@ -77,7 +78,7 @@ export function DealTable({
     stages.map((s) => [s.id, s])
   );
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = dateToIsoDateString(new Date());
 
   if (deals.length === 0) {
     return (
@@ -260,13 +261,7 @@ export function DealTable({
                               : 'text-foreground'
                           }
                         >
-                          {new Date(
-                            deal.expected_close_date
-                          ).toLocaleDateString('en-IN', {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                          })}
+                          {formatDate(deal.expected_close_date, 'medium')}
                         </span>
                         {isOverdue && (
                           <span title={t('overdue')}>

@@ -31,6 +31,10 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { formatCurrency, formatINR } from '@/lib/currency';
+import {
+  dateToIsoDateString,
+  formatDate as formatIndianDate,
+} from '@/lib/date';
 import { useTranslations } from 'next-intl';
 import { BrokerageBadge } from '@/components/pipelines/brokerage-badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -52,11 +56,7 @@ type ExtendedContact = Contact & {
 };
 
 function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString('en-IN', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  return formatIndianDate(dateStr, 'medium');
 }
 
 export function DealCard({
@@ -72,7 +72,7 @@ export function DealCard({
   const contactLabel =
     deal.contact?.name || deal.contact?.phone || t('noContact');
   const assigneeLabel = deal.assignee?.full_name || null;
-  const today = new Date().toISOString().split('T')[0];
+  const today = dateToIsoDateString(new Date());
   const isOverdue =
     deal.expected_close_date &&
     deal.expected_close_date < today &&

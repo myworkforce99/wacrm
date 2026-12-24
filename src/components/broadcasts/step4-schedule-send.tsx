@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { MessageTemplate } from '@/types';
 import { Button } from '@/components/ui/button';
+import { DateTimePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
+import { formatDateTime } from '@/lib/date';
 import {
   Dialog,
   DialogContent,
@@ -383,16 +385,15 @@ export function Step4ScheduleSend({
               </label>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Input
-                type="datetime-local"
+              <DateTimePicker
                 value={scheduledTime}
                 min={new Date(
                   Date.now() - new Date().getTimezoneOffset() * 60000
                 )
                   .toISOString()
                   .slice(0, 16)}
-                onChange={(e) => setScheduledTime(e.target.value)}
-                className="border-border bg-muted text-foreground max-w-xs font-mono text-xs"
+                onChange={setScheduledTime}
+                className="w-full max-w-sm"
               />
               <span className="text-muted-foreground text-xs">
                 Local Timezone (
@@ -494,7 +495,11 @@ export function Step4ScheduleSend({
                       contacts on{' '}
                       <span className="text-popover-foreground font-medium">
                         {scheduledTime
-                          ? new Date(scheduledTime).toLocaleString()
+                          ? formatDateTime(
+                              scheduledTime,
+                              'medium',
+                              'the selected time'
+                            )
                           : 'the selected time'}
                       </span>
                       .

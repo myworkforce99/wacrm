@@ -36,6 +36,7 @@ import {
   User,
 } from 'lucide-react';
 import { Instagram, Facebook } from '@/components/social/icons';
+import { formatDate, formatDateTime } from '@/lib/date';
 import { toast } from 'sonner';
 
 interface PostHistoryTableProps {
@@ -61,19 +62,8 @@ export function PostHistoryTable({
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
-  const formatDateTime = (dateStr: string) => {
-    try {
-      const d = new Date(dateStr);
-      return d.toLocaleString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-      });
-    } catch {
-      return dateStr;
-    }
-  };
+  const formatScheduledDateTime = (dateStr: string) =>
+    formatDateTime(dateStr, 'short', dateStr);
 
   const handlePublish = async (postId: string) => {
     setPublishingId(postId);
@@ -207,7 +197,7 @@ export function PostHistoryTable({
                   <Clock className="size-3 shrink-0" />
                   <span>
                     {t('table.scheduledFor', {
-                      time: formatDateTime(post.scheduled_at),
+                      time: formatScheduledDateTime(post.scheduled_at),
                     })}
                   </span>
                 </div>
@@ -224,7 +214,7 @@ export function PostHistoryTable({
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center gap-2">
-                  <span>{new Date(post.created_at).toLocaleDateString()}</span>
+                  <span>{formatDate(post.created_at, 'numeric')}</span>
                   {post.creator && (
                     <span className="text-foreground/80 flex items-center gap-1">
                       • <User className="size-3" />
@@ -444,17 +434,17 @@ export function PostHistoryTable({
                           <Clock className="text-primary size-3 shrink-0" />
                           <span>
                             {t('table.scheduledFor', {
-                              time: formatDateTime(post.scheduled_at),
+                              time: formatScheduledDateTime(post.scheduled_at),
                             })}
                           </span>
                         </div>
                         <span className="text-muted-foreground text-[11px]">
-                          {new Date(post.created_at).toLocaleDateString()}
+                          {formatDate(post.created_at, 'numeric')}
                         </span>
                       </div>
                     ) : (
                       <span className="text-muted-foreground">
-                        {new Date(post.created_at).toLocaleDateString()}
+                        {formatDate(post.created_at, 'numeric')}
                       </span>
                     )}
                   </TableCell>

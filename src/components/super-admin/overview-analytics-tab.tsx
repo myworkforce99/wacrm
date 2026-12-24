@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/card';
 import { BarChart } from '@/components/tremor/bar-chart';
 import { formatPlanPrice } from '@/lib/billing/plans';
+import { formatDate } from '@/lib/date';
 import type { AnalyticsResponse } from './types';
 
 interface OverviewAnalyticsTabProps {
@@ -80,11 +81,11 @@ export function OverviewAnalyticsTab({
   const MrrCurrencyIcon = mrrCurrency === 'INR' ? IndianRupee : DollarSign;
   const aiChartData = analytics.ai_daily.map((d) => ({
     ...d,
-    label: d.date.slice(5),
+    label: formatDate(d.date, 'short'),
   }));
   const msgChartData = analytics.messages_daily.map((d) => ({
     ...d,
-    label: d.date.slice(5),
+    label: formatDate(d.date, 'short'),
   }));
 
   const maxTierCount = Math.max(
@@ -417,7 +418,7 @@ export function OverviewAnalyticsTab({
                         <p className="text-muted-foreground text-[11px] capitalize">
                           {ws.plan_tier}
                           {ws.current_period_end
-                            ? ` · ${ws.current_period_end.slice(0, 10)}`
+                            ? ` · ${formatDate(ws.current_period_end, 'medium')}`
                             : ''}
                         </p>
                       </div>

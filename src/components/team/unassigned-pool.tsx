@@ -16,6 +16,7 @@ import { SourceBadge } from '@/components/ui/source-badge';
 import Link from 'next/link';
 import { vibrate } from '@/lib/utils/vibrate';
 import { formatPhoneDisplay } from '@/lib/whatsapp/phone-utils';
+import { formatDate } from '@/lib/date';
 import { useQueryClient } from '@tanstack/react-query';
 
 type UnassignedLead = {
@@ -201,7 +202,7 @@ export function UnassignedPool() {
                     {formatPhoneDisplay(lead.phone)}
                   </span>
                 )}
-                <span>{new Date(lead.created_at).toLocaleDateString()}</span>
+                <span>{formatDate(lead.created_at, 'numeric')}</span>
               </p>
             </div>
 

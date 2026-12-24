@@ -31,6 +31,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Instagram, Facebook } from '@/components/social/icons';
+import { formatDateTime as formatIndianDateTime } from '@/lib/date';
 import { toast } from 'sonner';
 
 interface PostPreviewDialogProps {
@@ -64,18 +65,7 @@ export function PostPreviewDialog({
 
   const formatDateTime = (dateStr?: string | null) => {
     if (!dateStr) return '';
-    try {
-      const d = new Date(dateStr);
-      return d.toLocaleString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-      });
-    } catch {
-      return dateStr;
-    }
+    return formatIndianDateTime(dateStr, 'medium', dateStr);
   };
 
   const handlePublishNow = async () => {

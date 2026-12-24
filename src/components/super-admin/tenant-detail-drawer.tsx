@@ -28,6 +28,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { formatDate, formatDateTime } from '@/lib/date';
 import type { TenantDetailResponse, TenantItem } from './types';
 
 interface TenantDetailDrawerProps {
@@ -358,7 +359,11 @@ export function TenantDetailDrawer({
                       </span>{' '}
                       <span className="font-medium">
                         {detail.tenant.current_period_end
-                          ? detail.tenant.current_period_end.slice(0, 10)
+                          ? formatDate(
+                              detail.tenant.current_period_end,
+                              'medium',
+                              '—'
+                            )
                           : '—'}
                       </span>
                     </div>
@@ -482,7 +487,8 @@ export function TenantDetailDrawer({
                               {inv.label || inv.id.slice(0, 8)}
                             </p>
                             <p className="text-muted-foreground">
-                              {t('expiresLabel')}: {inv.expires_at.slice(0, 10)}
+                              {t('expiresLabel')}:{' '}
+                              {formatDate(inv.expires_at, 'medium')}
                             </p>
                           </div>
                           <Badge variant="outline" className="capitalize">
@@ -648,7 +654,7 @@ export function TenantDetailDrawer({
                             {log.action}
                           </span>
                           <span className="text-muted-foreground text-[11px]">
-                            {log.created_at.slice(0, 19).replace('T', ' ')}
+                            {formatDateTime(log.created_at, 'medium')}
                           </span>
                         </div>
                         <p className="text-muted-foreground text-[11px]">

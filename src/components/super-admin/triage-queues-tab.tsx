@@ -40,6 +40,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { formatDateTime } from '@/lib/date';
 import type {
   CronJobName,
   CronRunResponse,
@@ -420,7 +421,10 @@ export function TriageQueuesTab({
                         </div>
                         <p className="text-muted-foreground">
                           {t('flowLastAdvanced', {
-                            time: run.last_advanced_at.slice(0, 16),
+                            time: formatDateTime(
+                              run.last_advanced_at,
+                              'medium'
+                            ),
                             reprompts: run.reprompt_count,
                           })}
                         </p>
@@ -495,7 +499,7 @@ export function TriageQueuesTab({
                           </span>
                         </div>
                         <p className="text-muted-foreground">
-                          run_at: {item.run_at.slice(0, 19)}
+                          run_at: {formatDateTime(item.run_at, 'medium')}
                         </p>
                       </div>
                       <div className="flex shrink-0 flex-wrap gap-2">
@@ -725,7 +729,7 @@ export function TriageQueuesTab({
                       </p>
                     </div>
                     <span className="text-muted-foreground shrink-0">
-                      {f.created_at.slice(0, 16)}
+                      {formatDateTime(f.created_at, 'medium')}
                     </span>
                   </div>
                 ))}
@@ -835,7 +839,8 @@ export function TriageQueuesTab({
                     <div className="flex items-center justify-between gap-2">
                       <Badge variant="outline">{ev.event_type}</Badge>
                       <span className="text-muted-foreground">
-                        {ev.node_key || '—'} · {ev.created_at.slice(0, 19)}
+                        {ev.node_key || '—'} ·{' '}
+                        {formatDateTime(ev.created_at, 'medium')}
                       </span>
                     </div>
                     {Object.keys(ev.payload).length > 0 && (

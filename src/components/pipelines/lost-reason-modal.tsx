@@ -30,7 +30,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Input } from '@/components/ui/input';
+import { DatePicker } from '@/components/ui/date-picker';
+import { dateToIsoDateString } from '@/lib/date';
 import { Loader2, CheckCircle2, Circle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -173,12 +174,11 @@ export function LostReasonModal({
             <Label className="text-muted-foreground">
               {t('reEngageLabel')}
             </Label>
-            <Input
-              type="date"
+            <DatePicker
               value={reEngageOn}
-              onChange={(e) => setReEngageOn(e.target.value)}
-              min={new Date().toISOString().split('T')[0]}
-              className="border-border bg-muted text-foreground h-9 text-xs"
+              onChange={setReEngageOn}
+              min={dateToIsoDateString(new Date())}
+              inputClassName="border-border bg-muted text-foreground h-9 text-xs"
             />
             <p className="text-muted-foreground text-[11px]">
               {t('reEngageHint')}

@@ -18,6 +18,7 @@ import { useCan } from '@/hooks/use-can';
 import { GatedButton } from '@/components/ui/gated-button';
 import { getBroadcastStatus } from '@/lib/broadcast-status';
 import { useTranslations } from 'next-intl';
+import { formatDate } from '@/lib/date';
 import { PullToRefresh } from '@/components/layout/pull-to-refresh';
 
 /**
@@ -293,7 +294,7 @@ export default function BroadcastsPage() {
                         </span>
                       </TableCell>
                       <TableCell className="text-muted-foreground hidden sm:table-cell">
-                        {new Date(broadcast.created_at).toLocaleDateString()}
+                        {formatDate(broadcast.created_at, 'numeric')}
                       </TableCell>
                     </TableRow>
                   );

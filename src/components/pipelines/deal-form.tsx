@@ -42,6 +42,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -112,6 +113,7 @@ export function DealForm({
     register,
     handleSubmit,
     reset,
+    setValue,
     control,
     formState: { errors },
   } = useForm<DealFormValues>({
@@ -134,6 +136,10 @@ export function DealForm({
   const currency = currencyWatch || defaultCurrency;
   const title = useWatch({ control, name: 'title' });
   const stageId = useWatch({ control, name: 'stage_id' });
+  const expectedCloseDate = useWatch({
+    control,
+    name: 'expected_close_date',
+  });
 
   // Reset the form fields every time the sheet opens or its input props change
   useEffect(() => {
@@ -693,10 +699,15 @@ export function DealForm({
                 <Label className="text-muted-foreground">
                   {t('expectedCloseDate')}
                 </Label>
-                <Input
-                  type="date"
-                  {...register('expected_close_date')}
-                  className="border-border bg-muted text-foreground"
+                <DatePicker
+                  value={expectedCloseDate || ''}
+                  onChange={(next) =>
+                    setValue('expected_close_date', next, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                  }
+                  inputClassName="border-border bg-muted text-foreground"
                 />
               </div>
 

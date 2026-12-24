@@ -130,7 +130,7 @@ function formatDateSeparator(
   const date = new Date(dateStr);
   if (isToday(date)) return t('today');
   if (isYesterday(date)) return t('yesterday');
-  return format(date, 'MMMM d, yyyy');
+  return format(date, 'dd MMMM yyyy');
 }
 
 type FlatThreadItem =

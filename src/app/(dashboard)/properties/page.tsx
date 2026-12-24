@@ -22,6 +22,7 @@ import { PropertyPlaceholder } from '@/components/visuals';
 import { useAuth } from '@/hooks/use-auth';
 import { canManageMembers } from '@/lib/auth/roles';
 import { formatINR } from '@/lib/currency';
+import { parseDateValue } from '@/lib/date';
 import { PullToRefresh } from '@/components/layout/pull-to-refresh';
 import { PageHeader } from '@/components/layout/page-header';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -351,9 +352,9 @@ function PropertiesPageInner() {
         <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-semibold text-amber-600 ring-1 ring-amber-500/20 dark:text-amber-400">
           <Clock className="size-3" />
           {t('statUnderConst')}
-          {date && (
+          {date && parseDateValue(date) && (
             <span className="text-[10px] opacity-80">
-              ({new Date(date).getFullYear()})
+              ({parseDateValue(date)!.getFullYear()})
             </span>
           )}
         </span>

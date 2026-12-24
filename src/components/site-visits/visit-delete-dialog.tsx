@@ -55,7 +55,7 @@ export function VisitDeleteDialog({
   const leadName =
     visit.contact?.name || visit.contact?.phone || t('fallbackLead');
   const formattedDate = visit.scheduled_at
-    ? format(new Date(visit.scheduled_at), 'PPP · p')
+    ? format(new Date(visit.scheduled_at), 'dd MMM yyyy · p')
     : '—';
 
   async function handleDelete() {

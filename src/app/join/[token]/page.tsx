@@ -53,6 +53,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { createClient } from '@/lib/supabase/client';
+import { formatDate } from '@/lib/date';
 
 interface PeekOk {
   ok: true;
@@ -298,11 +299,7 @@ export default function JoinPage() {
       <CardDescription className="text-muted-foreground">
         {t.rich('joinAs', {
           role: tRoles(peek.role),
-          date: new Date(peek.expires_at).toLocaleDateString(undefined, {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-          }),
+          date: formatDate(peek.expires_at, 'medium'),
           badge: (chunks) => (
             <span className="text-foreground inline-flex items-center gap-1">
               <ShieldCheck className="text-primary size-3.5" />

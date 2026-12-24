@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { formatCurrency, formatINR, formatINRRange } from '@/lib/currency';
+import { formatTime } from '@/lib/date';
 import {
   Users,
   Calendar,
@@ -755,10 +756,7 @@ export default function DashboardPage() {
                 />
               ) : (
                 todayVisits.map((v) => {
-                  const time = new Date(v.scheduled_at).toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  });
+                  const time = formatTime(v.scheduled_at);
                   const isActionable =
                     v.status === 'pending' || v.status === 'confirmed';
 

@@ -25,6 +25,7 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { useTranslations } from 'next-intl';
+import { formatDate } from '@/lib/date';
 
 interface DocSummary {
   id: string;
@@ -386,16 +387,7 @@ export function AiKnowledgeCard({
                             </h4>
                           </div>
                           <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-[11px]">
-                            <span>
-                              {new Date(doc.updated_at).toLocaleDateString(
-                                undefined,
-                                {
-                                  year: 'numeric',
-                                  month: 'short',
-                                  day: 'numeric',
-                                }
-                              )}
-                            </span>
+                            <span>{formatDate(doc.updated_at, 'medium')}</span>
                             <span>•</span>
                             <span className="text-muted-foreground font-mono">
                               {t('chunkCount', { count: estimatedChunks })}

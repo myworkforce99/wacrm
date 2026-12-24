@@ -23,6 +23,7 @@ import {
   Eye,
 } from 'lucide-react';
 import { Instagram, Facebook } from '@/components/social/icons';
+import { formatDate, formatTime } from '@/lib/date';
 import { toast } from 'sonner';
 
 interface PostCalendarProps {
@@ -86,10 +87,7 @@ export function PostCalendar({
   const month = currentDate.getMonth();
 
   const monthName = useMemo(() => {
-    return currentDate.toLocaleString(undefined, {
-      month: 'long',
-      year: 'numeric',
-    });
+    return formatDate(currentDate, 'monthYear');
   }, [currentDate]);
 
   const calendarDays = useMemo(() => {
@@ -360,15 +358,7 @@ export function PostCalendar({
             <div className="flex items-center justify-between border-b pb-3">
               <div>
                 <h3 className="text-foreground text-sm font-semibold">
-                  {new Date(selectedDate + 'T00:00:00').toLocaleDateString(
-                    undefined,
-                    {
-                      weekday: 'long',
-                      month: 'long',
-                      day: 'numeric',
-                      year: 'numeric',
-                    }
-                  )}
+                  {formatDate(selectedDate, 'weekdayLong')}
                 </h3>
                 <p className="text-muted-foreground text-xs">
                   {t('calendar.postsCount', {
@@ -441,15 +431,7 @@ export function PostCalendar({
                         {post.scheduled_at && (
                           <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
                             <Clock className="text-primary size-3 shrink-0" />
-                            <span>
-                              {new Date(post.scheduled_at).toLocaleTimeString(
-                                undefined,
-                                {
-                                  hour: 'numeric',
-                                  minute: '2-digit',
-                                }
-                              )}
-                            </span>
+                            <span>{formatTime(post.scheduled_at)}</span>
                             {isPendingDraft && (
                               <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400">
                                 {t('calendar.pendingApproval')}
@@ -526,12 +508,7 @@ export function PostCalendar({
       <div className="space-y-4 md:hidden">
         {upcomingGroupedPosts.length > 0 ? (
           upcomingGroupedPosts.map((group) => {
-            const dateObj = new Date(group.dateStr + 'T00:00:00');
-            const dateHeading = dateObj.toLocaleDateString(undefined, {
-              weekday: 'short',
-              month: 'short',
-              day: 'numeric',
-            });
+            const dateHeading = formatDate(group.dateStr, 'weekdayShort');
 
             return (
               <div key={group.dateStr} className="space-y-2">
@@ -592,12 +569,7 @@ export function PostCalendar({
                             <Clock className="text-primary size-3 shrink-0" />
                             <span>
                               {post.scheduled_at
-                                ? new Date(
-                                    post.scheduled_at
-                                  ).toLocaleTimeString(undefined, {
-                                    hour: 'numeric',
-                                    minute: '2-digit',
-                                  })
+                                ? formatTime(post.scheduled_at)
                                 : ''}
                             </span>
                             {isPendingDraft && (

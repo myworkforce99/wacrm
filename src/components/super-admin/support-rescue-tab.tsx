@@ -44,6 +44,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { formatDate } from '@/lib/date';
 import type {
   PortalDebuggerResponse,
   SupportUsersResponse,
@@ -377,7 +378,7 @@ export function SupportRescueTab({
                           </div>
                           <p className="text-muted-foreground truncate">
                             {inv.label || inv.id.slice(0, 8)} ·{' '}
-                            {inv.expires_at.slice(0, 10)}
+                            {formatDate(inv.expires_at, 'medium')}
                           </p>
                         </div>
                         <div className="flex shrink-0 gap-1.5">

@@ -35,6 +35,7 @@ import {
   SheetDescription,
 } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
+import { DateTimePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -790,12 +791,10 @@ export function ScheduleVisitSheet({
                   ))}
                 </div>
 
-                <Input
-                  type="datetime-local"
+                <DateTimePicker
                   value={scheduledAt}
-                  onChange={(e) => setScheduledAt(e.target.value)}
+                  onChange={setScheduledAt}
                   required
-                  className="border-border bg-muted/40 text-foreground h-9 text-xs"
                 />
               </div>
 

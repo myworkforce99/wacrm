@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
+import { DateTimePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from './skeleton';
 import { Task } from '@/types';
@@ -134,7 +135,7 @@ export function TasksWidget({
     if (d < new Date()) {
       return t('dueAgo', { time: formatDistanceToNow(d) });
     }
-    return t('dueAt', { date: format(d, 'MMM d, h:mm a') });
+    return t('dueAt', { date: format(d, 'dd MMM, h:mm a') });
   }
 
   if (loading) return <Skeleton className="h-64 w-full" />;
@@ -219,12 +220,11 @@ export function TasksWidget({
           placeholder={t('placeholder')}
           className="text-foreground min-w-0 flex-1 text-xs sm:text-sm"
         />
-        <div className="flex items-center gap-2">
-          <Input
-            type="datetime-local"
+        <div className="flex flex-wrap items-center gap-2">
+          <DateTimePicker
             value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
-            className="text-muted-foreground w-full text-xs sm:w-[170px]"
+            onChange={setDueDate}
+            className="min-w-0 flex-1"
           />
           <Button
             type="submit"

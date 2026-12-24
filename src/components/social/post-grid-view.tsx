@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { SocialPost } from '@/types';
 import { PostStatusBadge } from './post-status-badge';
 import { Instagram, Facebook } from '@/components/social/icons';
+import { formatDate } from '@/lib/date';
 import { Image as ImageIcon, Eye, Clock, User } from 'lucide-react';
 
 interface PostGridViewProps {
@@ -97,18 +98,10 @@ export function PostGridView({ posts, onSelectPost }: PostGridViewProps) {
                 {post.scheduled_at ? (
                   <span className="text-primary flex items-center gap-1 font-medium">
                     <Clock className="size-3" />
-                    <span>
-                      {new Date(post.scheduled_at).toLocaleDateString(
-                        undefined,
-                        {
-                          month: 'short',
-                          day: 'numeric',
-                        }
-                      )}
-                    </span>
+                    <span>{formatDate(post.scheduled_at, 'short')}</span>
                   </span>
                 ) : (
-                  <span>{new Date(post.created_at).toLocaleDateString()}</span>
+                  <span>{formatDate(post.created_at, 'numeric')}</span>
                 )}
 
                 {post.creator && (

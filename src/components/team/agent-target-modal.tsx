@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { Loader2, Target, Calendar } from 'lucide-react';
+import { formatDate } from '@/lib/date';
 import type { AgentPerformance } from '@/lib/dashboard/types';
 
 interface AgentTargetModalProps {
@@ -43,10 +44,7 @@ export function AgentTargetModal({
 
   if (!agent) return null;
 
-  const currentMonthName = new Date().toLocaleString('default', {
-    month: 'long',
-    year: 'numeric',
-  });
+  const currentMonthName = formatDate(new Date(), 'monthYear');
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();

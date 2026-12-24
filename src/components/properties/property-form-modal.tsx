@@ -29,6 +29,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -600,11 +601,16 @@ export function PropertyFormModal({
                   <Calendar className="text-muted-foreground size-3" />
                   {t('labelPossessionDate')}
                 </Label>
-                <Input
+                <DatePicker
                   id="prop-possession-date"
-                  type="date"
-                  {...register('possession_date')}
-                  className="h-9 text-xs"
+                  value={watch('possession_date') || ''}
+                  onChange={(next) =>
+                    setValue('possession_date', next, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                  }
+                  inputClassName="h-9 text-xs"
                 />
               </div>
             </div>

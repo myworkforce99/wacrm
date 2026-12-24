@@ -23,6 +23,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useQueryClient } from '@tanstack/react-query';
 import { formatCurrency, formatINR, formatINRRange } from '@/lib/currency';
 import { formatPhoneDisplay } from '@/lib/whatsapp/phone-utils';
+import { formatDateTime } from '@/lib/date';
 import { toast } from 'sonner';
 import type {
   Contact,
@@ -1678,11 +1679,7 @@ export function ContactDetailView({
                         <span className="font-medium">{record.reason}</span>
                       </span>
                       <span>
-                        {new Date(record.created_at).toLocaleDateString()}{' '}
-                        {new Date(record.created_at).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
+                        {formatDateTime(record.created_at, 'numeric')}
                       </span>
                     </div>
                   </div>

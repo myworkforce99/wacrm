@@ -246,7 +246,7 @@ function VisitCard({
     : isVisitTomorrow
       ? 'TMR'
       : dateObj
-        ? format(dateObj, 'MMM d')
+        ? format(dateObj, 'dd MMM')
         : '—';
   const timeLabel = dateObj ? format(dateObj, 'h:mm') : '—';
   const ampm = dateObj ? format(dateObj, 'a') : '';
@@ -527,7 +527,7 @@ function MobileVisitCard({
     : isVisitTomorrow
       ? 'TMR'
       : dateObj
-        ? format(dateObj, 'MMM d')
+        ? format(dateObj, 'dd MMM')
         : '—';
   const timeLabel = dateObj ? format(dateObj, 'p') : '—';
   const statusLabel = statusLabels[visit.status] ?? visit.status;
@@ -1654,7 +1654,7 @@ export default function SiteVisitsPage() {
                               <div className="flex items-center gap-1.5">
                                 <span className="text-foreground text-xs font-semibold">
                                   {dateObj
-                                    ? format(dateObj, 'MMM d, yyyy')
+                                    ? format(dateObj, 'dd MMM yyyy')
                                     : '—'}
                                 </span>
                                 {isVisitToday ? (

@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getBroadcastStatus, getRecipientStatus } from '@/lib/broadcast-status';
+import { formatDate, formatDateTime } from '@/lib/date';
 import { useTranslations } from 'next-intl';
 
 interface StatCardProps {
@@ -381,7 +382,7 @@ export default function BroadcastDetailPage() {
               <span>-</span>
               <span>
                 {t('createdAt', {
-                  date: new Date(broadcast.created_at).toLocaleDateString(),
+                  date: formatDate(broadcast.created_at, 'numeric'),
                 })}
               </span>
             </div>
@@ -655,17 +656,21 @@ export default function BroadcastDetailPage() {
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {recipient.sent_at
-                          ? new Date(recipient.sent_at).toLocaleString()
+                          ? formatDateTime(recipient.sent_at, 'numeric', '-')
                           : '-'}
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {recipient.delivered_at
-                          ? new Date(recipient.delivered_at).toLocaleString()
+                          ? formatDateTime(
+                              recipient.delivered_at,
+                              'numeric',
+                              '-'
+                            )
                           : '-'}
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {recipient.read_at
-                          ? new Date(recipient.read_at).toLocaleString()
+                          ? formatDateTime(recipient.read_at, 'numeric', '-')
                           : '-'}
                       </TableCell>
                       <TableCell className="max-w-xs truncate text-xs text-red-400">

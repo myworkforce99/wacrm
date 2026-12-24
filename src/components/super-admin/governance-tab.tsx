@@ -41,6 +41,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { formatDateTime } from '@/lib/date';
 import type {
   DataDeletionRequestItem,
   PlatformAdminItem,
@@ -508,7 +509,7 @@ export function GovernanceTab({
                         {log.action}
                       </Badge>
                       <span className="text-muted-foreground">
-                        {log.created_at.slice(0, 19)}
+                        {formatDateTime(log.created_at, 'medium')}
                       </span>
                     </div>
                     <p className="text-foreground">

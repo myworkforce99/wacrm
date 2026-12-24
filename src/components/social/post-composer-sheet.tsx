@@ -36,7 +36,9 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Textarea } from '@/components/ui/textarea';
+import { formatDateTime } from '@/lib/date';
 import {
   Select,
   SelectContent,
@@ -152,12 +154,7 @@ export function PostComposerSheet({
     try {
       const d = parseLocalDateTime(dateStr) ?? new Date(dateStr);
       if (Number.isNaN(d.getTime())) return dateStr;
-      return d.toLocaleString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-      });
+      return formatDateTime(d, 'short', dateStr);
     } catch {
       return dateStr;
     }
@@ -1061,18 +1058,18 @@ export function PostComposerSheet({
                     <Calendar className="size-3" />
                     {t('composer.scheduleDate')}
                   </label>
-                  <input
+                  <DatePicker
                     id={scheduleDateId}
-                    type="date"
                     min={toLocalDateString(new Date())}
                     value={scheduleDate}
-                    onClick={(e) => openNativePicker(e.currentTarget)}
-                    onChange={(e) =>
+                    onChange={(nextDate) =>
                       setScheduledAt(
-                        combineLocalDateAndTime(e.target.value, scheduleTime)
+                        nextDate
+                          ? combineLocalDateAndTime(nextDate, scheduleTime)
+                          : ''
                       )
                     }
-                    className="border-border bg-background text-foreground focus:ring-ring focus:border-ring w-full rounded-md border px-3 py-2 text-sm shadow-xs focus:ring-1 focus:outline-hidden"
+                    inputClassName="border-border bg-background text-foreground shadow-xs"
                   />
                 </div>
 
