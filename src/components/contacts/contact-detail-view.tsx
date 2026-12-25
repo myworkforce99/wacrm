@@ -1512,11 +1512,11 @@ export function ContactDetailView({
                           className="border-input bg-background hover:bg-accent hover:text-accent-foreground inline-flex h-7.5 items-center justify-center rounded-md border px-2.5 text-xs font-medium shadow-xs transition-colors disabled:pointer-events-none disabled:opacity-50"
                         >
                           <Zap className="mr-1 size-3.5 text-emerald-500" />
-                          Cost Sheet
+                          {t('costSheetLabel')}
                         </TooltipTrigger>
                         {!hasCostSheet && (
                           <TooltipContent>
-                            Set up your Cost Sheet in Settings -&gt; Cost Sheet
+                            {t('costSheetSetupHint')}
                           </TooltipContent>
                         )}
                       </Tooltip>

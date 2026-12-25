@@ -85,6 +85,7 @@ interface NavItem {
   href: string;
   labelKey: string;
   icon: typeof LayoutDashboard;
+  group: 'sales' | 'growth' | 'admin';
   /**
    * When true, only visible to owner and admin roles.
    */
@@ -96,41 +97,58 @@ const navItems: NavItem[] = [
     href: '/dashboard',
     labelKey: 'dashboard',
     icon: LayoutDashboard,
+    group: 'sales',
   },
-  { href: '/contacts', labelKey: 'contacts', icon: Users },
+  { href: '/inbox', labelKey: 'inbox', icon: MessageSquare, group: 'sales' },
+  { href: '/contacts', labelKey: 'contacts', icon: Users, group: 'sales' },
   {
     href: '/site-visits',
     labelKey: 'visits',
     icon: CalendarCheck,
+    group: 'sales',
   },
-  { href: '/pipelines', labelKey: 'pipelines', icon: GitBranch },
-  { href: '/inbox', labelKey: 'inbox', icon: MessageSquare },
-  { href: '/broadcasts', labelKey: 'broadcasts', icon: Radio },
   {
-    href: '/integrations',
-    labelKey: 'integrations',
-    icon: Plug,
-    adminOnly: true,
+    href: '/pipelines',
+    labelKey: 'pipelines',
+    icon: GitBranch,
+    group: 'sales',
   },
+  {
+    href: '/properties',
+    labelKey: 'properties',
+    icon: Building,
+    group: 'sales',
+  },
+  { href: '/broadcasts', labelKey: 'broadcasts', icon: Radio, group: 'growth' },
+  { href: '/automations', labelKey: 'automations', icon: Zap, group: 'growth' },
+  { href: '/flows', labelKey: 'flows', icon: Workflow, group: 'growth' },
+  { href: '/agents', labelKey: 'aiAgents', icon: Bot, group: 'growth' },
   {
     href: '/social-media',
     labelKey: 'socialMedia',
     icon: Share2,
+    group: 'growth',
   },
-  { href: '/automations', labelKey: 'automations', icon: Zap },
   {
-    href: '/flows',
-    labelKey: 'flows',
-    icon: Workflow,
+    href: '/integrations',
+    labelKey: 'integrations',
+    icon: Plug,
+    group: 'growth',
+    adminOnly: true,
   },
-  { href: '/agents', labelKey: 'aiAgents', icon: Bot },
-  { href: '/properties', labelKey: 'properties', icon: Building },
   {
     href: '/team',
     labelKey: 'team',
     icon: UsersRound,
+    group: 'admin',
     adminOnly: true,
   },
+];
+
+const NAV_GROUPS: Array<{ id: NavItem['group']; labelKey: string }> = [
+  { id: 'sales', labelKey: 'groupSales' },
+  { id: 'growth', labelKey: 'groupGrowth' },
+  { id: 'admin', labelKey: 'groupAdmin' },
 ];
 
 const bottomNavItems = [
@@ -272,42 +290,55 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
 
         {/* Main navigation */}
         <nav className="flex-1 overflow-y-auto px-3 py-4">
-          <ul className="flex flex-col gap-1">
-            {navItems.map((item) => {
-              if (
-                item.adminOnly &&
-                (!accountRole || !canEditSettings(accountRole))
-              ) {
-                return null;
-              }
-
-              const isActive =
-                pathname === item.href ||
-                (item.href !== '/dashboard' && pathname.startsWith(item.href));
+          <div className="space-y-4">
+            {NAV_GROUPS.map((group) => {
+              const items = navItems.filter(
+                (item) =>
+                  item.group === group.id &&
+                  (!item.adminOnly ||
+                    (accountRole && canEditSettings(accountRole)))
+              );
+              if (items.length === 0) return null;
 
               return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className={cn(
-                      'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                      isActive
-                        ? 'bg-primary/10 text-primary'
-                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                    )}
-                  >
-                    <item.icon className="h-4 w-4 shrink-0" />
-                    <span>{t(item.labelKey as string)}</span>
-                    {item.href === '/inbox' && totalUnread > 0 && (
-                      <span className="bg-primary ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white">
-                        {totalUnread > 99 ? '99+' : totalUnread}
-                      </span>
-                    )}
-                  </Link>
-                </li>
+                <div key={group.id}>
+                  <p className="text-muted-foreground/80 px-3 pb-1.5 text-[10px] font-semibold tracking-wider uppercase">
+                    {t(group.labelKey)}
+                  </p>
+                  <ul className="flex flex-col gap-1">
+                    {items.map((item) => {
+                      const isActive =
+                        pathname === item.href ||
+                        (item.href !== '/dashboard' &&
+                          pathname.startsWith(item.href));
+
+                      return (
+                        <li key={item.href}>
+                          <Link
+                            href={item.href}
+                            className={cn(
+                              'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                              isActive
+                                ? 'bg-primary/10 text-primary'
+                                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                            )}
+                          >
+                            <item.icon className="h-4 w-4 shrink-0" />
+                            <span>{t(item.labelKey as string)}</span>
+                            {item.href === '/inbox' && totalUnread > 0 && (
+                              <span className="bg-primary ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white">
+                                {totalUnread > 99 ? '99+' : totalUnread}
+                              </span>
+                            )}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
               );
             })}
-          </ul>
+          </div>
 
           <div className="border-border my-4 border-t" />
 

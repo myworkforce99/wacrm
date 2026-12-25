@@ -20,7 +20,9 @@
     "errors": {
       "authCallbackFailed": "로그인 또는 인증 링크를 확인할 수 없거나 만료되었습니다. 다시 시도해 주세요.",
       "genericAuthError": "로그인을 완료할 수 없습니다. 다시 시도해 주세요."
-    }
+    },
+    "continueWithGoogle": "Google로 계속하기",
+    "orContinueWithEmail": "또는 이메일로 계속하기"
   },
   "Sidebar": {
     "title": "부동산 WhatsApp CRM",
@@ -59,7 +61,10 @@
     "availabilityOffline": "응대 불가 상태로 변경되었습니다",
     "availabilityError": "상태 업데이트에 실패했습니다",
     "helpAndSupport": "도움말 및 지원",
-    "superAdminConsole": "슈퍼 관리자 콘솔"
+    "superAdminConsole": "슈퍼 관리자 콘솔",
+    "groupSales": "일일 영업",
+    "groupGrowth": "마케팅 및 자동화",
+    "groupAdmin": "팀 및 관리"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -174,7 +179,18 @@
       "call": "전화",
       "chat": "채팅",
       "pickup": "픽업: {location}",
-      "refresh": "대시보드 새로고침"
+      "refresh": "대시보드 새로고침",
+      "pipelineSubtitlePrefix": "오늘의 부동산 영업 파이프라인 현황입니다.",
+      "teamAdminOnlyNotice": "팀 관리 기능은 관리자 및 소유자만 사용할 수 있습니다.",
+      "wonDealsThisMonth": "성사 거래 (30일)",
+      "wonDealsSubtitle": "{count}건 성사 • {lost}건 이탈",
+      "bookingConversion": "성사율 {rate}%",
+      "whatsappHealthConnected": "WhatsApp 연결됨",
+      "whatsappHealthDisconnected": "WhatsApp 연결 끊김",
+      "whatsappFailedCount": "24시간 실패 {count}건",
+      "whatsappAllDelivered": "전송 상태 정상 (24시간)",
+      "scopeMyData": "내 담당 리드 및 거래",
+      "scopeTeamData": "에이전시 전체 지표"
     },
     "quickActions": {
       "newContact": "새 연락처",
@@ -242,6 +258,18 @@
     },
     "emptyState": {
       "title": "아직 데이터가 충분하지 않습니다"
+    },
+    "sourceRoi": {
+      "title": "유입 채널별 ROI",
+      "description": "포털 및 광고 채널별 리드, 방문, 계약 금액 성과입니다.",
+      "colSource": "유입 채널",
+      "colLeads": "리드",
+      "colVisits": "방문",
+      "colWon": "성사",
+      "colValue": "파이프라인 가치",
+      "emptyTitle": "아직 채널 성과 데이터가 없습니다",
+      "emptyHint": "연동 페이지에서 부동산 포털이나 Meta 리드 광고를 연결해 보세요.",
+      "connectPortals": "포털 연결하기"
     }
   },
   "Inbox": {
@@ -637,8 +665,8 @@
       "nameLabel": "이름",
       "namePlaceholder": "홍길동",
       "phoneLabel": "전화번호",
-      "phonePlaceholder": "+1234567890",
-      "phoneHint": "국가 코드를 포함하세요. 예: 미국은 +1",
+      "phonePlaceholder": "98765 43210",
+      "phoneHint": "기본 국가 코드 +91을 사용하거나 다른 국가 코드를 선택하세요.",
       "emailLabel": "이메일",
       "emailPlaceholder": "jane@example.com",
       "companyLabel": "회사",
@@ -678,7 +706,7 @@
       "loadingTags": "태그를 불러오는 중...",
       "noTagsAvailable": "사용 가능한 태그가 없습니다. 설정에서 태그를 만드세요.",
       "phoneRequired": "전화번호는 필수입니다",
-      "phoneNeedsCountryCode": "국가 코드를 포함하세요. 번호는 +로 시작해야 합니다 (예: +14155550123)",
+      "phoneNeedsCountryCode": "유효한 휴대폰 번호 또는 국가 코드를 입력하세요 (예: +919876543210)",
       "propertyTypeLabel": "선호 부동산 유형",
       "propertyTypePlaceholder": "부동산 유형 선택...",
       "intentLabel": "구매 목적",
@@ -692,7 +720,9 @@
       "saveChanges": "변경사항 저장",
       "editingLead": "리드 수정 중",
       "newLead": "새 리드",
-      "requiredHint": "* 표시된 항목은 필수 입력 사항입니다"
+      "requiredHint": "* 표시된 항목은 필수 입력 사항입니다",
+      "phonePreview": "WhatsApp 형식: {formatted}",
+      "countryOther": "기타 (+)"
     },
     "detailView": {
       "scheduleVisitBtn": "방문 예약",
@@ -809,7 +839,9 @@
       "toastVisitFailed": "방문 상태 업데이트 실패",
       "toastVisitUpdated": "방문 상태가 업데이트되었습니다",
       "toastMatchSent": "추천 매물을 WhatsApp으로 전송했습니다",
-      "toastMatchFailed": "추천 매물 전송 실패: {reason}"
+      "toastMatchFailed": "추천 매물 전송 실패: {reason}",
+      "costSheetLabel": "견적서",
+      "costSheetSetupHint": "설정 -> 견적서에서 견적 템플릿을 구성하세요"
     },
     "importModal": {
       "title": "연락처 가져오기",
@@ -896,7 +928,22 @@
       "adminRequiredDesc": "작업 공간 소유자와 관리자만 리드를 대량으로 가져올 수 있습니다.",
       "backToLeads": "리드 목록으로 돌아가기",
       "unreadableFile": "파일을 읽을 수 없습니다. 유효한 CSV 또는 Excel 파일을 업로드하세요.",
-      "emptySheet": "파일에서 읽을 수 있는 시트를 찾을 수 없습니다."
+      "emptySheet": "파일에서 읽을 수 있는 시트를 찾을 수 없습니다.",
+      "title": "리드 가져오기",
+      "subtitle": "CSV 또는 Excel 파일을 업로드하여 연락처와 리드 정보를 일괄 생성하세요.",
+      "stepUpload": "업로드",
+      "stepMap": "열 매핑",
+      "stepResult": "결과",
+      "dropHere": "여기에 파일 놓기",
+      "selectOrDrop": "업로드할 파일을 선택하거나 끌어다 놓으세요",
+      "supportedFormats": "지원 형식: .csv, .xlsx (최대 2000행)",
+      "browseFiles": "파일 찾기",
+      "minRowsError": "파일에는 헤더 행과 최소 1개의 데이터 행이 포함되어야 합니다.",
+      "maxRowsError": "한 번에 최대 2000행까지 가져올 수 있습니다.",
+      "parseError": "파일을 읽지 못했습니다. 유효한 CSV 또는 Excel 파일인지 확인하세요.",
+      "missingPhoneMap": "모바일(필수) 열을 반드시 매핑해야 합니다.",
+      "importFailed": "가져오기 실패",
+      "importError": "가져오는 중 오류가 발생했습니다."
     }
   },
   "Pipelines": {
@@ -1341,7 +1388,11 @@
         "deleteError": "삭제하지 못했습니다"
       },
       "gateCreate": "자동화 생성",
-      "networkError": "네트워크 오류 — 연결을 확인한 후 다시 시도하세요."
+      "networkError": "네트워크 오류 — 연결을 확인한 후 다시 시도하세요.",
+      "guideLabel": "자동화 vs 플로우 vs AI:",
+      "guideText": "자동화는 즉시 실행 규칙(방문 알림, 신규 리드 환영)에 적합합니다. 대화형 버튼 트리나 AI Q&A가 필요하신가요?",
+      "guideFlowsLink": "비주얼 플로우",
+      "guideAiLink": "AI 에이전트"
     },
     "edit": {
       "loading": "불러오는 중...",
@@ -1615,7 +1666,11 @@
       "upgradeAction": "업그레이드",
       "deleteTitle": "플로우 삭제",
       "gateCreate": "플로우 생성",
-      "retry": "다시 시도"
+      "retry": "다시 시도",
+      "guideLabel": "자동화 vs 플로우 vs AI:",
+      "guideText": "플로우는 단계별 WhatsApp 버튼 질문 트리에 적합합니다. 이벤트 규칙이나 AI 자유 응답도 활용하세요.",
+      "guideAutomationsLink": "자동화",
+      "guideAiLink": "AI 에이전트"
     },
     "edit": {
       "notFound": "플로우를 찾을 수 없습니다.",
@@ -2644,10 +2699,11 @@
     "hidePassword": "비밀번호 숨기기",
     "errors": {
       "authCallbackFailed": "로그인 또는 인증 링크를 확인할 수 없거나 만료되었습니다. 다시 시도해 주세요.",
-      "genericAuthError": "로그인을 완료할 수 없습니다. 다시 시도해 주세요."
+      "genericAuthError": "로그인을 완료할 수 없습니다. 다시 시도해 주세요.",
+      "agencySaveFailed": "지금은 워크스페이스 이름을 저장할 수 없습니다. 설정에서 언제든 변경할 수 있습니다."
     },
-    "step2Title": "WhatsApp 연결",
-    "step2Desc": "WhatsApp 비즈니스 API 계정을 연결하여 리드에게 메시지를 보내세요.",
+    "step2Title": "WhatsApp Business 연결",
+    "step2Desc": "Meta 간편 가입으로 빠르게 연결하거나 CRM을 먼저 둘러보세요.",
     "skipForNow": "지금은 건너뛰기",
     "continue": "계속",
     "step3Title": "파이프라인 선택",
@@ -2668,7 +2724,21 @@
       "starter": "Starter",
       "growth": "Growth",
       "pro": "Pro"
-    }
+    },
+    "continueWithGoogle": "Google로 계속하기",
+    "orSignUpWithEmail": "또는 이메일로 가입하기",
+    "agencyStepTitle": "부동산 워크스페이스 설정",
+    "agencyStepDesc": "중개사무소 이름을 설정하고 샘플 매물·리드 데이터를 불러와 체험해 보세요.",
+    "agencyNameLabel": "중개사무소 / 회사명",
+    "agencyNamePlaceholder": "예: 스카이라인 부동산",
+    "agencyDefaultsNote": "기본 설정: ₹ INR • Asia/Kolkata",
+    "sampleDataToggleTitle": "샘플 부동산 데이터 불러오기",
+    "sampleDataToggleDesc": "샘플 리드 5건, RERA 매물 2건, 거래 및 현장 방문 일정을 추가합니다 (언제든 삭제 가능).",
+    "savingAgency": "워크스페이스 저장 중...",
+    "whatsappPreflightTitle": "WhatsApp 연결 전 확인사항:",
+    "whatsappPreflight1": "전용 비즈니스 번호를 준비하세요.",
+    "whatsappPreflight2": "Meta 비즈니스 관리자 계정을 준비하세요.",
+    "whatsappPreflight3": "먼저 둘러보고 싶다면 건너뛰고 나중에 설정에서 연결하세요."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "이메일을 확인하세요",
@@ -2804,7 +2874,11 @@
       "byModel": "모델별",
       "modelCalls": "{tokens} 토큰 · 호출 {count}회",
       "partialWindow": "일부 기간만 표시 중 — 사용량이 많아 최근 기록만 요약되었습니다."
-    }
+    },
+    "guideLabel": "AI 활용 방법:",
+    "guideText": "AI 에이전트는 브로슈어 지식 기반을 바탕으로 고객의 자유 질문에 답합니다. 자동화 및 플로우와 함께 사용하세요.",
+    "guideAutomationsLink": "자동화",
+    "guideFlowsLink": "비주얼 플로우"
   },
   "Interactive": {
     "replyButtons": "답장 버튼",
@@ -3020,7 +3094,8 @@
       "reraCompliant": "RERA 등록 완료",
       "errorLoad": "매물 목록을 불러올 수 없습니다. 다시 시도해 주세요.",
       "retry": "다시 시도",
-      "askAdminAdd": "관리자 또는 소유자에게 매물을 추가하도록 요청하세요."
+      "askAdminAdd": "관리자 또는 소유자에게 매물을 추가하도록 요청하세요.",
+      "costSheetSetup": "견적서"
     },
     "form": {
       "createTitle": "매물 추가",
@@ -4231,5 +4306,29 @@
     "notFoundTitle": "페이지를 찾을 수 없습니다",
     "notFoundDesc": "요청하신 페이지나 항목이 존재하지 않거나 삭제되었습니다.",
     "errorCode": "참조 코드: {digest}"
+  },
+  "Onboarding": {
+    "checklist": {
+      "title": "부동산 워크스페이스 시작하기",
+      "subtitle": "WhatsApp 리드 수집 및 전환을 위해 필수 단계를 완료하세요.",
+      "progress": "{done}/{total} 완료",
+      "dismiss": "가이드 닫기",
+      "loadSampleBtn": "샘플 데이터 불러오기",
+      "loadingSample": "불러오는 중...",
+      "clearSampleBtn": "샘플 데이터 지우기",
+      "clearingSample": "삭제 중...",
+      "sampleLoadedToast": "샘플 리드, 매물 및 방문 일정이 추가되었습니다!",
+      "sampleClearedToast": "샘플 데이터가 삭제되었습니다.",
+      "sampleErrorToast": "샘플 데이터를 업데이트하지 못했습니다.",
+      "step1Title": "WhatsApp Business 연결",
+      "step1Desc": "양방향 WhatsApp 인박스 및 자동 인사말을 활성화하세요.",
+      "step2Title": "첫 RERA 매물 등록",
+      "step2Desc": "채팅에서 브로슈어와 PDF 견적서를 바로 공유하세요.",
+      "step3Title": "견적서 또는 포털 연동 설정",
+      "step3Desc": "결제 내역 템플릿 또는 리드 유입 포털을 연결하세요.",
+      "step4Title": "영업 팀원 초대",
+      "step4Desc": "담당자에게 리드를 배정하고 현장 방문을 추적하세요.",
+      "doneBadge": "완료"
+    }
   }
 }

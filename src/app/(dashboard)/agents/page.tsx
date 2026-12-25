@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Bot, Sparkles, Settings2, BookOpen } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -54,6 +55,24 @@ export default function AgentsPage() {
           </h1>
         </div>
         <p className="text-muted-foreground mt-1 text-sm">{t('description')}</p>
+      </div>
+
+      <div className="border-border bg-muted/40 text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-3.5 py-2.5 text-xs">
+        <span className="text-foreground font-semibold">{t('guideLabel')}</span>
+        <span>{t('guideText')}</span>
+        <Link
+          href="/automations"
+          className="text-primary font-medium hover:underline"
+        >
+          {t('guideAutomationsLink')}
+        </Link>
+        <span>•</span>
+        <Link
+          href="/flows"
+          className="text-primary font-medium hover:underline"
+        >
+          {t('guideFlowsLink')}
+        </Link>
       </div>
 
       {decided && (

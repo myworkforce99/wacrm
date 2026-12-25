@@ -97,7 +97,7 @@ export function AppearancePanel() {
         <div
           role="radiogroup"
           aria-label={t('language')}
-          className="grid max-w-xl grid-cols-2 gap-3 sm:grid-cols-4"
+          className="grid max-w-2xl grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
         >
           {SUPPORTED_LOCALES.map((loc) => {
             const isActive = loc === currentLocale;

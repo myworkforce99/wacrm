@@ -23,7 +23,11 @@ import {
   Plus,
   Eye,
   EyeOff,
+  Building2,
+  CheckCircle2,
+  Loader2,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { EmbeddedWhatsAppConnect } from '@/components/settings/embedded-whatsapp-connect';
 import { InviteMemberDialog } from '@/components/settings/invite-member-dialog';
 import type { PlanTier } from '@/lib/billing/entitlements';
@@ -68,11 +72,56 @@ export function SignupWizard({
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState(false);
   const supabase = createClient();
 
-  // Step 3 State
+  // Step 2: Indian Brokerage Setup State
+  const [agencyName, setAgencyName] = useState('');
+  const [loadSampleData, setLoadSampleData] = useState(true);
+  const [savingAgency, setSavingAgency] = useState(false);
+
+  // Step 4 State
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [invitesSent, setInvitesSent] = useState(0);
+
+  const handleGoogleSignup = async () => {
+    setError(null);
+    setOauthLoading(true);
+    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(postAuthDestination)}`;
+    const { error: oauthErr } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo },
+    });
+    if (oauthErr) {
+      setError(oauthErr.message);
+      setOauthLoading(false);
+    }
+  };
+
+  const handleSaveAgencyStep = async () => {
+    setSavingAgency(true);
+    try {
+      const trimmed = agencyName.trim();
+      if (trimmed) {
+        await fetch('/api/account', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: trimmed }),
+        });
+      }
+      if (loadSampleData) {
+        await fetch('/api/account/demo-seed', { method: 'POST' });
+      }
+      setStep(3);
+    } catch {
+      toast.error(
+        t('errors.agencySaveFailed') || 'Could not update workspace settings'
+      );
+      setStep(3);
+    } finally {
+      setSavingAgency(false);
+    }
+  };
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -136,7 +185,7 @@ export function SignupWizard({
 
   const renderStepIndicators = () => (
     <div className="mb-8 flex items-center justify-center gap-2">
-      {[1, 2, 3].map((i) => (
+      {[1, 2, 3, 4].map((i) => (
         <div
           key={i}
           className={`h-2 rounded-full transition-all ${
@@ -217,6 +266,50 @@ export function SignupWizard({
                 )}
               </CardHeader>
               <CardContent>
+                {!inviteToken && (
+                  <div className="mb-4 space-y-4">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={loading || oauthLoading}
+                      onClick={handleGoogleSignup}
+                      className="border-border bg-card hover:bg-muted h-10 w-full gap-2 font-medium"
+                    >
+                      <svg
+                        className="size-4 shrink-0"
+                        viewBox="0 0 24 24"
+                        aria-hidden
+                      >
+                        <path
+                          fill="#4285F4"
+                          d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                        />
+                        <path
+                          fill="#34A853"
+                          d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.37 24 12 24Z"
+                        />
+                        <path
+                          fill="#FBBC05"
+                          d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                        />
+                        <path
+                          fill="#EA4335"
+                          d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.37 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                        />
+                      </svg>
+                      {t('continueWithGoogle')}
+                    </Button>
+
+                    <div className="flex items-center gap-3">
+                      <div className="border-border h-px flex-1 border-t" />
+                      <span className="text-muted-foreground shrink-0 text-xs whitespace-nowrap">
+                        {t('orSignUpWithEmail')}
+                      </span>
+                      <div className="border-border h-px flex-1 border-t" />
+                    </div>
+                  </div>
+                )}
+
                 <form onSubmit={handleSignup} className="flex flex-col gap-4">
                   {error && (
                     <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
@@ -346,6 +439,77 @@ export function SignupWizard({
         )}
 
         {step === 2 && (
+          <Card className="border-border bg-card mx-auto w-full max-w-xl">
+            <CardHeader>
+              <div className="bg-primary/10 mb-2 flex size-10 items-center justify-center rounded-xl">
+                <Building2 className="text-primary size-5" />
+              </div>
+              <CardTitle className="text-xl">{t('agencyStepTitle')}</CardTitle>
+              <CardDescription>{t('agencyStepDesc')}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="space-y-2">
+                <Label htmlFor="agencyName">{t('agencyNameLabel')}</Label>
+                <Input
+                  id="agencyName"
+                  value={agencyName}
+                  onChange={(e) => setAgencyName(e.target.value)}
+                  placeholder={t('agencyNamePlaceholder')}
+                  className="bg-muted"
+                />
+                <p className="text-muted-foreground text-xs">
+                  {t('agencyDefaultsNote')}
+                </p>
+              </div>
+
+              <label className="border-border bg-muted/40 hover:border-primary/40 flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={loadSampleData}
+                  onChange={(e) => setLoadSampleData(e.target.checked)}
+                  className="accent-primary mt-0.5 size-4 rounded"
+                />
+                <div className="space-y-1">
+                  <p className="text-foreground text-sm font-medium">
+                    {t('sampleDataToggleTitle')}
+                  </p>
+                  <p className="text-muted-foreground text-xs leading-relaxed">
+                    {t('sampleDataToggleDesc')}
+                  </p>
+                </div>
+              </label>
+
+              <div className="flex justify-end gap-3 pt-2">
+                <Button
+                  variant="outline"
+                  disabled={savingAgency}
+                  onClick={() => setStep(3)}
+                >
+                  {t('skipForNow')}
+                </Button>
+                <Button
+                  disabled={savingAgency}
+                  onClick={handleSaveAgencyStep}
+                  className="gap-1.5"
+                >
+                  {savingAgency ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" />
+                      {t('savingAgency')}
+                    </>
+                  ) : (
+                    <>
+                      {t('continue')}
+                      <ArrowRight className="size-4" />
+                    </>
+                  )}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {step === 3 && (
           <div className="flex flex-col gap-6">
             <div>
               <h2 className="text-2xl font-semibold tracking-tight">
@@ -354,20 +518,40 @@ export function SignupWizard({
               <p className="text-muted-foreground">{t('step2Desc')}</p>
             </div>
 
+            <div className="border-border bg-muted/40 rounded-xl border p-4">
+              <p className="text-foreground text-xs font-semibold tracking-wide uppercase">
+                {t('whatsappPreflightTitle')}
+              </p>
+              <ul className="text-muted-foreground mt-2 space-y-1.5 text-xs">
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="text-primary mt-0.5 size-3.5 shrink-0" />
+                  <span>{t('whatsappPreflight1')}</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="text-primary mt-0.5 size-3.5 shrink-0" />
+                  <span>{t('whatsappPreflight2')}</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="text-primary mt-0.5 size-3.5 shrink-0" />
+                  <span>{t('whatsappPreflight3')}</span>
+                </li>
+              </ul>
+            </div>
+
             <EmbeddedWhatsAppConnect compact />
 
             <div className="flex justify-end gap-3 pt-4">
-              <Button variant="outline" onClick={() => setStep(3)}>
+              <Button variant="outline" onClick={() => setStep(4)}>
                 {t('skipForNow')}
               </Button>
-              <Button onClick={() => setStep(3)}>
+              <Button onClick={() => setStep(4)}>
                 {t('continue')} <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </div>
           </div>
         )}
 
-        {step === 3 && (
+        {step === 4 && (
           <div className="mx-auto flex max-w-2xl flex-col gap-6 pt-8 text-center">
             <div className="bg-primary/10 mx-auto mb-2 flex h-20 w-20 items-center justify-center rounded-full">
               <Sparkles className="text-primary h-10 w-10" />

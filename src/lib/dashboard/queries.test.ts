@@ -1,5 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import { getFollowupsDueCount, loadTeamPerformance } from './queries';
+import {
+  getFollowupsDueCount,
+  loadSourceRoi,
+  loadTeamPerformance,
+} from './queries';
 import { SupabaseClient } from '@supabase/supabase-js';
 
 describe('getFollowupsDueCount', () => {
@@ -153,5 +157,83 @@ describe('loadTeamPerformance', () => {
     expect(agent.avgResponseTimeMin).toBe(12);
     expect(dealsNotCalls).toContainEqual(['stage_id', 'is', null]);
     expect(dealsNotCalls.some(([col]) => col === 'stage')).toBe(false);
+  });
+});
+
+describe('loadSourceRoi', () => {
+  it('aggregates leads, site visits, won deals, and INR pipeline value by portal source', async () => {
+    const mockDb = {
+      from: vi.fn().mockImplementation((table: string) => {
+        if (table === 'lead_details') {
+          return {
+            select: vi.fn().mockResolvedValue({
+              data: [
+                { contact_id: 'c1', source: '99acres' },
+                { contact_id: 'c2', source: '99acres' },
+                { contact_id: 'c3', source: 'MagicBricks' },
+              ],
+              error: null,
+            }),
+          };
+        }
+        if (table === 'site_visits') {
+          return {
+            select: vi.fn().mockResolvedValue({
+              data: [{ contact_id: 'c1' }, { contact_id: 'c3' }],
+              error: null,
+            }),
+          };
+        }
+        if (table === 'deals') {
+          return {
+            select: vi.fn().mockResolvedValue({
+              data: [
+                {
+                  contact_id: 'c1',
+                  status: 'won',
+                  value: 10000000,
+                  won_value: 12000000,
+                  assigned_to: 'p1',
+                },
+                {
+                  contact_id: 'c2',
+                  status: 'open',
+                  value: 8000000,
+                  won_value: null,
+                  assigned_to: 'p1',
+                },
+                {
+                  contact_id: 'c3',
+                  status: 'open',
+                  value: 5000000,
+                  won_value: null,
+                  assigned_to: 'p1',
+                },
+              ],
+              error: null,
+            }),
+          };
+        }
+        return { select: vi.fn().mockResolvedValue({ data: [], error: null }) };
+      }),
+    } as unknown as SupabaseClient;
+
+    const rows = await loadSourceRoi(mockDb);
+    expect(rows).toEqual([
+      {
+        source: '99acres',
+        leads: 2,
+        visits: 1,
+        wonDeals: 1,
+        pipelineValue: 20000000,
+      },
+      {
+        source: 'MagicBricks',
+        leads: 1,
+        visits: 1,
+        wonDeals: 0,
+        pipelineValue: 5000000,
+      },
+    ]);
   });
 });

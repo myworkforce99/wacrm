@@ -1,6 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { formatCurrency, formatINR, formatINRRange } from '@/lib/currency';
@@ -9,8 +16,8 @@ import {
   Users,
   Calendar,
   Zap,
-  UserPlus,
   Coins,
+  Trophy,
   MessageSquare,
   MessageCircle,
   Phone,
@@ -20,8 +27,11 @@ import {
   CalendarCheck,
   Car,
   Sparkles,
+  CheckCircle2,
+  AlertTriangle,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 
 import { Task } from '@/types';
@@ -32,14 +42,17 @@ import {
   loadMetrics,
   loadPipelineDonut,
   loadResponseTime,
+  loadSourceRoi,
   getFollowupsDueCount,
 } from '@/lib/dashboard/queries';
 import type {
   ActivityItem,
   ConversationsSeriesPoint,
+  DashboardScope,
   MetricsBundle,
   PipelineDonutData,
   ResponseTimeSummary,
+  SourceRoiRow,
 } from '@/lib/dashboard/types';
 
 import { PageBanner, IllustratedEmptyState } from '@/components/visuals';
@@ -50,10 +63,10 @@ import { TasksWidget } from '@/components/dashboard/tasks-widget';
 import { QuickActions } from '@/components/dashboard/quick-actions';
 import { ConversationsChart } from '@/components/dashboard/conversations-chart';
 import { PipelineDonut } from '@/components/dashboard/pipeline-donut';
+import { LeadSourceRoi } from '@/components/dashboard/lead-source-roi';
 import { ResponseTimeChart } from '@/components/dashboard/response-time-chart';
 import { ActivityFeed } from '@/components/dashboard/activity-feed';
-import { WhatsappSetupChecklist } from '@/components/onboarding/whatsapp-setup-checklist';
-import { TeamSetupChecklist } from '@/components/onboarding/team-setup-checklist';
+import { AgencyLaunchChecklist } from '@/components/onboarding/agency-launch-checklist';
 import { SourceBadge } from '@/components/ui/source-badge';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -95,14 +108,43 @@ interface DashboardVisit {
 }
 
 export default function DashboardPage() {
+  return (
+    <Suspense fallback={null}>
+      <DashboardPageInner />
+    </Suspense>
+  );
+}
+
+function DashboardPageInner() {
   const t = useTranslations('Dashboard.page');
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const {
     defaultCurrency,
     profile,
     user,
+    loading: authLoading,
+    profileLoading,
     canManageMembers: isManager,
   } = useAuth();
   const isViewOnly = useCan('view-only');
+  const canEditSettings = useCan('edit-settings');
+  const loadSeqRef = useRef(0);
+
+  const scope = useMemo<DashboardScope | undefined>(
+    () =>
+      !profileLoading && !isManager && user?.id
+        ? { agentUserId: user.id, profileId: profile?.id }
+        : undefined,
+    [profileLoading, isManager, user?.id, profile?.id]
+  );
+
+  useEffect(() => {
+    if (searchParams.get('notice') === 'team_admin_only') {
+      toast.info(t('teamAdminOnlyNotice'));
+      router.replace('/dashboard', { scroll: false });
+    }
+  }, [searchParams, router, t]);
 
   const [metrics, setMetrics] = useState<MetricsBundle | null>(null);
   const [metricsLoading, setMetricsLoading] = useState(true);
@@ -142,40 +184,80 @@ export default function DashboardPage() {
   const [todayTasks, setTodayTasks] = useState<Task[]>([]);
   const [todayTasksLoading, setTodayTasksLoading] = useState(true);
 
+  const [sourceRoi, setSourceRoi] = useState<SourceRoiRow[] | null>(null);
+  const [sourceRoiLoading, setSourceRoiLoading] = useState(true);
+
   const [hotLeadsCount, setHotLeadsCount] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const loadAll = useCallback(() => {
+    // Wait until auth & profile role finish resolving so Owner/Admin accounts
+    // never flash agent-only queries on initial mount.
+    if (authLoading || profileLoading || !user?.id) return;
+
+    const seq = ++loadSeqRef.current;
+    const isStale = () => loadSeqRef.current !== seq;
     const db = createClient();
 
-    void loadMetrics(db)
-      .then((m) => setMetrics(m))
+    void loadMetrics(db, scope)
+      .then((m) => {
+        if (!isStale()) setMetrics(m);
+      })
       .catch((err) => console.error('[dashboard] metrics failed:', err))
-      .finally(() => setMetricsLoading(false));
+      .finally(() => {
+        if (!isStale()) setMetricsLoading(false);
+      });
 
-    void getFollowupsDueCount(db)
-      .then((f) => setFollowups(f))
+    void getFollowupsDueCount(db, scope)
+      .then((f) => {
+        if (!isStale()) setFollowups(f);
+      })
       .catch((err) => console.error('[dashboard] followups failed:', err));
 
-    void loadConversationsSeries(db, 30)
-      .then((s) => setSeries((prev) => ({ ...prev, 30: s })))
+    void loadConversationsSeries(db, 30, scope)
+      .then((s) => {
+        if (!isStale()) setSeries((prev) => ({ ...prev, 30: s }));
+      })
       .catch((err) => console.error('[dashboard] series failed:', err))
-      .finally(() => setSeriesLoading(false));
+      .finally(() => {
+        if (!isStale()) setSeriesLoading(false);
+      });
 
-    void loadPipelineDonut(db)
-      .then((p) => setPipeline(p))
+    void loadPipelineDonut(db, scope)
+      .then((p) => {
+        if (!isStale()) setPipeline(p);
+      })
       .catch((err) => console.error('[dashboard] pipeline failed:', err))
-      .finally(() => setPipelineLoading(false));
+      .finally(() => {
+        if (!isStale()) setPipelineLoading(false);
+      });
 
-    void loadResponseTime(db)
-      .then((r) => setResponseTime(r))
+    void loadSourceRoi(db, scope)
+      .then((r) => {
+        if (!isStale()) setSourceRoi(r);
+      })
+      .catch((err) => console.error('[dashboard] source ROI failed:', err))
+      .finally(() => {
+        if (!isStale()) setSourceRoiLoading(false);
+      });
+
+    void loadResponseTime(db, scope)
+      .then((r) => {
+        if (!isStale()) setResponseTime(r);
+      })
       .catch((err) => console.error('[dashboard] response time failed:', err))
-      .finally(() => setResponseTimeLoading(false));
+      .finally(() => {
+        if (!isStale()) setResponseTimeLoading(false);
+      });
 
     void loadActivity(db, 50)
-      .then((a) => setActivity(a))
+      .then((a) => {
+        if (!isStale()) setActivity(a);
+      })
       .catch((err) => console.error('[dashboard] activity failed:', err))
-      .finally(() => setActivityLoading(false));
+      .finally(() => {
+        if (!isStale()) setActivityLoading(false);
+      });
 
     // Hot leads count via tags lookup
     void (async () => {
@@ -300,7 +382,7 @@ export default function DashboardPage() {
       })
       .catch((e) => console.error('[dashboard] tasks failed:', e))
       .finally(() => setTodayTasksLoading(false));
-  }, [isManager, user, profile]);
+  }, [authLoading, profileLoading, isManager, user, profile, scope]);
 
   useEffect(() => {
     loadAll();
@@ -321,12 +403,12 @@ export default function DashboardPage() {
       if (series[r] !== null) return;
       setSeriesLoading(true);
       const db = createClient();
-      loadConversationsSeries(db, r)
+      loadConversationsSeries(db, r, scope)
         .then((s) => setSeries((prev) => ({ ...prev, [r]: s })))
         .catch((err) => console.error('[dashboard] series failed:', err))
         .finally(() => setSeriesLoading(false));
     },
-    [series]
+    [series, scope]
   );
 
   const handleVisitStatusChange = async (
@@ -372,10 +454,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <WhatsappSetupChecklist />
-        <TeamSetupChecklist />
-      </div>
+      <AgencyLaunchChecklist onSampleDataChanged={loadAll} />
 
       <PageBanner
         variant="dashboard-welcome"
@@ -400,7 +479,7 @@ export default function DashboardPage() {
         }
         description={
           <span className="inline-flex flex-wrap items-center gap-1.5">
-            Here&apos;s your property sales pipeline today.{' '}
+            {t('pipelineSubtitlePrefix')}{' '}
             {hotLeadsCount > 0 ? (
               <Link
                 href="/contacts?tag=hot-lead"
@@ -413,21 +492,50 @@ export default function DashboardPage() {
           </span>
         }
         action={
-          <button
-            type="button"
-            onClick={handleRefresh}
-            title={t('refresh')}
-            aria-label={t('refresh')}
-            className="text-muted-foreground hover:bg-muted hover:text-foreground border-border bg-card inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors motion-reduce:transition-none"
-          >
-            <RotateCw
-              className={cn(
-                'h-3.5 w-3.5',
-                isRefreshing && 'text-primary animate-spin'
-              )}
-            />
-            <span className="hidden sm:inline">{t('refresh')}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {!metricsLoading && metrics && (
+              <Link
+                href={canEditSettings ? '/settings?tab=whatsapp' : '/inbox'}
+                className={cn(
+                  'inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors',
+                  metrics.whatsappConnected && metrics.whatsappFailed24h === 0
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300'
+                    : 'border-amber-500/30 bg-amber-500/10 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300'
+                )}
+              >
+                {metrics.whatsappConnected &&
+                metrics.whatsappFailed24h === 0 ? (
+                  <CheckCircle2 className="size-3.5 shrink-0" />
+                ) : (
+                  <AlertTriangle className="size-3.5 shrink-0" />
+                )}
+                <span>
+                  {metrics.whatsappConnected
+                    ? metrics.whatsappFailed24h > 0
+                      ? t('whatsappFailedCount', {
+                          count: metrics.whatsappFailed24h,
+                        })
+                      : t('whatsappHealthConnected')
+                    : t('whatsappHealthDisconnected')}
+                </span>
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={handleRefresh}
+              title={t('refresh')}
+              aria-label={t('refresh')}
+              className="text-muted-foreground hover:bg-muted hover:text-foreground border-border bg-card inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors motion-reduce:transition-none"
+            >
+              <RotateCw
+                className={cn(
+                  'h-3.5 w-3.5',
+                  isRefreshing && 'text-primary animate-spin'
+                )}
+              />
+              <span className="hidden sm:inline">{t('refresh')}</span>
+            </button>
+          </div>
         }
       />
 
@@ -493,27 +601,6 @@ export default function DashboardPage() {
             />
 
             <MetricCard
-              title={t('newContactsToday')}
-              value={String(metrics?.newContactsToday.current ?? 0)}
-              icon={UserPlus}
-              iconBgClassName="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
-              backdropMotif="new-contacts"
-              href="/contacts"
-              delta={{
-                sign:
-                  (metrics?.newContactsToday.current ?? 0) -
-                  (metrics?.newContactsToday.previous ?? 0),
-                label: `${
-                  (metrics?.newContactsToday.current ?? 0) -
-                    (metrics?.newContactsToday.previous ?? 0) >=
-                  0
-                    ? '+'
-                    : ''
-                }${(metrics?.newContactsToday.current ?? 0) - (metrics?.newContactsToday.previous ?? 0)} ${t('vsYesterday')}`,
-              }}
-            />
-
-            <MetricCard
               title={t('openDealsValue')}
               value={
                 defaultCurrency === 'INR'
@@ -528,6 +615,31 @@ export default function DashboardPage() {
               backdropMotif="open-deals"
               href="/pipelines"
               subtitle={t('openDeals', { count: metrics?.openDealsCount ?? 0 })}
+            />
+
+            <MetricCard
+              title={t('wonDealsThisMonth')}
+              value={
+                defaultCurrency === 'INR'
+                  ? formatINR(metrics?.wonDealsValue30d ?? 0)
+                  : formatCurrency(
+                      metrics?.wonDealsValue30d ?? 0,
+                      defaultCurrency
+                    )
+              }
+              icon={Trophy}
+              iconBgClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+              backdropMotif="open-deals"
+              href="/pipelines"
+              subtitle={t('wonDealsSubtitle', {
+                count: metrics?.wonDealsCount30d ?? 0,
+                lost: metrics?.lostDealsCount30d ?? 0,
+              })}
+              subtitleClassName={
+                (metrics?.wonDealsCount30d ?? 0) > 0
+                  ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+                  : undefined
+              }
             />
 
             <MetricCard
@@ -845,14 +957,14 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Analytics & Charts Row */}
+      {/* Pipeline & Lead Source ROI Row */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <div className="h-full lg:col-span-3">
-          <ConversationsChart
-            series={series}
-            loading={seriesLoading}
-            range={range}
-            onRangeChange={handleRangeChange}
+          <LeadSourceRoi
+            rows={sourceRoi}
+            loading={sourceRoiLoading}
+            currency={defaultCurrency}
+            canManageIntegrations={canEditSettings}
           />
         </div>
         <div className="h-full lg:col-span-2">
@@ -864,8 +976,23 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Response time SLA overview */}
-      <ResponseTimeChart data={responseTime} loading={responseTimeLoading} />
+      {/* Messaging & SLA Analytics Row */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+        <div className="h-full lg:col-span-3">
+          <ConversationsChart
+            series={series}
+            loading={seriesLoading}
+            range={range}
+            onRangeChange={handleRangeChange}
+          />
+        </div>
+        <div className="h-full lg:col-span-2">
+          <ResponseTimeChart
+            data={responseTime}
+            loading={responseTimeLoading}
+          />
+        </div>
+      </div>
 
       {/* Recent activity feed */}
       <div className="grid grid-cols-1">

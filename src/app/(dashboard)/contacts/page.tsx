@@ -1933,7 +1933,17 @@ function ContactsPageInner() {
 
         <ContactDetailView
           open={detailOpen}
-          onOpenChange={setDetailOpen}
+          onOpenChange={(isOpen) => {
+            setDetailOpen(isOpen);
+            if (!isOpen && searchParams.get('contactId')) {
+              const params = new URLSearchParams(searchParams.toString());
+              params.delete('contactId');
+              const qs = params.toString();
+              router.replace(qs ? `/contacts?${qs}` : '/contacts', {
+                scroll: false,
+              });
+            }
+          }}
           contactId={detailContactId}
           onUpdated={() => {
             void queryClient.invalidateQueries({ queryKey: ['contacts'] });

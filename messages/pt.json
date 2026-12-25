@@ -20,7 +20,9 @@
     "errors": {
       "authCallbackFailed": "Não foi possível verificar seu link de login ou confirmação, ou ele expirou. Tente novamente.",
       "genericAuthError": "Não foi possível concluir o login. Tente novamente."
-    }
+    },
+    "continueWithGoogle": "Continuar com Google",
+    "orContinueWithEmail": "ou entre com seu e-mail"
   },
   "Sidebar": {
     "title": "CRM Imobiliário para WhatsApp",
@@ -59,7 +61,10 @@
     "availabilityOffline": "Você agora está marcado como indisponível",
     "availabilityError": "Falha ao atualizar a disponibilidade",
     "helpAndSupport": "Ajuda e suporte",
-    "superAdminConsole": "Console de Super Admin"
+    "superAdminConsole": "Console de Super Admin",
+    "groupSales": "Vendas diárias",
+    "groupGrowth": "Crescimento e automação",
+    "groupAdmin": "Equipe e gestão"
   },
   "Header": {
     "dashboard": "Painel",
@@ -174,7 +179,18 @@
       "call": "Ligar",
       "chat": "Chat",
       "pickup": "Transporte: {location}",
-      "refresh": "Atualizar painel"
+      "refresh": "Atualizar painel",
+      "pipelineSubtitlePrefix": "Este é o resumo do seu funil imobiliário hoje.",
+      "teamAdminOnlyNotice": "Os controles da equipe são restritos a Admins e Proprietários.",
+      "wonDealsThisMonth": "Negócios ganhos (30d)",
+      "wonDealsSubtitle": "{count} fechados • {lost} perdidos",
+      "bookingConversion": "{rate}% conversão",
+      "whatsappHealthConnected": "WhatsApp ativo",
+      "whatsappHealthDisconnected": "WhatsApp desconectado",
+      "whatsappFailedCount": "{count} falhas (24h)",
+      "whatsappAllDelivered": "Envios saudáveis (24h)",
+      "scopeMyData": "Meus leads e negócios atribuídos",
+      "scopeTeamData": "Métricas de toda a agência"
     },
     "quickActions": {
       "newContact": "Novo contato",
@@ -242,6 +258,18 @@
     },
     "emptyState": {
       "title": "Ainda não há dados suficientes"
+    },
+    "sourceRoi": {
+      "title": "ROI por origem de lead",
+      "description": "Desempenho de portais e canais em leads, visitas e valor.",
+      "colSource": "Origem",
+      "colLeads": "Leads",
+      "colVisits": "Visitas",
+      "colWon": "Ganhos",
+      "colValue": "Valor",
+      "emptyTitle": "Nenhuma atribuição de origem ainda",
+      "emptyHint": "Conecte portais ou Meta Lead Ads em Integrações para acompanhar o ROI.",
+      "connectPortals": "Conectar portais"
     }
   },
   "Inbox": {
@@ -637,8 +665,8 @@
       "nameLabel": "Nome",
       "namePlaceholder": "Maria Silva",
       "phoneLabel": "Número de telefone",
-      "phonePlaceholder": "+1234567890",
-      "phoneHint": "Inclua o código do país, ex.: +55 para o Brasil",
+      "phonePlaceholder": "98765 43210",
+      "phoneHint": "Usa +91 por padrão ou selecione outro código de país.",
       "emailLabel": "E-mail",
       "emailPlaceholder": "maria@example.com",
       "companyLabel": "Empresa",
@@ -678,7 +706,7 @@
       "loadingTags": "Carregando tags...",
       "noTagsAvailable": "Nenhuma tag disponível. Crie tags em Configurações.",
       "phoneRequired": "O número de telefone é obrigatório",
-      "phoneNeedsCountryCode": "Inclua o código do país — o número deve começar com + (ex.: +5511999990000)",
+      "phoneNeedsCountryCode": "Informe um celular válido ou inclua o código do país com + (ex: +919876543210)",
       "propertyTypeLabel": "Preferência de tipo de imóvel",
       "propertyTypePlaceholder": "Selecionar tipo de imóvel...",
       "intentLabel": "Intenção do comprador",
@@ -692,7 +720,9 @@
       "saveChanges": "Salvar alterações",
       "editingLead": "Editando contato",
       "newLead": "Novo lead",
-      "requiredHint": "Campos marcados com * são obrigatórios"
+      "requiredHint": "Campos marcados com * são obrigatórios",
+      "phonePreview": "Formato WhatsApp: {formatted}",
+      "countryOther": "Outro (+)"
     },
     "detailView": {
       "scheduleVisitBtn": "Agendar visita",
@@ -809,7 +839,9 @@
       "toastVisitFailed": "Falha ao atualizar o status da visita",
       "toastVisitUpdated": "Status da visita atualizado",
       "toastMatchSent": "Imóvel enviado via WhatsApp",
-      "toastMatchFailed": "Falha ao enviar imóvel: {reason}"
+      "toastMatchFailed": "Falha ao enviar imóvel: {reason}",
+      "costSheetLabel": "Planilha de Custos",
+      "costSheetSetupHint": "Configure sua planilha em Configurações -> Planilha de Custos"
     },
     "importModal": {
       "title": "Importar contatos",
@@ -896,7 +928,22 @@
       "adminRequiredDesc": "Apenas Proprietários e Admins podem importar leads em massa.",
       "backToLeads": "Voltar para Leads",
       "unreadableFile": "Não foi possível ler este arquivo. Envie um CSV ou Excel válido.",
-      "emptySheet": "Nenhuma planilha legível encontrada neste arquivo."
+      "emptySheet": "Nenhuma planilha legível encontrada neste arquivo.",
+      "title": "Importar Leads",
+      "subtitle": "Envie arquivos CSV ou Excel para cadastrar contatos em massa.",
+      "stepUpload": "Enviar",
+      "stepMap": "Mapear colunas",
+      "stepResult": "Resultado",
+      "dropHere": "Solte o arquivo aqui",
+      "selectOrDrop": "Selecione ou arraste um arquivo para enviar",
+      "supportedFormats": "Formatos suportados: .csv, .xlsx (Máx. 2000 linhas)",
+      "browseFiles": "Procurar arquivos",
+      "minRowsError": "O arquivo deve ter uma linha de cabeçalho e ao menos uma linha de dados.",
+      "maxRowsError": "Máximo de 2000 linhas por importação.",
+      "parseError": "Falha ao ler o arquivo. Envie um CSV ou Excel válido.",
+      "missingPhoneMap": "Você deve mapear uma coluna para Celular (Obrigatório).",
+      "importFailed": "Falha na importação",
+      "importError": "Ocorreu um erro durante a importação."
     }
   },
   "Pipelines": {
@@ -1341,7 +1388,11 @@
         "deleteError": "Falha ao excluir"
       },
       "gateCreate": "criar automações",
-      "networkError": "Erro de rede — verifique sua conexão e tente novamente."
+      "networkError": "Erro de rede — verifique sua conexão e tente novamente.",
+      "guideLabel": "Automações vs Fluxos vs IA:",
+      "guideText": "Use Automações para regras diretas (boas-vindas, lembretes de visita). Precisa de menus interativos ou respostas com IA?",
+      "guideFlowsLink": "Fluxos visuais",
+      "guideAiLink": "Agentes IA"
     },
     "edit": {
       "loading": "Carregando...",
@@ -1615,7 +1666,11 @@
       "upgradeAction": "Upgrade",
       "deleteTitle": "Excluir fluxo",
       "gateCreate": "criar fluxos",
-      "retry": "Tentar novamente"
+      "retry": "Tentar novamente",
+      "guideLabel": "Automações vs Fluxos vs IA:",
+      "guideText": "Use Fluxos visuais para roteiros estruturados em etapas. Prefere regras por evento ou Q&A conversacional?",
+      "guideAutomationsLink": "Automações",
+      "guideAiLink": "Agentes IA"
     },
     "edit": {
       "notFound": "Fluxo não encontrado.",
@@ -2644,10 +2699,11 @@
     "hidePassword": "Ocultar senha",
     "errors": {
       "authCallbackFailed": "Não foi possível verificar seu link de login ou confirmação, ou ele expirou. Tente novamente.",
-      "genericAuthError": "Não foi possível concluir o login. Tente novamente."
+      "genericAuthError": "Não foi possível concluir o login. Tente novamente.",
+      "agencySaveFailed": "Não foi possível salvar os dados agora. Você pode atualizar depois em Configurações."
     },
-    "step2Title": "Conectar WhatsApp",
-    "step2Desc": "Vincule sua conta da API do WhatsApp Business para começar a enviar mensagens aos leads.",
+    "step2Title": "Conectar WhatsApp Business",
+    "step2Desc": "Ative via Meta Embedded Signup ou explore o CRM antes.",
     "skipForNow": "Pular por enquanto",
     "continue": "Continuar",
     "step3Title": "Escolha seu Pipeline",
@@ -2668,7 +2724,21 @@
       "starter": "Starter",
       "growth": "Growth",
       "pro": "Pro"
-    }
+    },
+    "continueWithGoogle": "Continuar com Google",
+    "orSignUpWithEmail": "ou cadastre-se com seu e-mail",
+    "agencyStepTitle": "Configure sua imobiliária",
+    "agencyStepDesc": "Personalize o nome da equipe e carregue dados de exemplo se quiser testar rápido.",
+    "agencyNameLabel": "Nome da Imobiliária",
+    "agencyNamePlaceholder": "ex. Skyline Imóveis",
+    "agencyDefaultsNote": "Padrão: ₹ INR • Fuso Asia/Kolkata",
+    "sampleDataToggleTitle": "Carregar dados imobiliários de exemplo",
+    "sampleDataToggleDesc": "Adiciona 5 leads de exemplo, 2 imóveis, negócios e visitas. Removível a qualquer momento.",
+    "savingAgency": "Salvando workspace...",
+    "whatsappPreflightTitle": "Antes de conectar o WhatsApp:",
+    "whatsappPreflight1": "Use um número dedicado ao WhatsApp Business API.",
+    "whatsappPreflight2": "Tenha acesso de administrador no Meta Business.",
+    "whatsappPreflight3": "Quer explorar primeiro? Pule agora e conecte depois em Configurações."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Verifique seu e-mail",
@@ -2804,7 +2874,11 @@
       "byModel": "Por modelo",
       "modelCalls": "{tokens} tok · {count, plural, =1 {# chamada} other {# chamadas}}",
       "partialWindow": "Exibindo uma janela parcial — o uso é alto o suficiente para que apenas os registros mais recentes sejam resumidos aqui."
-    }
+    },
+    "guideLabel": "Como a IA ajuda:",
+    "guideText": "Agentes IA respondem dúvidas livres usando sua base de conhecimento. Combine com Automações e Fluxos visuais.",
+    "guideAutomationsLink": "Automações",
+    "guideFlowsLink": "Fluxos visuais"
   },
   "Interactive": {
     "replyButtons": "Botões de resposta",
@@ -3020,7 +3094,8 @@
       "reraCompliant": "RERA Reg",
       "errorLoad": "Não foi possível carregar os imóveis. Tente novamente.",
       "retry": "Tentar novamente",
-      "askAdminAdd": "Peça a um Admin ou Proprietário para adicionar imóveis ao inventário."
+      "askAdminAdd": "Peça a um Admin ou Proprietário para adicionar imóveis ao inventário.",
+      "costSheetSetup": "Planilha de Custos"
     },
     "form": {
       "createTitle": "Adicionar Propriedade",
@@ -4231,5 +4306,29 @@
     "notFoundTitle": "Página não encontrada",
     "notFoundDesc": "A página ou o registro solicitado não existe ou pode ter sido removido.",
     "errorCode": "Referência: {digest}"
+  },
+  "Onboarding": {
+    "checklist": {
+      "title": "Configure sua operação imobiliária",
+      "subtitle": "Conclua estas etapas essenciais para capturar e converter leads no WhatsApp.",
+      "progress": "{done} de {total} concluídas",
+      "dismiss": "Ocultar guia",
+      "loadSampleBtn": "Carregar dados de exemplo",
+      "loadingSample": "Carregando...",
+      "clearSampleBtn": "Limpar dados de exemplo",
+      "clearingSample": "Removendo...",
+      "sampleLoadedToast": "Dados de exemplo adicionados!",
+      "sampleClearedToast": "Dados de exemplo removidos.",
+      "sampleErrorToast": "Não foi possível atualizar os dados de exemplo.",
+      "step1Title": "Conectar WhatsApp Business",
+      "step1Desc": "Ative a caixa de entrada e mensagens automáticas.",
+      "step2Title": "Cadastrar seu primeiro imóvel",
+      "step2Desc": "Compartilhe folhetos e planilhas em PDF no chat.",
+      "step3Title": "Configurar Planilha ou Portais",
+      "step3Desc": "Configure modelos de custos ou conecte portais.",
+      "step4Title": "Convidar sua equipe",
+      "step4Desc": "Distribua leads e acompanhe visitas.",
+      "doneBadge": "Feito"
+    }
   }
 }

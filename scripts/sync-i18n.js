@@ -4,7 +4,7 @@ const path = require('path');
 
 const dir = path.join(__dirname, '../messages');
 const en = JSON.parse(fs.readFileSync(path.join(dir, 'en.json'), 'utf-8'));
-const locales = ['es', 'ko', 'pt'];
+const locales = ['es', 'ko', 'pt', 'hi'];
 
 function syncObject(source, target) {
   const result = {};

@@ -140,9 +140,7 @@ export default function ImportLeadsPage() {
         });
 
         if (rawData.length < 2) {
-          toast.error(
-            'File must contain a header row and at least one data row.'
-          );
+          toast.error(tImport('minRowsError'));
           return;
         }
 
@@ -152,7 +150,7 @@ export default function ImportLeadsPage() {
           .filter((r) => r.length > 0 && r.some((cell) => cell));
 
         if (rows.length > 2000) {
-          toast.error('Max 2000 rows allowed for MVP.');
+          toast.error(tImport('maxRowsError'));
           return;
         }
 
@@ -167,9 +165,7 @@ export default function ImportLeadsPage() {
         setStep(2);
       } catch (err) {
         console.error(err);
-        toast.error(
-          'Failed to parse file. Ensure it is a valid CSV or Excel file.'
-        );
+        toast.error(tImport('parseError'));
       }
     };
     reader.readAsBinaryString(f);
@@ -184,7 +180,7 @@ export default function ImportLeadsPage() {
     // Validate that mobile is mapped
     const hasPhone = Object.values(mapping).includes('phone');
     if (!hasPhone) {
-      toast.error('You must map a column to Mobile (Required).');
+      toast.error(tImport('missingPhoneMap'));
       return;
     }
 
@@ -216,14 +212,12 @@ export default function ImportLeadsPage() {
       });
 
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Import failed');
+      if (!res.ok) throw new Error(json.error || tImport('importFailed'));
 
       setResult(json);
       setStep(3);
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : 'An error occurred during import.'
-      );
+      toast.error(err instanceof Error ? err.message : tImport('importError'));
     } finally {
       setImporting(false);
     }
@@ -238,10 +232,8 @@ export default function ImportLeadsPage() {
           </Button>
         </Link>
         <div>
-          <h1 className="text-2xl font-bold">Import Leads</h1>
-          <p className="text-muted-foreground text-sm">
-            Upload CSV or Excel files to bulk-create contacts and lead details.
-          </p>
+          <h1 className="text-2xl font-bold">{tImport('title')}</h1>
+          <p className="text-muted-foreground text-sm">{tImport('subtitle')}</p>
         </div>
       </div>
 
@@ -249,19 +241,20 @@ export default function ImportLeadsPage() {
         <div
           className={`flex items-center gap-2 ${step >= 1 ? 'text-primary' : 'text-muted-foreground'}`}
         >
-          <Upload className="size-4" /> <span>Upload</span>
+          <Upload className="size-4" /> <span>{tImport('stepUpload')}</span>
         </div>
         <div className="bg-border h-px w-8" />
         <div
           className={`flex items-center gap-2 ${step >= 2 ? 'text-primary' : 'text-muted-foreground'}`}
         >
-          <TableProperties className="size-4" /> <span>Map Columns</span>
+          <TableProperties className="size-4" />{' '}
+          <span>{tImport('stepMap')}</span>
         </div>
         <div className="bg-border h-px w-8" />
         <div
           className={`flex items-center gap-2 ${step >= 3 ? 'text-primary' : 'text-muted-foreground'}`}
         >
-          <PlayCircle className="size-4" /> <span>Result</span>
+          <PlayCircle className="size-4" /> <span>{tImport('stepResult')}</span>
         </div>
       </div>
 
@@ -296,16 +289,16 @@ export default function ImportLeadsPage() {
             className="mb-4 h-28 md:h-36"
           />
           <h3 className="text-foreground mb-2 text-lg font-semibold">
-            {isDragging ? 'Drop file here' : 'Select or drop a file to upload'}
+            {isDragging ? tImport('dropHere') : tImport('selectOrDrop')}
           </h3>
           <p className="text-muted-foreground mb-6 text-sm">
-            Supported formats: .csv, .xlsx (Max 2000 rows)
+            {tImport('supportedFormats')}
           </p>
           <Button
             onClick={() => fileInputRef.current?.click()}
             className="min-h-[44px] rounded-full px-6"
           >
-            Browse Files
+            {tImport('browseFiles')}
           </Button>
         </div>
       )}

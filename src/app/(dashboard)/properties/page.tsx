@@ -13,6 +13,7 @@
  */
 
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { parsePropertiesSearchParam } from '@/lib/navigation/deep-links';
 import { createClient } from '@/lib/supabase/client';
@@ -417,10 +418,24 @@ function PropertiesPageInner() {
           subtitle={t('subtitle')}
           action={
             canManageInventory ? (
-              <Button onClick={handleOpenCreate} className="gap-1.5 shadow-sm">
-                <Plus className="size-4" />
-                {t('addProperty')}
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  nativeButton={false}
+                  render={<Link href="/settings?tab=cost-sheet" />}
+                  className="gap-1.5"
+                >
+                  <FileText className="size-4" />
+                  {t('costSheetSetup')}
+                </Button>
+                <Button
+                  onClick={handleOpenCreate}
+                  className="gap-1.5 shadow-sm"
+                >
+                  <Plus className="size-4" />
+                  {t('addProperty')}
+                </Button>
+              </div>
             ) : null
           }
         />

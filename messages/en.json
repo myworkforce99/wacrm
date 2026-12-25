@@ -20,7 +20,9 @@
     "errors": {
       "authCallbackFailed": "Your sign-in or verification link could not be verified or has expired. Please try again.",
       "genericAuthError": "Unable to complete sign-in. Please try again."
-    }
+    },
+    "continueWithGoogle": "Continue with Google",
+    "orContinueWithEmail": "or continue with email"
   },
   "Sidebar": {
     "title": "Real Estate WhatsApp CRM",
@@ -59,7 +61,10 @@
     "availabilityOffline": "You are now marked as unavailable",
     "availabilityError": "Failed to update availability",
     "helpAndSupport": "Help & support",
-    "superAdminConsole": "Super Admin Console"
+    "superAdminConsole": "Super Admin Console",
+    "groupSales": "Daily Sales",
+    "groupGrowth": "Growth & Automation",
+    "groupAdmin": "Team & Admin"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -174,7 +179,18 @@
       "call": "Call",
       "chat": "Chat",
       "pickup": "Pickup: {location}",
-      "refresh": "Refresh dashboard"
+      "refresh": "Refresh dashboard",
+      "pipelineSubtitlePrefix": "Here's your property sales pipeline today.",
+      "teamAdminOnlyNotice": "Team management and workload controls are restricted to Admins and Owners.",
+      "wonDealsThisMonth": "Won Deals (30d)",
+      "wonDealsSubtitle": "{count} booked • {lost} lost",
+      "bookingConversion": "{rate}% win rate",
+      "whatsappHealthConnected": "WhatsApp Live",
+      "whatsappHealthDisconnected": "WhatsApp Disconnected",
+      "whatsappFailedCount": "{count} failed (24h)",
+      "whatsappAllDelivered": "Delivery healthy (24h)",
+      "scopeMyData": "My assigned leads & deals",
+      "scopeTeamData": "Agency-wide metrics"
     },
     "quickActions": {
       "newContact": "New Contact",
@@ -242,6 +258,18 @@
     },
     "emptyState": {
       "title": "Not enough data yet"
+    },
+    "sourceRoi": {
+      "title": "Lead Source ROI",
+      "description": "Portal & channel performance across leads, site visits, and deal value.",
+      "colSource": "Source",
+      "colLeads": "Leads",
+      "colVisits": "Visits",
+      "colWon": "Won",
+      "colValue": "Pipeline Value",
+      "emptyTitle": "No lead source attribution yet",
+      "emptyHint": "Connect portals like 99acres, MagicBricks, or Meta Lead Ads to track channel ROI.",
+      "connectPortals": "Connect portals"
     }
   },
   "Inbox": {
@@ -637,8 +665,8 @@
       "nameLabel": "Name",
       "namePlaceholder": "Jane Doe",
       "phoneLabel": "Phone Number",
-      "phonePlaceholder": "+1234567890",
-      "phoneHint": "Include country code, e.g. +1 for US",
+      "phonePlaceholder": "98765 43210",
+      "phoneHint": "Defaults to +91 for Indian mobiles, or pick another country code.",
       "emailLabel": "Email",
       "emailPlaceholder": "jane@example.com",
       "companyLabel": "Company",
@@ -678,7 +706,7 @@
       "loadingTags": "Loading tags...",
       "noTagsAvailable": "No tags available. Create tags in Settings.",
       "phoneRequired": "Phone number is required",
-      "phoneNeedsCountryCode": "Include the country code — the number must start with + (e.g. +14155550123)",
+      "phoneNeedsCountryCode": "Enter a valid 10-digit Indian mobile or include +country code (e.g. +919876543210)",
       "propertyTypeLabel": "Property Type Preference",
       "propertyTypePlaceholder": "Select property type...",
       "intentLabel": "Buyer Intent",
@@ -692,7 +720,9 @@
       "saveChanges": "Save Changes",
       "editingLead": "Editing Lead",
       "newLead": "New Lead",
-      "requiredHint": "Fields marked with * are required"
+      "requiredHint": "Fields marked with * are required",
+      "phonePreview": "WhatsApp format: {formatted}",
+      "countryOther": "Other (+)"
     },
     "detailView": {
       "scheduleVisitBtn": "Schedule Visit",
@@ -809,7 +839,9 @@
       "toastVisitFailed": "Failed to update visit status",
       "toastVisitUpdated": "Visit status updated",
       "toastMatchSent": "Property match sent via WhatsApp",
-      "toastMatchFailed": "Failed to send property match: {reason}"
+      "toastMatchFailed": "Failed to send property match: {reason}",
+      "costSheetLabel": "Cost Sheet",
+      "costSheetSetupHint": "Set up your Cost Sheet in Settings -> Cost Sheet"
     },
     "importModal": {
       "title": "Import Contacts",
@@ -896,7 +928,22 @@
       "adminRequiredDesc": "Only workspace Owners and Admins can bulk-import leads.",
       "backToLeads": "Back to Leads",
       "unreadableFile": "Could not read that spreadsheet file. Please upload a valid CSV or Excel file.",
-      "emptySheet": "No readable worksheet found in this file."
+      "emptySheet": "No readable worksheet found in this file.",
+      "title": "Import Leads",
+      "subtitle": "Upload CSV or Excel files to bulk-create contacts and lead details.",
+      "stepUpload": "Upload",
+      "stepMap": "Map Columns",
+      "stepResult": "Result",
+      "dropHere": "Drop file here",
+      "selectOrDrop": "Select or drop a file to upload",
+      "supportedFormats": "Supported formats: .csv, .xlsx (Max 2000 rows)",
+      "browseFiles": "Browse Files",
+      "minRowsError": "File must contain a header row and at least one data row.",
+      "maxRowsError": "Max 2000 rows allowed per import.",
+      "parseError": "Failed to parse file. Ensure it is a valid CSV or Excel file.",
+      "missingPhoneMap": "You must map a column to Mobile (Required).",
+      "importFailed": "Import failed",
+      "importError": "An error occurred during import."
     }
   },
   "Pipelines": {
@@ -1341,7 +1388,11 @@
         "deleteError": "Failed to delete"
       },
       "gateCreate": "create automations",
-      "networkError": "Network error — please check your connection and try again."
+      "networkError": "Network error — please check your connection and try again.",
+      "guideLabel": "Automation vs Flows vs AI:",
+      "guideText": "Use Automations for instant trigger-action rules (welcome messages, 24h site visit reminders). Need interactive button trees or smart brochure Q&A?",
+      "guideFlowsLink": "Visual Flows",
+      "guideAiLink": "AI Agents"
     },
     "edit": {
       "loading": "Loading...",
@@ -1615,7 +1666,11 @@
       "upgradeAction": "Upgrade",
       "deleteTitle": "Delete flow",
       "gateCreate": "create flows",
-      "retry": "Retry"
+      "retry": "Retry",
+      "guideLabel": "Automation vs Flows vs AI:",
+      "guideText": "Use Visual Flows for structured multi-step WhatsApp button questionnaires. Prefer event rules or conversational Q&A?",
+      "guideAutomationsLink": "Automations",
+      "guideAiLink": "AI Agents"
     },
     "edit": {
       "notFound": "Flow not found.",
@@ -2644,10 +2699,11 @@
     "hidePassword": "Hide password",
     "errors": {
       "authCallbackFailed": "Your sign-in or verification link could not be verified or has expired. Please try again.",
-      "genericAuthError": "Unable to complete sign-in. Please try again."
+      "genericAuthError": "Unable to complete sign-in. Please try again.",
+      "agencySaveFailed": "Could not save workspace details right now. You can update them anytime in Settings."
     },
-    "step2Title": "Connect WhatsApp",
-    "step2Desc": "Link your WhatsApp Business API account to start messaging leads.",
+    "step2Title": "Connect WhatsApp Business",
+    "step2Desc": "Go live in under 2 minutes with Meta Embedded Signup, or explore the CRM first.",
     "skipForNow": "Skip for now",
     "continue": "Continue",
     "step3Title": "Choose your Pipeline",
@@ -2668,7 +2724,21 @@
       "starter": "Starter",
       "growth": "Growth",
       "pro": "Pro"
-    }
+    },
+    "continueWithGoogle": "Continue with Google",
+    "orSignUpWithEmail": "or sign up with email",
+    "agencyStepTitle": "Set up your Indian brokerage workspace",
+    "agencyStepDesc": "Personalize your agency name and optionally load sample Indian leads & properties to explore.",
+    "agencyNameLabel": "Agency / Brokerage Name",
+    "agencyNamePlaceholder": "e.g. Skyline Estates Bengaluru",
+    "agencyDefaultsNote": "Defaults applied: ₹ INR (Lakhs / Crores) • IST (Asia/Kolkata)",
+    "sampleDataToggleTitle": "Load sample Indian real estate data",
+    "sampleDataToggleDesc": "Adds 5 portal leads (99acres, MagicBricks, Meta Ads), 2 RERA properties, deals, and site visits. Removable anytime.",
+    "savingAgency": "Saving workspace...",
+    "whatsappPreflightTitle": "Before you click Connect WhatsApp:",
+    "whatsappPreflight1": "Use a dedicated mobile number (not linked to personal WhatsApp Business app unless migrating).",
+    "whatsappPreflight2": "Keep Meta Business Manager admin access ready.",
+    "whatsappPreflight3": "Prefer to look around first? Skip now and connect later in Settings."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Check your email",
@@ -2804,7 +2874,11 @@
       "byModel": "By model",
       "modelCalls": "{tokens} tok · {count, plural, =1 {# call} other {# calls}}",
       "partialWindow": "Showing a partial window — usage is high enough that only the most recent records are summarized here."
-    }
+    },
+    "guideLabel": "How AI fits in:",
+    "guideText": "AI Agents answer free-form buyer questions using your brochure knowledge base. Combine with Automations & Visual Flows for portal lead welcomes.",
+    "guideAutomationsLink": "Automations",
+    "guideFlowsLink": "Visual Flows"
   },
   "Interactive": {
     "replyButtons": "Reply buttons",
@@ -3020,7 +3094,8 @@
       "reraCompliant": "RERA Reg",
       "errorLoad": "Could not load properties. Please try again.",
       "retry": "Retry",
-      "askAdminAdd": "Ask a workspace Admin or Owner to add properties to your inventory."
+      "askAdminAdd": "Ask a workspace Admin or Owner to add properties to your inventory.",
+      "costSheetSetup": "Cost Sheet"
     },
     "form": {
       "createTitle": "Add Property",
@@ -4231,5 +4306,29 @@
     "notFoundTitle": "Page not found",
     "notFoundDesc": "The page or record you requested does not exist or may have been removed.",
     "errorCode": "Reference: {digest}"
+  },
+  "Onboarding": {
+    "checklist": {
+      "title": "Launch your real estate workspace",
+      "subtitle": "Complete these essentials to start capturing & converting WhatsApp leads.",
+      "progress": "{done} of {total} done",
+      "dismiss": "Dismiss setup guide",
+      "loadSampleBtn": "Load sample data",
+      "loadingSample": "Loading sample data...",
+      "clearSampleBtn": "Clear sample data",
+      "clearingSample": "Removing sample data...",
+      "sampleLoadedToast": "Sample Indian leads, RERA properties, and visits added!",
+      "sampleClearedToast": "Sample data removed. Your workspace is ready for live leads.",
+      "sampleErrorToast": "Could not update sample data. Please try again.",
+      "step1Title": "Connect WhatsApp Business",
+      "step1Desc": "Enable 2-way WhatsApp inbox & automated greetings.",
+      "step2Title": "Add your first RERA property",
+      "step2Desc": "Share brochures, floor plans & PDF cost sheets in chat.",
+      "step3Title": "Set up Cost Sheet or Portal capture",
+      "step3Desc": "Configure payment breakup templates or connect 99acres/Meta Ads.",
+      "step4Title": "Invite your sales team",
+      "step4Desc": "Assign leads & track site visits across agents.",
+      "doneBadge": "Done"
+    }
   }
 }

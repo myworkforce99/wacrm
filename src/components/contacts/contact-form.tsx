@@ -16,7 +16,16 @@ import {
   isUniqueViolation,
   type ExistingContact,
 } from '@/lib/contacts/dedupe';
-import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
+import {
+  formatPhoneDisplay,
+  parseInternationalPhone,
+} from '@/lib/whatsapp/phone-utils';
+import {
+  combineDialAndLocal,
+  COMMON_COUNTRY_DIALS,
+  CUSTOM_DIAL_CODE,
+  splitPhonePrefix,
+} from '@/lib/whatsapp/phone-input';
 import { parseBudget } from '@/lib/contacts/parse-budget';
 import { formatINR, formatINRRange } from '@/lib/currency';
 import {
@@ -122,7 +131,7 @@ interface PipelineStageItem {
 
 const DEFAULT_CONTACT_FORM_VALUES: ContactFormInput = {
   name: '',
-  phone: '+91',
+  phone: '',
   email: '',
   company: '',
   source: 'Manual Entry',
@@ -150,13 +159,16 @@ export function ContactForm({
 }: ContactFormProps) {
   const t = useTranslations('Contacts.form');
   const supabase = createClient();
-  const { accountId, accountRole, profile } = useAuth();
+  const { accountId, accountRole, profile, defaultCurrency } = useAuth();
+  const defaultDialCode = defaultCurrency === 'INR' ? '+91' : '+1';
   const isManager = accountRole ? canManageMembers(accountRole) : false;
   const isEdit = !!contact;
   const queryClient = useQueryClient();
 
   const [selectedPipelineId, setSelectedPipelineId] = useState('');
   const [existingDealId, setExistingDealId] = useState<string | null>(null);
+  const [dialCode, setDialCode] = useState(defaultDialCode);
+  const [localPhone, setLocalPhone] = useState('');
 
   // Loading & saving states
   const [loadingData, setLoadingData] = useState(false);
@@ -335,9 +347,13 @@ export function ContactForm({
           }
         }
 
+        const split = splitPhonePrefix(contactItem.phone, defaultDialCode);
+        setDialCode(split.dialCode);
+        setLocalPhone(split.localNumber);
+
         reset({
           name: contactItem.name ?? '',
-          phone: contactItem.phone ?? '+91',
+          phone: contactItem.phone ?? defaultDialCode,
           email: contactItem.email ?? '',
           company: contactItem.company ?? '',
           source: resolvedSource,
@@ -364,7 +380,7 @@ export function ContactForm({
         setLoadingData(false);
       }
     },
-    [supabase, contactTags, reset]
+    [supabase, contactTags, reset, defaultDialCode]
   );
 
   useEffect(() => {
@@ -375,6 +391,8 @@ export function ContactForm({
       if (contact?.id) {
         void fetchExistingLeadData(contact);
       } else {
+        setDialCode(defaultDialCode);
+        setLocalPhone('');
         reset({
           ...DEFAULT_CONTACT_FORM_VALUES,
           assigned_agent_id: !isManager && profile?.id ? profile.id : null,
@@ -387,6 +405,7 @@ export function ContactForm({
     contact,
     isManager,
     profile?.id,
+    defaultDialCode,
     reset,
     fetchReferenceData,
     fetchExistingLeadData,
@@ -782,19 +801,86 @@ export function ContactForm({
                   >
                     {t('phoneLabel')} <span className="text-red-500">*</span>
                   </Label>
-                  <Input
-                    id="cf-phone"
-                    value={phone}
-                    onChange={(e) => {
-                      setValue('phone', e.target.value, {
-                        shouldValidate: true,
-                      });
-                      if (dupMatch) setDupMatch(null);
-                    }}
-                    onBlur={checkDuplicate}
-                    placeholder={t('phonePlaceholder')}
-                    className="bg-card border-border text-foreground h-9 text-xs"
-                  />
+                  <div className="flex gap-1.5">
+                    <Select
+                      value={dialCode}
+                      onValueChange={(nextCode) => {
+                        if (!nextCode) return;
+                        setDialCode(nextCode);
+                        const combined = combineDialAndLocal(
+                          nextCode,
+                          localPhone
+                        );
+                        setValue('phone', combined, { shouldValidate: true });
+                        if (dupMatch) setDupMatch(null);
+                      }}
+                    >
+                      <SelectTrigger className="bg-card border-border text-foreground h-9 w-[108px] shrink-0 px-2 text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {COMMON_COUNTRY_DIALS.map((c) => (
+                          <SelectItem key={c.code} value={c.code}>
+                            {c.flag} {c.code}
+                          </SelectItem>
+                        ))}
+                        <SelectItem value={CUSTOM_DIAL_CODE}>
+                          {t('countryOther')}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Input
+                      id="cf-phone"
+                      type="tel"
+                      value={localPhone}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        if (raw.trim().startsWith('+')) {
+                          const split = splitPhonePrefix(raw, defaultDialCode);
+                          setDialCode(split.dialCode);
+                          setLocalPhone(split.localNumber);
+                          setValue(
+                            'phone',
+                            combineDialAndLocal(
+                              split.dialCode,
+                              split.localNumber
+                            ),
+                            { shouldValidate: true }
+                          );
+                        } else {
+                          setLocalPhone(raw);
+                          setValue(
+                            'phone',
+                            combineDialAndLocal(dialCode, raw),
+                            { shouldValidate: true }
+                          );
+                        }
+                        if (dupMatch) setDupMatch(null);
+                      }}
+                      onBlur={checkDuplicate}
+                      placeholder={
+                        dialCode === CUSTOM_DIAL_CODE
+                          ? '+919876543210'
+                          : (COMMON_COUNTRY_DIALS.find(
+                              (c) => c.code === dialCode
+                            )?.sample ?? t('phonePlaceholder'))
+                      }
+                      className="bg-card border-border text-foreground h-9 min-w-0 flex-1 text-xs"
+                    />
+                  </div>
+                  {phone && parseInternationalPhone(phone) ? (
+                    <p className="text-muted-foreground text-[11px]">
+                      {t('phonePreview', {
+                        formatted: formatPhoneDisplay(
+                          parseInternationalPhone(phone)
+                        ),
+                      })}
+                    </p>
+                  ) : (
+                    <p className="text-muted-foreground text-[11px]">
+                      {t('phoneHint')}
+                    </p>
+                  )}
                   {errors.phone && (
                     <p className="text-destructive text-[11px]">
                       {errors.phone.message}

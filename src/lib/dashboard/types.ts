@@ -7,12 +7,32 @@ export interface MetricDelta {
   previous: number;
 }
 
+export interface DashboardScope {
+  /** Auth user ID when scoped to a single sales agent; omitted for manager view. */
+  agentUserId?: string;
+  /** Profile UUID (`profiles.id`) matching `deals.assigned_to`. */
+  profileId?: string;
+}
+
 export interface MetricsBundle {
   activeConversations: MetricDelta;
   newContactsToday: MetricDelta;
   openDealsValue: number;
   openDealsCount: number;
+  wonDealsValue30d: number;
+  wonDealsCount30d: number;
+  lostDealsCount30d: number;
+  whatsappConnected: boolean;
+  whatsappFailed24h: number;
   messagesSentToday: MetricDelta;
+}
+
+export interface SourceRoiRow {
+  source: string;
+  leads: number;
+  visits: number;
+  wonDeals: number;
+  pipelineValue: number;
 }
 
 export interface ConversationsSeriesPoint {

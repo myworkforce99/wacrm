@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   const locale = body?.locale;
   if (!isSupportedLocale(locale)) {
     return NextResponse.json(
-      { error: 'Unsupported locale. Expected one of: en, es, ko, pt' },
+      { error: 'Unsupported locale. Expected one of: en, es, ko, pt, hi' },
       { status: 400 }
     );
   }

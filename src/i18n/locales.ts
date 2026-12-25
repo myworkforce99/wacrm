@@ -1,4 +1,4 @@
-export const SUPPORTED_LOCALES = ['en', 'es', 'ko', 'pt'] as const;
+export const SUPPORTED_LOCALES = ['en', 'es', 'ko', 'pt', 'hi'] as const;
 
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
@@ -9,6 +9,7 @@ export const LOCALE_LABELS: Record<SupportedLocale, string> = {
   es: 'Español',
   ko: '한국어',
   pt: 'Português',
+  hi: 'हिन्दी',
 };
 
 export function isSupportedLocale(value: unknown): value is SupportedLocale {
