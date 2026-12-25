@@ -222,6 +222,29 @@ BEGIN
       'public.social_oauth_pending_selections is missing — migration 144 did not apply';
   END IF;
 
+  -- Platform config & encrypted secrets invariants (145)
+  IF (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'platform_settings'
+      AND column_name IN (
+        'branding',
+        'meta_app_id',
+        'meta_es_config_id',
+        'meta_social_config_id',
+        'inbound_email_domain',
+        'vapid_public_key',
+        'stripe_payment_method_types',
+        'allowed_invite_hosts',
+        'whatsapp_templates_dry_run',
+        'ai_request_timeout_ms',
+        'ai_context_message_limit',
+        'secrets_enc'
+      )
+  ) <> 12 THEN
+    RAISE EXCEPTION
+      'platform_settings extended config/secrets columns are missing — migration 145 did not apply';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

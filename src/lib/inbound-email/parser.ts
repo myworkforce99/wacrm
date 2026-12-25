@@ -140,15 +140,26 @@ export async function parseInboundEmailEvent(
     }
   }
 
-  // 2. LLM Fallback (account AI config -> GEMINI_API_KEY env fallback)
+  // 2. LLM Fallback (account AI config -> platform AI config -> GEMINI_API_KEY env fallback)
   const config = await loadAiConfig(supabaseAdmin(), accountId, {
     requireActive: false,
   });
+  const platformFallback = config
+    ? null
+    : await (
+        await import('@/lib/ai/platform')
+      ).resolvePlatformAiCredentialsWithSettings();
 
   const provider =
-    config?.provider ?? (process.env.GEMINI_API_KEY ? 'gemini' : null);
-  const apiKey = config?.apiKey ?? process.env.GEMINI_API_KEY ?? null;
-  const model = config?.model ?? 'gemini-2.5-flash';
+    config?.provider ??
+    platformFallback?.provider ??
+    (process.env.GEMINI_API_KEY ? 'gemini' : null);
+  const apiKey =
+    config?.apiKey ??
+    platformFallback?.apiKey ??
+    process.env.GEMINI_API_KEY ??
+    null;
+  const model = config?.model ?? platformFallback?.model ?? 'gemini-2.5-flash';
 
   if (!provider || !apiKey) {
     console.warn('[inbound-email] No AI config/key found, and regex failed.');

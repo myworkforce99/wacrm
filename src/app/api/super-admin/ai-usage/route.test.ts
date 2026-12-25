@@ -10,20 +10,22 @@ vi.mock('@/lib/auth/super-admin', () => ({
 }));
 
 vi.mock('@/lib/ai/platform', () => ({
-  getPlatformAiEnvStatus: () => ({
-    hasGeminiKey: true,
-    hasOpenAiKey: false,
-    hasAnthropicKey: false,
-    hasEmbeddingsKey: false,
-    envProvider: 'gemini',
-    envModel: 'gemini-2.5-flash',
-  }),
+  getPlatformAiStatusWithSettings: () =>
+    Promise.resolve({
+      hasGeminiKey: true,
+      hasOpenAiKey: false,
+      hasAnthropicKey: false,
+      hasEmbeddingsKey: false,
+      envProvider: 'gemini',
+      envModel: 'gemini-2.5-flash',
+    }),
   loadPlatformAiSettings: () =>
     Promise.resolve({ ai_provider: 'gemini', ai_model: 'gemini-2.5-flash' }),
-  resolvePlatformAiCredentials: () => ({
-    provider: 'gemini',
-    model: 'gemini-2.5-flash',
-  }),
+  resolvePlatformAiCredentialsWithSettings: () =>
+    Promise.resolve({
+      provider: 'gemini',
+      model: 'gemini-2.5-flash',
+    }),
 }));
 
 import { GET } from './route';

@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 
 import { useAuth } from '@/hooks/use-auth';
-import { APP_NAME, APP_SUPPORT_EMAIL } from '@/lib/brand';
+import { useBrand } from '@/hooks/use-brand';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -33,6 +33,7 @@ export function SupportDialog({
 }) {
   const t = useTranslations('SupportDialog');
   const { accountId, user } = useAuth();
+  const brand = useBrand();
   const [copied, setCopied] = useState(false);
 
   const handleCopyDiagnostics = async () => {
@@ -53,7 +54,7 @@ export function SupportDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <HelpCircle className="text-primary size-5" />
-            {t('title', { appName: APP_NAME })}
+            {t('title', { appName: brand.appName })}
           </DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
@@ -65,13 +66,13 @@ export function SupportDialog({
               {t('directSupportDesc')}
             </p>
             <a
-              href={`mailto:${APP_SUPPORT_EMAIL}?subject=${encodeURIComponent(
-                `${APP_NAME} Support (${accountId ?? 'Workspace'})`
+              href={`mailto:${brand.supportEmail}?subject=${encodeURIComponent(
+                `${brand.appName} Support (${accountId ?? 'Workspace'})`
               )}`}
               className="text-primary inline-flex items-center gap-1.5 text-xs font-semibold hover:underline"
             >
               <Mail className="size-3.5" />
-              {APP_SUPPORT_EMAIL}
+              {brand.supportEmail}
             </a>
           </div>
 

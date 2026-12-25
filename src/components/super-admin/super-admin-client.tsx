@@ -19,8 +19,10 @@ import {
   Search,
   Shield,
   ShieldCheck,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { useBrandActions } from '@/hooks/use-brand';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { dateToIsoDateString, parseDateValue } from '@/lib/date';
@@ -48,6 +50,7 @@ import { HealthTab } from './health-tab';
 import { OpsCommandPalette } from './ops-command-palette';
 import { OverviewAnalyticsTab } from './overview-analytics-tab';
 import { PlansBillingTab } from './plans-billing-tab';
+import { PlatformSetupTab } from './platform-setup-tab';
 import { SupportRescueTab } from './support-rescue-tab';
 import { TenantDetailDrawer } from './tenant-detail-drawer';
 import { TenantsTab } from './tenants-tab';
@@ -66,6 +69,7 @@ import type {
   HealthResponse,
   MessagingFailuresResponse,
   PlatformAdminItem,
+  PlatformConfigView,
   PlatformSettingsState,
   PortalDebuggerResponse,
   QueuesResponse,
@@ -89,6 +93,7 @@ const VALID_TABS = new Set<SuperAdminTab>([
   'support',
   'governance',
   'health',
+  'platform',
 ]);
 
 export function SuperAdminClient({
@@ -97,6 +102,7 @@ export function SuperAdminClient({
   operatorEmail: string | null;
 }) {
   const t = useTranslations('SuperAdmin');
+  const { refreshBrand } = useBrandActions();
   const [tab, setTab] = useState<SuperAdminTab>('overview');
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [drawerAccountId, setDrawerAccountId] = useState<string | null>(null);
@@ -206,6 +212,119 @@ export function SuperAdminClient({
   const [billingConfigLoading, setBillingConfigLoading] = useState(false);
   const [savingTrialConfig, setSavingTrialConfig] = useState(false);
   const [savingPlanTier, setSavingPlanTier] = useState<string | null>(null);
+
+  // Platform setup / secrets config state
+  const [platformConfig, setPlatformConfig] =
+    useState<PlatformConfigView | null>(null);
+  const [platformConfigLoading, setPlatformConfigLoading] = useState(false);
+  const [savingPlatformConfig, setSavingPlatformConfig] = useState(false);
+  const [generatingVapid, setGeneratingVapid] = useState(false);
+  const [testingAiProvider, setTestingAiProvider] = useState<string | null>(
+    null
+  );
+
+  const loadPlatformConfig = useCallback(async () => {
+    setPlatformConfigLoading(true);
+    try {
+      const res = await fetch('/api/super-admin/platform-config', {
+        cache: 'no-store',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('loadFailed'));
+        return;
+      }
+      setPlatformConfig(data as PlatformConfigView);
+    } catch {
+      toast.error(t('loadFailed'));
+    } finally {
+      setPlatformConfigLoading(false);
+    }
+  }, [t]);
+
+  const handleSavePlatformConfig = async (
+    payload: Record<string, unknown>
+  ): Promise<boolean> => {
+    setSavingPlatformConfig(true);
+    try {
+      const res = await fetch('/api/super-admin/platform-config', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('saveFailed'));
+        return false;
+      }
+      setPlatformConfig(data as PlatformConfigView);
+      toast.success(t('platformConfigSaved'));
+      if ('branding' in payload) {
+        void refreshBrand();
+      }
+      void loadHealth();
+      if (tab === 'ai') void loadAiUsage();
+      return true;
+    } catch {
+      toast.error(t('saveFailed'));
+      return false;
+    } finally {
+      setSavingPlatformConfig(false);
+    }
+  };
+
+  const handleGenerateVapid = async () => {
+    setGeneratingVapid(true);
+    try {
+      const res = await fetch(
+        '/api/super-admin/platform-config/vapid/generate',
+        { method: 'POST' }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('saveFailed'));
+        return;
+      }
+      setPlatformConfig(data as PlatformConfigView);
+      toast.success(t('vapidGeneratedToast'));
+    } catch {
+      toast.error(t('saveFailed'));
+    } finally {
+      setGeneratingVapid(false);
+    }
+  };
+
+  const handleTestAiProvider = async (
+    provider: 'gemini' | 'openai' | 'anthropic'
+  ) => {
+    setTestingAiProvider(provider);
+    try {
+      const res = await fetch('/api/super-admin/platform-config/test-ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider,
+          ...(aiModelOverride.trim() ? { model: aiModelOverride.trim() } : {}),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('aiTestFailed'));
+        return;
+      }
+      toast.success(
+        t('aiTestSuccess', {
+          provider: data.provider,
+          model: data.model,
+          ms: data.latency_ms,
+        })
+      );
+    } catch {
+      toast.error(t('aiTestFailed'));
+    } finally {
+      setTestingAiProvider(null);
+    }
+  };
 
   const loadBillingConfig = useCallback(async () => {
     setBillingConfigLoading(true);
@@ -641,6 +760,7 @@ export function SuperAdminClient({
         void loadAnalytics();
       } else if (tab === 'plans') {
         void loadBillingConfig();
+        void loadPlatformConfig();
       } else if (tab === 'whatsapp') {
         if (selectedWaAccountId) {
           void loadWhatsApp(selectedWaAccountId, false);
@@ -648,10 +768,13 @@ export function SuperAdminClient({
         void loadSocialWatchdog();
       } else if (tab === 'ai') {
         void loadAiUsage();
+        void loadPlatformConfig();
       } else if (tab === 'queues') {
         void loadQueues();
       } else if (tab === 'health') {
         void loadHealth();
+      } else if (tab === 'platform') {
+        void loadPlatformConfig();
       } else if (tab === 'support') {
         if (selectedPortalAccountId) {
           void loadPortalDebug(selectedPortalAccountId);
@@ -666,6 +789,7 @@ export function SuperAdminClient({
     selectedPortalAccountId,
     loadAnalytics,
     loadBillingConfig,
+    loadPlatformConfig,
     loadWhatsApp,
     loadSocialWatchdog,
     loadAiUsage,
@@ -1241,6 +1365,7 @@ export function SuperAdminClient({
     {
       groupLabel: t('navGroupSystem'),
       items: [
+        { id: 'platform', label: t('tabPlatform'), icon: SlidersHorizontal },
         { id: 'health', label: t('tabHealth'), icon: Activity },
         { id: 'governance', label: t('tabGovernance'), icon: Shield },
       ],
@@ -1438,10 +1563,16 @@ export function SuperAdminClient({
               loading={billingConfigLoading}
               savingTrial={savingTrialConfig}
               savingTier={savingPlanTier}
-              onRefresh={() => void loadBillingConfig()}
+              onRefresh={() => {
+                void loadBillingConfig();
+                void loadPlatformConfig();
+              }}
               onSaveTrial={(trial) => void handleSaveTrialDefaults(trial)}
               onSavePlan={(plan) => void handleSavePlanTier(plan)}
               onSaveAllPlans={(plans) => void handleSaveAllPlans(plans)}
+              platformConfig={platformConfig}
+              savingPlatformConfig={savingPlatformConfig}
+              onSavePlatformConfig={handleSavePlatformConfig}
             />
           )}
 
@@ -1492,6 +1623,11 @@ export function SuperAdminClient({
               onAiModelOverrideChange={setAiModelOverride}
               savingAiSettings={savingAiSettings}
               onSaveAiSettings={() => void handleSaveAiSettings()}
+              platformConfig={platformConfig}
+              savingPlatformConfig={savingPlatformConfig}
+              onSavePlatformConfig={handleSavePlatformConfig}
+              onTestAiProvider={handleTestAiProvider}
+              testingAiProvider={testingAiProvider}
             />
           )}
 
@@ -1556,6 +1692,18 @@ export function SuperAdminClient({
               onAddAdmin={handleAddAdmin}
               onRemoveAdmin={handleRemoveAdmin}
               onOpenDrawer={(id) => setDrawerAccountId(id)}
+            />
+          )}
+
+          {tab === 'platform' && (
+            <PlatformSetupTab
+              config={platformConfig}
+              loading={platformConfigLoading}
+              saving={savingPlatformConfig}
+              generatingVapid={generatingVapid}
+              onRefresh={() => void loadPlatformConfig()}
+              onSave={handleSavePlatformConfig}
+              onGenerateVapid={handleGenerateVapid}
             />
           )}
 

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { CheckCircle2, Clock } from 'lucide-react';
-import { APP_NAME } from '@/lib/brand';
+import { getPlatformBranding } from '@/lib/platform/config';
 import { loadComplianceMarkdown } from '@/lib/legal/compliance-docs';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
 import {
@@ -10,14 +10,17 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: `User Data Deletion — ${APP_NAME}`,
-  description: `Instructions and status verification for deleting personal and Meta platform data from ${APP_NAME}.`,
-  robots: {
-    index: true,
-    follow: true,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const brand = await getPlatformBranding();
+  return {
+    title: 'User Data Deletion',
+    description: `Instructions and status verification for deleting personal and Meta platform data from ${brand.appName}.`,
+    robots: {
+      index: true,
+      follow: true,
+    },
+  };
+}
 
 interface DeletionStatusRow {
   confirmation_code: string;
@@ -50,8 +53,11 @@ export default async function DataDeletionPage({
 }) {
   const params = await searchParams;
   const rawCode = (params.code || params.id || '').trim();
-  const statusRow = rawCode ? await lookupDeletionStatus(rawCode) : null;
-  const markdown = loadComplianceMarkdown('data-deletion');
+  const [statusRow, brand] = await Promise.all([
+    rawCode ? lookupDeletionStatus(rawCode) : Promise.resolve(null),
+    getPlatformBranding(),
+  ]);
+  const markdown = loadComplianceMarkdown('data-deletion', brand);
 
   const banner = rawCode ? (
     statusRow ? (
@@ -102,7 +108,7 @@ export default async function DataDeletionPage({
   ) : undefined;
 
   return (
-    <LegalPageShell active="data-deletion" banner={banner}>
+    <LegalPageShell active="data-deletion" banner={banner} brand={brand}>
       <MarkdownDocument markdown={markdown} />
     </LegalPageShell>
   );

@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import {
   resolvePlatformAiCredentialsWithSettings,
-  resolvePlatformEmbeddingsKey,
+  resolvePlatformEmbeddingsKeyWithSettings,
 } from './platform';
 import type { AiConfig, AiProvider } from './types';
 
@@ -56,7 +56,10 @@ export async function loadAiConfig(
   if (error) throw error;
 
   const row = (data as AiConfigRow | null) ?? null;
-  const platformCreds = await resolvePlatformAiCredentialsWithSettings();
+  const [platformCreds, platformEmbeddingsKey] = await Promise.all([
+    resolvePlatformAiCredentialsWithSettings(),
+    resolvePlatformEmbeddingsKeyWithSettings(),
+  ]);
 
   if (!row) {
     if (!platformCreds) return null;
@@ -70,7 +73,7 @@ export async function loadAiConfig(
       autoReplyEnabled: false,
       autoReplyMaxPerConversation: 3,
       handoffAgentId: null,
-      embeddingsApiKey: resolvePlatformEmbeddingsKey(),
+      embeddingsApiKey: platformEmbeddingsKey,
       isPlatformManaged: true,
     };
   }
@@ -97,9 +100,9 @@ export async function loadAiConfig(
     isPlatformManaged = false;
   }
 
-  // Embeddings key: prefer platform `.env` key, else fall back to stored
+  // Embeddings key: prefer platform DB/`.env` key, else fall back to stored
   // encrypted key (downgrading gracefully to lexical KB on decrypt error).
-  let embeddingsApiKey: string | null = resolvePlatformEmbeddingsKey();
+  let embeddingsApiKey: string | null = platformEmbeddingsKey;
   if (!embeddingsApiKey && row.embeddings_api_key) {
     try {
       embeddingsApiKey = decrypt(row.embeddings_api_key);
@@ -134,7 +137,7 @@ export async function loadEmbeddingsKey(
   db: SupabaseClient,
   accountId: string
 ): Promise<{ key: string | null; corrupt: boolean }> {
-  const platformKey = resolvePlatformEmbeddingsKey();
+  const platformKey = await resolvePlatformEmbeddingsKeyWithSettings();
   if (platformKey) {
     return { key: platformKey, corrupt: false };
   }

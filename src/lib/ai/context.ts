@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ChatMessage } from './types';
 import { aiContextMessageLimit } from './defaults';
+import { getPlatformAiConfig } from '@/lib/platform/config';
 
 interface DbMessage {
   sender_type: 'customer' | 'agent' | 'bot';
@@ -19,15 +20,19 @@ interface DbMessage {
 export async function buildConversationContext(
   db: SupabaseClient,
   conversationId: string,
-  limit: number = aiContextMessageLimit()
+  limit?: number
 ): Promise<ChatMessage[]> {
+  const effectiveLimit =
+    limit ??
+    (await getPlatformAiConfig()).contextMessageLimit ??
+    aiContextMessageLimit();
   const { data, error } = await db
     .from('messages')
     .select('sender_type, content_text')
     .eq('conversation_id', conversationId)
     .eq('content_type', 'text')
     .order('created_at', { ascending: false })
-    .limit(limit);
+    .limit(effectiveLimit);
 
   if (error) throw error;
 

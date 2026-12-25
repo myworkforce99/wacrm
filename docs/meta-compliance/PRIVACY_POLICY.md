@@ -80,16 +80,16 @@ When an authorized account administrator connects a WhatsApp Business Account (W
 
 We process information strictly for legitimate commercial, operational, and regulatory purposes across our base platform and specialized vertical plugins:
 
-| Purpose                                       | Legal Basis (GDPR / DPDP)       | Data Utilized                                                                                                                                          |
-| :-------------------------------------------- | :------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Operating the Shared WhatsApp Inbox**       | Performance of Contract         | Lead phone numbers, message content, timestamps, delivery telemetry.                                                                                   |
-| **Enforcing the 24-Hour Meta Service Window** | Compliance with Platform Rules  | Timestamps of customer inbound messages to enforce free-form vs. approved template messaging.                                                          |
-| **Lead Routing & Anti-Poaching Controls**     | Legitimate Interests / Contract | Round-robin distribution, agent workloads, team availability, atomic lead claims.                                                                      |
-| **Real Estate Compliance & Catalog Management** | Compliance with Laws & Contract | Real estate RERA verification, accurate property pricing, and listing integrity.                                                                    |
-| **Multi-Channel Social Media Marketing**      | Consent / Contract              | Captions, attached inventory specs, media assets, Meta Graph API tokens.                                                                               |
-| **Appointment & Site Visit Logistics**        | Performance of Contract         | Scheduled dates, consultation locations, automated WhatsApp reminders at T-24h and T-2h.                                                               |
-| **AI Draft Assistance & Co-Pilot**            | Legitimate Interests / Consent  | Agent message drafts, knowledge base embeddings (`pgvector`), caption tone styling. _(Customer data is never used to train public foundation models)._ |
-| **System Security & Tenant Isolation**        | Legal Obligation / Security     | Rate limiting, session verification, PostgreSQL Row Level Security (RLS) enforcement.                                                                  |
+| Purpose                                         | Legal Basis (GDPR / DPDP)       | Data Utilized                                                                                                                                          |
+| :---------------------------------------------- | :------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Operating the Shared WhatsApp Inbox**         | Performance of Contract         | Lead phone numbers, message content, timestamps, delivery telemetry.                                                                                   |
+| **Enforcing the 24-Hour Meta Service Window**   | Compliance with Platform Rules  | Timestamps of customer inbound messages to enforce free-form vs. approved template messaging.                                                          |
+| **Lead Routing & Anti-Poaching Controls**       | Legitimate Interests / Contract | Round-robin distribution, agent workloads, team availability, atomic lead claims.                                                                      |
+| **Real Estate Compliance & Catalog Management** | Compliance with Laws & Contract | Real estate RERA verification, accurate property pricing, and listing integrity.                                                                       |
+| **Multi-Channel Social Media Marketing**        | Consent / Contract              | Captions, attached inventory specs, media assets, Meta Graph API tokens.                                                                               |
+| **Appointment & Site Visit Logistics**          | Performance of Contract         | Scheduled dates, consultation locations, automated WhatsApp reminders at T-24h and T-2h.                                                               |
+| **AI Draft Assistance & Co-Pilot**              | Legitimate Interests / Consent  | Agent message drafts, knowledge base embeddings (`pgvector`), caption tone styling. _(Customer data is never used to train public foundation models)._ |
+| **System Security & Tenant Isolation**          | Legal Obligation / Security     | Rate limiting, session verification, PostgreSQL Row Level Security (RLS) enforcement.                                                                  |
 
 ---
 

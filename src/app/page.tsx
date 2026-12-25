@@ -16,26 +16,24 @@ import {
   X,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
-import {
-  APP_DESCRIPTION,
-  APP_MONOGRAM,
-  APP_NAME,
-  APP_SUPPORT_EMAIL,
-} from '@/lib/brand';
+import { getPlatformBranding } from '@/lib/platform/config';
 import { formatPlanPrice, loadPlanCatalog } from '@/lib/billing/catalog';
 import { PLAN_TIERS } from '@/lib/billing/plans';
 import { PageBannerIllustration } from '@/components/visuals';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: `${APP_NAME} — ${APP_DESCRIPTION}`,
-  description: APP_DESCRIPTION,
-  robots: {
-    index: true,
-    follow: true,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const brand = await getPlatformBranding();
+  return {
+    title: `${brand.appName} — ${brand.appDescription}`,
+    description: brand.appDescription,
+    robots: {
+      index: true,
+      follow: true,
+    },
+  };
+}
 
 function formatTokenCount(count: number): string {
   if (count >= 1_000_000) {
@@ -69,9 +67,10 @@ export default async function RootPage() {
     }
   }
 
-  const [t, tv] = await Promise.all([
+  const [t, tv, brand] = await Promise.all([
     getTranslations('Landing'),
     getTranslations('Visuals.landing'),
+    getPlatformBranding(),
   ]);
 
   const features = [
@@ -114,10 +113,10 @@ export default async function RootPage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5">
             <div className="bg-primary flex size-9 items-center justify-center rounded-lg text-sm font-bold text-white">
-              {APP_MONOGRAM}
+              {brand.appMonogram}
             </div>
             <span className="text-foreground text-base font-semibold tracking-tight">
-              {APP_NAME}
+              {brand.appName}
             </span>
           </Link>
 
@@ -169,7 +168,7 @@ export default async function RootPage() {
           </div>
 
           <h1 className="text-foreground mx-auto max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
-            {t('hero.title', { appName: APP_NAME })}
+            {t('hero.title', { appName: brand.appName })}
           </h1>
 
           <p className="text-muted-foreground mx-auto mt-5 max-w-2xl text-base leading-relaxed sm:text-lg">
@@ -414,15 +413,17 @@ export default async function RootPage() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-4 text-xs sm:flex-row sm:px-6">
           <div className="flex items-center gap-2.5">
             <div className="bg-primary flex size-7 items-center justify-center rounded-md text-xs font-bold text-white">
-              {APP_MONOGRAM}
+              {brand.appMonogram}
             </div>
-            <span className="text-foreground font-semibold">{APP_NAME}</span>
+            <span className="text-foreground font-semibold">
+              {brand.appName}
+            </span>
             <span className="text-muted-foreground">·</span>
             <a
-              href={`mailto:${APP_SUPPORT_EMAIL}`}
+              href={`mailto:${brand.supportEmail}`}
               className="text-muted-foreground hover:text-foreground"
             >
-              {APP_SUPPORT_EMAIL}
+              {brand.supportEmail}
             </a>
           </div>
 

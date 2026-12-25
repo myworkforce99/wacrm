@@ -6,10 +6,11 @@ import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Users, X } from 'lucide-react';
 import Link from 'next/link';
-import { APP_NAME } from '@/lib/brand';
+import { useBrand } from '@/hooks/use-brand';
 
 export function TeamSetupChecklist() {
   const { accountId, canManageMembers, accountStatus } = useAuth();
+  const brand = useBrand();
   const [visible, setVisible] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -89,8 +90,8 @@ export function TeamSetupChecklist() {
             Invite your team to get started
           </h3>
           <p className="text-muted-foreground max-w-xl text-sm">
-            {APP_NAME} works best when your whole team is here. Invite agents to
-            assign leads and track their performance.
+            {brand.appName} works best when your whole team is here. Invite
+            agents to assign leads and track their performance.
           </p>
         </div>
 

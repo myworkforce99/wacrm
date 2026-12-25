@@ -6,10 +6,12 @@ import {
   Clock,
   CreditCard,
   Info,
+  KeyRound,
   Loader2,
   RefreshCw,
   Save,
   Sparkles,
+  Trash2,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -36,6 +38,7 @@ import type {
   BillingConfigResponse,
   BillingPlanConfigItem,
   BillingTrialConfigState,
+  PlatformConfigView,
 } from './types';
 
 interface PlansBillingTabProps {
@@ -47,6 +50,9 @@ interface PlansBillingTabProps {
   onSaveTrial: (trial: BillingTrialConfigState) => void;
   onSavePlan: (plan: BillingPlanConfigItem) => void;
   onSaveAllPlans: (plans: BillingPlanConfigItem[]) => void;
+  platformConfig?: PlatformConfigView | null;
+  savingPlatformConfig?: boolean;
+  onSavePlatformConfig?: (payload: Record<string, unknown>) => Promise<boolean>;
 }
 
 const FEATURE_KEYS: Array<{
@@ -79,8 +85,32 @@ export function PlansBillingTab({
   onSaveTrial,
   onSavePlan,
   onSaveAllPlans,
+  platformConfig,
+  savingPlatformConfig = false,
+  onSavePlatformConfig,
 }: PlansBillingTabProps) {
   const t = useTranslations('SuperAdmin');
+
+  const [stripeSecretKey, setStripeSecretKey] = useState('');
+  const [stripeWebhookSecret, setStripeWebhookSecret] = useState('');
+  const [paymentMethodTypes, setPaymentMethodTypes] = useState(
+    () => platformConfig?.stripe_payment_method_types ?? ''
+  );
+  const [lastPlatformSyncedAt, setLastPlatformSyncedAt] = useState<
+    string | null
+  >(() => platformConfig?.updated_at ?? null);
+  const [hydratedStripe, setHydratedStripe] = useState(() =>
+    Boolean(platformConfig)
+  );
+
+  if (
+    platformConfig &&
+    (!hydratedStripe || platformConfig.updated_at !== lastPlatformSyncedAt)
+  ) {
+    setHydratedStripe(true);
+    setLastPlatformSyncedAt(platformConfig.updated_at);
+    setPaymentMethodTypes(platformConfig.stripe_payment_method_types);
+  }
 
   const [trialDraft, setTrialDraft] = useState<BillingTrialConfigState>(() => ({
     default_trial_days: config?.trial.default_trial_days ?? 14,
@@ -678,6 +708,169 @@ export function PlansBillingTab({
           );
         })}
       </div>
+
+      {onSavePlatformConfig && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <KeyRound className="text-primary size-4" />
+              {t('stripeCredentialsTitle')}
+            </CardTitle>
+            <CardDescription>{t('stripeCredentialsDesc')}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-xs">{t('stripeSecretKeyLabel')}</Label>
+                  <Badge
+                    variant={
+                      platformConfig?.secrets.stripe_secret_key?.source === 'db'
+                        ? 'default'
+                        : platformConfig?.secrets.stripe_secret_key?.configured
+                          ? 'secondary'
+                          : 'outline'
+                    }
+                    className="font-mono text-[10px]"
+                  >
+                    {platformConfig?.secrets.stripe_secret_key?.source === 'db'
+                      ? `${t('secretSourceDb')} · ${platformConfig.secrets.stripe_secret_key.masked ?? ''}`
+                      : platformConfig?.secrets.stripe_secret_key?.source ===
+                          'env'
+                        ? `${t('secretSourceEnv')} · ${platformConfig.secrets.stripe_secret_key.masked ?? ''}`
+                        : t('secretSourceNone')}
+                  </Badge>
+                </div>
+                <div className="flex gap-2">
+                  <Input
+                    type="password"
+                    value={stripeSecretKey}
+                    onChange={(e) => setStripeSecretKey(e.target.value)}
+                    placeholder={t('storedLeaveBlank')}
+                    className="font-mono text-xs"
+                  />
+                  {platformConfig?.secrets.stripe_secret_key?.source ===
+                    'db' && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      title={t('clearDbOverride')}
+                      disabled={savingPlatformConfig}
+                      onClick={() =>
+                        void onSavePlatformConfig({
+                          clear_secrets: ['stripe_secret_key'],
+                        })
+                      }
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-xs">
+                    {t('stripeWebhookSecretLabel')}
+                  </Label>
+                  <Badge
+                    variant={
+                      platformConfig?.secrets.stripe_webhook_secret?.source ===
+                      'db'
+                        ? 'default'
+                        : platformConfig?.secrets.stripe_webhook_secret
+                              ?.configured
+                          ? 'secondary'
+                          : 'outline'
+                    }
+                    className="font-mono text-[10px]"
+                  >
+                    {platformConfig?.secrets.stripe_webhook_secret?.source ===
+                    'db'
+                      ? `${t('secretSourceDb')} · ${platformConfig.secrets.stripe_webhook_secret.masked ?? ''}`
+                      : platformConfig?.secrets.stripe_webhook_secret
+                            ?.source === 'env'
+                        ? `${t('secretSourceEnv')} · ${platformConfig.secrets.stripe_webhook_secret.masked ?? ''}`
+                        : t('secretSourceNone')}
+                  </Badge>
+                </div>
+                <div className="flex gap-2">
+                  <Input
+                    type="password"
+                    value={stripeWebhookSecret}
+                    onChange={(e) => setStripeWebhookSecret(e.target.value)}
+                    placeholder={t('storedLeaveBlank')}
+                    className="font-mono text-xs"
+                  />
+                  {platformConfig?.secrets.stripe_webhook_secret?.source ===
+                    'db' && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      title={t('clearDbOverride')}
+                      disabled={savingPlatformConfig}
+                      onClick={() =>
+                        void onSavePlatformConfig({
+                          clear_secrets: ['stripe_webhook_secret'],
+                        })
+                      }
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs">
+                  {t('stripePaymentMethodsLabel')}
+                </Label>
+                <Input
+                  value={paymentMethodTypes}
+                  onChange={(e) => setPaymentMethodTypes(e.target.value)}
+                  placeholder={
+                    platformConfig?.effective.stripe_payment_method_types ||
+                    'card (blank = Stripe Dynamic)'
+                  }
+                  className="font-mono text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <Button
+                disabled={savingPlatformConfig}
+                onClick={async () => {
+                  const secrets: Record<string, string> = {};
+                  if (stripeSecretKey.trim()) {
+                    secrets.stripe_secret_key = stripeSecretKey.trim();
+                  }
+                  if (stripeWebhookSecret.trim()) {
+                    secrets.stripe_webhook_secret = stripeWebhookSecret.trim();
+                  }
+                  const ok = await onSavePlatformConfig({
+                    stripe_payment_method_types: paymentMethodTypes || null,
+                    ...(Object.keys(secrets).length > 0 ? { secrets } : {}),
+                  });
+                  if (ok) {
+                    setStripeSecretKey('');
+                    setStripeWebhookSecret('');
+                  }
+                }}
+              >
+                {savingPlatformConfig ? (
+                  <Loader2 className="mr-1.5 size-4 animate-spin" />
+                ) : (
+                  <Save className="mr-1.5 size-4" />
+                )}
+                {t('saveStripeCredentialsBtn')}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

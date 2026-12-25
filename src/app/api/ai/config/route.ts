@@ -15,7 +15,7 @@ import { validateAiCredentials } from '@/lib/ai/validate';
 import { embedTexts } from '@/lib/ai/embeddings';
 import {
   resolvePlatformAiCredentialsWithSettings,
-  resolvePlatformEmbeddingsKey,
+  resolvePlatformEmbeddingsKeyWithSettings,
 } from '@/lib/ai/platform';
 import { AiError, type AiProvider } from '@/lib/ai/types';
 
@@ -57,7 +57,9 @@ export async function GET() {
       );
     }
 
-    const hasPlatformEmbeddings = Boolean(resolvePlatformEmbeddingsKey());
+    const hasPlatformEmbeddings = Boolean(
+      await resolvePlatformEmbeddingsKeyWithSettings()
+    );
 
     if (!data) {
       if (platformCreds) {

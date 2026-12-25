@@ -12,7 +12,7 @@ import {
   type PlanTier,
 } from '@/lib/billing/plans';
 import { isSubscriptionBlocked } from '@/lib/billing/entitlements';
-import { BillingConfigError, getStripeClient } from '@/lib/billing/stripe';
+import { BillingConfigError, getStripeClientAsync } from '@/lib/billing/stripe';
 import {
   SUB_CHECK_COOKIE_NAME,
   signSubCheckCookie,
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
 
   let stripe: Stripe;
   try {
-    stripe = getStripeClient();
+    stripe = await getStripeClientAsync();
   } catch (err) {
     if (err instanceof BillingConfigError) {
       return NextResponse.json({ error: err.message }, { status: 500 });

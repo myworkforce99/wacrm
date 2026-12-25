@@ -547,7 +547,9 @@ export function CostSheetDocument(props: CostSheetProps) {
           <Text style={styles.footerText}>
             Generated on {formattedDate} • Confidential & Proprietary
           </Text>
-          <Text style={styles.footerBranding}>Powered by {APP_NAME}</Text>
+          <Text style={styles.footerBranding}>
+            Powered by {props.poweredByName || APP_NAME}
+          </Text>
         </View>
       </Page>
     </Document>

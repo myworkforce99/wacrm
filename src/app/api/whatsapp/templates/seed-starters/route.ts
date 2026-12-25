@@ -15,6 +15,7 @@ import {
   seedStarterTemplatesForAccount,
   syncMetaTemplatesToAccount,
 } from '@/lib/whatsapp/templates-provision';
+import { getPlatformMetaConfig } from '@/lib/platform/config';
 
 /**
  * Idempotently sync existing Meta templates (when connected) and submit any
@@ -32,9 +33,7 @@ export async function POST() {
       return rateLimitResponse(rateLimit);
     }
 
-    const dryRun =
-      process.env.WHATSAPP_TEMPLATES_DRY_RUN === 'true' ||
-      process.env.WHATSAPP_TEMPLATES_DRY_RUN === '1';
+    const dryRun = (await getPlatformMetaConfig()).whatsappTemplatesDryRun;
 
     let wabaId = 'dry-run-waba';
     let accessToken = 'dry-run-token';

@@ -7,6 +7,7 @@ import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { ContactError } from '@/lib/api/v1/contacts';
 import { ingestPortalLead } from '@/lib/integrations/ingest-lead';
 import { checkAccountSubscriptionBlocked } from '@/lib/billing/entitlements';
+import { getPlatformInboundEmailConfig } from '@/lib/platform/config';
 
 interface ParsedInboundPayload {
   to: string;
@@ -107,7 +108,7 @@ export async function POST(request: Request) {
       ?.replace(/^Bearer\s+/i, '');
     const headerSecret = request.headers.get('x-webhook-secret');
 
-    const inboundSecret = process.env.INBOUND_EMAIL_WEBHOOK_SECRET;
+    const inboundSecret = (await getPlatformInboundEmailConfig()).webhookSecret;
     const suppliedSecret = headerSecret || bearerToken || '';
 
     const secretMatched =

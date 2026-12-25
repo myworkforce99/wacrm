@@ -7,7 +7,7 @@ import {
   resolveLivePlanTierFromPriceId,
 } from '@/lib/billing/catalog';
 import { isPlanTier, type PlanTier } from '@/lib/billing/plans';
-import { BillingConfigError, getStripeClient } from '@/lib/billing/stripe';
+import { BillingConfigError, getStripeClientAsync } from '@/lib/billing/stripe';
 
 type AccountSubStatus =
   'trialing' | 'active' | 'past_due' | 'canceled' | 'paused';
@@ -75,7 +75,7 @@ export async function POST(request: Request, { params }: Params) {
 
     let stripe;
     try {
-      stripe = getStripeClient();
+      stripe = await getStripeClientAsync();
     } catch (err) {
       if (err instanceof BillingConfigError) {
         return NextResponse.json({ error: err.message }, { status: 503 });

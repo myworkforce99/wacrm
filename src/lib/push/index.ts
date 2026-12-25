@@ -1,6 +1,7 @@
 import webpush from 'web-push';
 import { createClient } from '@supabase/supabase-js';
 import { APP_SUPPORT_EMAIL } from '@/lib/brand';
+import { getPlatformPushConfig } from '@/lib/platform/config';
 
 export interface PushNotificationPayload {
   title: string;
@@ -84,11 +85,20 @@ async function dispatchPushToSubscriptions(
   await Promise.allSettled(notifications);
 }
 
+async function ensureVapidConfigured(): Promise<boolean> {
+  const cfg = await getPlatformPushConfig();
+  if (!cfg.vapidPublicKey || !cfg.vapidPrivateKey) {
+    return false;
+  }
+  webpush.setVapidDetails(cfg.subject, cfg.vapidPublicKey, cfg.vapidPrivateKey);
+  return true;
+}
+
 export async function sendPushToUser(
   userId: string,
   payload: PushNotificationPayload
 ) {
-  if (!process.env.VAPID_PRIVATE_KEY) return;
+  if (!(await ensureVapidConfigured())) return;
 
   const supabase = getAdminSupabase();
   const { data: subs, error } = await supabase
@@ -105,7 +115,7 @@ export async function sendPushToAccount(
   accountId: string,
   payload: PushNotificationPayload
 ) {
-  if (!process.env.VAPID_PRIVATE_KEY) return;
+  if (!(await ensureVapidConfigured())) return;
 
   const supabase = getAdminSupabase();
   const { data: members } = await supabase

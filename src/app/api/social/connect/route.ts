@@ -9,6 +9,7 @@ import {
 import { META_OAUTH_DIALOG_BASE } from '@/lib/meta/constants';
 import { createClient } from '@/lib/supabase/server';
 import { getRequestOrigin, isHttpsRequest } from '@/lib/http/origin';
+import { getPlatformMetaConfig } from '@/lib/platform/config';
 import {
   createSocialOAuthState,
   isSocialOAuthPlatform,
@@ -98,8 +99,8 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const metaAppId =
-      process.env.META_APP_ID || process.env.NEXT_PUBLIC_META_APP_ID;
+    const metaConfig = await getPlatformMetaConfig();
+    const metaAppId = metaConfig.appId;
     if (!metaAppId) {
       return buildSocialErrorResponse({
         request,
@@ -121,9 +122,7 @@ export async function GET(request: NextRequest) {
           ? 'leads_retrieval,pages_show_list,pages_read_engagement,pages_manage_metadata,business_management'
           : 'pages_show_list,pages_read_engagement,pages_manage_posts,business_management';
 
-    const socialConfigId =
-      process.env.NEXT_PUBLIC_META_SOCIAL_CONFIG_ID ||
-      process.env.META_SOCIAL_CONFIG_ID;
+    const socialConfigId = metaConfig.socialConfigId;
 
     let state: string;
     let nonce: string;

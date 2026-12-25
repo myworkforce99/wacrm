@@ -1,16 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import {
-  APP_COMPANY_ADDRESS,
-  APP_DOMAIN,
-  APP_JURISDICTION,
-  APP_LEGAL_EMAIL,
-  APP_LEGAL_ENTITY,
-  APP_NAME,
-  APP_PRIVACY_EMAIL,
-  APP_SUPPORT_EMAIL,
-  APP_SUPPORT_PHONE,
-} from '@/lib/brand';
+import { DEFAULT_BRAND_CONFIG, type BrandConfig } from '@/lib/brand';
 
 export type ComplianceDocKey = 'privacy' | 'terms' | 'data-deletion';
 
@@ -25,7 +15,10 @@ const DOC_FILES: Record<ComplianceDocKey, string> = {
  * `docs/meta-compliance/` so every placeholder, domain, and internal
  * doc link maps to the live commercial SaaS identity and routes.
  */
-export function loadComplianceMarkdown(key: ComplianceDocKey): string {
+export function loadComplianceMarkdown(
+  key: ComplianceDocKey,
+  brand: BrandConfig = DEFAULT_BRAND_CONFIG
+): string {
   const filePath = join(
     process.cwd(),
     'docs',
@@ -35,30 +28,33 @@ export function loadComplianceMarkdown(key: ComplianceDocKey): string {
   const raw = readFileSync(filePath, 'utf8');
 
   return raw
-    .replaceAll('[SmartShift CRM / Your Meta App Name]', APP_NAME)
-    .replaceAll('SmartShift CRM', APP_NAME)
-    .replaceAll('[Company / Legal Entity Name]', APP_LEGAL_ENTITY)
-    .replaceAll('[Your Registered Company / Entity Name]', APP_LEGAL_ENTITY)
-    .replaceAll('[Company Physical Registered Address]', APP_COMPANY_ADDRESS)
+    .replaceAll('[SmartShift CRM / Your Meta App Name]', brand.appName)
+    .replaceAll('SmartShift CRM', brand.appName)
+    .replaceAll('[Company / Legal Entity Name]', brand.legalEntity)
+    .replaceAll('[Your Registered Company / Entity Name]', brand.legalEntity)
+    .replaceAll('[Company Physical Registered Address]', brand.companyAddress)
     .replaceAll(
       '[Full Physical Address, City, State, Postal Code, Country]',
-      APP_COMPANY_ADDRESS
+      brand.companyAddress
     )
-    .replaceAll('[Company Name]', APP_LEGAL_ENTITY)
-    .replaceAll('[COMPANY NAME]', APP_LEGAL_ENTITY.toUpperCase())
-    .replaceAll('[privacy@yourdomain.com]', APP_PRIVACY_EMAIL)
-    .replaceAll('privacy@[yourdomain.com]', APP_PRIVACY_EMAIL)
-    .replaceAll('[support@yourdomain.com]', APP_SUPPORT_EMAIL)
-    .replaceAll('support@[yourdomain.com]', APP_SUPPORT_EMAIL)
-    .replaceAll('[legal@yourdomain.com]', APP_LEGAL_EMAIL)
-    .replaceAll('legal@[yourdomain.com]', APP_LEGAL_EMAIL)
-    .replaceAll('[yourdomain.com]', APP_DOMAIN)
-    .replaceAll('[+91 XX XXXXXXXX]', APP_SUPPORT_PHONE)
+    .replaceAll('[Company Name]', brand.legalEntity)
+    .replaceAll('[COMPANY NAME]', brand.legalEntity.toUpperCase())
+    .replaceAll('[privacy@yourdomain.com]', brand.privacyEmail)
+    .replaceAll('privacy@[yourdomain.com]', brand.privacyEmail)
+    .replaceAll('[support@yourdomain.com]', brand.supportEmail)
+    .replaceAll('support@[yourdomain.com]', brand.supportEmail)
+    .replaceAll('[legal@yourdomain.com]', brand.legalEmail)
+    .replaceAll('legal@[yourdomain.com]', brand.legalEmail)
+    .replaceAll('[yourdomain.com]', brand.appDomain)
+    .replaceAll('[+91 XX XXXXXXXX]', brand.supportPhone)
     .replaceAll(
       '[Jurisdiction / e.g., India / State of Karnataka / Applicable State]',
-      APP_JURISDICTION
+      brand.legalJurisdiction
     )
-    .replaceAll('[City, State / e.g., Bengaluru, India]', APP_JURISDICTION)
+    .replaceAll(
+      '[City, State / e.g., Bengaluru, India]',
+      brand.legalJurisdiction
+    )
     .replaceAll('/api/auth/meta-data-deletion', '/api/meta/data-deletion')
     .replaceAll('/data-deletion/status?id=', '/data-deletion?code=')
     .replaceAll('(PRIVACY_POLICY.md)', '(/privacy)')

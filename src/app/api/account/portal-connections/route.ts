@@ -4,6 +4,7 @@ import {
   getCurrentAccount,
   toErrorResponse,
 } from '@/lib/auth/account';
+import { getPlatformInboundEmailConfig } from '@/lib/platform/config';
 
 function sanitizePortalEntry(entry: Record<string, unknown> | undefined) {
   if (!entry) return {};
@@ -30,8 +31,8 @@ export async function GET() {
   try {
     const ctx = await getCurrentAccount();
 
-    // Check if INBOUND_EMAIL_DOMAIN is set, fallback to a dummy if not in dev
-    const domain = process.env.INBOUND_EMAIL_DOMAIN || 'capture.example.com';
+    const inboundCfg = await getPlatformInboundEmailConfig();
+    const domain = inboundCfg.domain || 'capture.example.com';
     const capture_email = `leads+${ctx.accountId.slice(0, 8)}@${domain}`;
 
     return NextResponse.json({

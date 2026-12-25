@@ -57,13 +57,18 @@ function signatureMatches(
 
 export function verifyMetaWebhookSignature(
   rawBody: string,
-  signatureHeader: string | null
+  signatureHeader: string | null,
+  rawAppSecret?: string | null
 ): boolean {
-  const secrets = parseAppSecrets(process.env.META_APP_SECRET);
+  const secrets = parseAppSecrets(
+    rawAppSecret !== undefined
+      ? (rawAppSecret ?? undefined)
+      : process.env.META_APP_SECRET
+  );
   if (secrets.length === 0) {
     console.error(
       '[webhook] META_APP_SECRET is not set — rejecting request. ' +
-        'Configure the env var (Meta → App Settings → Basic → App Secret) ' +
+        'Configure the secret in Super Admin or .env (Meta → App Settings → Basic → App Secret) ' +
         'to enable signature verification.'
     );
     return false;

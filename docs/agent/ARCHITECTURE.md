@@ -89,7 +89,7 @@ src/
       health/…                  # healthcheck probe
       meta/…                    # Meta signed data-deletion webhook
       platform/…                # cached public status & plan catalog (`/api/platform/status`, `/api/platform/plans`)
-      super-admin/…             # operator APIs: analytics, tenants, billing-config, platform-settings, admins, queues, crons, audit-logs
+      super-admin/…             # operator APIs: analytics, tenants, billing-config, platform-settings, platform-config, admins, queues, crons, audit-logs
       contacts/[id]/tags/…      # contact tag actions
       deals/…                   # deal lifecycle updates and moves
       portal/…                  # inbound portal webhooks (POST/GET JSON & form-urlencoded)
@@ -113,7 +113,7 @@ src/
     site-visits/    # schedule-visit-sheet, visit cards, calendar view
     social/         # post-composer-sheet, post-calendar, post-grid-view, post-history-table, post-preview-dialog, property-attach-picker, template-picker, post-delete-dialog
     team/           # agent-card, agent-table, unassigned-pool, pipeline-funnel, set-target-modal
-    super-admin/    # overview analytics, tenants, plans-billing, whatsapp ops, ai ops, queues, health, support, governance
+    super-admin/    # overview analytics, tenants, plans-billing, whatsapp ops, ai ops, queues, platform setup, health, support, governance
     flows/          # flow-builder, flow-canvas (React Flow), flow-editor-state, node-config-form
     automations/    # automation-builder.tsx
     contacts/       # contact-detail-view, contact-form, bulk-reassign-modal, custom-fields-manager, import-modal
@@ -122,14 +122,14 @@ src/
     interactive/    # WhatsApp interactive-message builder/preview
     presence/       # presence-dot, presence-heartbeat
     tremor/         # local chart wrapper components (not the npm `tremor` package)
-  hooks/            # use-auth, use-realtime, use-presence, use-can, use-theme, use-total-unread, use-plan-catalog, …
+  hooks/            # use-auth, use-brand, use-realtime, use-presence, use-can, use-theme, use-total-unread, use-plan-catalog, …
   i18n/             # next-intl request.ts + message-safety tests
   lib/
     supabase/       # client.ts (browser), server.ts (SSR/server components)
     auth/           # account.ts, api-context.ts, roles.ts, invitations.ts, super-admin.ts — see §3
     audit/          # log.ts (tenant security/compliance audit log writer)
     billing/        # plans.ts (INR defaults & formatters), catalog.ts (live plan_configs + trial loader), entitlements.ts, stripe.ts, sub-cookie.ts
-    platform/       # status.ts (cached kill-switches & maintenance banner)
+    platform/       # status.ts (cached kill-switches & maintenance banner), config.ts & secrets.ts (cached runtime config + encrypted secrets)
     super-admin/    # audit.ts, scrub.ts
     workspace/      # branding.ts (Asia/Kolkata & workspace currency formatters)
     api/v1/         # shared helpers for the public API — pagination.ts, respond.ts, contacts.ts, conversations.ts, properties.ts, site-visits.ts
@@ -242,6 +242,6 @@ npm install
 npm run dev
 ```
 
-Required env vars (from `.env.local.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ENCRYPTION_KEY`, `META_APP_SECRET`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_APP_LOCALE`.
+Required core & bootstrap env vars (from `.env.local.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ENCRYPTION_KEY`, `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET`, `SUPER_ADMIN_EMAILS`.
 
-Optional integration & SaaS env vars: `NEXT_PUBLIC_META_APP_ID`, `NEXT_PUBLIC_META_ES_CONFIG_ID`, `NEXT_PUBLIC_META_SOCIAL_CONFIG_ID`, `INBOUND_EMAIL_DOMAIN`, `INBOUND_EMAIL_WEBHOOK_SECRET`, `META_LEADS_VERIFY_TOKEN`, `GEMINI_API_KEY`, `SUPER_ADMIN_EMAILS`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_STARTER_PRICE_ID`, `STRIPE_GROWTH_PRICE_ID`, `STRIPE_PRO_PRICE_ID`, `BILLING_COOKIE_SECRET`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`.
+Runtime branding, Meta App/Config IDs, `META_APP_SECRET`, AI keys, Stripe keys, inbound email domain/secret, VAPID keys, and host allow-lists can all be managed live from `/super-admin` (with `.env` vars acting as optional fallbacks).

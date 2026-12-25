@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
-import { APP_MONOGRAM, APP_NAME, APP_SUPPORT_EMAIL } from '@/lib/brand';
+import { DEFAULT_BRAND_CONFIG, type BrandConfig } from '@/lib/brand';
 
 function renderInline(text: string): ReactNode[] {
   const parts: ReactNode[] = [];
@@ -345,10 +345,12 @@ export function MarkdownDocument({ markdown }: { markdown: string }) {
 export function LegalPageShell({
   active,
   banner,
+  brand = DEFAULT_BRAND_CONFIG,
   children,
 }: {
   active: 'privacy' | 'terms' | 'data-deletion';
   banner?: ReactNode;
+  brand?: BrandConfig;
   children: ReactNode;
 }) {
   return (
@@ -357,10 +359,10 @@ export function LegalPageShell({
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5">
             <div className="bg-primary flex size-8 items-center justify-center rounded-lg text-sm font-bold text-white">
-              {APP_MONOGRAM}
+              {brand.appMonogram}
             </div>
             <span className="text-foreground text-base font-semibold">
-              {APP_NAME}
+              {brand.appName}
             </span>
           </Link>
 
@@ -406,7 +408,7 @@ export function LegalPageShell({
             className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs font-medium"
           >
             <ArrowLeft className="size-3.5" />
-            Back to {APP_NAME}
+            Back to {brand.appName}
           </Link>
           <span className="border-border bg-muted text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs">
             <ShieldCheck className="text-primary size-3.5" />
@@ -423,12 +425,12 @@ export function LegalPageShell({
 
       <footer className="border-border text-muted-foreground border-t py-6 text-center text-xs">
         <p>
-          {APP_NAME} · Questions? Contact{' '}
+          {brand.appName} · Questions? Contact{' '}
           <a
-            href={`mailto:${APP_SUPPORT_EMAIL}`}
+            href={`mailto:${brand.supportEmail}`}
             className="text-foreground underline underline-offset-4"
           >
-            {APP_SUPPORT_EMAIL}
+            {brand.supportEmail}
           </a>
         </p>
       </footer>

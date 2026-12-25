@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
-import { BillingConfigError, getStripeClient } from '@/lib/billing/stripe';
+import { BillingConfigError, getStripeClientAsync } from '@/lib/billing/stripe';
 import { getRequestOrigin } from '@/lib/http/origin';
 
 export async function POST(request: Request) {
@@ -13,7 +13,7 @@ export async function POST(request: Request) {
 
   let stripe;
   try {
-    stripe = getStripeClient();
+    stripe = await getStripeClientAsync();
   } catch (err) {
     if (err instanceof BillingConfigError) {
       return NextResponse.json({ error: err.message }, { status: 500 });

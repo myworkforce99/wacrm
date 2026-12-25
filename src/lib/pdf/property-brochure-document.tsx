@@ -415,7 +415,9 @@ export function PropertyBrochureDocument(props: PropertyBrochureProps) {
             Prices subject to change without prior notice. Layouts and
             dimensions are approximate.
           </Text>
-          <Text style={styles.footerBranding}>Powered by {APP_NAME}</Text>
+          <Text style={styles.footerBranding}>
+            Powered by {props.poweredByName || APP_NAME}
+          </Text>
         </View>
       </Page>
     </Document>

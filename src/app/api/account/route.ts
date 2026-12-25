@@ -298,25 +298,29 @@ export async function DELETE(request: Request) {
 
     // 2. Cancel active Stripe subscription if configured & linked.
     const subId = accountRow?.stripe_subscription_id as string | null;
-    if (subId && process.env.STRIPE_SECRET_KEY?.trim()) {
-      try {
-        const stripe = getStripeClient();
-        await stripe.subscriptions.cancel(subId);
-      } catch (stripeErr) {
-        const code =
-          stripeErr && typeof stripeErr === 'object' && 'code' in stripeErr
-            ? (stripeErr as { code?: string }).code
-            : undefined;
-        // If Stripe already canceled/removed the subscription, continue deletion.
-        if (code !== 'resource_missing') {
-          console.error(
-            '[DELETE /api/account] Stripe cancellation error:',
-            stripeErr
-          );
-          return NextResponse.json(
-            { error: 'Failed to cancel active Stripe subscription' },
-            { status: 502 }
-          );
+    if (subId) {
+      const { getPlatformStripeConfig } = await import('@/lib/platform/config');
+      const stripeCfg = await getPlatformStripeConfig();
+      if (stripeCfg.secretKey) {
+        try {
+          const stripe = getStripeClient(stripeCfg.secretKey);
+          await stripe.subscriptions.cancel(subId);
+        } catch (stripeErr) {
+          const code =
+            stripeErr && typeof stripeErr === 'object' && 'code' in stripeErr
+              ? (stripeErr as { code?: string }).code
+              : undefined;
+          // If Stripe already canceled/removed the subscription, continue deletion.
+          if (code !== 'resource_missing') {
+            console.error(
+              '[DELETE /api/account] Stripe cancellation error:',
+              stripeErr
+            );
+            return NextResponse.json(
+              { error: 'Failed to cancel active Stripe subscription' },
+              { status: 502 }
+            );
+          }
         }
       }
     }

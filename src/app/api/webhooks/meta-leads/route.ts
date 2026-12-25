@@ -2,6 +2,7 @@ import { NextResponse, after } from 'next/server';
 import { timingSafeEqual } from 'crypto';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { verifyMetaWebhookSignature } from '@/lib/whatsapp/webhook-signature';
+import { getPlatformMetaConfig } from '@/lib/platform/config';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import { decryptToken } from '@/lib/social/encryption';
 import { fetchMetaLeadDetails } from '@/lib/social/meta-api';
@@ -44,7 +45,7 @@ export async function GET(request: Request) {
     );
   }
 
-  const envToken = process.env.META_LEADS_VERIFY_TOKEN;
+  const { leadsVerifyToken: envToken } = await getPlatformMetaConfig();
   if (envToken && safeEqual(verifyToken, envToken)) {
     return new NextResponse(challenge, { status: 200 });
   }
@@ -80,8 +81,9 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const rawBody = await request.text();
   const signature = request.headers.get('x-hub-signature-256');
+  const { appSecretRaw } = await getPlatformMetaConfig();
 
-  if (!verifyMetaWebhookSignature(rawBody, signature)) {
+  if (!verifyMetaWebhookSignature(rawBody, signature, appSecretRaw)) {
     return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
   }
 

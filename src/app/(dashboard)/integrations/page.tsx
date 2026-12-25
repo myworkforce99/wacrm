@@ -3,6 +3,7 @@ import { getCurrentAccount, UnauthorizedError } from '@/lib/auth/account';
 import { isSuperAdminUser } from '@/lib/auth/super-admin';
 import { createClient } from '@/lib/supabase/server';
 import { UnlinkedWorkspaceState } from '@/components/layout/unlinked-workspace-state';
+import { getPlatformInboundEmailConfig } from '@/lib/platform/config';
 
 import { IntegrationsClient, type PortalConfig } from './integrations-client';
 
@@ -33,7 +34,7 @@ export default async function IntegrationsPage() {
   const canManage = role === 'owner' || role === 'admin';
 
   const db = await createClient();
-  const [{ data: whatsappConfig }, { data: socialAccounts }] =
+  const [{ data: whatsappConfig }, { data: socialAccounts }, inboundCfg] =
     await Promise.all([
       db
         .from('whatsapp_config')
@@ -44,9 +45,10 @@ export default async function IntegrationsPage() {
         .from('social_accounts')
         .select('platform, is_active, display_name')
         .eq('account_id', accountId),
+      getPlatformInboundEmailConfig(),
     ]);
 
-  const rawDomain = process.env.INBOUND_EMAIL_DOMAIN?.trim();
+  const rawDomain = inboundCfg.domain;
   const inboundDomainConfigured =
     Boolean(rawDomain) && rawDomain !== 'capture.example.com';
   const domain = rawDomain || 'capture.example.com';

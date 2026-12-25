@@ -32,6 +32,7 @@ import {
   rateLimitResponse,
   RATE_LIMITS,
 } from '@/lib/rate-limit';
+import { getPlatformSecurityConfig } from '@/lib/platform/config';
 
 // Resolve the base URL we publish invite links under.
 //
@@ -84,11 +85,12 @@ function isHostAllowed(
   return allowList.includes(hostname.toLowerCase());
 }
 
-function getBaseUrl(request: Request): string {
+async function getBaseUrl(request: Request): Promise<string> {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (explicit) return explicit.replace(/\/+$/, '');
 
-  const allowList = parseAllowedHosts();
+  const { allowedInviteHosts: dbAllowList } = await getPlatformSecurityConfig();
+  const allowList = dbAllowList ?? parseAllowedHosts();
   const forwardedHost = request.headers
     .get('x-forwarded-host')
     ?.split(',')[0]
@@ -271,7 +273,7 @@ export async function POST(request: Request) {
         invitation: data,
         // Plaintext payload — visible to the admin exactly once.
         token,
-        url: inviteUrl(token, getBaseUrl(request)),
+        url: inviteUrl(token, await getBaseUrl(request)),
         expiresInDays: expiryDays,
       },
       { status: 201 }

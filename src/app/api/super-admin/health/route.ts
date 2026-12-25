@@ -1,7 +1,12 @@
 import { NextResponse } from 'next/server';
 import { toErrorResponse } from '@/lib/auth/account';
 import { requireSuperAdmin } from '@/lib/auth/super-admin';
-import { getPlatformAiEnvStatus } from '@/lib/ai/platform';
+import { getPlatformAiStatusWithSettings } from '@/lib/ai/platform';
+import {
+  getPlatformInboundEmailConfig,
+  getPlatformMetaConfig,
+  getPlatformStripeConfig,
+} from '@/lib/platform/config';
 
 /**
  * GET /api/super-admin/health
@@ -165,13 +170,19 @@ export async function GET() {
         account_name: accountName.get(w.account_id) ?? w.account_id,
       }));
 
-    const inboundEmailDomain = process.env.INBOUND_EMAIL_DOMAIN?.trim() || null;
+    const [inboundCfg, metaCfg, stripeCfg, aiStatus] = await Promise.all([
+      getPlatformInboundEmailConfig(),
+      getPlatformMetaConfig(),
+      getPlatformStripeConfig(),
+      getPlatformAiStatusWithSettings(),
+    ]);
+    const inboundEmailDomain = inboundCfg.domain;
 
     return NextResponse.json({
       env: {
         inbound_email_domain: inboundEmailDomain,
         inbound_email_configured: Boolean(
-          inboundEmailDomain && process.env.INBOUND_EMAIL_WEBHOOK_SECRET?.trim()
+          inboundEmailDomain && inboundCfg.webhookSecret
         ),
         cron_secret_configured: Boolean(
           process.env.CRON_SECRET?.trim() ||
@@ -180,19 +191,15 @@ export async function GET() {
         internal_api_secret_configured: Boolean(
           process.env.INTERNAL_API_SECRET?.trim()
         ),
-        meta_app_configured: Boolean(
-          (process.env.META_APP_ID || process.env.NEXT_PUBLIC_META_APP_ID) &&
-          process.env.META_APP_SECRET
-        ),
+        meta_app_configured: Boolean(metaCfg.appId && metaCfg.appSecretRaw),
         meta_embedded_signup_configured: Boolean(
-          process.env.NEXT_PUBLIC_META_APP_ID &&
-          process.env.NEXT_PUBLIC_META_ES_CONFIG_ID
+          metaCfg.appId && metaCfg.esConfigId
         ),
         stripe_configured: Boolean(
-          process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET
+          stripeCfg.secretKey && stripeCfg.webhookSecret
         ),
         encryption_key_configured: Boolean(process.env.ENCRYPTION_KEY?.trim()),
-        ai: getPlatformAiEnvStatus(),
+        ai: aiStatus,
       },
       whatsapp_summary: {
         total_configured: waRows.length,

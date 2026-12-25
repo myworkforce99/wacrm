@@ -4,6 +4,7 @@ import { canConnectSocialAccount } from '@/lib/auth/roles';
 import { createClient } from '@/lib/supabase/server';
 import { META_SOCIAL_GRAPH_BASE } from '@/lib/meta/constants';
 import { getRequestOrigin, isHttpsRequest } from '@/lib/http/origin';
+import { getPlatformMetaConfig } from '@/lib/platform/config';
 import {
   SOCIAL_OAUTH_STATE_COOKIE,
   verifySocialOAuthState,
@@ -120,9 +121,9 @@ async function fetchMetaPages(accessToken: string): Promise<MetaPageEntry[]> {
 }
 
 export async function GET(request: NextRequest) {
-  const metaAppId =
-    process.env.META_APP_ID || process.env.NEXT_PUBLIC_META_APP_ID || '';
-  const metaAppSecret = process.env.META_APP_SECRET || '';
+  const metaConfig = await getPlatformMetaConfig();
+  const metaAppId = metaConfig.appId || '';
+  const metaAppSecret = metaConfig.appSecretRaw || '';
   const siteUrl = getRequestOrigin(request);
   const redirectUri = `${siteUrl}/api/social/callback`;
 

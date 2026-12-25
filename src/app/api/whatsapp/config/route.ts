@@ -28,6 +28,7 @@ import {
   type AccountRole,
 } from '@/lib/auth/roles';
 import { recordAuditLog } from '@/lib/audit/log';
+import { getPlatformMetaConfig } from '@/lib/platform/config';
 
 /**
  * Resolve the caller's account_id from their profile. Inlined here
@@ -237,10 +238,8 @@ export async function GET() {
           wabaId: config.waba_id,
           accessToken,
         });
-        const state = appSubscriptionState(
-          subs,
-          process.env.META_APP_ID || process.env.NEXT_PUBLIC_META_APP_ID
-        );
+        const metaCfg = await getPlatformMetaConfig();
+        const state = appSubscriptionState(subs, metaCfg.appId);
         wabaSubscription = {
           checked: true,
           subscribed: state.subscribed,
@@ -631,9 +630,8 @@ export async function POST(request: Request) {
 
     if (waba_id) {
       try {
-        const dryRunTemplates =
-          process.env.WHATSAPP_TEMPLATES_DRY_RUN === 'true' ||
-          process.env.WHATSAPP_TEMPLATES_DRY_RUN === '1';
+        const metaCfg = await getPlatformMetaConfig();
+        const dryRunTemplates = metaCfg.whatsappTemplatesDryRun;
         const prov = await provisionTemplatesAfterConnect({
           supabase,
           accountId,

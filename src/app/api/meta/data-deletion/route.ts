@@ -20,8 +20,11 @@
 
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { APP_SITE_URL } from '@/lib/brand';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
+import {
+  getPlatformBranding,
+  getPlatformMetaConfig,
+} from '@/lib/platform/config';
 import { parseAppSecrets } from '@/lib/whatsapp/webhook-signature';
 
 interface MetaSignedRequestPayload {
@@ -37,9 +40,14 @@ function base64UrlToBuffer(input: string): Buffer {
 }
 
 export function verifyMetaSignedRequest(
-  signedRequest: string
+  signedRequest: string,
+  rawAppSecret?: string | null
 ): MetaSignedRequestPayload | null {
-  const secrets = parseAppSecrets(process.env.META_APP_SECRET);
+  const secrets = parseAppSecrets(
+    rawAppSecret !== undefined
+      ? (rawAppSecret ?? undefined)
+      : process.env.META_APP_SECRET
+  );
   if (secrets.length === 0) {
     return null;
   }
@@ -91,7 +99,8 @@ function generateConfirmationCode(): string {
 }
 
 export async function POST(request: Request) {
-  const secrets = parseAppSecrets(process.env.META_APP_SECRET);
+  const metaConfig = await getPlatformMetaConfig();
+  const secrets = parseAppSecrets(metaConfig.appSecretRaw ?? undefined);
   if (secrets.length === 0) {
     console.error('[meta/data-deletion] META_APP_SECRET is not configured');
     return NextResponse.json(
@@ -134,7 +143,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const payload = verifyMetaSignedRequest(signedRequest);
+  const payload = verifyMetaSignedRequest(
+    signedRequest,
+    metaConfig.appSecretRaw
+  );
   if (!payload || !payload.user_id || typeof payload.user_id !== 'string') {
     return NextResponse.json(
       { error: 'Invalid signed_request signature or payload' },
@@ -200,7 +212,8 @@ export async function POST(request: Request) {
     console.error('[meta/data-deletion] unexpected cleanup error:', err);
   }
 
-  const statusUrl = `${APP_SITE_URL}/data-deletion?code=${encodeURIComponent(
+  const brand = await getPlatformBranding();
+  const statusUrl = `${brand.appSiteUrl}/data-deletion?code=${encodeURIComponent(
     confirmationCode
   )}`;
 

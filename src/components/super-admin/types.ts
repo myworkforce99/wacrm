@@ -7,7 +7,8 @@ export type SuperAdminTab =
   | 'queues'
   | 'health'
   | 'support'
-  | 'governance';
+  | 'governance'
+  | 'platform';
 
 export interface TenantItem {
   id: string;
@@ -670,4 +671,76 @@ export interface DataDeletionRequestItem {
   affected_accounts: number;
   requested_at: string;
   completed_at: string | null;
+}
+
+export type PlatformSecretKeyName =
+  | 'gemini_api_key'
+  | 'openai_api_key'
+  | 'anthropic_api_key'
+  | 'openai_embeddings_api_key'
+  | 'meta_app_secret'
+  | 'meta_leads_verify_token'
+  | 'stripe_secret_key'
+  | 'stripe_webhook_secret'
+  | 'inbound_email_webhook_secret'
+  | 'vapid_private_key';
+
+export interface PlatformSecretStatusItem {
+  configured: boolean;
+  source: 'db' | 'env' | 'none';
+  masked: string | null;
+}
+
+export interface PlatformConfigView {
+  branding: {
+    app_name: string;
+    app_short_name: string;
+    app_domain: string;
+    legal_entity: string;
+    support_email: string;
+    privacy_email: string;
+    legal_email: string;
+    company_address: string;
+    support_phone: string;
+    legal_jurisdiction: string;
+  };
+  effective_branding: {
+    appName: string;
+    appShortName: string;
+    appMonogram: string;
+    appDomain: string;
+    appSiteUrl: string;
+    legalEntity: string;
+    supportEmail: string;
+    privacyEmail: string;
+    legalEmail: string;
+    companyAddress: string;
+    supportPhone: string;
+    legalJurisdiction: string;
+  };
+  meta_app_id: string;
+  meta_es_config_id: string;
+  meta_social_config_id: string;
+  inbound_email_domain: string;
+  vapid_public_key: string;
+  stripe_payment_method_types: string;
+  allowed_invite_hosts: string;
+  whatsapp_templates_dry_run: boolean | null;
+  ai_request_timeout_ms: number | null;
+  ai_context_message_limit: number | null;
+  effective: {
+    meta_app_id: string | null;
+    meta_es_config_id: string | null;
+    meta_social_config_id: string | null;
+    inbound_email_domain: string | null;
+    vapid_public_key: string | null;
+    stripe_payment_method_types: string | null;
+    allowed_invite_hosts: string | null;
+    whatsapp_templates_dry_run: boolean;
+    ai_request_timeout_ms: number;
+    ai_context_message_limit: number;
+  };
+  secrets: Record<PlatformSecretKeyName, PlatformSecretStatusItem>;
+  encryption_key_configured: boolean;
+  updated_at: string | null;
 }

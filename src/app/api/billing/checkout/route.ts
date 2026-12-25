@@ -3,7 +3,11 @@ import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { getLiveStripePriceIdForTier } from '@/lib/billing/catalog';
 import { isPlanTier } from '@/lib/billing/plans';
-import { BillingConfigError, getStripeClient } from '@/lib/billing/stripe';
+import {
+  BillingConfigError,
+  getStripeClientAsync,
+  getStripePaymentMethodTypesAsync,
+} from '@/lib/billing/stripe';
 import { getRequestOrigin } from '@/lib/http/origin';
 
 /**
@@ -33,7 +37,7 @@ export async function POST(request: Request) {
 
   let stripe;
   try {
-    stripe = getStripeClient();
+    stripe = await getStripeClientAsync();
   } catch (err) {
     if (err instanceof BillingConfigError) {
       return NextResponse.json({ error: err.message }, { status: 500 });
@@ -61,7 +65,9 @@ export async function POST(request: Request) {
   }
 
   const baseUrl = getRequestOrigin(request);
-  const paymentMethodTypes = resolveCheckoutPaymentMethodTypes();
+  const paymentMethodTypes =
+    (await getStripePaymentMethodTypesAsync()) ??
+    resolveCheckoutPaymentMethodTypes();
 
   try {
     const session = await stripe.checkout.sessions.create({

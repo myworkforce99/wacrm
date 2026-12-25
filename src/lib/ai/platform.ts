@@ -10,6 +10,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getLivePlanDefinition } from '@/lib/billing/catalog';
+import { getPlatformAiConfig } from '@/lib/platform/config';
 import { AI_PROVIDER_DEFAULT_MODEL } from './defaults';
 import { AiError, type AiProvider } from './types';
 import { supabaseAdmin } from './admin-client';
@@ -144,11 +145,80 @@ export async function loadPlatformAiSettings(): Promise<PlatformAiSettingsOverri
 
 /**
  * Resolve platform AI credentials using both `platform_settings` DB
- * overrides and `.env`.
+ * overrides (including encrypted DB API keys) and `.env` fallback.
  */
 export async function resolvePlatformAiCredentialsWithSettings(): Promise<PlatformAiCredentials | null> {
-  const override = await loadPlatformAiSettings();
-  return resolvePlatformAiCredentials(override);
+  const cfg = await getPlatformAiConfig();
+  const envProvider = isValidProvider(process.env.PLATFORM_AI_PROVIDER?.trim())
+    ? (process.env.PLATFORM_AI_PROVIDER!.trim() as AiProvider)
+    : null;
+  const preferredProvider = cfg.providerOverride ?? envProvider;
+  const modelOverride =
+    cfg.modelOverride ?? (process.env.PLATFORM_AI_MODEL?.trim() || null);
+
+  const keyFor = (provider: AiProvider): string | null => {
+    switch (provider) {
+      case 'gemini':
+        return cfg.geminiApiKey;
+      case 'openai':
+        return cfg.openaiApiKey;
+      case 'anthropic':
+        return cfg.anthropicApiKey;
+    }
+  };
+
+  if (preferredProvider) {
+    const key = keyFor(preferredProvider);
+    if (key) {
+      return {
+        provider: preferredProvider,
+        model: modelOverride ?? AI_PROVIDER_DEFAULT_MODEL[preferredProvider],
+        apiKey: key,
+      };
+    }
+  }
+
+  for (const candidate of PROVIDER_FALLBACK_ORDER) {
+    const key = keyFor(candidate);
+    if (key) {
+      return {
+        provider: candidate,
+        model: modelOverride ?? AI_PROVIDER_DEFAULT_MODEL[candidate],
+        apiKey: key,
+      };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Resolve the platform embeddings API key from `platform_settings`
+ * encrypted secrets or `.env` (`OPENAI_EMBEDDINGS_API_KEY` / `OPENAI_API_KEY`).
+ */
+export async function resolvePlatformEmbeddingsKeyWithSettings(): Promise<
+  string | null
+> {
+  const cfg = await getPlatformAiConfig();
+  return cfg.embeddingsApiKey;
+}
+
+/**
+ * Effective AI configuration summary (DB + `.env`) for Super Admin ops.
+ * Never exposes secret values.
+ */
+export async function getPlatformAiStatusWithSettings() {
+  const cfg = await getPlatformAiConfig();
+  return {
+    hasGeminiKey: Boolean(cfg.geminiApiKey),
+    hasOpenAiKey: Boolean(cfg.openaiApiKey),
+    hasAnthropicKey: Boolean(cfg.anthropicApiKey),
+    hasEmbeddingsKey: Boolean(cfg.embeddingsApiKey),
+    envProvider: isValidProvider(process.env.PLATFORM_AI_PROVIDER?.trim())
+      ? (process.env.PLATFORM_AI_PROVIDER!.trim() as AiProvider)
+      : null,
+    envModel: process.env.PLATFORM_AI_MODEL?.trim() || null,
+  };
 }
 
 /**

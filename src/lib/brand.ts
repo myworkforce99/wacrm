@@ -88,3 +88,98 @@ export const APP_SUPPORT_PHONE =
 export const APP_JURISDICTION =
   process.env.NEXT_PUBLIC_LEGAL_JURISDICTION?.trim() ||
   'Bengaluru, Karnataka, India';
+
+/**
+ * Runtime-overridable branding shape stored in `platform_settings.branding`
+ * and served via `BrandProvider` / SSR layout so white-label operators can
+ * rebrand without rebuilding the Docker image.
+ */
+export interface BrandOverrides {
+  app_name?: string | null;
+  app_short_name?: string | null;
+  app_domain?: string | null;
+  legal_entity?: string | null;
+  support_email?: string | null;
+  privacy_email?: string | null;
+  legal_email?: string | null;
+  company_address?: string | null;
+  support_phone?: string | null;
+  legal_jurisdiction?: string | null;
+}
+
+export interface BrandConfig {
+  appName: string;
+  appShortName: string;
+  appMonogram: string;
+  appDescription: string;
+  appDefaultAgencyName: string;
+  appBrandHex: string;
+  appBgHex: string;
+  appDomain: string;
+  appSiteUrl: string;
+  legalEntity: string;
+  supportEmail: string;
+  privacyEmail: string;
+  legalEmail: string;
+  companyAddress: string;
+  supportPhone: string;
+  legalJurisdiction: string;
+}
+
+function nonEmpty(val: string | null | undefined): string | null {
+  if (typeof val !== 'string') return null;
+  const trimmed = val.trim();
+  return trimmed ? trimmed : null;
+}
+
+export function resolveBranding(
+  overrides?: BrandOverrides | null
+): BrandConfig {
+  const appName = nonEmpty(overrides?.app_name) ?? APP_NAME;
+  const appShortName =
+    nonEmpty(overrides?.app_short_name) ??
+    (nonEmpty(overrides?.app_name) ? appName : APP_SHORT_NAME);
+  const appDomain = nonEmpty(overrides?.app_domain) ?? APP_DOMAIN;
+  const supportEmail =
+    nonEmpty(overrides?.support_email) ??
+    (nonEmpty(overrides?.app_domain)
+      ? `support@${appDomain}`
+      : APP_SUPPORT_EMAIL);
+  const privacyEmail =
+    nonEmpty(overrides?.privacy_email) ??
+    (nonEmpty(overrides?.app_domain)
+      ? `privacy@${appDomain}`
+      : APP_PRIVACY_EMAIL);
+  const legalEmail =
+    nonEmpty(overrides?.legal_email) ??
+    (nonEmpty(overrides?.app_domain) ? `legal@${appDomain}` : APP_LEGAL_EMAIL);
+  const legalEntity =
+    nonEmpty(overrides?.legal_entity) ??
+    (nonEmpty(overrides?.app_name)
+      ? `${appName} Technologies`
+      : APP_LEGAL_ENTITY);
+
+  return {
+    appName,
+    appShortName,
+    appMonogram: appName.charAt(0).toUpperCase(),
+    appDescription: APP_DESCRIPTION,
+    appDefaultAgencyName: `${appName} Real Estate`,
+    appBrandHex: APP_BRAND_HEX,
+    appBgHex: APP_BG_HEX,
+    appDomain,
+    appSiteUrl:
+      process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, '') ||
+      `https://${appDomain}`,
+    legalEntity,
+    supportEmail,
+    privacyEmail,
+    legalEmail,
+    companyAddress: nonEmpty(overrides?.company_address) ?? APP_COMPANY_ADDRESS,
+    supportPhone: nonEmpty(overrides?.support_phone) ?? supportEmail,
+    legalJurisdiction:
+      nonEmpty(overrides?.legal_jurisdiction) ?? APP_JURISDICTION,
+  };
+}
+
+export const DEFAULT_BRAND_CONFIG: BrandConfig = resolveBranding();

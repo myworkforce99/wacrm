@@ -16,6 +16,7 @@ import {
 } from '@/lib/whatsapp/template-validators';
 import { buildMetaTemplatePayload } from '@/lib/whatsapp/template-components';
 import { ensureMediaHeaderHandle } from '@/lib/whatsapp/template-header-handle';
+import { getPlatformMetaConfig } from '@/lib/platform/config';
 
 /**
  * Per-template lifecycle endpoint.
@@ -42,11 +43,8 @@ const EDITABLE_STATUSES = new Set(['APPROVED', 'REJECTED', 'PAUSED']);
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function isDryRun(): boolean {
-  return (
-    process.env.WHATSAPP_TEMPLATES_DRY_RUN === 'true' ||
-    process.env.WHATSAPP_TEMPLATES_DRY_RUN === '1'
-  );
+async function isDryRun(): Promise<boolean> {
+  return (await getPlatformMetaConfig()).whatsappTemplatesDryRun;
 }
 
 export async function PATCH(
@@ -126,7 +124,8 @@ export async function PATCH(
       );
     }
 
-    if (!isDryRun()) {
+    const dryRun = await isDryRun();
+    if (!dryRun) {
       const { data: config, error: configError } = await supabase
         .from('whatsapp_config')
         .select('*')
@@ -210,7 +209,7 @@ export async function PATCH(
     return NextResponse.json({
       success: true,
       template: row,
-      dry_run: isDryRun(),
+      dry_run: dryRun,
     });
   } catch (error) {
     if (error instanceof UnauthorizedError || error instanceof ForbiddenError) {
@@ -254,7 +253,7 @@ export async function DELETE(
       );
     }
 
-    if (existing.meta_template_id && !isDryRun()) {
+    if (existing.meta_template_id && !(await isDryRun())) {
       const { data: config, error: configError } = await supabase
         .from('whatsapp_config')
         .select('*')

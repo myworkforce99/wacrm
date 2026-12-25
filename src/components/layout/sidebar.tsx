@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/use-auth';
 import { useSuperAdmin } from '@/hooks/use-super-admin';
 import { useTotalUnread } from '@/hooks/use-total-unread';
-import { APP_MONOGRAM, APP_NAME } from '@/lib/brand';
+import { useBrand } from '@/hooks/use-brand';
 
 import {
   Bot,
@@ -158,6 +158,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
     refreshProfile,
   } = useAuth();
   const totalUnread = useTotalUnread();
+  const brand = useBrand();
   const isSuperAdmin = useSuperAdmin();
   const settingsHref =
     accountRole && canEditSettings(accountRole)
@@ -253,10 +254,10 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         <div className="border-border flex shrink-0 items-center justify-between gap-2 border-b px-4 py-5">
           <Link href="/dashboard" className="flex items-center gap-2">
             <div className="bg-primary flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold text-white">
-              {APP_MONOGRAM}
+              {brand.appMonogram}
             </div>
             <span className="text-foreground text-base font-semibold">
-              {APP_NAME}
+              {brand.appName}
             </span>
           </Link>
           <button

@@ -6,10 +6,11 @@ import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { MessageCircle, X } from 'lucide-react';
 import Link from 'next/link';
-import { APP_NAME } from '@/lib/brand';
+import { useBrand } from '@/hooks/use-brand';
 
 export function WhatsappSetupChecklist() {
   const { accountId, canManageMembers, accountStatus } = useAuth();
+  const brand = useBrand();
   const [visible, setVisible] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -90,8 +91,9 @@ export function WhatsappSetupChecklist() {
             Connect WhatsApp
           </h3>
           <p className="text-muted-foreground max-w-xl text-sm">
-            {APP_NAME} needs to connect to the WhatsApp API to send and receive
-            messages. Connect your number to start reaching out to leads.
+            {brand.appName} needs to connect to the WhatsApp API to send and
+            receive messages. Connect your number to start reaching out to
+            leads.
           </p>
         </div>
 

@@ -9,6 +9,7 @@ import {
   seedStarterTemplatesForAccount,
   syncMetaTemplatesToAccount,
 } from '@/lib/whatsapp/templates-provision';
+import { getPlatformMetaConfig } from '@/lib/platform/config';
 
 const SyncTemplatesBodySchema = z
   .object({
@@ -107,9 +108,7 @@ export async function POST(request: Request, { params }: Params) {
       accessToken,
     });
 
-    const dryRun =
-      process.env.WHATSAPP_TEMPLATES_DRY_RUN === 'true' ||
-      process.env.WHATSAPP_TEMPLATES_DRY_RUN === '1';
+    const dryRun = (await getPlatformMetaConfig()).whatsappTemplatesDryRun;
 
     const starters = seedStarters
       ? await seedStarterTemplatesForAccount({

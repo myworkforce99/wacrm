@@ -6,6 +6,7 @@ import {
   type GenerateResult,
 } from './types';
 import { HANDOFF_SENTINEL, aiRequestTimeoutMs } from './defaults';
+import { getPlatformAiConfig } from '@/lib/platform/config';
 import { generateOpenAi } from './providers/openai';
 import { generateAnthropic } from './providers/anthropic';
 import { generateGemini } from './providers/gemini';
@@ -27,7 +28,8 @@ export async function generateReply(
   args: GenerateArgs
 ): Promise<GenerateResult> {
   const { config, systemPrompt, messages } = args;
-  const timeoutMs = aiRequestTimeoutMs();
+  const platformAi = await getPlatformAiConfig();
+  const timeoutMs = platformAi.requestTimeoutMs ?? aiRequestTimeoutMs();
   const providerArgs = {
     apiKey: config.apiKey,
     model: config.model,

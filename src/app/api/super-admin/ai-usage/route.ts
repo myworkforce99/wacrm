@@ -3,9 +3,9 @@ import { toErrorResponse } from '@/lib/auth/account';
 import { requireSuperAdmin } from '@/lib/auth/super-admin';
 import { daysAgoStart } from '@/lib/dashboard/date-utils';
 import {
-  getPlatformAiEnvStatus,
+  getPlatformAiStatusWithSettings,
   loadPlatformAiSettings,
-  resolvePlatformAiCredentials,
+  resolvePlatformAiCredentialsWithSettings,
 } from '@/lib/ai/platform';
 
 const DEFAULT_WINDOW_DAYS = 30;
@@ -175,7 +175,10 @@ export async function GET(request: Request) {
       byTenant.set(r.account_id, tEntry);
     }
 
-    const effective = resolvePlatformAiCredentials(settingsOverride);
+    const [effective, envStatus] = await Promise.all([
+      resolvePlatformAiCredentialsWithSettings(),
+      getPlatformAiStatusWithSettings(),
+    ]);
 
     return NextResponse.json({
       window_days: days,
@@ -202,7 +205,7 @@ export async function GET(request: Request) {
       effective_ai: effective
         ? { provider: effective.provider, model: effective.model }
         : null,
-      env_status: getPlatformAiEnvStatus(),
+      env_status: envStatus,
     });
   } catch (err) {
     return toErrorResponse(err);

@@ -26,7 +26,6 @@ import crypto from 'crypto';
  *   `src/app/api/whatsapp/send/route.ts`.
  */
 
-const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY!;
 // 12 bytes is the NIST-recommended IV length for GCM — keeps the
 // counter block well below 2^32 and matches the default web-crypto
 // behaviour, so any future port is straightforward.
@@ -34,11 +33,19 @@ const GCM_IV_LENGTH = 12;
 const CBC_IV_LENGTH = 16;
 const AUTH_TAG_LENGTH = 16;
 
+function getEncryptionKeyBytes(): Buffer {
+  const key = process.env.ENCRYPTION_KEY?.trim();
+  if (!key) {
+    throw new Error('ENCRYPTION_KEY is not configured');
+  }
+  return Buffer.from(key, 'hex');
+}
+
 export function encrypt(text: string): string {
   const iv = crypto.randomBytes(GCM_IV_LENGTH);
   const cipher = crypto.createCipheriv(
     'aes-256-gcm',
-    Buffer.from(ENCRYPTION_KEY, 'hex'),
+    getEncryptionKeyBytes(),
     iv
   );
   let encrypted = cipher.update(text, 'utf8', 'hex');
@@ -67,7 +74,7 @@ export function decrypt(encryptedText: string): string {
     }
     const decipher = crypto.createDecipheriv(
       'aes-256-gcm',
-      Buffer.from(ENCRYPTION_KEY, 'hex'),
+      getEncryptionKeyBytes(),
       iv
     );
     decipher.setAuthTag(authTag);
@@ -87,7 +94,7 @@ export function decrypt(encryptedText: string): string {
     }
     const decipher = crypto.createDecipheriv(
       'aes-256-cbc',
-      Buffer.from(ENCRYPTION_KEY, 'hex'),
+      getEncryptionKeyBytes(),
       iv
     );
     let decrypted = decipher.update(ctHex, 'hex', 'utf8');

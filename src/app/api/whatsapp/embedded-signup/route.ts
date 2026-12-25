@@ -27,6 +27,7 @@ import {
 } from '@/lib/whatsapp/waba-pairing';
 import { encrypt, decrypt } from '@/lib/whatsapp/encryption';
 import { provisionTemplatesAfterConnect } from '@/lib/whatsapp/templates-provision';
+import { getPlatformMetaConfig } from '@/lib/platform/config';
 
 // Lazy-initialised service-role client for cross-account unique check.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -150,9 +151,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const metaAppId =
-      process.env.META_APP_ID || process.env.NEXT_PUBLIC_META_APP_ID;
-    const metaAppSecret = process.env.META_APP_SECRET;
+    const metaCfg = await getPlatformMetaConfig();
+    const metaAppId = metaCfg.appId;
+    const metaAppSecret = metaCfg.appSecretRaw;
     if (!metaAppId || !metaAppSecret) {
       return NextResponse.json(
         {
@@ -372,10 +373,7 @@ export async function POST(request: Request) {
         wabaId: waba_id,
         accessToken,
       });
-      const state = appSubscriptionState(
-        subs,
-        process.env.META_APP_ID || process.env.NEXT_PUBLIC_META_APP_ID
-      );
+      const state = appSubscriptionState(subs, metaCfg.appId);
       wabaSubscription = {
         checked: true,
         subscribed: state.subscribed,
@@ -408,9 +406,7 @@ export async function POST(request: Request) {
     };
 
     try {
-      const dryRunTemplates =
-        process.env.WHATSAPP_TEMPLATES_DRY_RUN === 'true' ||
-        process.env.WHATSAPP_TEMPLATES_DRY_RUN === '1';
+      const dryRunTemplates = metaCfg.whatsappTemplatesDryRun;
       const prov = await provisionTemplatesAfterConnect({
         supabase,
         accountId,

@@ -22,6 +22,7 @@ import {
   phoneNumberBelongsToWaba,
 } from '@/lib/whatsapp/waba-pairing';
 import { provisionTemplatesAfterConnect } from '@/lib/whatsapp/templates-provision';
+import { getPlatformMetaConfig } from '@/lib/platform/config';
 
 type Params = { params: Promise<{ accountId: string }> };
 
@@ -140,10 +141,8 @@ export async function GET(request: Request, { params }: Params) {
           wabaId: config.waba_id,
           accessToken,
         });
-        const state = appSubscriptionState(
-          subs,
-          process.env.META_APP_ID || process.env.NEXT_PUBLIC_META_APP_ID
-        );
+        const metaCfg = await getPlatformMetaConfig();
+        const state = appSubscriptionState(subs, metaCfg.appId);
         checks.waba_subscribed_to_app = subs.length > 0;
         wabaSubscription = {
           checked: true,
@@ -433,9 +432,8 @@ export async function POST(request: Request, { params }: Params) {
 
     if (wabaId && !registrationError) {
       try {
-        const dryRunTemplates =
-          process.env.WHATSAPP_TEMPLATES_DRY_RUN === 'true' ||
-          process.env.WHATSAPP_TEMPLATES_DRY_RUN === '1';
+        const dryRunTemplates = (await getPlatformMetaConfig())
+          .whatsappTemplatesDryRun;
         await provisionTemplatesAfterConnect({
           supabase: admin,
           accountId,

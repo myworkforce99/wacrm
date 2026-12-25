@@ -11,14 +11,35 @@ vi.mock('@/lib/auth/super-admin', () => ({
 }));
 
 vi.mock('@/lib/ai/platform', () => ({
-  getPlatformAiEnvStatus: () => ({
-    hasGeminiKey: true,
-    hasOpenAiKey: false,
-    hasAnthropicKey: false,
-    hasEmbeddingsKey: false,
-    envProvider: 'gemini',
-    envModel: 'gemini-2.5-flash',
-  }),
+  getPlatformAiStatusWithSettings: () =>
+    Promise.resolve({
+      hasGeminiKey: true,
+      hasOpenAiKey: false,
+      hasAnthropicKey: false,
+      hasEmbeddingsKey: false,
+      envProvider: 'gemini',
+      envModel: 'gemini-2.5-flash',
+    }),
+}));
+
+vi.mock('@/lib/platform/config', () => ({
+  getPlatformInboundEmailConfig: () =>
+    Promise.resolve({ domain: 'capture.example.com', webhookSecret: 'sec' }),
+  getPlatformMetaConfig: () =>
+    Promise.resolve({
+      appId: 'app-1',
+      appSecretRaw: 'sec',
+      esConfigId: 'es-1',
+      socialConfigId: null,
+      leadsVerifyToken: null,
+      whatsappTemplatesDryRun: false,
+    }),
+  getPlatformStripeConfig: () =>
+    Promise.resolve({
+      secretKey: 'sk_test',
+      webhookSecret: 'whsec_test',
+      paymentMethodTypes: null,
+    }),
 }));
 
 import { GET } from './route';

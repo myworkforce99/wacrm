@@ -1,25 +1,31 @@
 import type { Metadata } from 'next';
-import { APP_NAME } from '@/lib/brand';
+import { getPlatformBranding } from '@/lib/platform/config';
 import { loadComplianceMarkdown } from '@/lib/legal/compliance-docs';
 import {
   LegalPageShell,
   MarkdownDocument,
 } from '@/components/legal/legal-page-shell';
 
-export const metadata: Metadata = {
-  title: `Privacy Policy — ${APP_NAME}`,
-  description: `Privacy Policy and Meta platform data handling standards for ${APP_NAME}.`,
-  robots: {
-    index: true,
-    follow: true,
-  },
-};
+export const dynamic = 'force-dynamic';
 
-export default function PrivacyPolicyPage() {
-  const markdown = loadComplianceMarkdown('privacy');
+export async function generateMetadata(): Promise<Metadata> {
+  const brand = await getPlatformBranding();
+  return {
+    title: 'Privacy Policy',
+    description: `Privacy Policy and Meta platform data handling standards for ${brand.appName}.`,
+    robots: {
+      index: true,
+      follow: true,
+    },
+  };
+}
+
+export default async function PrivacyPolicyPage() {
+  const brand = await getPlatformBranding();
+  const markdown = loadComplianceMarkdown('privacy', brand);
 
   return (
-    <LegalPageShell active="privacy">
+    <LegalPageShell active="privacy" brand={brand}>
       <MarkdownDocument markdown={markdown} />
     </LegalPageShell>
   );

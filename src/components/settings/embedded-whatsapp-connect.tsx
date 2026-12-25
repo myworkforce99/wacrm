@@ -178,8 +178,30 @@ export function EmbeddedWhatsAppConnect({
   }, [authLoading, profileLoading, user, accountId, fetchStatus]);
 
   async function handleConnectWhatsApp() {
-    const appId = process.env.NEXT_PUBLIC_META_APP_ID?.trim();
-    const configId = process.env.NEXT_PUBLIC_META_ES_CONFIG_ID?.trim();
+    let appId = process.env.NEXT_PUBLIC_META_APP_ID?.trim() || '';
+    let configId = process.env.NEXT_PUBLIC_META_ES_CONFIG_ID?.trim() || '';
+
+    try {
+      const statusRes = await fetch('/api/platform/status', {
+        cache: 'no-store',
+      });
+      if (statusRes.ok) {
+        const statusData = (await statusRes.json()) as {
+          public_config?: {
+            meta_app_id?: string | null;
+            meta_es_config_id?: string | null;
+          };
+        };
+        if (statusData.public_config?.meta_app_id) {
+          appId = statusData.public_config.meta_app_id;
+        }
+        if (statusData.public_config?.meta_es_config_id) {
+          configId = statusData.public_config.meta_es_config_id;
+        }
+      }
+    } catch {
+      // Fall back to build-time NEXT_PUBLIC_* vars if status fetch fails
+    }
 
     if (!appId || !configId) {
       toast.error(t('embeddedSignupUnavailable'));

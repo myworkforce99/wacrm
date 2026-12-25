@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
+import { useBrand } from '@/hooks/use-brand';
 import { canManageMembers } from '@/lib/auth/roles';
 import {
   getAgentAssignedContactIds,
@@ -14,7 +15,6 @@ import {
 import type { Property, Contact } from '@/types';
 import { formatINR } from '@/lib/currency';
 import { formatConfiguration } from '@/lib/properties/format-configuration';
-import { APP_DEFAULT_AGENCY_NAME } from '@/lib/brand';
 import { extractWorkspaceSettings } from '@/lib/workspace/branding';
 import {
   Dialog,
@@ -58,6 +58,7 @@ export function PropertyShareModal({
   const router = useRouter();
   const supabase = createClient();
   const { user, profile, account, accountRole, defaultCurrency } = useAuth();
+  const brand = useBrand();
   const isManager = accountRole ? canManageMembers(accountRole) : false;
 
   const [copied, setCopied] = useState(false);
@@ -232,7 +233,8 @@ export function PropertyShareModal({
           account?.name ||
           (profile?.full_name
             ? `${profile.full_name}'s Agency`
-            : APP_DEFAULT_AGENCY_NAME),
+            : brand.appDefaultAgencyName),
+        poweredByName: brand.appName,
         agencyAddress: ws.business_address || undefined,
         agencyReraNo: ws.rera_registration_no,
         currency: defaultCurrency,
@@ -276,7 +278,8 @@ export function PropertyShareModal({
           account?.name ||
           (profile?.full_name
             ? `${profile.full_name}'s Agency`
-            : APP_DEFAULT_AGENCY_NAME),
+            : brand.appDefaultAgencyName),
+        poweredByName: brand.appName,
         agencyAddress: ws.business_address || undefined,
         agencyReraNo: ws.rera_registration_no,
         currency: defaultCurrency,

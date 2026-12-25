@@ -57,6 +57,7 @@ export interface CostSheetProps {
   documentDate?: string;
   validityDays?: number;
   notes?: string;
+  poweredByName?: string;
 }
 
 export interface PropertyBrochureProps {
@@ -84,6 +85,7 @@ export interface PropertyBrochureProps {
   tags?: string[] | null;
   description?: string | null;
   documentDate?: string;
+  poweredByName?: string;
 }
 
 /**

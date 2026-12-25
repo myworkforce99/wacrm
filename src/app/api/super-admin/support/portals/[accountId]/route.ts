@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { toErrorResponse } from '@/lib/auth/account';
 import { requireSuperAdmin } from '@/lib/auth/super-admin';
 import { scrubSecrets } from '@/lib/super-admin/scrub';
+import { getPlatformInboundEmailConfig } from '@/lib/platform/config';
 
 type Params = { params: Promise<{ accountId: string }> };
 
@@ -57,7 +58,8 @@ export async function GET(_request: Request, { params }: Params) {
       );
     }
 
-    const domain = process.env.INBOUND_EMAIL_DOMAIN?.trim() || null;
+    const inboundCfg = await getPlatformInboundEmailConfig();
+    const domain = inboundCfg.domain;
     const prefix =
       accRes.data.inbound_email_prefix || accRes.data.id.slice(0, 8);
     const captureEmail = domain ? `leads+${prefix}@${domain}` : null;

@@ -18,15 +18,18 @@ vi.mock('@/lib/auth/account', async (importOriginal) => {
   };
 });
 
+const stripeMock = () => ({
+  checkout: { sessions: { retrieve: mocks.checkoutRetrieve } },
+  subscriptions: {
+    retrieve: mocks.subscriptionRetrieve,
+    list: mocks.subscriptionList,
+  },
+});
+
 vi.mock('@/lib/billing/stripe', () => ({
   BillingConfigError: class BillingConfigError extends Error {},
-  getStripeClient: () => ({
-    checkout: { sessions: { retrieve: mocks.checkoutRetrieve } },
-    subscriptions: {
-      retrieve: mocks.subscriptionRetrieve,
-      list: mocks.subscriptionList,
-    },
-  }),
+  getStripeClient: stripeMock,
+  getStripeClientAsync: async () => stripeMock(),
 }));
 
 vi.mock('@/lib/automations/admin-client', () => ({

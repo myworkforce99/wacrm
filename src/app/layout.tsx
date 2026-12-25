@@ -8,7 +8,8 @@ import { VisualSetProvider } from '@/hooks/use-visual-set';
 import { VisualSetFloatingToggle } from '@/components/visuals/visual-set-toggle';
 import { ThemedToaster } from '@/components/themed-toaster';
 import { PwaRegistry } from '@/components/pwa-registry';
-import { APP_DESCRIPTION, APP_NAME } from '@/lib/brand';
+import { BrandProvider } from '@/hooks/use-brand';
+import { getPlatformBranding } from '@/lib/platform/config';
 import {
   DEFAULT_MODE,
   DEFAULT_THEME,
@@ -25,25 +26,28 @@ const inter = localFont({
   weight: '100 900',
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: APP_NAME,
-    template: `%s — ${APP_NAME}`,
-  },
-  description: APP_DESCRIPTION,
-  robots: {
-    index: false,
-    follow: false,
-  },
-  icons: {
-    icon: [{ url: '/icon' }],
-  },
-  formatDetection: {
-    email: false,
-    address: false,
-    telephone: false,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const brand = await getPlatformBranding();
+  return {
+    title: {
+      default: brand.appName,
+      template: `%s — ${brand.appName}`,
+    },
+    description: brand.appDescription,
+    robots: {
+      index: false,
+      follow: false,
+    },
+    icons: {
+      icon: [{ url: '/icon' }],
+    },
+    formatDetection: {
+      email: false,
+      address: false,
+      telephone: false,
+    },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: '#020617',
@@ -88,8 +92,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const locale = await getLocale();
-  const messages = await getMessages();
+  const [locale, messages, branding] = await Promise.all([
+    getLocale(),
+    getMessages(),
+    getPlatformBranding(),
+  ]);
 
   return (
     <html
@@ -115,14 +122,16 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }}
         />
         <NextIntlClientProvider messages={messages} locale={locale}>
-          <ThemeProvider>
-            <VisualSetProvider>
-              <PwaRegistry />
-              {children}
-              <VisualSetFloatingToggle />
-              <ThemedToaster />
-            </VisualSetProvider>
-          </ThemeProvider>
+          <BrandProvider initialBranding={branding}>
+            <ThemeProvider>
+              <VisualSetProvider>
+                <PwaRegistry />
+                {children}
+                <VisualSetFloatingToggle />
+                <ThemedToaster />
+              </VisualSetProvider>
+            </ThemeProvider>
+          </BrandProvider>
         </NextIntlClientProvider>
       </body>
     </html>

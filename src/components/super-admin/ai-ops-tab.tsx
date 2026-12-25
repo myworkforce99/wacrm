@@ -1,7 +1,8 @@
 'use client';
 
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Loader2 } from 'lucide-react';
+import { FlaskConical, KeyRound, Loader2, Save, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,7 +22,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { BarChart } from '@/components/tremor/bar-chart';
-import type { AiUsageResponse } from './types';
+import type {
+  AiUsageResponse,
+  PlatformConfigView,
+  PlatformSecretKeyName,
+} from './types';
 
 export const DEFAULT_PROVIDER_SENTINEL = '__env__';
 
@@ -34,6 +39,13 @@ interface AiOpsTabProps {
   onAiModelOverrideChange: (val: string) => void;
   savingAiSettings: boolean;
   onSaveAiSettings: () => void;
+  platformConfig?: PlatformConfigView | null;
+  savingPlatformConfig?: boolean;
+  onSavePlatformConfig?: (payload: Record<string, unknown>) => Promise<boolean>;
+  onTestAiProvider?: (
+    provider: 'gemini' | 'openai' | 'anthropic'
+  ) => Promise<void>;
+  testingAiProvider?: string | null;
 }
 
 export function AiOpsTab({
@@ -45,8 +57,50 @@ export function AiOpsTab({
   onAiModelOverrideChange,
   savingAiSettings,
   onSaveAiSettings,
+  platformConfig,
+  savingPlatformConfig = false,
+  onSavePlatformConfig,
+  onTestAiProvider,
+  testingAiProvider = null,
 }: AiOpsTabProps) {
   const t = useTranslations('SuperAdmin');
+
+  const [geminiKey, setGeminiKey] = useState('');
+  const [openaiKey, setOpenaiKey] = useState('');
+  const [anthropicKey, setAnthropicKey] = useState('');
+  const [embeddingsKey, setEmbeddingsKey] = useState('');
+  const [timeoutMs, setTimeoutMs] = useState(() =>
+    platformConfig?.ai_request_timeout_ms != null
+      ? String(platformConfig.ai_request_timeout_ms)
+      : ''
+  );
+  const [contextLimit, setContextLimit] = useState(() =>
+    platformConfig?.ai_context_message_limit != null
+      ? String(platformConfig.ai_context_message_limit)
+      : ''
+  );
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(
+    () => platformConfig?.updated_at ?? null
+  );
+  const [hydratedCfg, setHydratedCfg] = useState(() => Boolean(platformConfig));
+
+  if (
+    platformConfig &&
+    (!hydratedCfg || platformConfig.updated_at !== lastSyncedAt)
+  ) {
+    setHydratedCfg(true);
+    setLastSyncedAt(platformConfig.updated_at);
+    setTimeoutMs(
+      platformConfig.ai_request_timeout_ms != null
+        ? String(platformConfig.ai_request_timeout_ms)
+        : ''
+    );
+    setContextLimit(
+      platformConfig.ai_context_message_limit != null
+        ? String(platformConfig.ai_context_message_limit)
+        : ''
+    );
+  }
 
   if (aiLoading || !aiUsage) {
     return (
@@ -270,6 +324,200 @@ export function AiOpsTab({
           </div>
         </CardContent>
       </Card>
+
+      {onSavePlatformConfig && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <KeyRound className="text-primary size-4" />
+              {t('aiKeysTunablesTitle')}
+            </CardTitle>
+            <CardDescription>{t('aiKeysTunablesDesc')}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              {(
+                [
+                  {
+                    key: 'gemini_api_key' as PlatformSecretKeyName,
+                    label: 'Gemini API Key',
+                    value: geminiKey,
+                    setter: setGeminiKey,
+                    provider: 'gemini' as const,
+                  },
+                  {
+                    key: 'openai_api_key' as PlatformSecretKeyName,
+                    label: 'OpenAI API Key',
+                    value: openaiKey,
+                    setter: setOpenaiKey,
+                    provider: 'openai' as const,
+                  },
+                  {
+                    key: 'anthropic_api_key' as PlatformSecretKeyName,
+                    label: 'Anthropic API Key',
+                    value: anthropicKey,
+                    setter: setAnthropicKey,
+                    provider: 'anthropic' as const,
+                  },
+                  {
+                    key: 'openai_embeddings_api_key' as PlatformSecretKeyName,
+                    label: 'OpenAI Embeddings Key (Optional)',
+                    value: embeddingsKey,
+                    setter: setEmbeddingsKey,
+                    provider: null,
+                  },
+                ] as const
+              ).map((item) => {
+                const status = platformConfig?.secrets[item.key];
+                return (
+                  <div key={item.key} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Label className="text-xs">{item.label}</Label>
+                      <Badge
+                        variant={
+                          status?.source === 'db'
+                            ? 'default'
+                            : status?.configured
+                              ? 'secondary'
+                              : 'outline'
+                        }
+                        className="font-mono text-[10px]"
+                      >
+                        {status?.source === 'db'
+                          ? `${t('secretSourceDb')} · ${status.masked ?? ''}`
+                          : status?.source === 'env'
+                            ? `${t('secretSourceEnv')} · ${status.masked ?? ''}`
+                            : t('secretSourceNone')}
+                      </Badge>
+                    </div>
+                    <div className="flex gap-2">
+                      <Input
+                        type="password"
+                        value={item.value}
+                        onChange={(e) => item.setter(e.target.value)}
+                        placeholder={t('storedLeaveBlank')}
+                        className="font-mono text-xs"
+                      />
+                      {item.provider &&
+                        onTestAiProvider &&
+                        status?.configured && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={testingAiProvider === item.provider}
+                            onClick={() => void onTestAiProvider(item.provider)}
+                          >
+                            {testingAiProvider === item.provider ? (
+                              <Loader2 className="mr-1 size-3.5 animate-spin" />
+                            ) : (
+                              <FlaskConical className="mr-1 size-3.5" />
+                            )}
+                            {t('testAiKeyBtn')}
+                          </Button>
+                        )}
+                      {status?.source === 'db' && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          title={t('clearDbOverride')}
+                          disabled={savingPlatformConfig}
+                          onClick={() =>
+                            void onSavePlatformConfig({
+                              clear_secrets: [item.key],
+                            })
+                          }
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label className="text-xs">{t('aiTimeoutMsLabel')}</Label>
+                <Input
+                  type="number"
+                  min={1000}
+                  max={120000}
+                  value={timeoutMs}
+                  onChange={(e) => setTimeoutMs(e.target.value)}
+                  placeholder={String(
+                    platformConfig?.effective.ai_request_timeout_ms ?? 30000
+                  )}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">{t('aiContextLimitLabel')}</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={200}
+                  value={contextLimit}
+                  onChange={(e) => setContextLimit(e.target.value)}
+                  placeholder={String(
+                    platformConfig?.effective.ai_context_message_limit ?? 20
+                  )}
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <Button
+                disabled={savingPlatformConfig}
+                onClick={async () => {
+                  const secrets: Record<string, string> = {};
+                  if (geminiKey.trim())
+                    secrets.gemini_api_key = geminiKey.trim();
+                  if (openaiKey.trim())
+                    secrets.openai_api_key = openaiKey.trim();
+                  if (anthropicKey.trim()) {
+                    secrets.anthropic_api_key = anthropicKey.trim();
+                  }
+                  if (embeddingsKey.trim()) {
+                    secrets.openai_embeddings_api_key = embeddingsKey.trim();
+                  }
+                  const parsedTimeout = timeoutMs.trim()
+                    ? Number(timeoutMs)
+                    : null;
+                  const parsedContext = contextLimit.trim()
+                    ? Number(contextLimit)
+                    : null;
+                  const ok = await onSavePlatformConfig({
+                    ai_request_timeout_ms:
+                      parsedTimeout && Number.isFinite(parsedTimeout)
+                        ? parsedTimeout
+                        : null,
+                    ai_context_message_limit:
+                      parsedContext && Number.isFinite(parsedContext)
+                        ? parsedContext
+                        : null,
+                    ...(Object.keys(secrets).length > 0 ? { secrets } : {}),
+                  });
+                  if (ok) {
+                    setGeminiKey('');
+                    setOpenaiKey('');
+                    setAnthropicKey('');
+                    setEmbeddingsKey('');
+                  }
+                }}
+              >
+                {savingPlatformConfig ? (
+                  <Loader2 className="mr-1.5 size-4 animate-spin" />
+                ) : (
+                  <Save className="mr-1.5 size-4" />
+                )}
+                {t('saveAiKeysBtn')}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

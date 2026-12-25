@@ -12,8 +12,8 @@ import {
 } from '@/lib/billing/plans';
 import {
   BillingConfigError,
-  getStripeClient,
-  getStripeWebhookSecret,
+  getStripeClientAsync,
+  getStripeWebhookSecretAsync,
 } from '@/lib/billing/stripe';
 
 type AccountSubStatus =
@@ -42,8 +42,10 @@ export async function POST(request: Request) {
   let stripe: Stripe;
   let webhookSecret: string;
   try {
-    stripe = getStripeClient();
-    webhookSecret = getStripeWebhookSecret();
+    [stripe, webhookSecret] = await Promise.all([
+      getStripeClientAsync(),
+      getStripeWebhookSecretAsync(),
+    ]);
   } catch (err) {
     if (err instanceof BillingConfigError) {
       return NextResponse.json({ error: err.message }, { status: 500 });

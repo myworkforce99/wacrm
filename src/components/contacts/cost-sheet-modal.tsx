@@ -14,7 +14,7 @@ import { useTranslations } from 'next-intl';
 
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
-import { APP_DEFAULT_AGENCY_NAME } from '@/lib/brand';
+import { useBrand } from '@/hooks/use-brand';
 import { canManageMembers } from '@/lib/auth/roles';
 import {
   getAgentAssignedContactIds,
@@ -57,6 +57,7 @@ export function CostSheetModal({
 }: CostSheetModalProps) {
   const t = useTranslations('CostSheet');
   const { user, profile, account, accountRole, defaultCurrency } = useAuth();
+  const brand = useBrand();
   const isManager = accountRole ? canManageMembers(accountRole) : false;
 
   const [loading, setLoading] = useState(false);
@@ -79,7 +80,7 @@ export function CostSheetModal({
     string | undefined
   >(propertyId);
   const [agentDetails, setAgentDetails] = useState({ name: '', phone: '' });
-  const [agencyName, setAgencyName] = useState(APP_DEFAULT_AGENCY_NAME);
+  const [agencyName, setAgencyName] = useState(brand.appDefaultAgencyName);
 
   // 1. Fetch contacts if no initialContactId provided
   useEffect(() => {
@@ -175,7 +176,7 @@ export function CostSheetModal({
 
         // Fetch agent & agency info
         const resolvedAgency =
-          accountData.account?.name || APP_DEFAULT_AGENCY_NAME;
+          accountData.account?.name || brand.appDefaultAgencyName;
         const agentName =
           profile?.full_name || accountData.account?.name || 'Agent';
         const agentPhone =
@@ -249,7 +250,13 @@ export function CostSheetModal({
       isMounted = false;
       clearTimeout(timer);
     };
-  }, [open, selectedContactId, propertyId, profile]);
+  }, [
+    open,
+    selectedContactId,
+    propertyId,
+    profile,
+    brand.appDefaultAgencyName,
+  ]);
 
   const selectedProperty = useMemo(() => {
     return matchingProperties.find((p) => p.id === selectedPropertyId);
@@ -338,6 +345,7 @@ export function CostSheetModal({
       possessionDate: selectedProperty.possession_date,
       reraId: selectedProperty.rera_id,
       basePrice: selectedProperty.price,
+      poweredByName: brand.appName,
     };
   };
 
