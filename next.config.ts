@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
+import { withSentryConfig } from '@sentry/nextjs/config';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
@@ -53,8 +54,12 @@ const SECURITY_HEADERS = [
       // and Supabase public-bucket audio/video the inbox renders.
       "media-src 'self' blob: https://*.supabase.co",
       "font-src 'self' data:",
-      // Supabase REST + realtime (WSS), plus Meta SDK endpoints used by FB.login.
-      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.facebook.com https://graph.facebook.com https://connect.facebook.net",
+      // Supabase REST + realtime (WSS), Meta SDK endpoints used by FB.login,
+      // and Sentry ingest endpoints for browser error/trace/replay reporting.
+      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.facebook.com https://graph.facebook.com https://connect.facebook.net https://*.ingest.us.sentry.io https://*.sentry.io",
+      // Sentry Session Replay uses a blob: WebWorker for off-thread compression.
+      "worker-src 'self' blob:",
+      "child-src 'self' blob:",
       // Meta Login JS SDK creates hidden xd_arbiter / OAuth frames.
       "frame-src 'self' https://www.facebook.com https://web.facebook.com",
       "frame-ancestors 'none'",
@@ -180,4 +185,17 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withNextIntl(nextConfig);
+export default withSentryConfig(withNextIntl(nextConfig), {
+  org: 'smartshift-05',
+  project: 'wacrm',
+
+  // Auth token for uploading source maps during production builds (`next build`).
+  // Set SENTRY_AUTH_TOKEN in your CI/build environment; never commit it.
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+
+  // Upload a larger set of source maps for prettier stack traces
+  widenClientFileUpload: true,
+
+  // Only print logs for uploading source maps in CI
+  silent: !process.env.CI,
+});

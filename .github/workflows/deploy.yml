@@ -13,6 +13,8 @@ name: Deploy
 #   NEXT_PUBLIC_SUPABASE_ANON_KEY    — Supabase anon key (branch-specific)
 #   NEXT_PUBLIC_SITE_URL             — Canonical public URL of this deployment
 #   NEXT_PUBLIC_APP_LOCALE           — UI locale (en|ko|pt|es), rebuild to change
+#   NEXT_PUBLIC_SENTRY_DSN           — Sentry project DSN (optional, enables error/trace monitoring)
+#   SENTRY_AUTH_TOKEN                — Sentry auth token (optional, uploads source maps at build time)
 #   DEPLOY_SSH_HOST                  — IP/hostname of your VPS
 #   DEPLOY_SSH_USER                  — SSH username on the VPS
 #   DEPLOY_SSH_KEY                   — Private SSH key (PEM, no passphrase)
@@ -101,6 +103,11 @@ jobs:
             NEXT_PUBLIC_COMPANY_ADDRESS=${{ secrets.NEXT_PUBLIC_COMPANY_ADDRESS }}
             NEXT_PUBLIC_SUPPORT_PHONE=${{ secrets.NEXT_PUBLIC_SUPPORT_PHONE }}
             NEXT_PUBLIC_LEGAL_JURISDICTION=${{ secrets.NEXT_PUBLIC_LEGAL_JURISDICTION }}
+            NEXT_PUBLIC_SENTRY_DSN=${{ secrets.NEXT_PUBLIC_SENTRY_DSN }}
+            NEXT_PUBLIC_SENTRY_ENVIRONMENT=${{ github.ref_name == 'main' && 'production' || 'staging' }}
+            SENTRY_RELEASE=${{ github.sha }}
+          secrets: |
+            sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
