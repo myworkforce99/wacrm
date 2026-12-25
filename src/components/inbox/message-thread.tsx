@@ -63,6 +63,7 @@ import {
 } from './message-composer';
 import { deleteAccountMedia } from '@/lib/storage/upload-media';
 import { TemplatePicker } from './template-picker';
+import { InboxPropertyShareSheet } from './property-share-sheet';
 import { AiThreadBanner } from './ai-thread-banner';
 import { buildReplyPreview } from './reply-quote';
 import { renderTemplateBody } from '@/lib/whatsapp/template-body';
@@ -200,6 +201,10 @@ export function MessageThread({
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
+  const [propertyShareOpen, setPropertyShareOpen] = useState(false);
+  const [composerInsertText, setComposerInsertText] = useState<string | null>(
+    null
+  );
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [reactions, setReactions] = useState<MessageReaction[]>([]);
   // Purely visual spin state for the manual-refresh button. The actual
@@ -628,9 +633,11 @@ export function MessageThread({
           onUpdateMessage(tempId, { status: 'failed' });
           // The upload never reached the recipient — GC the orphaned
           // object rather than leaving it in the public bucket forever.
-          void deleteAccountMedia(CHAT_MEDIA_BUCKET, payload.path).catch(
-            () => {}
-          );
+          if (payload.path) {
+            void deleteAccountMedia(CHAT_MEDIA_BUCKET, payload.path).catch(
+              () => {}
+            );
+          }
           return;
         }
 
@@ -643,9 +650,11 @@ export function MessageThread({
         const reason = err instanceof Error ? err.message : 'network error';
         toast.error(t('sendFailed', { reason }));
         onUpdateMessage(tempId, { status: 'failed' });
-        void deleteAccountMedia(CHAT_MEDIA_BUCKET, payload.path).catch(
-          () => {}
-        );
+        if (payload.path) {
+          void deleteAccountMedia(CHAT_MEDIA_BUCKET, payload.path).catch(
+            () => {}
+          );
+        }
       }
     },
     [conversation, onAssignChange, onNewMessage, onUpdateMessage, t, user?.id]
@@ -1073,17 +1082,21 @@ export function MessageThread({
             <div className="bg-muted text-foreground flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-sm font-medium">
               {displayName.charAt(0).toUpperCase()}
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-1.5">
                 <h2 className="text-foreground truncate text-sm font-semibold">
                   {displayName}
                 </h2>
-                {/* Session timer badge — mobile only */}
+              </div>
+              <div className="flex min-w-0 items-center gap-1.5">
+                <p className="text-muted-foreground truncate text-[11px] sm:text-xs">
+                  {contactHandle(contact)}
+                </p>
                 {sessionInfo.remaining && (
                   <Badge
                     variant="outline"
                     className={cn(
-                      'border-border shrink-0 gap-0.5 px-1.5 py-0 text-[10px] font-medium md:hidden',
+                      'border-border h-4 shrink-0 gap-0.5 px-1 py-0 text-[9px] font-medium md:hidden',
                       sessionInfo.expired
                         ? 'border-red-500/30 bg-red-500/10 text-red-500 dark:text-red-400'
                         : 'border-primary/30 bg-primary/10 text-primary'
@@ -1093,15 +1106,10 @@ export function MessageThread({
                     <span>
                       {sessionInfo.expired
                         ? tTimer('expired')
-                        : sessionInfo.remaining}
+                        : sessionInfo.remaining.replace(/\s*remaining/i, '')}
                     </span>
                   </Badge>
                 )}
-              </div>
-              <div className="flex min-w-0 items-center gap-1.5">
-                <p className="text-muted-foreground truncate text-[11px] sm:text-xs">
-                  {contactHandle(contact)}
-                </p>
                 {conversation.first_unanswered_at && (
                   <span className="shrink-0 md:hidden">
                     <SlaBadge
@@ -1501,9 +1509,13 @@ export function MessageThread({
         onSendMedia={handleSendMedia}
         onSendInteractive={handleSendInteractive}
         onOpenTemplates={handleOpenTemplates}
+        onOpenPropertyShare={() => {
+          setComposerInsertText(null);
+          setPropertyShareOpen(true);
+        }}
         replyTo={replyTo}
         onClearReply={() => setReplyTo(null)}
-        initialText={initialDraftText}
+        initialText={composerInsertText ?? initialDraftText}
         claimRequired={!canManage && isUnassigned}
         lockedReason={
           isAssignedToOther
@@ -1511,6 +1523,16 @@ export function MessageThread({
             : undefined
         }
         onClaimLead={handleClaimLead}
+      />
+
+      <InboxPropertyShareSheet
+        open={propertyShareOpen}
+        onOpenChange={setPropertyShareOpen}
+        contact={contact}
+        sessionExpired={sessionInfo.expired}
+        onInsertText={(msg) => setComposerInsertText(msg)}
+        onSendText={(msg) => void handleSend(msg)}
+        onSendMedia={(payload) => void handleSendMedia(payload)}
       />
 
       <TemplatePicker

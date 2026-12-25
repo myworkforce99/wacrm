@@ -5,10 +5,18 @@ import * as xlsx from 'xlsx';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { parseBudget } from '@/lib/contacts/parse-budget';
-import { ChevronLeft, Upload, TableProperties, PlayCircle } from 'lucide-react';
+import {
+  ChevronLeft,
+  Upload,
+  TableProperties,
+  PlayCircle,
+  Loader2,
+  ShieldAlert,
+} from 'lucide-react';
 import { OnboardingIllustration } from '@/components/visuals';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/use-auth';
+import { useTranslations } from 'next-intl';
 
 const CRM_FIELDS = [
   { id: 'ignore', label: '-- Ignore --' },
@@ -58,7 +66,8 @@ function parseIndianMobile(raw: string): string {
 
 export default function ImportLeadsPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { accountRole } = useAuth();
+  const { accountRole, profileLoading } = useAuth();
+  const tImport = useTranslations('Contacts.importPage');
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [, setFile] = useState<File | null>(null);
@@ -73,12 +82,38 @@ export default function ImportLeadsPage() {
     errors?: number;
   } | null>(null);
 
-  if (accountRole !== 'owner' && accountRole !== 'admin') {
+  if (profileLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <p className="text-muted-foreground">
-          Admin access required to import leads.
-        </p>
+        <Loader2 className="text-primary size-6 animate-spin" />
+      </div>
+    );
+  }
+
+  if (accountRole !== 'owner' && accountRole !== 'admin') {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center px-4">
+        <div className="border-border bg-card w-full max-w-md rounded-2xl border p-6 text-center shadow-xs">
+          <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <ShieldAlert className="size-5" />
+          </div>
+          <h2 className="text-foreground text-base font-semibold">
+            {tImport('adminRequiredTitle')}
+          </h2>
+          <p className="text-muted-foreground mt-1.5 text-sm">
+            {tImport('adminRequiredDesc')}
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            nativeButton={false}
+            render={<Link href="/contacts" />}
+            className="mt-5"
+          >
+            <ChevronLeft className="mr-1 size-4" />
+            {tImport('backToLeads')}
+          </Button>
+        </div>
       </div>
     );
   }
@@ -87,11 +122,18 @@ export default function ImportLeadsPage() {
     setFile(f);
 
     const reader = new FileReader();
+    reader.onerror = () => {
+      toast.error(tImport('unreadableFile'));
+    };
     reader.onload = (evt) => {
       try {
         const bstr = evt.target?.result;
         const wb = xlsx.read(bstr, { type: 'binary' });
         const wsname = wb.SheetNames[0];
+        if (!wsname || !wb.Sheets[wsname]) {
+          toast.error(tImport('emptySheet'));
+          return;
+        }
         const ws = wb.Sheets[wsname];
         const rawData: unknown[][] = xlsx.utils.sheet_to_json(ws, {
           header: 1,

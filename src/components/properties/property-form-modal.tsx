@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createClient } from '@/lib/supabase/client';
@@ -9,7 +9,14 @@ import { canManageMembers } from '@/lib/auth/roles';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
-import type { Property } from '@/types';
+import type { Property, PropertyMediaItem } from '@/types';
+import {
+  uploadAccountMedia,
+  deleteAccountMedia,
+  compressImageIfNeeded,
+  MEDIA_MAX_BYTES,
+  MEDIA_MAX_BYTES_BY_KIND,
+} from '@/lib/storage/upload-media';
 import {
   PropertyFormSchema,
   type PropertyFormValues,
@@ -51,6 +58,11 @@ import {
   Calendar,
   Maximize,
   Compass,
+  ImagePlus,
+  FileText,
+  Upload,
+  Trash2,
+  ExternalLink,
 } from 'lucide-react';
 
 interface PropertyFormModalProps {
@@ -122,7 +134,16 @@ export function PropertyFormModal({
 
   const [tags, setTags] = useState<string[]>([]);
   const [newTagInput, setNewTagInput] = useState('');
+  const [images, setImages] = useState<PropertyMediaItem[]>([]);
+  const [documents, setDocuments] = useState<PropertyMediaItem[]>([]);
+  const [uploadingImages, setUploadingImages] = useState(false);
+  const [uploadingDocs, setUploadingDocs] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const docInputRef = useRef<HTMLInputElement>(null);
+  const newlyUploadedPathsRef = useRef<Set<string>>(new Set());
+  const removedSavedPathsRef = useRef<Set<string>>(new Set());
 
   const {
     register,
@@ -187,12 +208,136 @@ export function PropertyFormModal({
         possession_date: property.possession_date || '',
       });
       setTags(property.tags || []);
+      setImages(Array.isArray(property.images) ? property.images : []);
+      setDocuments(Array.isArray(property.documents) ? property.documents : []);
     } else {
       reset(DEFAULT_FORM_VALUES);
       setTags([]);
+      setImages([]);
+      setDocuments([]);
     }
+    newlyUploadedPathsRef.current.clear();
+    removedSavedPathsRef.current.clear();
     setNewTagInput('');
   }, [open, property, reset]);
+
+  function handleDialogOpenChange(nextOpen: boolean) {
+    if (!nextOpen && !saving) {
+      // Discard any unsaved newly uploaded storage objects when cancelling
+      for (const path of newlyUploadedPathsRef.current) {
+        void deleteAccountMedia('property-media', path).catch(() => {});
+      }
+      newlyUploadedPathsRef.current.clear();
+      removedSavedPathsRef.current.clear();
+    }
+    onOpenChange(nextOpen);
+  }
+
+  async function handleImageFilesSelected(
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (files.length === 0) return;
+
+    setUploadingImages(true);
+    try {
+      const uploaded: PropertyMediaItem[] = [];
+      for (const rawFile of files) {
+        if (!['image/png', 'image/jpeg', 'image/webp'].includes(rawFile.type)) {
+          toast.error(t('invalidImageType', { name: rawFile.name }));
+          continue;
+        }
+        const processed = await compressImageIfNeeded(rawFile);
+        if (processed.size > MEDIA_MAX_BYTES_BY_KIND.image) {
+          toast.error(t('imageTooLarge', { name: rawFile.name }));
+          continue;
+        }
+        const { publicUrl, path } = await uploadAccountMedia(
+          'property-media',
+          processed
+        );
+        newlyUploadedPathsRef.current.add(path);
+        uploaded.push({
+          url: publicUrl,
+          path,
+          name: rawFile.name,
+          size: processed.size,
+        });
+      }
+      if (uploaded.length > 0) {
+        setImages((prev) => [...prev, ...uploaded]);
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('mediaUploadFailed'));
+    } finally {
+      setUploadingImages(false);
+    }
+  }
+
+  async function handlePdfFilesSelected(
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (files.length === 0) return;
+
+    setUploadingDocs(true);
+    try {
+      const uploaded: PropertyMediaItem[] = [];
+      for (const file of files) {
+        const isPdf =
+          file.type === 'application/pdf' ||
+          file.name.toLowerCase().endsWith('.pdf');
+        if (!isPdf) {
+          toast.error(t('invalidPdfType', { name: file.name }));
+          continue;
+        }
+        if (file.size > MEDIA_MAX_BYTES) {
+          toast.error(t('pdfTooLarge', { name: file.name }));
+          continue;
+        }
+        const { publicUrl, path } = await uploadAccountMedia(
+          'property-media',
+          file
+        );
+        newlyUploadedPathsRef.current.add(path);
+        uploaded.push({
+          url: publicUrl,
+          path,
+          name: file.name,
+          size: file.size,
+        });
+      }
+      if (uploaded.length > 0) {
+        setDocuments((prev) => [...prev, ...uploaded]);
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('mediaUploadFailed'));
+    } finally {
+      setUploadingDocs(false);
+    }
+  }
+
+  function handleRemoveImage(item: PropertyMediaItem) {
+    setImages((prev) => prev.filter((img) => img.path !== item.path));
+    if (newlyUploadedPathsRef.current.has(item.path)) {
+      newlyUploadedPathsRef.current.delete(item.path);
+      void deleteAccountMedia('property-media', item.path).catch(() => {});
+    } else {
+      removedSavedPathsRef.current.add(item.path);
+    }
+  }
+
+  function handleRemoveDocument(item: PropertyMediaItem) {
+    setDocuments((prev) => prev.filter((doc) => doc.path !== item.path));
+    if (newlyUploadedPathsRef.current.has(item.path)) {
+      newlyUploadedPathsRef.current.delete(item.path);
+      void deleteAccountMedia('property-media', item.path).catch(() => {});
+    } else {
+      removedSavedPathsRef.current.add(item.path);
+    }
+  }
 
   function handleAddTag(tagToAdd: string) {
     const trimmed = tagToAdd.trim();
@@ -245,6 +390,8 @@ export function PropertyFormModal({
         ? values.possession_date.slice(0, 10)
         : null,
       tags: tags.length > 0 ? tags : null,
+      images,
+      documents,
     };
 
     try {
@@ -257,6 +404,13 @@ export function PropertyFormModal({
           .single();
 
         if (error) throw error;
+        // DB persisted — commit storage state (keep newly uploaded, GC removed saved files)
+        newlyUploadedPathsRef.current.clear();
+        for (const path of removedSavedPathsRef.current) {
+          void deleteAccountMedia('property-media', path).catch(() => {});
+        }
+        removedSavedPathsRef.current.clear();
+
         toast.success(t('toastUpdated'));
         onSaved(data as Property);
         void queryClient.invalidateQueries({ queryKey: ['properties'] });
@@ -275,6 +429,9 @@ export function PropertyFormModal({
           .single();
 
         if (error) throw error;
+        newlyUploadedPathsRef.current.clear();
+        removedSavedPathsRef.current.clear();
+
         toast.success(t('toastCreated'));
         onSaved(data as Property);
         void queryClient.invalidateQueries({ queryKey: ['properties'] });
@@ -289,9 +446,9 @@ export function PropertyFormModal({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] w-full max-w-[95vw] overflow-x-hidden overflow-y-auto p-4 sm:max-w-2xl sm:p-6">
-        <DialogHeader>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
+      <DialogContent className="flex max-h-[90vh] w-full max-w-[95vw] flex-col overflow-hidden p-0 sm:max-w-2xl">
+        <DialogHeader className="border-border shrink-0 border-b px-4 pt-4 pb-3 sm:px-6 sm:pt-6">
           <DialogTitle className="flex items-center gap-2">
             <Building className="text-primary size-5" />
             {isEdit ? t('editTitle') : t('createTitle')}
@@ -301,407 +458,577 @@ export function PropertyFormModal({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-5">
-          {/* Section 1: Basic Identity */}
-          <div className="space-y-3">
-            <h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-              {t('sectionBasic')}
-            </h3>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="prop-title" className="text-xs font-medium">
-                  {t('labelTitle')} <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="prop-title"
-                  {...register('title')}
-                  placeholder={t('placeholderTitle')}
-                  className="h-9 text-xs"
-                />
-                {errors.title && (
-                  <p className="text-destructive text-[11px]">
-                    {errors.title.message}
-                  </p>
-                )}
-              </div>
+        <form
+          onSubmit={handleSubmit(onFormSubmit)}
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        >
+          <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-6">
+            {/* Section 1: Basic Identity */}
+            <div className="space-y-3">
+              <h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+                {t('sectionBasic')}
+              </h3>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="prop-title" className="text-xs font-medium">
+                    {t('labelTitle')}{' '}
+                    <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="prop-title"
+                    {...register('title')}
+                    placeholder={t('placeholderTitle')}
+                    className="h-9 text-xs"
+                  />
+                  {errors.title && (
+                    <p className="text-destructive text-[11px]">
+                      {errors.title.message}
+                    </p>
+                  )}
+                </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="prop-project" className="text-xs font-medium">
-                  {t('labelProject')}
-                </Label>
-                <Input
-                  id="prop-project"
-                  {...register('project_name')}
-                  placeholder={t('placeholderProject')}
-                  className="h-9 text-xs"
-                />
-              </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="prop-project" className="text-xs font-medium">
+                    {t('labelProject')}
+                  </Label>
+                  <Input
+                    id="prop-project"
+                    {...register('project_name')}
+                    placeholder={t('placeholderProject')}
+                    className="h-9 text-xs"
+                  />
+                </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="prop-builder" className="text-xs font-medium">
-                  {t('labelBuilder')}
-                </Label>
-                <Input
-                  id="prop-builder"
-                  {...register('builder_name')}
-                  placeholder={t('placeholderBuilder')}
-                  className="h-9 text-xs"
-                />
-              </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="prop-builder" className="text-xs font-medium">
+                    {t('labelBuilder')}
+                  </Label>
+                  <Input
+                    id="prop-builder"
+                    {...register('builder_name')}
+                    placeholder={t('placeholderBuilder')}
+                    className="h-9 text-xs"
+                  />
+                </div>
 
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label
-                  htmlFor="prop-location"
-                  className="flex items-center gap-1 text-xs font-medium"
-                >
-                  <MapPin className="text-muted-foreground size-3" />
-                  {t('labelLocation')}
-                </Label>
-                <Input
-                  id="prop-location"
-                  {...register('location')}
-                  placeholder={t('placeholderLocation')}
-                  className="h-9 text-xs"
-                />
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label
+                    htmlFor="prop-location"
+                    className="flex items-center gap-1 text-xs font-medium"
+                  >
+                    <MapPin className="text-muted-foreground size-3" />
+                    {t('labelLocation')}
+                  </Label>
+                  <Input
+                    id="prop-location"
+                    {...register('location')}
+                    placeholder={t('placeholderLocation')}
+                    className="h-9 text-xs"
+                  />
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Section 2: Configuration & Specs */}
-          <div className="border-border space-y-3 border-t pt-4">
-            <h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-              {t('sectionSpecs')}
-            </h3>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium">{t('labelType')}</Label>
-                <Select
-                  value={propertyType}
-                  onValueChange={(val) => {
-                    if (val) {
-                      setValue('property_type', val as PropertyType);
-                      if (val === 'Plot' || val === 'Commercial') {
-                        setValue('configuration', val);
-                        setValue('bedrooms', '');
-                      } else if (
-                        configuration === 'Plot' ||
-                        configuration === 'Commercial'
-                      ) {
-                        setValue('configuration', '2BHK');
-                        setValue('bedrooms', '2');
-                      }
-                    }
-                  }}
-                >
-                  <SelectTrigger className="h-9 text-xs">
-                    <SelectValue placeholder={t('selectType')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PROPERTY_TYPES.map((type) => (
-                      <SelectItem key={type} value={type} className="text-xs">
-                        {type}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium">
-                  {t('labelConfig')}
-                </Label>
-                {isNonBhkPropertyType ? (
-                  <div className="border-border/60 bg-muted/40 text-muted-foreground flex h-9 items-center rounded-md border px-3 text-xs">
-                    <span>
-                      {t('configNotApplicable', { type: propertyType })}
-                    </span>
-                  </div>
-                ) : (
+            {/* Section 2: Configuration & Specs */}
+            <div className="border-border space-y-3 border-t pt-4">
+              <h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+                {t('sectionSpecs')}
+              </h3>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium">
+                    {t('labelType')}
+                  </Label>
                   <Select
-                    value={configuration}
+                    value={propertyType}
                     onValueChange={(val) => {
                       if (val) {
-                        setValue('configuration', val);
-                        // Auto-populate bedroom count if format matches \d+BHK
-                        const match = val.match(/^(\d+)BHK/);
-                        if (match) setValue('bedrooms', match[1]);
-                        else if (val === 'Studio') setValue('bedrooms', '1');
+                        setValue('property_type', val as PropertyType);
+                        if (val === 'Plot' || val === 'Commercial') {
+                          setValue('configuration', val);
+                          setValue('bedrooms', '');
+                        } else if (
+                          configuration === 'Plot' ||
+                          configuration === 'Commercial'
+                        ) {
+                          setValue('configuration', '2BHK');
+                          setValue('bedrooms', '2');
+                        }
                       }
                     }}
                   >
                     <SelectTrigger className="h-9 text-xs">
-                      <SelectValue placeholder={t('selectConfig')} />
+                      <SelectValue placeholder={t('selectType')} />
                     </SelectTrigger>
                     <SelectContent>
-                      {availableConfigurations.map((cfg) => (
-                        <SelectItem key={cfg} value={cfg} className="text-xs">
-                          {cfg}
+                      {PROPERTY_TYPES.map((type) => (
+                        <SelectItem key={type} value={type} className="text-xs">
+                          {type}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                )}
-              </div>
+                </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="prop-bedrooms" className="text-xs font-medium">
-                  {t('labelBedrooms')}
-                </Label>
-                {isNonBhkPropertyType ? (
-                  <div className="border-border/60 bg-muted/40 text-muted-foreground flex h-9 items-center rounded-md border px-3 text-xs">
-                    <span>N/A</span>
-                  </div>
-                ) : (
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium">
+                    {t('labelConfig')}
+                  </Label>
+                  {isNonBhkPropertyType ? (
+                    <div className="border-border/60 bg-muted/40 text-muted-foreground flex h-9 items-center rounded-md border px-3 text-xs">
+                      <span>
+                        {t('configNotApplicable', { type: propertyType })}
+                      </span>
+                    </div>
+                  ) : (
+                    <Select
+                      value={configuration}
+                      onValueChange={(val) => {
+                        if (val) {
+                          setValue('configuration', val);
+                          // Auto-populate bedroom count if format matches \d+BHK
+                          const match = val.match(/^(\d+)BHK/);
+                          if (match) setValue('bedrooms', match[1]);
+                          else if (val === 'Studio') setValue('bedrooms', '1');
+                        }
+                      }}
+                    >
+                      <SelectTrigger className="h-9 text-xs">
+                        <SelectValue placeholder={t('selectConfig')} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableConfigurations.map((cfg) => (
+                          <SelectItem key={cfg} value={cfg} className="text-xs">
+                            {cfg}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="prop-bedrooms"
+                    className="text-xs font-medium"
+                  >
+                    {t('labelBedrooms')}
+                  </Label>
+                  {isNonBhkPropertyType ? (
+                    <div className="border-border/60 bg-muted/40 text-muted-foreground flex h-9 items-center rounded-md border px-3 text-xs">
+                      <span>N/A</span>
+                    </div>
+                  ) : (
+                    <Input
+                      id="prop-bedrooms"
+                      type="number"
+                      min="0"
+                      max="20"
+                      {...register('bedrooms')}
+                      className="h-9 text-xs"
+                    />
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="prop-carpet-area"
+                    className="flex items-center gap-1 text-xs font-medium"
+                  >
+                    <Maximize className="text-muted-foreground size-3" />
+                    {t('labelCarpetArea')}
+                  </Label>
                   <Input
-                    id="prop-bedrooms"
+                    id="prop-carpet-area"
                     type="number"
                     min="0"
-                    max="20"
-                    {...register('bedrooms')}
+                    {...register('carpet_area')}
+                    placeholder="e.g. 1450"
                     className="h-9 text-xs"
                   />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className="flex items-center gap-1 text-xs font-medium">
+                    <Compass className="text-muted-foreground size-3" />
+                    {t('labelFacing')}
+                  </Label>
+                  <Select
+                    value={facing}
+                    onValueChange={(val) => {
+                      if (val) setValue('facing', val as FacingDirection);
+                    }}
+                  >
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue placeholder={t('selectFacing')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {FACING_DIRECTIONS.map((f) => (
+                        <SelectItem key={f} value={f} className="text-xs">
+                          {f}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="prop-price"
+                    className="flex items-center gap-1 text-xs font-medium"
+                  >
+                    <IndianRupee className="text-muted-foreground size-3" />
+                    {t('labelPrice')}
+                  </Label>
+                  <Input
+                    id="prop-price"
+                    {...register('price_input')}
+                    placeholder="e.g. 1.25 Cr, 85L"
+                    className="h-9 text-xs"
+                  />
+                  {parsedPrice !== null && parsedPrice > 0 && (
+                    <p className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                      {t('livePricePreview', {
+                        formatted: formatINR(parsedPrice),
+                      })}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Section 3: Compliance & Timeline */}
+            <div className="border-border space-y-3 border-t pt-4">
+              <h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+                {t('sectionCompliance')}
+              </h3>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="space-y-1.5 sm:col-span-3">
+                  <Label
+                    htmlFor="prop-rera"
+                    className="flex items-center justify-between text-xs font-medium"
+                  >
+                    <span className="flex items-center gap-1">
+                      <ShieldCheck className="text-muted-foreground size-3" />
+                      {t('labelRera')}
+                    </span>
+                    {reraId.trim() ? (
+                      <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                        {t('reraVerified')}
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-0.5 text-[10px] font-medium text-amber-500">
+                        <AlertTriangle className="size-2.5" />
+                        {t('reraMissingNote')}
+                      </span>
+                    )}
+                  </Label>
+                  <Input
+                    id="prop-rera"
+                    {...register('rera_id')}
+                    placeholder="e.g. PRM/KA/RERA/1251/446/PR/190823/002804"
+                    className="h-9 font-mono text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label className="text-xs font-medium">
+                    {t('labelPossessionStatus')}
+                  </Label>
+                  <Select
+                    value={possessionStatus}
+                    onValueChange={(val) => {
+                      if (val) {
+                        setValue('possession_status', val as PossessionStatus);
+                      }
+                    }}
+                  >
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ready_to_move" className="text-xs">
+                        {t('possessionReady')}
+                      </SelectItem>
+                      <SelectItem
+                        value="under_construction"
+                        className="text-xs"
+                      >
+                        {t('possessionUnderConstruction')}
+                      </SelectItem>
+                      <SelectItem
+                        value="nearing_possession"
+                        className="text-xs"
+                      >
+                        {t('possessionNearing')}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="prop-possession-date"
+                    className="flex items-center gap-1 text-xs font-medium"
+                  >
+                    <Calendar className="text-muted-foreground size-3" />
+                    {t('labelPossessionDate')}
+                  </Label>
+                  <DatePicker
+                    id="prop-possession-date"
+                    value={watch('possession_date') || ''}
+                    onChange={(next) =>
+                      setValue('possession_date', next, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }
+                    inputClassName="h-9 text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Section 4: Amenities / Tags */}
+            <div className="border-border space-y-3 border-t pt-4">
+              <h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+                {t('sectionAmenities')}
+              </h3>
+
+              {/* Selected tags */}
+              {tags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium"
+                    >
+                      {tag}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveTag(tag)}
+                        className="hover:text-destructive text-primary/70"
+                      >
+                        <X className="size-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {/* Custom tag input */}
+              <div className="flex items-center gap-2">
+                <Input
+                  value={newTagInput}
+                  onChange={(e) => setNewTagInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddTag(newTagInput);
+                    }
+                  }}
+                  placeholder={t('customTagPlaceholder')}
+                  className="h-8 text-xs"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleAddTag(newTagInput)}
+                  disabled={!newTagInput.trim()}
+                  className="h-8 gap-1 px-2.5 text-xs"
+                >
+                  <Plus className="size-3.5" />
+                  {t('addTagBtn')}
+                </Button>
+              </div>
+
+              {/* Suggested quick chips */}
+              <div className="space-y-1">
+                <span className="text-muted-foreground text-[11px]">
+                  {t('suggestedTags')}:
+                </span>
+                <div className="flex flex-wrap gap-1">
+                  {SUGGESTED_AMENITIES.filter((a) => !tags.includes(a))
+                    .slice(0, 6)
+                    .map((suggested) => (
+                      <button
+                        key={suggested}
+                        type="button"
+                        onClick={() => handleAddTag(suggested)}
+                        className="border-border/70 bg-card text-muted-foreground hover:bg-muted hover:text-foreground rounded border px-2 py-0.5 text-[11px] transition-colors"
+                      >
+                        + {suggested}
+                      </button>
+                    ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Section 5: Photos & Brochures (Images & PDFs) */}
+            <div className="border-border space-y-4 border-t pt-4">
+              <h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+                {t('sectionMedia')}
+              </h3>
+
+              {/* Property Images */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="flex items-center gap-1.5 text-xs font-medium">
+                    <ImagePlus className="text-muted-foreground size-3.5" />
+                    {t('labelImages')}
+                  </Label>
+                  <input
+                    ref={imageInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    multiple
+                    className="hidden"
+                    onChange={handleImageFilesSelected}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={uploadingImages || saving}
+                    onClick={() => imageInputRef.current?.click()}
+                    className="h-7 gap-1.5 px-2.5 text-xs"
+                  >
+                    {uploadingImages ? (
+                      <Loader2 className="size-3 animate-spin" />
+                    ) : (
+                      <Upload className="size-3" />
+                    )}
+                    {t('addImagesBtn')}
+                  </Button>
+                </div>
+
+                {images.length > 0 ? (
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                    {images.map((img) => (
+                      <div
+                        key={img.path}
+                        className="border-border bg-muted/40 group relative aspect-video overflow-hidden rounded-lg border"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={img.url}
+                          alt={img.name}
+                          className="h-full w-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveImage(img)}
+                          aria-label={t('removeMedia')}
+                          className="bg-background/90 text-destructive hover:bg-destructive hover:text-destructive-foreground absolute top-1 right-1 rounded-full p-1 shadow-xs transition-colors"
+                        >
+                          <Trash2 className="size-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground text-[11px]">
+                    {t('imagesHint')}
+                  </p>
                 )}
               </div>
 
-              <div className="space-y-1.5">
-                <Label
-                  htmlFor="prop-carpet-area"
-                  className="flex items-center gap-1 text-xs font-medium"
-                >
-                  <Maximize className="text-muted-foreground size-3" />
-                  {t('labelCarpetArea')}
-                </Label>
-                <Input
-                  id="prop-carpet-area"
-                  type="number"
-                  min="0"
-                  {...register('carpet_area')}
-                  placeholder="e.g. 1450"
-                  className="h-9 text-xs"
-                />
-              </div>
+              {/* Property PDF Brochures / Floor Plans */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="flex items-center gap-1.5 text-xs font-medium">
+                    <FileText className="text-muted-foreground size-3.5" />
+                    {t('labelDocuments')}
+                  </Label>
+                  <input
+                    ref={docInputRef}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    multiple
+                    className="hidden"
+                    onChange={handlePdfFilesSelected}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={uploadingDocs || saving}
+                    onClick={() => docInputRef.current?.click()}
+                    className="h-7 gap-1.5 px-2.5 text-xs"
+                  >
+                    {uploadingDocs ? (
+                      <Loader2 className="size-3 animate-spin" />
+                    ) : (
+                      <Upload className="size-3" />
+                    )}
+                    {t('addDocumentsBtn')}
+                  </Button>
+                </div>
 
-              <div className="space-y-1.5">
-                <Label className="flex items-center gap-1 text-xs font-medium">
-                  <Compass className="text-muted-foreground size-3" />
-                  {t('labelFacing')}
-                </Label>
-                <Select
-                  value={facing}
-                  onValueChange={(val) => {
-                    if (val) setValue('facing', val as FacingDirection);
-                  }}
-                >
-                  <SelectTrigger className="h-9 text-xs">
-                    <SelectValue placeholder={t('selectFacing')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {FACING_DIRECTIONS.map((f) => (
-                      <SelectItem key={f} value={f} className="text-xs">
-                        {f}
-                      </SelectItem>
+                {documents.length > 0 ? (
+                  <div className="space-y-1.5">
+                    {documents.map((doc) => (
+                      <div
+                        key={doc.path}
+                        className="border-border bg-muted/30 flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-xs"
+                      >
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                          <FileText className="text-primary size-4 shrink-0" />
+                          <span className="truncate font-medium">
+                            {doc.name}
+                          </span>
+                          {doc.size ? (
+                            <span className="text-muted-foreground shrink-0 text-[10px]">
+                              ({(doc.size / (1024 * 1024)).toFixed(1)} MB)
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <a
+                            href={doc.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-muted-foreground hover:text-foreground rounded p-1"
+                            aria-label={t('viewDocument')}
+                          >
+                            <ExternalLink className="size-3.5" />
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveDocument(doc)}
+                            aria-label={t('removeMedia')}
+                            className="text-muted-foreground hover:text-destructive rounded p-1"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        </div>
+                      </div>
                     ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label
-                  htmlFor="prop-price"
-                  className="flex items-center gap-1 text-xs font-medium"
-                >
-                  <IndianRupee className="text-muted-foreground size-3" />
-                  {t('labelPrice')}
-                </Label>
-                <Input
-                  id="prop-price"
-                  {...register('price_input')}
-                  placeholder="e.g. 1.25 Cr, 85L"
-                  className="h-9 text-xs"
-                />
-                {parsedPrice !== null && parsedPrice > 0 && (
-                  <p className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                    {t('livePricePreview', {
-                      formatted: formatINR(parsedPrice),
-                    })}
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground text-[11px]">
+                    {t('documentsHint')}
                   </p>
                 )}
               </div>
             </div>
           </div>
 
-          {/* Section 3: Compliance & Timeline */}
-          <div className="border-border space-y-3 border-t pt-4">
-            <h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-              {t('sectionCompliance')}
-            </h3>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="space-y-1.5 sm:col-span-3">
-                <Label
-                  htmlFor="prop-rera"
-                  className="flex items-center justify-between text-xs font-medium"
-                >
-                  <span className="flex items-center gap-1">
-                    <ShieldCheck className="text-muted-foreground size-3" />
-                    {t('labelRera')}
-                  </span>
-                  {reraId.trim() ? (
-                    <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
-                      {t('reraVerified')}
-                    </span>
-                  ) : (
-                    <span className="flex items-center gap-0.5 text-[10px] font-medium text-amber-500">
-                      <AlertTriangle className="size-2.5" />
-                      {t('reraMissingNote')}
-                    </span>
-                  )}
-                </Label>
-                <Input
-                  id="prop-rera"
-                  {...register('rera_id')}
-                  placeholder="e.g. PRM/KA/RERA/1251/446/PR/190823/002804"
-                  className="h-9 font-mono text-xs"
-                />
-              </div>
-
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label className="text-xs font-medium">
-                  {t('labelPossessionStatus')}
-                </Label>
-                <Select
-                  value={possessionStatus}
-                  onValueChange={(val) => {
-                    if (val) {
-                      setValue('possession_status', val as PossessionStatus);
-                    }
-                  }}
-                >
-                  <SelectTrigger className="h-9 text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="ready_to_move" className="text-xs">
-                      {t('possessionReady')}
-                    </SelectItem>
-                    <SelectItem value="under_construction" className="text-xs">
-                      {t('possessionUnderConstruction')}
-                    </SelectItem>
-                    <SelectItem value="nearing_possession" className="text-xs">
-                      {t('possessionNearing')}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label
-                  htmlFor="prop-possession-date"
-                  className="flex items-center gap-1 text-xs font-medium"
-                >
-                  <Calendar className="text-muted-foreground size-3" />
-                  {t('labelPossessionDate')}
-                </Label>
-                <DatePicker
-                  id="prop-possession-date"
-                  value={watch('possession_date') || ''}
-                  onChange={(next) =>
-                    setValue('possession_date', next, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    })
-                  }
-                  inputClassName="h-9 text-xs"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Section 4: Amenities / Tags */}
-          <div className="border-border space-y-3 border-t pt-4">
-            <h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-              {t('sectionAmenities')}
-            </h3>
-
-            {/* Selected tags */}
-            {tags.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium"
-                  >
-                    {tag}
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveTag(tag)}
-                      className="hover:text-destructive text-primary/70"
-                    >
-                      <X className="size-3" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
-
-            {/* Custom tag input */}
-            <div className="flex items-center gap-2">
-              <Input
-                value={newTagInput}
-                onChange={(e) => setNewTagInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleAddTag(newTagInput);
-                  }
-                }}
-                placeholder={t('customTagPlaceholder')}
-                className="h-8 text-xs"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => handleAddTag(newTagInput)}
-                disabled={!newTagInput.trim()}
-                className="h-8 gap-1 px-2.5 text-xs"
-              >
-                <Plus className="size-3.5" />
-                {t('addTagBtn')}
-              </Button>
-            </div>
-
-            {/* Suggested quick chips */}
-            <div className="space-y-1">
-              <span className="text-muted-foreground text-[11px]">
-                {t('suggestedTags')}:
-              </span>
-              <div className="flex flex-wrap gap-1">
-                {SUGGESTED_AMENITIES.filter((a) => !tags.includes(a))
-                  .slice(0, 6)
-                  .map((suggested) => (
-                    <button
-                      key={suggested}
-                      type="button"
-                      onClick={() => handleAddTag(suggested)}
-                      className="border-border/70 bg-card text-muted-foreground hover:bg-muted hover:text-foreground rounded border px-2 py-0.5 text-[11px] transition-colors"
-                    >
-                      + {suggested}
-                    </button>
-                  ))}
-              </div>
-            </div>
-          </div>
-
-          <DialogFooter className="border-border gap-2 border-t pt-4 sm:gap-0">
+          <DialogFooter className="border-border bg-popover shrink-0 gap-2 border-t px-4 py-3 sm:gap-2 sm:px-6 sm:py-4">
             <Button
               type="button"
               variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={saving}
+              onClick={() => handleDialogOpenChange(false)}
+              disabled={saving || uploadingImages || uploadingDocs}
             >
               {t('cancel')}
             </Button>
-            <Button type="submit" disabled={saving} className="gap-1.5">
+            <Button
+              type="submit"
+              disabled={saving || uploadingImages || uploadingDocs}
+              className="gap-1.5"
+            >
               {saving && <Loader2 className="size-4 animate-spin" />}
               {isEdit ? t('updateBtn') : t('createBtn')}
             </Button>

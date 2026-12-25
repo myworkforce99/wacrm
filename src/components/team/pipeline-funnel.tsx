@@ -83,14 +83,15 @@ export function PipelineFunnelChart() {
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={data}
-              margin={{ top: 20, right: 20, left: 0, bottom: 20 }}
+              margin={{ top: 20, right: 16, left: 0, bottom: 28 }}
             >
               <XAxis
                 dataKey="stage"
+                interval={0}
                 tickLine={false}
                 axisLine={false}
-                fontSize={12}
-                tickMargin={10}
+                fontSize={11}
+                tickMargin={8}
                 className="text-muted-foreground fill-muted-foreground font-medium"
               />
               <YAxis

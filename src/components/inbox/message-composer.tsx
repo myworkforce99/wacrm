@@ -18,6 +18,7 @@ import {
   Zap,
   Lock,
   UserCheck,
+  Building2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GatedButton } from '@/components/ui/gated-button';
@@ -118,6 +119,7 @@ interface MessageComposerProps {
     replyToId?: string
   ) => void;
   onOpenTemplates: () => void;
+  onOpenPropertyShare?: () => void;
   replyTo?: ReplyDraft | null;
   onClearReply?: () => void;
   initialText?: string | null;
@@ -144,6 +146,7 @@ export function MessageComposer({
   onSendMedia,
   onSendInteractive,
   onOpenTemplates,
+  onOpenPropertyShare,
   replyTo,
   onClearReply,
   initialText,
@@ -779,9 +782,9 @@ export function MessageComposer({
               align="start"
               className="border-border bg-popover"
             >
-              {/* On mobile (<sm), offer Template & AI Draft inside the + menu to keep the textarea spacious */}
+              {/* Below 2xl (including 1440px 3-pane desktop), offer Template, AI Draft, and Share Property inside + to keep the textarea spacious */}
               <DropdownMenuItem
-                className="sm:hidden"
+                className="2xl:hidden"
                 disabled={readOnly}
                 onClick={onOpenTemplates}
               >
@@ -789,7 +792,7 @@ export function MessageComposer({
                 {t('sendTemplate')}
               </DropdownMenuItem>
               <DropdownMenuItem
-                className="sm:hidden"
+                className="2xl:hidden"
                 disabled={readOnly || drafting || sessionExpired}
                 onClick={handleDraft}
               >
@@ -804,8 +807,33 @@ export function MessageComposer({
                 <Zap className="mr-2 h-4 w-4" />
                 {t('quickReplies')}
               </DropdownMenuItem>
+              {onOpenPropertyShare && (
+                <DropdownMenuItem
+                  className="2xl:hidden"
+                  onClick={onOpenPropertyShare}
+                >
+                  <Building2 className="mr-2 h-4 w-4" />
+                  {t('shareProperty')}
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
+
+          {onOpenPropertyShare && (
+            <GatedButton
+              variant="ghost"
+              size="sm"
+              canAct={!readOnly && !isLocked}
+              gateReason={t('gateSendMessages')}
+              disabled={isLocked || sessionExpired}
+              aria-label={t('shareProperty')}
+              title={readOnly ? undefined : t('shareProperty')}
+              className="text-muted-foreground hover:text-foreground hidden h-9 w-9 shrink-0 p-0 2xl:inline-flex"
+              onClick={onOpenPropertyShare}
+            >
+              <Building2 className="h-4 w-4" />
+            </GatedButton>
+          )}
 
           <GatedButton
             variant="ghost"
@@ -814,7 +842,7 @@ export function MessageComposer({
             gateReason={t('gateSendMessages')}
             aria-label={t('sendTemplate')}
             title={readOnly ? undefined : t('sendTemplate')}
-            className="text-muted-foreground hover:text-foreground hidden h-9 w-9 shrink-0 p-0 sm:inline-flex"
+            className="text-muted-foreground hover:text-foreground hidden h-9 w-9 shrink-0 p-0 2xl:inline-flex"
             onClick={onOpenTemplates}
           >
             <LayoutTemplate className="h-4 w-4" />
@@ -828,7 +856,7 @@ export function MessageComposer({
             disabled={drafting || isLocked || sessionExpired}
             aria-label={t('draftWithAI')}
             title={readOnly ? undefined : t('draftWithAI')}
-            className="text-muted-foreground hover:text-primary hidden h-9 w-9 shrink-0 p-0 sm:inline-flex"
+            className="text-muted-foreground hover:text-primary hidden h-9 w-9 shrink-0 p-0 2xl:inline-flex"
             onClick={handleDraft}
           >
             {drafting ? (
@@ -861,7 +889,7 @@ export function MessageComposer({
             // The placeholder text also surfaces the read-only state.
             title={readOnly ? t('readOnlyTitle') : undefined}
             className={cn(
-              'border-border bg-muted text-foreground placeholder-muted-foreground focus:border-primary/50 flex-1 resize-none rounded-xl border px-3 py-2 text-sm transition-colors outline-none sm:px-4 sm:py-2.5',
+              'border-border bg-muted text-foreground placeholder-muted-foreground focus:border-primary/50 min-h-[42px] min-w-0 flex-1 resize-none rounded-xl border px-3 py-2.5 text-sm leading-snug transition-colors outline-none sm:px-4',
               (sessionExpired || readOnly || isLocked) &&
                 'cursor-not-allowed opacity-50'
             )}
@@ -892,7 +920,7 @@ export function MessageComposer({
 
       {/* Interactive-message builder dialog. */}
       <Dialog open={interactiveOpen} onOpenChange={setInteractiveOpen}>
-        <DialogContent className="w-full max-w-[95vw] p-4 sm:max-w-2xl sm:p-6">
+        <DialogContent className="flex max-h-[90vh] w-full max-w-[95vw] flex-col overflow-hidden p-4 sm:max-w-2xl sm:p-6">
           <DialogHeader>
             <DialogTitle>{t('interactiveMessage')}</DialogTitle>
           </DialogHeader>

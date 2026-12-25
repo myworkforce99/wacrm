@@ -123,4 +123,23 @@ describe('PDF Generation Engine (@react-pdf/renderer)', () => {
     expect(blob.size).toBeGreaterThan(500);
     expect(blob.type).toBe('application/pdf');
   });
+
+  it('embeds NotoSans font in generated PDFs for INR currency glyph support', async () => {
+    const blob = await generateCostSheetPdf({
+      propertyTitle: 'Noto Font Test 2BHK',
+      basePrice: 10000000,
+      carpetArea: 1250,
+    });
+    const pdfBytes = Buffer.from(await blob.arrayBuffer()).toString('latin1');
+    expect(pdfBytes).toContain('NotoSans');
+  });
+
+  it('computes effective per-sqft rate when fixed price and carpet area are supplied', () => {
+    const calc = calculateCostSheet({
+      price: 10000000, // 1 Cr
+      carpetArea: 2000,
+    });
+    expect(calc.items[0].rateDescription).toContain('2,000 sq ft');
+    expect(calc.items[0].rateDescription).toContain('5,000/sq ft');
+  });
 });

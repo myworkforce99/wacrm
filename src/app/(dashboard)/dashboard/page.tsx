@@ -42,11 +42,7 @@ import type {
   ResponseTimeSummary,
 } from '@/lib/dashboard/types';
 
-import {
-  PageBanner,
-  IllustratedEmptyState,
-  SpotIllustration,
-} from '@/components/visuals';
+import { PageBanner, IllustratedEmptyState } from '@/components/visuals';
 import { useCan } from '@/hooks/use-can';
 import { SkeletonCard } from '@/components/dashboard/skeleton';
 import { MetricCard } from '@/components/dashboard/metric-card';
@@ -477,13 +473,12 @@ export default function DashboardPage() {
               title={t('actionItems')}
               value={String(followups?.count ?? 0)}
               icon={Zap}
-              iconBgClassName="bg-amber-500/10 text-amber-600 dark:text-amber-400"
-              backdropMotif="action-items"
-              spotIllustration={
-                (followups?.overdue ?? 0) > 0 ? (
-                  <SpotIllustration variant="overdue-alert" />
-                ) : undefined
+              iconBgClassName={
+                (followups?.overdue ?? 0) > 0
+                  ? 'bg-red-500/10 text-red-600 dark:text-red-400'
+                  : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
               }
+              backdropMotif="action-items"
               href="/contacts"
               subtitle={
                 (followups?.overdue ?? 0) > 0

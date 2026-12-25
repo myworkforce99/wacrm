@@ -1,6 +1,7 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 import { calculateCostSheet, type CostSheetProps } from './types';
+import { registerPdfFonts } from './register-fonts';
 import { formatConfiguration } from '@/lib/properties/format-configuration';
 import { APP_DEFAULT_AGENCY_NAME, APP_NAME } from '@/lib/brand';
 import {
@@ -8,9 +9,11 @@ import {
   formatWorkspaceCurrency,
 } from '@/lib/workspace/branding';
 
+registerPdfFonts();
+
 const styles = StyleSheet.create({
   page: {
-    fontFamily: 'Helvetica',
+    fontFamily: 'NotoSans',
     fontSize: 9,
     paddingTop: 32,
     paddingBottom: 32,
@@ -34,7 +37,8 @@ const styles = StyleSheet.create({
   },
   agencyTitle: {
     fontSize: 16,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#064e3b',
     marginBottom: 3,
   },
@@ -58,7 +62,8 @@ const styles = StyleSheet.create({
   },
   docTypeText: {
     fontSize: 10,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#047857',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -82,7 +87,8 @@ const styles = StyleSheet.create({
   },
   metaCardTitle: {
     fontSize: 8,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#475569',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -102,7 +108,8 @@ const styles = StyleSheet.create({
   },
   metaValue: {
     fontSize: 8,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#0f172a',
     maxWidth: '65%',
     textAlign: 'right',
@@ -110,15 +117,17 @@ const styles = StyleSheet.create({
   propertyHighlightBanner: {
     backgroundColor: '#0f172a',
     borderRadius: 6,
-    padding: 10,
+    padding: 12,
     marginBottom: 16,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 12,
   },
   propertyHighlightTitle: {
     fontSize: 12,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#f8fafc',
     marginBottom: 2,
   },
@@ -127,6 +136,7 @@ const styles = StyleSheet.create({
     color: '#94a3b8',
   },
   propertyHighlightPriceBox: {
+    flexShrink: 0,
     alignItems: 'flex-end',
   },
   propertyHighlightPriceLabel: {
@@ -137,7 +147,8 @@ const styles = StyleSheet.create({
   },
   propertyHighlightPrice: {
     fontSize: 14,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#34d399',
   },
   table: {
@@ -155,17 +166,20 @@ const styles = StyleSheet.create({
   },
   tableHeaderCol1: {
     flex: 2,
+    paddingRight: 8,
   },
   tableHeaderCol2: {
-    flex: 1.5,
+    flex: 1.4,
+    paddingRight: 8,
   },
   tableHeaderCol3: {
-    flex: 1,
+    flex: 1.2,
     textAlign: 'right',
   },
   tableHeaderText: {
     fontSize: 8,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#ffffff',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -186,17 +200,20 @@ const styles = StyleSheet.create({
   },
   tableCol1: {
     flex: 2,
+    paddingRight: 8,
   },
   tableCol2: {
-    flex: 1.5,
+    flex: 1.4,
+    paddingRight: 8,
   },
   tableCol3: {
-    flex: 1,
+    flex: 1.2,
     textAlign: 'right',
   },
   itemLabel: {
     fontSize: 8.5,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#1e293b',
   },
   itemSubtext: {
@@ -206,7 +223,7 @@ const styles = StyleSheet.create({
   },
   itemAmount: {
     fontSize: 9,
-    fontFamily: 'Helvetica',
+    fontFamily: 'NotoSans',
     color: '#0f172a',
   },
   totalRow: {
@@ -220,12 +237,14 @@ const styles = StyleSheet.create({
   },
   totalLabel: {
     fontSize: 10,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#064e3b',
   },
   totalAmount: {
-    fontSize: 12,
-    fontFamily: 'Helvetica-Bold',
+    fontSize: 11.5,
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#047857',
   },
   reraBox: {
@@ -239,18 +258,21 @@ const styles = StyleSheet.create({
   reraBadgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     marginBottom: 3,
   },
   reraTitle: {
     fontSize: 8,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#92400e',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
   reraNumber: {
     fontSize: 8,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#78350f',
     marginLeft: 6,
   },
@@ -269,7 +291,8 @@ const styles = StyleSheet.create({
   },
   notesTitle: {
     fontSize: 7.5,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#475569',
     textTransform: 'uppercase',
     marginBottom: 3,
@@ -293,7 +316,8 @@ const styles = StyleSheet.create({
   },
   footerBranding: {
     fontSize: 7,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#059669',
   },
 });
@@ -354,7 +378,7 @@ export function CostSheetDocument(props: CostSheetProps) {
 
         {/* Property Highlight Banner */}
         <View style={styles.propertyHighlightBanner}>
-          <View style={{ maxWidth: '65%' }}>
+          <View style={{ flex: 1 }}>
             <Text style={styles.propertyHighlightTitle}>
               {props.propertyTitle}
             </Text>
@@ -511,7 +535,7 @@ export function CostSheetDocument(props: CostSheetProps) {
         <View style={styles.reraBox}>
           <View style={styles.reraBadgeRow}>
             <Text style={styles.reraTitle}>
-              ✓ RERA Compliance & Registration:
+              RERA Compliance & Registration:
             </Text>
             <Text style={styles.reraNumber}>
               {props.reraId || 'Registration In Process / State RERA Compliant'}

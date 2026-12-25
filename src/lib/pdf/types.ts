@@ -107,11 +107,22 @@ export function calculateCostSheet(params: {
   const defaultBaseRate = 8500;
   const baseRatePerSqFt = Number(params.baseRate) || defaultBaseRate;
 
+  const hasFixedPrice =
+    params.price !== undefined && params.price !== null && params.price > 0;
+  const hasCarpetArea =
+    params.carpetArea !== undefined &&
+    params.carpetArea !== null &&
+    params.carpetArea > 0;
+
   // If a fixed price is provided, use it; otherwise compute carpetArea * baseRate
-  const agreementValue =
-    params.price !== undefined && params.price !== null && params.price > 0
-      ? Number(params.price)
-      : carpetArea * baseRatePerSqFt;
+  const agreementValue = hasFixedPrice
+    ? Number(params.price)
+    : carpetArea * baseRatePerSqFt;
+
+  const effectiveRatePerSqFt =
+    hasFixedPrice && hasCarpetArea
+      ? Math.round(agreementValue / Number(params.carpetArea))
+      : baseRatePerSqFt;
 
   const floorRiseAmount = Number(params.floorRise) || 0;
   const parkingCost =
@@ -152,7 +163,10 @@ export function calculateCostSheet(params: {
     {
       label: 'Base Agreement Value',
       amount: agreementValue,
-      rateDescription: `${carpetArea.toLocaleString('en-IN')} sq ft @ ${formatINR(baseRatePerSqFt)}/sq ft`,
+      rateDescription:
+        hasFixedPrice && !hasCarpetArea
+          ? 'Listing Price'
+          : `${carpetArea.toLocaleString('en-IN')} sq ft @ ${formatINR(effectiveRatePerSqFt)}/sq ft`,
     },
   ];
 

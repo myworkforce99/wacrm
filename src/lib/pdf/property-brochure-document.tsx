@@ -1,6 +1,7 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 import type { PropertyBrochureProps } from './types';
+import { registerPdfFonts } from './register-fonts';
 import { formatConfiguration } from '@/lib/properties/format-configuration';
 import { APP_DEFAULT_AGENCY_NAME, APP_NAME } from '@/lib/brand';
 import {
@@ -8,9 +9,11 @@ import {
   formatWorkspaceCurrency,
 } from '@/lib/workspace/branding';
 
+registerPdfFonts();
+
 const styles = StyleSheet.create({
   page: {
-    fontFamily: 'Helvetica',
+    fontFamily: 'NotoSans',
     fontSize: 9,
     paddingTop: 32,
     paddingBottom: 32,
@@ -30,7 +33,8 @@ const styles = StyleSheet.create({
   },
   agencyTitle: {
     fontSize: 16,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#1e3a8a',
     marginBottom: 3,
   },
@@ -49,7 +53,8 @@ const styles = StyleSheet.create({
   },
   brochureBadgeText: {
     fontSize: 10,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#1d4ed8',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -69,11 +74,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
+    gap: 12,
     marginBottom: 10,
   },
   heroTitle: {
     fontSize: 18,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#f8fafc',
     marginBottom: 4,
   },
@@ -93,6 +100,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     paddingVertical: 6,
     paddingHorizontal: 10,
+    flexShrink: 0,
     alignItems: 'flex-end',
   },
   priceLabel: {
@@ -103,7 +111,8 @@ const styles = StyleSheet.create({
   },
   priceValue: {
     fontSize: 16,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#60a5fa',
   },
   specsGrid: {
@@ -128,7 +137,8 @@ const styles = StyleSheet.create({
   },
   specItemValue: {
     fontSize: 10,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#0f172a',
   },
   reraBox: {
@@ -141,7 +151,8 @@ const styles = StyleSheet.create({
   },
   reraTitle: {
     fontSize: 8.5,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#047857',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -149,7 +160,8 @@ const styles = StyleSheet.create({
   },
   reraId: {
     fontSize: 9,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#064e3b',
     marginBottom: 4,
   },
@@ -160,7 +172,8 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 10,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#1e293b',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -185,7 +198,7 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontSize: 8,
-    fontFamily: 'Helvetica',
+    fontFamily: 'NotoSans',
     color: '#334155',
   },
   ctaBox: {
@@ -201,7 +214,8 @@ const styles = StyleSheet.create({
   },
   ctaTitle: {
     fontSize: 11,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#166534',
     marginBottom: 3,
   },
@@ -220,7 +234,8 @@ const styles = StyleSheet.create({
   },
   contactAgentName: {
     fontSize: 9,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#14532d',
   },
   contactAgentPhone: {
@@ -243,7 +258,8 @@ const styles = StyleSheet.create({
   },
   footerBranding: {
     fontSize: 7,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'NotoSans',
+    fontWeight: 'bold',
     color: '#2563eb',
   },
 });
@@ -299,7 +315,7 @@ export function PropertyBrochureDocument(props: PropertyBrochureProps) {
         {/* Hero Banner */}
         <View style={styles.heroBanner}>
           <View style={styles.heroHeaderRow}>
-            <View style={{ maxWidth: '65%' }}>
+            <View style={{ flex: 1 }}>
               <Text style={styles.heroTitle}>{props.propertyTitle}</Text>
               {(props.projectName || props.builderName) && (
                 <Text style={styles.heroDeveloper}>
@@ -309,7 +325,9 @@ export function PropertyBrochureDocument(props: PropertyBrochureProps) {
                 </Text>
               )}
               {props.location && (
-                <Text style={styles.heroLocation}>📍 {props.location}</Text>
+                <Text style={styles.heroLocation}>
+                  Location: {props.location}
+                </Text>
               )}
             </View>
             <View style={styles.priceContainer}>
@@ -362,7 +380,7 @@ export function PropertyBrochureDocument(props: PropertyBrochureProps) {
 
         {/* RERA Compliance Box */}
         <View style={styles.reraBox}>
-          <Text style={styles.reraTitle}>✓ Verified RERA Registration</Text>
+          <Text style={styles.reraTitle}>Verified RERA Registration</Text>
           <Text style={styles.reraId}>
             RERA ID:{' '}
             {props.reraId || 'Registration In Process / State Approved'}
@@ -383,7 +401,7 @@ export function PropertyBrochureDocument(props: PropertyBrochureProps) {
             <View style={styles.tagsContainer}>
               {props.tags.map((tag, i) => (
                 <View key={i} style={styles.tagChip}>
-                  <Text style={styles.tagText}>✨ {tag}</Text>
+                  <Text style={styles.tagText}>• {tag}</Text>
                 </View>
               ))}
             </View>

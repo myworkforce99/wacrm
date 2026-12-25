@@ -192,6 +192,8 @@ export function QuickRepliesManager() {
                   variant="ghost"
                   size="icon-sm"
                   onClick={() => openEdit(qr)}
+                  aria-label={`Edit ${qr.title}`}
+                  title={`Edit ${qr.title}`}
                 >
                   <Pencil className="h-4 w-4" />
                 </Button>
@@ -199,6 +201,8 @@ export function QuickRepliesManager() {
                   variant="ghost"
                   size="icon-sm"
                   onClick={() => setPendingDeleteId(qr.id)}
+                  aria-label={`Delete ${qr.title}`}
+                  title={`Delete ${qr.title}`}
                   className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -210,7 +214,7 @@ export function QuickRepliesManager() {
       )}
 
       <Dialog open={!!draft} onOpenChange={(o) => !o && setDraft(null)}>
-        <DialogContent className="w-full max-w-[95vw] p-4 sm:max-w-2xl sm:p-6">
+        <DialogContent className="flex max-h-[90vh] w-full max-w-[95vw] flex-col overflow-hidden p-4 sm:max-w-2xl sm:p-6">
           <DialogHeader>
             <DialogTitle>
               {draft?.id ? 'Edit quick reply' : 'New quick reply'}

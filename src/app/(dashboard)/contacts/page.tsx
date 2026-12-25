@@ -232,8 +232,12 @@ function ContactsPageInner() {
   // Modals & Sheets
   const [formOpen, setFormOpen] = useState(false);
   const [editContact, setEditContact] = useState<Contact | null>(null);
-  const [detailOpen, setDetailOpen] = useState(false);
-  const [detailContactId, setDetailContactId] = useState<string | null>(null);
+  const [detailOpen, setDetailOpen] = useState(
+    Boolean(initialDeepLink.contactId)
+  );
+  const [detailContactId, setDetailContactId] = useState<string | null>(
+    initialDeepLink.contactId
+  );
   const [scheduleVisitOpen, setScheduleVisitOpen] = useState(false);
   const [scheduleVisitContactId, setScheduleVisitContactId] = useState<
     string | undefined
@@ -466,9 +470,9 @@ function ContactsPageInner() {
   const queryString = searchParams.toString();
   useEffect(() => {
     if (lastQueryRef.current === queryString) return;
-    lastQueryRef.current = queryString;
     const parsed = parseContactsDeepLinkParams(searchParams);
     const timer = setTimeout(() => {
+      lastQueryRef.current = queryString;
       if (parsed.search !== null) setSearch(parsed.search);
       if (parsed.assignee !== null) setSelectedAssignee(parsed.assignee);
       setPage(0);
@@ -485,8 +489,8 @@ function ContactsPageInner() {
     if (appliedTagForQueryRef.current === key) return;
     const resolvedId = resolveTagIdFromParam(parsed.tag, tagList);
     if (!resolvedId) return;
-    appliedTagForQueryRef.current = key;
     const timer = setTimeout(() => {
+      appliedTagForQueryRef.current = key;
       setSelectedTagIds([resolvedId]);
       setPage(0);
     }, 0);
@@ -498,9 +502,9 @@ function ContactsPageInner() {
     if (!parsed.contactId) return;
     const key = `${queryString}:${parsed.contactId}`;
     if (openedContactForQueryRef.current === key) return;
-    openedContactForQueryRef.current = key;
     const contactId = parsed.contactId;
     const timer = setTimeout(() => {
+      openedContactForQueryRef.current = key;
       setDetailContactId(contactId);
       setDetailOpen(true);
     }, 0);

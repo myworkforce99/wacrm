@@ -255,24 +255,26 @@ export function MediaDocumentBubble({
   const { downloading, download } = useMediaDownload(message, t);
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex max-w-full min-w-0 items-center gap-2">
       <a
         href={message.media_url}
         target="_blank"
         rel="noopener noreferrer"
-        className="bg-muted/50 hover:bg-muted flex min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-2 text-sm"
+        className="bg-muted/50 hover:bg-muted flex min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-lg px-3 py-2 text-sm"
       >
         <FileText className="text-muted-foreground h-5 w-5 shrink-0" />
         <span className="truncate">
           {message.content_text || t('document')}
         </span>
       </a>
-      <MediaActionButton
-        icon={Download}
-        label={t('download')}
-        onClick={download}
-        busy={downloading}
-      />
+      <div className="shrink-0">
+        <MediaActionButton
+          icon={Download}
+          label={t('download')}
+          onClick={download}
+          busy={downloading}
+        />
+      </div>
     </div>
   );
 }

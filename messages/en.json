@@ -252,7 +252,10 @@
       "startingConversation": "Starting...",
       "startConversationError": "Failed to start conversation",
       "contactNotFound": "Contact not found",
-      "unnamedContact": "this contact"
+      "unnamedContact": "this contact",
+      "contactInfo": "Contact info",
+      "claimFailed": "Could not claim this lead. Please try again.",
+      "alreadyClaimed": "This lead was already claimed by another team member."
     },
     "conversationList": {
       "searchPlaceholder": "Search conversations...",
@@ -339,7 +342,7 @@
       "claimToUnlock": "Claim Lead",
       "unassignedLockedHint": "This lead is unassigned. Claim it to reply, send templates, and manage requirements.",
       "assignedToOtherAgentHint": "Assigned to {agent}. Only the assigned agent or an admin can reply.",
-      "typeMessagePlaceholder": "Type a message... (Shift+Enter for new line)",
+      "typeMessagePlaceholder": "Type a message…",
       "readOnlyTitle": "Read-only — your role can't send messages",
       "recording": "Recording… {current} / {max}",
       "cancel": "Cancel",
@@ -373,7 +376,8 @@
       "uploadFailed": "Upload failed.",
       "gateSendMessages": "send messages",
       "quickReplyNamePlaceholder": "e.g. Site visit confirmation",
-      "save": "Save"
+      "save": "Save",
+      "shareProperty": "Share property"
     },
     "bubble": {
       "photo": "Photo",
@@ -504,7 +508,9 @@
       "intentSelfUse": "Self Use / End Use",
       "intentInvestment": "Investment",
       "cancel": "Cancel",
-      "saveRequirements": "Save Requirements"
+      "saveRequirements": "Save Requirements",
+      "shareProperty": "Share Property",
+      "claimToShareProperty": "Claim lead to share properties"
     },
     "aiBanner": {
       "pausedTitle": "AI assistant is paused here",
@@ -515,6 +521,35 @@
       "resumed": "AI resumed.",
       "updateError": "Couldn’t update the AI assistant.",
       "networkError": "Couldn’t reach the server."
+    },
+    "propertyShare": {
+      "title": "Share Property",
+      "description": "Pick a property listing to send details, generated PDF brochure, or attached photos/PDFs directly in this chat.",
+      "loadFailed": "Failed to load properties.",
+      "sessionExpiredWarning": "24-hour WhatsApp session expired. Direct messages and media require an active customer reply window; you can still download or copy details.",
+      "selectProperty": "Select Property",
+      "propertyCount": "{count} properties",
+      "searchPlaceholder": "Search by title, project, location, or BHK...",
+      "noProperties": "No matching properties found.",
+      "priceOnRequest": "Price on request",
+      "recommended": "Match",
+      "attachedMedia": "Attached Photos & PDFs",
+      "sendPhoto": "Send Photo",
+      "sendDocument": "Send PDF",
+      "messagePreview": "WhatsApp Message Preview",
+      "insertIntoComposer": "Insert into message",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyFailed": "Failed to copy message.",
+      "sendBrochurePdf": "Send Generated Brochure PDF",
+      "downloadPdf": "Download PDF",
+      "sendDetails": "Send Details Text",
+      "pdfDownloaded": "PDF Brochure downloaded.",
+      "pdfFailed": "Failed to generate PDF Brochure.",
+      "pdfSent": "Brochure PDF sent! ✓",
+      "textSent": "Property details sent! ✓",
+      "mediaSent": "Sent \"{name}\"! ✓",
+      "sendFailed": "Failed to send via WhatsApp."
     }
   },
   "Contacts": {
@@ -764,7 +799,17 @@
       "toastTemplateFailed": "Failed to send template: {reason}",
       "assignmentHistoryTitle": "Assignment History",
       "noAssignmentHistory": "No assignment history found.",
-      "assignedTo": "Assigned to: "
+      "assignedTo": "Assigned to: ",
+      "readOnlyNotice": "View-only mode: your role can inspect this lead but cannot make changes or send messages.",
+      "notFoundTitle": "Lead not found",
+      "notFoundDesc": "This lead may have been deleted or you do not have permission to view it.",
+      "loadFailed": "Could not load lead details. Please try again.",
+      "retry": "Retry",
+      "close": "Close",
+      "toastVisitFailed": "Failed to update visit status",
+      "toastVisitUpdated": "Visit status updated",
+      "toastMatchSent": "Property match sent via WhatsApp",
+      "toastMatchFailed": "Failed to send property match: {reason}"
     },
     "importModal": {
       "title": "Import Contacts",
@@ -845,6 +890,13 @@
       "save": "Reassign",
       "success": "{count, plural, one {# lead reassigned} other {# leads reassigned}} successfully.",
       "error": "Failed to reassign leads. Please try again."
+    },
+    "importPage": {
+      "adminRequiredTitle": "Admin access required",
+      "adminRequiredDesc": "Only workspace Owners and Admins can bulk-import leads.",
+      "backToLeads": "Back to Leads",
+      "unreadableFile": "Could not read that spreadsheet file. Please upload a valid CSV or Excel file.",
+      "emptySheet": "No readable worksheet found in this file."
     }
   },
   "Pipelines": {
@@ -899,7 +951,9 @@
       "exportDeals": "Export",
       "gateExportDeals": "export deals",
       "gateCreatePipelines": "create pipelines",
-      "gateCreateDeals": "create deals"
+      "gateCreateDeals": "create deals",
+      "askAdminPipeline": "Ask a workspace Admin or Owner to create your first pipeline.",
+      "stagesCreateFailed": "Pipeline created, but default stages failed to initialize."
     },
     "table": {
       "deal": "Deal & Details",
@@ -919,7 +973,11 @@
       "addDeal": "Add Deal",
       "moveToStage": "Move to Stage",
       "totalValue": "Total Value",
-      "currentStage": "Current Stage"
+      "currentStage": "Current Stage",
+      "dealNotYours": "You can only update deals assigned to you.",
+      "updateStatusFailed": "Failed to update deal status",
+      "markedWon": "Marked as won",
+      "markedLost": "Marked as lost"
     },
     "card": {
       "noContact": "No contact",
@@ -1282,7 +1340,8 @@
         "duplicateError": "Failed to duplicate",
         "deleteError": "Failed to delete"
       },
-      "gateCreate": "create automations"
+      "gateCreate": "create automations",
+      "networkError": "Network error — please check your connection and try again."
     },
     "edit": {
       "loading": "Loading...",
@@ -1555,7 +1614,8 @@
       "upgradeRequired": "Qualifier Flows require the Growth or Pro plan.",
       "upgradeAction": "Upgrade",
       "deleteTitle": "Delete flow",
-      "gateCreate": "create flows"
+      "gateCreate": "create flows",
+      "retry": "Retry"
     },
     "edit": {
       "notFound": "Flow not found.",
@@ -2721,7 +2781,12 @@
       "systemPromptHint": "Appended to the foundational WhatsApp customer assistant instructions and real estate knowledge excerpts:",
       "editPromptLink": "Edit Prompt in Setup →",
       "manageKnowledgeLink": "Manage Knowledge Base",
-      "sendAriaLabel": "Send message"
+      "sendAriaLabel": "Send message",
+      "viewerReadOnlyNotice": "View-only access: only Owners, Admins, and Agents can test replies in the AI Playground.",
+      "readOnlyPlaceholder": "Read-only — viewers cannot test replies",
+      "gateSimulate": "simulate AI conversations",
+      "notConfiguredNotice": "AI assistant is not configured yet.",
+      "askAdminConfigure": "Ask a workspace Admin or Owner to configure the AI assistant in Setup."
     },
     "usage": {
       "title": "Token usage",
@@ -2850,7 +2915,9 @@
       "statusRescheduled": "Rescheduled",
       "toastStatusUpdated": "Visit status updated.",
       "toastStatusError": "Failed to update visit status.",
-      "gateScheduleVisits": "schedule visits"
+      "gateScheduleVisits": "schedule visits",
+      "errorLoadBanner": "Could not load site visits. Please try again.",
+      "retry": "Retry"
     },
     "schedule": {
       "title": "Schedule Visit",
@@ -2950,7 +3017,10 @@
       "sqft": "sq ft",
       "facingSuffix": "Facing",
       "reraIdMissing": "RERA Missing",
-      "reraCompliant": "RERA Reg"
+      "reraCompliant": "RERA Reg",
+      "errorLoad": "Could not load properties. Please try again.",
+      "retry": "Retry",
+      "askAdminAdd": "Ask a workspace Admin or Owner to add properties to your inventory."
     },
     "form": {
       "createTitle": "Add Property",
@@ -2999,7 +3069,21 @@
       "errorManagerOnly": "Only admins and owners can add or edit properties.",
       "toastCreated": "Property listing created successfully.",
       "toastUpdated": "Property listing updated successfully.",
-      "toastSaveFailed": "Failed to save property. Please check input values."
+      "toastSaveFailed": "Failed to save property. Please check input values.",
+      "sectionMedia": "5. Photos & Brochures (Images & PDFs)",
+      "labelImages": "Property Photos (PNG / JPG / WEBP)",
+      "addImagesBtn": "Add Photos",
+      "imagesHint": "Upload photos, elevations, or floor-plan images (max 5 MB each) for quick sharing.",
+      "labelDocuments": "Brochures & Floor Plans (PDF)",
+      "addDocumentsBtn": "Add PDFs",
+      "documentsHint": "Attach developer brochures or floor-plan PDFs (max 16 MB each) to keep everything organized.",
+      "removeMedia": "Remove attachment",
+      "viewDocument": "Open PDF",
+      "invalidImageType": "\"{name}\" is not a supported image (use PNG, JPG, or WEBP).",
+      "imageTooLarge": "\"{name}\" exceeds the 5 MB WhatsApp image limit.",
+      "invalidPdfType": "\"{name}\" must be a PDF file.",
+      "pdfTooLarge": "\"{name}\" exceeds the 16 MB file size limit.",
+      "mediaUploadFailed": "Failed to upload attachment."
     },
     "share": {
       "title": "Share Property via WhatsApp",
@@ -3025,7 +3109,12 @@
       "uploadingPdf": "Uploading PDF...",
       "pdfSentSuccess": "PDF Brochure sent to contact! ✓",
       "pdfSendFailed": "Failed to send PDF Brochure.",
-      "pdfDownloaded": "PDF Brochure downloaded."
+      "pdfDownloaded": "PDF Brochure downloaded.",
+      "attachedMediaLabel": "Attached Property Photos & PDFs",
+      "sendPhoto": "Send Photo",
+      "sendDocument": "Send PDF",
+      "mediaSentSuccess": "Sent \"{name}\" via WhatsApp! ✓",
+      "mediaSendFailed": "Failed to send attachment via WhatsApp."
     },
     "delete": {
       "title": "Delete Property",
@@ -3041,7 +3130,14 @@
       "price": "Price",
       "type": "Type",
       "bedrooms": "Bedrooms",
-      "tags": "Tags"
+      "tags": "Tags",
+      "shareProperty": "Share on WhatsApp",
+      "photosTitle": "Property Photos",
+      "documentsTitle": "Brochures & Floor Plans (PDF)",
+      "notFound": "Property not found.",
+      "backToProperties": "Back to Properties",
+      "errorLoad": "Could not load property details. Please try again.",
+      "retry": "Retry"
     }
   },
   "CostSheet": {
@@ -3071,7 +3167,11 @@
     "gst": "Statutory GST",
     "stampDuty": "Stamp Duty",
     "registration": "Registration & Legal Fee",
-    "totalEstimate": "Total All-Inclusive Estimate"
+    "totalEstimate": "Total All-Inclusive Estimate",
+    "noContactsFound": "No matching contacts found.",
+    "changeContact": "Change",
+    "searchPropertyPlaceholder": "Search properties by title, project, location...",
+    "bestMatch": "Best Match"
   },
   "Integrations": {
     "capture_email": {
@@ -3197,7 +3297,9 @@
       "subtitle": "Monitor response times, agent capacity, and pipeline funnel across your team.",
       "printReport": "Print Report",
       "emptySearchTitle": "No agents found",
-      "emptySearchDesc": "Try adjusting your search or filters to see team members."
+      "emptySearchDesc": "Try adjusting your search or filters to see team members.",
+      "loadError": "Could not load team performance metrics.",
+      "retry": "Retry"
     },
     "kpis": {
       "teamStrength": "Team Strength",
@@ -3261,7 +3363,7 @@
       "leadsWorked": "Leads Worked",
       "visitsNoShow": "Visits / No-Show",
       "conversion": "Conversion",
-      "staleBadge": "⚠️ {count} stale",
+      "staleBadge": "{count} stale",
       "available": "Available",
       "onLeave": "On Leave",
       "viewLeadsBtn": "View Leads",
@@ -4120,5 +4222,14 @@
     "status": {
       "offlineOrExpiredAlt": "Status illustration for offline or expired link"
     }
+  },
+  "Errors": {
+    "boundaryTitle": "Something went wrong on this page",
+    "boundaryDesc": "An unexpected error occurred while loading this view. Your data is safe — try reloading or return to the dashboard.",
+    "tryAgain": "Try again",
+    "backToDashboard": "Back to Dashboard",
+    "notFoundTitle": "Page not found",
+    "notFoundDesc": "The page or record you requested does not exist or may have been removed.",
+    "errorCode": "Reference: {digest}"
   }
 }

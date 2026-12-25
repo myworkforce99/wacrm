@@ -96,8 +96,12 @@ import {
   Clock,
   Car,
   Sparkles,
+  AlertTriangle,
+  ShieldAlert,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useCan } from '@/hooks/use-can';
+import { GatedButton } from '@/components/ui/gated-button';
 import { contactHandle } from '@/lib/whatsapp/wa-identity';
 import { avatarColorForName, initialsForName } from '@/lib/avatar-color';
 
@@ -119,11 +123,14 @@ export function ContactDetailView({
   const t = useTranslations('Contacts.detailView');
   const supabase = createClient();
   const { accountId, defaultCurrency, account } = useAuth();
+  const canWrite = useCan('send-messages');
+  const isViewOnly = useCan('view-only');
   const hasCostSheet = !!account?.cost_sheet_template_id;
   const queryClient = useQueryClient();
 
   const [contact, setContact] = useState<Contact | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [copiedPhone, setCopiedPhone] = useState(false);
   const [conversation, setConversation] = useState<{
     id: string;
@@ -188,32 +195,40 @@ export function ContactDetailView({
   const fetchContact = useCallback(async () => {
     if (!contactId) return;
     setLoading(true);
+    setLoadError(false);
 
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('contacts')
       .select('*')
       .eq('id', contactId)
-      .single();
-
-    if (data) {
-      setContact(data);
-    }
-
-    const { data: conv } = await supabase
-      .from('conversations')
-      .select('id, first_unanswered_at, assigned_agent_id')
-      .eq('contact_id', contactId)
       .maybeSingle();
 
-    if (conv) {
-      setConversation(conv);
-      if (conv.assigned_agent_id) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('user_id, full_name')
-          .eq('user_id', conv.assigned_agent_id)
-          .maybeSingle();
-        if (profile) setAssignee(profile);
+    if (error) {
+      setLoadError(true);
+      setContact(null);
+      setLoading(false);
+      return;
+    }
+
+    setContact(data ?? null);
+
+    if (data) {
+      const { data: conv } = await supabase
+        .from('conversations')
+        .select('id, first_unanswered_at, assigned_agent_id')
+        .eq('contact_id', contactId)
+        .maybeSingle();
+
+      if (conv) {
+        setConversation(conv);
+        if (conv.assigned_agent_id) {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('user_id, full_name')
+            .eq('user_id', conv.assigned_agent_id)
+            .maybeSingle();
+          if (profile) setAssignee(profile);
+        }
       }
     }
 
@@ -409,15 +424,16 @@ export function ContactDetailView({
   }
 
   async function updateVisitStatus(visitId: string, newStatus: string) {
+    if (!canWrite) return;
     const { error } = await supabase
       .from('site_visits')
       .update({ status: newStatus, updated_at: new Date().toISOString() })
       .eq('id', visitId);
 
     if (error) {
-      toast.error('Failed to update visit status');
+      toast.error(t('toastVisitFailed'));
     } else {
-      toast.success('Visit status updated');
+      toast.success(t('toastVisitUpdated'));
       fetchVisits();
       void queryClient.invalidateQueries({ queryKey: ['site-visits'] });
       void queryClient.invalidateQueries({ queryKey: ['contacts'] });
@@ -426,7 +442,7 @@ export function ContactDetailView({
   }
 
   async function toggleTag(tagId: string) {
-    if (!contactId) return;
+    if (!contactId || !canWrite) return;
     setSavingTags(true);
 
     const isSelected = contactTagIds.includes(tagId);
@@ -559,14 +575,14 @@ export function ContactDetailView({
       toast.success(t('toastTemplateSent', { name: template.name }));
     } catch (err) {
       const reason = err instanceof Error ? err.message : 'network error';
-      toast.error(`Failed to send template: ${reason}`);
+      toast.error(t('toastMatchFailed', { reason }));
     } finally {
       setSendingTemplate(false);
     }
   }
 
   async function handleSendPropertyMatch(property: Property) {
-    if (!contactId || !contact) return;
+    if (!contactId || !contact || !canWrite) return;
     setSendingTemplate(true);
     try {
       const res = await fetch('/api/whatsapp/send', {
@@ -585,10 +601,10 @@ export function ContactDetailView({
         toast.error(t('toastTemplateFailed', { reason }));
         return;
       }
-      toast.success(`Property match sent via WhatsApp`);
+      toast.success(t('toastMatchSent'));
     } catch (err) {
       const reason = err instanceof Error ? err.message : 'network error';
-      toast.error(`Failed to send property match: ${reason}`);
+      toast.error(t('toastMatchFailed', { reason }));
     } finally {
       setSendingTemplate(false);
     }
@@ -606,7 +622,7 @@ export function ContactDetailView({
               {t('realEstateRequirements')}
             </h4>
           </div>
-          {onEdit && contact && (
+          {onEdit && contact && canWrite && (
             <Button
               size="sm"
               variant="outline"
@@ -922,49 +938,51 @@ export function ContactDetailView({
                 )}
 
                 {/* Visit Actions */}
-                <div className="border-border/50 flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-xs">
-                  <div className="flex items-center gap-1.5">
-                    {v.status === 'pending' && (
-                      <button
-                        type="button"
-                        onClick={() => updateVisitStatus(v.id, 'confirmed')}
-                        className="cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium text-emerald-600 transition-colors hover:bg-emerald-500/10"
-                      >
-                        ✓ {t('visitsTab.markConfirmed')}
-                      </button>
-                    )}
-                    {(v.status === 'confirmed' || v.status === 'pending') && (
-                      <button
-                        type="button"
-                        onClick={() => updateVisitStatus(v.id, 'completed')}
-                        className="text-primary hover:bg-primary/10 cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium transition-colors"
-                      >
-                        {t('visitsTab.markCompleted')}
-                      </button>
-                    )}
-                    {v.status !== 'no_show' && v.status !== 'completed' && (
-                      <button
-                        type="button"
-                        onClick={() => updateVisitStatus(v.id, 'no_show')}
-                        className="cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium text-red-500 transition-colors hover:bg-red-500/10"
-                      >
-                        {t('visitsTab.markNoShow')}
-                      </button>
-                    )}
+                {canWrite && (
+                  <div className="border-border/50 flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-xs">
+                    <div className="flex items-center gap-1.5">
+                      {v.status === 'pending' && (
+                        <button
+                          type="button"
+                          onClick={() => updateVisitStatus(v.id, 'confirmed')}
+                          className="cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium text-emerald-600 transition-colors hover:bg-emerald-500/10"
+                        >
+                          ✓ {t('visitsTab.markConfirmed')}
+                        </button>
+                      )}
+                      {(v.status === 'confirmed' || v.status === 'pending') && (
+                        <button
+                          type="button"
+                          onClick={() => updateVisitStatus(v.id, 'completed')}
+                          className="text-primary hover:bg-primary/10 cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium transition-colors"
+                        >
+                          {t('visitsTab.markCompleted')}
+                        </button>
+                      )}
+                      {v.status !== 'no_show' && v.status !== 'completed' && (
+                        <button
+                          type="button"
+                          onClick={() => updateVisitStatus(v.id, 'no_show')}
+                          className="cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium text-red-500 transition-colors hover:bg-red-500/10"
+                        >
+                          {t('visitsTab.markNoShow')}
+                        </button>
+                      )}
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setEditingVisit(v);
+                        setScheduleVisitOpen(true);
+                      }}
+                      className="h-6 px-2 text-[11px]"
+                    >
+                      <Pencil className="mr-1 size-3" />
+                      {t('visitsTab.edit')}
+                    </Button>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      setEditingVisit(v);
-                      setScheduleVisitOpen(true);
-                    }}
-                    className="h-6 px-2 text-[11px]"
-                  >
-                    <Pencil className="mr-1 size-3" />
-                    {t('visitsTab.edit')}
-                  </Button>
-                </div>
+                )}
               </div>
             );
           })}
@@ -990,8 +1008,10 @@ export function ContactDetailView({
               <button
                 key={tag.id}
                 onClick={() => toggleTag(tag.id)}
-                disabled={savingTags}
-                className={`inline-flex cursor-pointer items-center rounded-full px-3 py-1 text-xs font-medium transition-all ${
+                disabled={savingTags || !canWrite}
+                className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium transition-all ${
+                  canWrite ? 'cursor-pointer' : 'cursor-default'
+                } ${
                   selected
                     ? 'ring-primary ring-offset-border ring-2 ring-offset-1'
                     : 'opacity-50 hover:opacity-80'
@@ -1013,27 +1033,29 @@ export function ContactDetailView({
 
   const notesContent = (
     <>
-      <div className="mb-3 space-y-2">
-        <Textarea
-          value={newNote}
-          onChange={(e) => setNewNote(e.target.value)}
-          placeholder={t('notesTab.placeholder')}
-          className="bg-muted/40 border-border text-foreground placeholder:text-muted-foreground min-h-[64px] resize-none text-xs"
-        />
-        <Button
-          onClick={addNote}
-          disabled={!newNote.trim() || savingNote}
-          className="bg-primary hover:bg-primary/90 text-primary-foreground h-7.5 px-3 text-xs"
-          size="sm"
-        >
-          {savingNote ? (
-            <Loader2 className="size-3.5 animate-spin" />
-          ) : (
-            <Plus className="size-3.5" />
-          )}
-          {t('notesTab.save')}
-        </Button>
-      </div>
+      {canWrite && (
+        <div className="mb-3 space-y-2">
+          <Textarea
+            value={newNote}
+            onChange={(e) => setNewNote(e.target.value)}
+            placeholder={t('notesTab.placeholder')}
+            className="bg-muted/40 border-border text-foreground placeholder:text-muted-foreground min-h-[64px] resize-none text-xs"
+          />
+          <Button
+            onClick={addNote}
+            disabled={!newNote.trim() || savingNote}
+            className="bg-primary hover:bg-primary/90 text-primary-foreground h-7.5 px-3 text-xs"
+            size="sm"
+          >
+            {savingNote ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Plus className="size-3.5" />
+            )}
+            {t('notesTab.save')}
+          </Button>
+        </div>
+      )}
 
       <div className="flex-1 space-y-2 overflow-y-auto">
         {loadingNotes ? (
@@ -1054,12 +1076,15 @@ export function ContactDetailView({
                 <p className="text-foreground flex-1 text-xs whitespace-pre-wrap">
                   {note.note_text}
                 </p>
-                <button
-                  onClick={() => deleteNote(note.id)}
-                  className="text-muted-foreground shrink-0 cursor-pointer opacity-0 transition-all group-hover:opacity-100 hover:text-red-400"
-                >
-                  <Trash2 className="size-3.5" />
-                </button>
+                {canWrite && (
+                  <button
+                    onClick={() => deleteNote(note.id)}
+                    aria-label="Delete note"
+                    className="text-muted-foreground shrink-0 cursor-pointer opacity-0 transition-all group-hover:opacity-100 hover:text-red-400"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                )}
               </div>
               <p className="text-muted-foreground mt-1.5 text-[10px]">
                 {new Date(note.created_at).toLocaleDateString('en-IN', {
@@ -1104,6 +1129,7 @@ export function ContactDetailView({
                 {isSelect ? (
                   <Select
                     value={customValues[field.id] ?? ''}
+                    disabled={!canWrite}
                     onValueChange={(val: string | null) =>
                       setCustomValues((prev) => ({
                         ...prev,
@@ -1127,6 +1153,7 @@ export function ContactDetailView({
                 ) : (
                   <Input
                     value={customValues[field.id] ?? ''}
+                    disabled={!canWrite}
                     onChange={(e) =>
                       setCustomValues((prev) => ({
                         ...prev,
@@ -1142,19 +1169,21 @@ export function ContactDetailView({
               </div>
             );
           })}
-          <Button
-            onClick={saveCustomFields}
-            disabled={savingCustom}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground w-full text-xs"
-            size="sm"
-          >
-            {savingCustom ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <Check className="size-3.5" />
-            )}
-            {t('saveCustomFieldsBtn')}
-          </Button>
+          {canWrite && (
+            <Button
+              onClick={saveCustomFields}
+              disabled={savingCustom}
+              className="bg-primary hover:bg-primary/90 text-primary-foreground w-full text-xs"
+              size="sm"
+            >
+              {savingCustom ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Check className="size-3.5" />
+              )}
+              {t('saveCustomFieldsBtn')}
+            </Button>
+          )}
         </div>
       )}
     </>
@@ -1268,16 +1297,18 @@ export function ContactDetailView({
                 )}
               </div>
               <div className="mt-3 flex justify-end">
-                <Button
+                <GatedButton
                   size="sm"
                   variant="outline"
+                  canAct={canWrite}
+                  gateReason={t('readOnlyNotice')}
                   onClick={() => handleSendPropertyMatch(property)}
                   disabled={sendingTemplate}
                   className="h-7 text-xs"
                 >
                   <Send className="mr-1.5 size-3" />
                   {t('matchTab.sendViaWhatsapp')}
-                </Button>
+                </GatedButton>
               </div>
             </div>
           ))}
@@ -1293,12 +1324,46 @@ export function ContactDetailView({
           side="right"
           className="bg-popover border-border text-popover-foreground flex w-full flex-col p-0 sm:max-w-xl"
         >
-          {loading || !contact ? (
+          {loading ? (
             <div className="flex h-full items-center justify-center">
               <Loader2 className="text-primary size-6 animate-spin" />
             </div>
+          ) : loadError || !contact ? (
+            <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+              <div className="bg-muted mb-3 flex size-12 items-center justify-center rounded-full">
+                <AlertTriangle className="size-6 text-amber-500" />
+              </div>
+              <SheetTitle className="text-foreground text-base font-semibold">
+                {loadError ? t('loadFailed') : t('notFoundTitle')}
+              </SheetTitle>
+              <SheetDescription className="text-muted-foreground mt-1.5 max-w-xs text-xs">
+                {t('notFoundDesc')}
+              </SheetDescription>
+              <div className="mt-5 flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void fetchContact()}
+                >
+                  {t('retry')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => onOpenChange(false)}
+                >
+                  {t('close')}
+                </Button>
+              </div>
+            </div>
           ) : (
             <div className="flex h-full flex-col overflow-hidden">
+              {isViewOnly && (
+                <div className="border-border bg-muted/50 text-muted-foreground flex items-center gap-2 border-b px-4 py-2 text-xs">
+                  <ShieldAlert className="size-3.5 shrink-0 text-amber-500" />
+                  <span>{t('readOnlyNotice')}</span>
+                </div>
+              )}
               {/* Header */}
               <SheetHeader className="border-border/50 border-b p-4">
                 <div className="flex items-center gap-3">
@@ -1371,7 +1436,7 @@ export function ContactDetailView({
 
                 {/* Header Action Buttons */}
                 <div className="mt-3 flex flex-wrap items-center gap-1.5 pt-1">
-                  {onEdit && contact && (
+                  {onEdit && contact && canWrite && (
                     <Button
                       size="sm"
                       variant="outline"
@@ -1385,18 +1450,20 @@ export function ContactDetailView({
                       {t('editLeadBtn')}
                     </Button>
                   )}
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setEditingVisit(undefined);
-                      setScheduleVisitOpen(true);
-                    }}
-                    className="border-border text-foreground hover:bg-muted h-7.5 px-2.5 text-xs"
-                  >
-                    <Calendar className="text-primary mr-1.5 size-3.5" />
-                    {t('scheduleVisitBtn')}
-                  </Button>
+                  {canWrite && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setEditingVisit(undefined);
+                        setScheduleVisitOpen(true);
+                      }}
+                      className="border-border text-foreground hover:bg-muted h-7.5 px-2.5 text-xs"
+                    >
+                      <Calendar className="text-primary mr-1.5 size-3.5" />
+                      {t('scheduleVisitBtn')}
+                    </Button>
+                  )}
                   <Button
                     size="sm"
                     variant="outline"
@@ -1419,38 +1486,42 @@ export function ContactDetailView({
                       {t('callBtn')}
                     </Button>
                   )}
-                  <Button
-                    size="sm"
-                    onClick={() => setTemplatePickerOpen(true)}
-                    disabled={sendingTemplate}
-                    className="bg-primary text-primary-foreground hover:bg-primary/90 h-7.5 px-2.5 text-xs"
-                  >
-                    {sendingTemplate ? (
-                      <Loader2 className="size-3.5 animate-spin" />
-                    ) : (
-                      <LayoutTemplate className="mr-1 size-3.5" />
-                    )}
-                    {t('sendTemplateBtn')}
-                  </Button>
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger
-                        onClick={() => {
-                          if (hasCostSheet) setCostSheetModalOpen(true);
-                        }}
-                        disabled={!hasCostSheet}
-                        className="border-input bg-background hover:bg-accent hover:text-accent-foreground inline-flex h-7.5 items-center justify-center rounded-md border px-2.5 text-xs font-medium shadow-xs transition-colors disabled:pointer-events-none disabled:opacity-50"
-                      >
-                        <Zap className="mr-1 size-3.5 text-emerald-500" />
-                        Cost Sheet
-                      </TooltipTrigger>
-                      {!hasCostSheet && (
-                        <TooltipContent>
-                          Set up your Cost Sheet in Settings -&gt; Cost Sheet
-                        </TooltipContent>
+                  {canWrite && (
+                    <Button
+                      size="sm"
+                      onClick={() => setTemplatePickerOpen(true)}
+                      disabled={sendingTemplate}
+                      className="bg-primary text-primary-foreground hover:bg-primary/90 h-7.5 px-2.5 text-xs"
+                    >
+                      {sendingTemplate ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <LayoutTemplate className="mr-1 size-3.5" />
                       )}
-                    </Tooltip>
-                  </TooltipProvider>
+                      {t('sendTemplateBtn')}
+                    </Button>
+                  )}
+                  {canWrite && (
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger
+                          onClick={() => {
+                            if (hasCostSheet) setCostSheetModalOpen(true);
+                          }}
+                          disabled={!hasCostSheet}
+                          className="border-input bg-background hover:bg-accent hover:text-accent-foreground inline-flex h-7.5 items-center justify-center rounded-md border px-2.5 text-xs font-medium shadow-xs transition-colors disabled:pointer-events-none disabled:opacity-50"
+                        >
+                          <Zap className="mr-1 size-3.5 text-emerald-500" />
+                          Cost Sheet
+                        </TooltipTrigger>
+                        {!hasCostSheet && (
+                          <TooltipContent>
+                            Set up your Cost Sheet in Settings -&gt; Cost Sheet
+                          </TooltipContent>
+                        )}
+                      </Tooltip>
+                    </TooltipProvider>
+                  )}
                 </div>
               </SheetHeader>
 

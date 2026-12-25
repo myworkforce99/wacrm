@@ -60,7 +60,6 @@ const moreNavItems = [
     href: '/settings',
     labelKey: 'settings',
     icon: SettingsIcon,
-    adminOnly: true,
   },
 ];
 

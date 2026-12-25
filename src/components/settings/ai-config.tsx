@@ -37,7 +37,11 @@ import { useTranslations } from 'next-intl';
 // unassigned" choice gets a sentinel that maps to null in the payload.
 const HANDOFF_QUEUE = '__queue__';
 
-export function AiConfig() {
+export function AiConfig({
+  showKnowledgeCard = true,
+}: {
+  showKnowledgeCard?: boolean;
+}) {
   const { accountId, accountRole, account, profileLoading } = useAuth();
   const { plans } = usePlanCatalog();
   const canEdit = accountRole ? canEditSettings(accountRole) : false;
@@ -64,7 +68,7 @@ export function AiConfig() {
     setLoading(true);
     try {
       const res = await fetch('/api/ai/config');
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         toast.error(data.error ?? t('loadFailed'));
         return;
@@ -106,7 +110,7 @@ export function AiConfig() {
           handoff_agent_id: handoffAgentId || null,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         toast.success(t('saveSuccess'));
         await fetchConfig();
@@ -133,7 +137,7 @@ export function AiConfig() {
         setHandoffAgentId('');
         await fetchConfig();
       } else {
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         toast.error(data.error ?? t('removeFailed'));
       }
     } catch {
@@ -280,11 +284,13 @@ export function AiConfig() {
           </CardContent>
         </Card>
 
-        <AiKnowledgeCard
-          accountId={accountId}
-          canEdit={canEdit}
-          hasEmbeddingsKey={hasEmbeddingsKey}
-        />
+        {showKnowledgeCard && (
+          <AiKnowledgeCard
+            accountId={accountId}
+            canEdit={canEdit}
+            hasEmbeddingsKey={hasEmbeddingsKey}
+          />
+        )}
 
         <div className="flex items-center justify-between">
           {configured ? (

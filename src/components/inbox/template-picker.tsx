@@ -208,7 +208,7 @@ export function TemplatePicker({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="border-border bg-popover w-full max-w-[95vw] p-4 sm:max-w-lg sm:p-6">
+      <DialogContent className="border-border bg-popover flex max-h-[90vh] w-full max-w-[95vw] flex-col overflow-hidden p-4 sm:max-w-lg sm:p-6">
         <DialogHeader>
           <div className="flex items-center justify-between pr-6">
             <DialogTitle className="text-popover-foreground flex items-center gap-2">
@@ -321,7 +321,7 @@ export function TemplatePicker({
             )}
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="max-h-[55vh] space-y-3 overflow-y-auto pr-1">
             <div className="border-border bg-background/50 rounded-md border p-3">
               <p className="text-muted-foreground mb-1 text-xs">
                 {t('preview')}

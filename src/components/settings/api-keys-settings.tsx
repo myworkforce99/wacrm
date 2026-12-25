@@ -399,7 +399,7 @@ function CreateKeyDialog({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="border-border bg-popover w-full max-w-[95vw] p-4 sm:max-w-md sm:p-6">
+      <DialogContent className="border-border bg-popover max-h-[90vh] w-full max-w-[95vw] overflow-x-hidden overflow-y-auto p-4 sm:max-w-md sm:p-6">
         {createdKey ? (
           <>
             <DialogHeader>

@@ -132,7 +132,7 @@ export function IntegrationsClient({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 pb-20 md:pb-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       {/* Page Title & Intro */}
       <div>
         <h1 className="text-foreground text-2xl font-bold tracking-tight">

@@ -252,7 +252,10 @@
       "startingConversation": "시작 중...",
       "startConversationError": "대화를 시작하지 못했습니다",
       "contactNotFound": "연락처를 찾을 수 없습니다",
-      "unnamedContact": "이 연락처"
+      "unnamedContact": "이 연락처",
+      "contactInfo": "연락처 정보",
+      "claimFailed": "리드를 담당할 수 없습니다. 다시 시도해 주세요.",
+      "alreadyClaimed": "이 리드는 이미 다른 팀원이 담당했습니다."
     },
     "conversationList": {
       "searchPlaceholder": "대화 검색...",
@@ -339,7 +342,7 @@
       "claimToUnlock": "리드 배정받기",
       "unassignedLockedHint": "배정되지 않은 리드입니다. 답변, 템플릿 발송, 요구사항 수정을 위해 먼저 배정받으세요.",
       "assignedToOtherAgentHint": "{agent}에게 배정되었습니다. 배정된 상담원 또는 관리자만 답변할 수 있습니다.",
-      "typeMessagePlaceholder": "메시지를 입력하세요... (줄바꿈은 Shift+Enter)",
+      "typeMessagePlaceholder": "메시지를 입력하세요…",
       "readOnlyTitle": "읽기 전용 — 현재 역할로는 메시지를 보낼 수 없습니다",
       "recording": "녹음 중… {current} / {max}",
       "cancel": "취소",
@@ -373,7 +376,8 @@
       "uploadFailed": "업로드에 실패했습니다.",
       "gateSendMessages": "메시지 보내기",
       "quickReplyNamePlaceholder": "예: 현장 방문 안내",
-      "save": "저장"
+      "save": "저장",
+      "shareProperty": "매물 공유"
     },
     "bubble": {
       "photo": "사진",
@@ -504,7 +508,9 @@
       "intentSelfUse": "실거주",
       "intentInvestment": "투자",
       "cancel": "취소",
-      "saveRequirements": "조건 저장"
+      "saveRequirements": "조건 저장",
+      "shareProperty": "매물 공유",
+      "claimToShareProperty": "매물을 공유하려면 리드를 배정받으세요"
     },
     "aiBanner": {
       "pausedTitle": "이 대화에서 AI 어시스턴트가 일시 중지됨",
@@ -515,6 +521,35 @@
       "resumed": "AI가 재개되었습니다.",
       "updateError": "AI 어시스턴트를 업데이트하지 못했습니다.",
       "networkError": "서버에 연결할 수 없습니다."
+    },
+    "propertyShare": {
+      "title": "매물 공유",
+      "description": "매물을 선택해 상세 정보, 생성된 PDF 브로슈어 또는 첨부된 사진/PDF를 이 채팅에서 바로 전송하세요.",
+      "loadFailed": "매물을 불러오지 못했습니다.",
+      "sessionExpiredWarning": "24시간 WhatsApp 세션이 만료되었습니다. 직접 메시지 및 미디어 전송에는 활성 대화 창이 필요하며, PDF 다운로드 및 복사는 계속 가능합니다.",
+      "selectProperty": "매물 선택",
+      "propertyCount": "{count}개 매물",
+      "searchPlaceholder": "제목, 프로젝트, 위치 또는 BHK로 검색...",
+      "noProperties": "일치하는 매물이 없습니다.",
+      "priceOnRequest": "가격 문의",
+      "recommended": "추천",
+      "attachedMedia": "첨부된 사진 및 PDF",
+      "sendPhoto": "사진 보내기",
+      "sendDocument": "PDF 보내기",
+      "messagePreview": "WhatsApp 메시지 미리보기",
+      "insertIntoComposer": "메시지에 삽입",
+      "copy": "복사",
+      "copied": "복사됨",
+      "copyFailed": "메시지 복사에 실패했습니다.",
+      "sendBrochurePdf": "생성된 브로슈어 PDF 보내기",
+      "downloadPdf": "PDF 다운로드",
+      "sendDetails": "상세 텍스트 보내기",
+      "pdfDownloaded": "PDF 브로슈어가 다운로드되었습니다.",
+      "pdfFailed": "PDF 브로슈어 생성에 실패했습니다.",
+      "pdfSent": "브로슈어 PDF를 전송했습니다! ✓",
+      "textSent": "매물 상세 정보를 전송했습니다! ✓",
+      "mediaSent": "\"{name}\"을(를) 전송했습니다! ✓",
+      "sendFailed": "WhatsApp 전송에 실패했습니다."
     }
   },
   "Contacts": {
@@ -764,7 +799,17 @@
       "toastTemplateFailed": "템플릿을 보내지 못했습니다: {reason}",
       "assignmentHistoryTitle": "담당 이력",
       "noAssignmentHistory": "담당 이력이 없습니다.",
-      "assignedTo": "Assigned to: "
+      "assignedTo": "Assigned to: ",
+      "readOnlyNotice": "읽기 전용 모드: 리드 정보를 볼 수는 있지만 수정하거나 메시지를 보낼 수 없습니다.",
+      "notFoundTitle": "리드를 찾을 수 없습니다",
+      "notFoundDesc": "이 리드가 삭제되었거나 볼 수 있는 권한이 없습니다.",
+      "loadFailed": "리드 세부 정보를 불러올 수 없습니다. 다시 시도해 주세요.",
+      "retry": "다시 시도",
+      "close": "닫기",
+      "toastVisitFailed": "방문 상태 업데이트 실패",
+      "toastVisitUpdated": "방문 상태가 업데이트되었습니다",
+      "toastMatchSent": "추천 매물을 WhatsApp으로 전송했습니다",
+      "toastMatchFailed": "추천 매물 전송 실패: {reason}"
     },
     "importModal": {
       "title": "연락처 가져오기",
@@ -845,6 +890,13 @@
       "save": "재담당",
       "success": "{count, plural, one {# 건의 리드} other {# 건의 리드}}가 성공적으로 재담당되었습니다.",
       "error": "리드 재담당에 실패했습니다. 다시 시도해 주세요."
+    },
+    "importPage": {
+      "adminRequiredTitle": "관리자 권한 필요",
+      "adminRequiredDesc": "작업 공간 소유자와 관리자만 리드를 대량으로 가져올 수 있습니다.",
+      "backToLeads": "리드 목록으로 돌아가기",
+      "unreadableFile": "파일을 읽을 수 없습니다. 유효한 CSV 또는 Excel 파일을 업로드하세요.",
+      "emptySheet": "파일에서 읽을 수 있는 시트를 찾을 수 없습니다."
     }
   },
   "Pipelines": {
@@ -899,7 +951,9 @@
       "exportDeals": "내보내기",
       "gateExportDeals": "거래 내보내기",
       "gateCreatePipelines": "파이프라인 생성",
-      "gateCreateDeals": "거래 생성"
+      "gateCreateDeals": "거래 생성",
+      "askAdminPipeline": "관리자 또는 소유자에게 첫 파이프라인을 생성하도록 요청하세요.",
+      "stagesCreateFailed": "파이프라인이 생성되었으나 기본 단계 초기화에 실패했습니다."
     },
     "table": {
       "deal": "딜 & 세부 정보",
@@ -919,7 +973,11 @@
       "addDeal": "딜 추가",
       "moveToStage": "단계로 이동",
       "totalValue": "총 금액",
-      "currentStage": "현재 단계"
+      "currentStage": "현재 단계",
+      "dealNotYours": "본인에게 배정된 거래만 업데이트할 수 있습니다.",
+      "updateStatusFailed": "거래 상태 업데이트 실패",
+      "markedWon": "성사로 표시됨",
+      "markedLost": "실패로 표시됨"
     },
     "card": {
       "noContact": "연락처 없음",
@@ -1282,7 +1340,8 @@
         "duplicateError": "복제하지 못했습니다",
         "deleteError": "삭제하지 못했습니다"
       },
-      "gateCreate": "자동화 생성"
+      "gateCreate": "자동화 생성",
+      "networkError": "네트워크 오류 — 연결을 확인한 후 다시 시도하세요."
     },
     "edit": {
       "loading": "불러오는 중...",
@@ -1555,7 +1614,8 @@
       "upgradeRequired": "자격 검증 플로우는 Growth 또는 Pro 플랜이 필요합니다.",
       "upgradeAction": "업그레이드",
       "deleteTitle": "플로우 삭제",
-      "gateCreate": "플로우 생성"
+      "gateCreate": "플로우 생성",
+      "retry": "다시 시도"
     },
     "edit": {
       "notFound": "플로우를 찾을 수 없습니다.",
@@ -2721,7 +2781,12 @@
       "systemPromptHint": "기본 WhatsApp 고객 응대 지침 및 부동산 지식 베이스 발췌문 뒤에 추가됩니다:",
       "editPromptLink": "설정에서 프롬프트 편집 →",
       "manageKnowledgeLink": "지식 베이스 관리",
-      "sendAriaLabel": "메시지 보내기"
+      "sendAriaLabel": "메시지 보내기",
+      "viewerReadOnlyNotice": "읽기 전용 액세스: 소유자, 관리자 및 상담원만 AI 플레이그라운드에서 테스트할 수 있습니다.",
+      "readOnlyPlaceholder": "읽기 전용 — 뷰어는 테스트할 수 없습니다",
+      "gateSimulate": "AI 대화 시뮬레이션",
+      "notConfiguredNotice": "AI 어시스턴트가 아직 설정되지 않았습니다.",
+      "askAdminConfigure": "설정 탭에서 AI 어시스턴트를 구성하도록 관리자에게 요청하세요."
     },
     "usage": {
       "title": "토큰 사용량",
@@ -2850,7 +2915,9 @@
       "statusRescheduled": "Rescheduled",
       "toastStatusUpdated": "Visit status updated.",
       "toastStatusError": "Failed to update visit status.",
-      "gateScheduleVisits": "방문 예약"
+      "gateScheduleVisits": "방문 예약",
+      "errorLoadBanner": "현장 방문 일정을 불러올 수 없습니다. 다시 시도해 주세요.",
+      "retry": "다시 시도"
     },
     "schedule": {
       "title": "Schedule Visit",
@@ -2950,7 +3017,10 @@
       "sqft": "sq ft",
       "facingSuffix": "향",
       "reraIdMissing": "RERA 미등록",
-      "reraCompliant": "RERA 등록 완료"
+      "reraCompliant": "RERA 등록 완료",
+      "errorLoad": "매물 목록을 불러올 수 없습니다. 다시 시도해 주세요.",
+      "retry": "다시 시도",
+      "askAdminAdd": "관리자 또는 소유자에게 매물을 추가하도록 요청하세요."
     },
     "form": {
       "createTitle": "매물 추가",
@@ -2999,7 +3069,21 @@
       "errorManagerOnly": "관리자 및 소유자만 매물을 추가하거나 수정할 수 있습니다.",
       "toastCreated": "매물이 성공적으로 등록되었습니다.",
       "toastUpdated": "매물 정보가 성공적으로 수정되었습니다.",
-      "toastSaveFailed": "매물 저장에 실패했습니다. 입력값을 확인해주세요."
+      "toastSaveFailed": "매물 저장에 실패했습니다. 입력값을 확인해주세요.",
+      "sectionMedia": "5. 사진 및 브로슈어 (이미지 및 PDF)",
+      "labelImages": "매물 사진 (PNG / JPG / WEBP)",
+      "addImagesBtn": "사진 추가",
+      "imagesHint": "빠른 공유를 위해 사진이나 평면도 이미지를 업로드하세요 (각 최대 5 MB).",
+      "labelDocuments": "브로슈어 및 도면 (PDF)",
+      "addDocumentsBtn": "PDF 추가",
+      "documentsHint": "분양 브로슈어나 평면도 PDF를 첨부해 체계적으로 관리하세요 (각 최대 16 MB).",
+      "removeMedia": "첨부파일 제거",
+      "viewDocument": "PDF 열기",
+      "invalidImageType": "\"{name}\"은(는) 지원되는 이미지 형식이 아닙니다 (PNG, JPG, WEBP 사용).",
+      "imageTooLarge": "\"{name}\"이(가) WhatsApp 5 MB 이미지 제한을 초과합니다.",
+      "invalidPdfType": "\"{name}\"은(는) PDF 파일이어야 합니다.",
+      "pdfTooLarge": "\"{name}\"이(가) 16 MB 파일 크기 제한을 초과합니다.",
+      "mediaUploadFailed": "첨부파일 업로드에 실패했습니다."
     },
     "share": {
       "title": "WhatsApp으로 매물 공유",
@@ -3025,7 +3109,12 @@
       "uploadingPdf": "PDF 업로드 중...",
       "pdfSentSuccess": "PDF 브로셔가 연락처로 전송되었습니다! ✓",
       "pdfSendFailed": "PDF 브로셔 전송 실패.",
-      "pdfDownloaded": "PDF 브로셔가 다운로드되었습니다."
+      "pdfDownloaded": "PDF 브로셔가 다운로드되었습니다.",
+      "attachedMediaLabel": "첨부된 매물 사진 및 PDF",
+      "sendPhoto": "사진 보내기",
+      "sendDocument": "PDF 보내기",
+      "mediaSentSuccess": "WhatsApp으로 \"{name}\"을(를) 전송했습니다! ✓",
+      "mediaSendFailed": "WhatsApp 첨부파일 전송에 실패했습니다."
     },
     "delete": {
       "title": "매물 삭제",
@@ -3041,7 +3130,14 @@
       "price": "가격",
       "type": "유형",
       "bedrooms": "침실",
-      "tags": "태그"
+      "tags": "태그",
+      "shareProperty": "WhatsApp으로 공유",
+      "photosTitle": "매물 사진",
+      "documentsTitle": "브로슈어 및 도면 (PDF)",
+      "notFound": "매물을 찾을 수 없습니다.",
+      "backToProperties": "매물 목록으로 돌아가기",
+      "errorLoad": "매물 정보를 불러올 수 없습니다. 다시 시도해 주세요.",
+      "retry": "다시 시도"
     }
   },
   "CostSheet": {
@@ -3071,7 +3167,11 @@
     "gst": "법정 GST 세금",
     "stampDuty": "인지세",
     "registration": "등록 및 서류 수수료",
-    "totalEstimate": "총 합계 견적"
+    "totalEstimate": "총 합계 견적",
+    "noContactsFound": "일치하는 연락처가 없습니다.",
+    "changeContact": "변경",
+    "searchPropertyPlaceholder": "제목, 프로젝트, 위치로 매물 검색...",
+    "bestMatch": "최적 매칭"
   },
   "Integrations": {
     "capture_email": {
@@ -3197,7 +3297,9 @@
       "subtitle": "팀 전체의 응답 시간, 상담원 가용 용량 및 파이프라인 퍼널을 모니터링합니다.",
       "printReport": "보고서 인쇄",
       "emptySearchTitle": "상담원을 찾을 수 없습니다",
-      "emptySearchDesc": "검색어 또는 필터를 조정하여 팀원을 확인해 보세요."
+      "emptySearchDesc": "검색어 또는 필터를 조정하여 팀원을 확인해 보세요.",
+      "loadError": "팀 성과 지표를 불러올 수 없습니다.",
+      "retry": "다시 시도"
     },
     "kpis": {
       "teamStrength": "팀 현황",
@@ -3261,7 +3363,7 @@
       "leadsWorked": "작업한 리드",
       "visitsNoShow": "방문 / 불참",
       "conversion": "전환율",
-      "staleBadge": "⚠️ {count} 방치됨",
+      "staleBadge": "{count} 방치됨",
       "available": "가용 가능",
       "onLeave": "부재중",
       "viewLeadsBtn": "리드 보기",
@@ -4120,5 +4222,14 @@
     "status": {
       "offlineOrExpiredAlt": "오프라인 또는 만료된 링크 상태 일러스트"
     }
+  },
+  "Errors": {
+    "boundaryTitle": "이 페이지에서 문제가 발생했습니다",
+    "boundaryDesc": "화면을 불러오는 중 예기치 않은 오류가 발생했습니다. 데이터는 안전하니 다시 시도하거나 대시보드로 돌아가세요.",
+    "tryAgain": "다시 시도",
+    "backToDashboard": "대시보드로 돌아가기",
+    "notFoundTitle": "페이지를 찾을 수 없습니다",
+    "notFoundDesc": "요청하신 페이지나 항목이 존재하지 않거나 삭제되었습니다.",
+    "errorCode": "참조 코드: {digest}"
   }
 }

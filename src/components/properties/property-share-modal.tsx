@@ -12,9 +12,8 @@ import {
   getAgentAssignedContactIds,
   buildAgentContactFilter,
 } from '@/lib/contacts/agent-scoping';
-import type { Property, Contact } from '@/types';
-import { formatINR } from '@/lib/currency';
-import { formatConfiguration } from '@/lib/properties/format-configuration';
+import type { Property, Contact, PropertyMediaItem } from '@/types';
+import { formatPropertyShareMessage } from '@/lib/properties/format-share-message';
 import { extractWorkspaceSettings } from '@/lib/workspace/branding';
 import {
   Dialog,
@@ -39,6 +38,8 @@ import {
   Download,
   FileText,
   Loader2,
+  Image as ImageIcon,
+  Send,
 } from 'lucide-react';
 import { generatePropertyBrochurePdf, downloadPdfBlob } from '@/lib/pdf';
 import { uploadAccountMedia } from '@/lib/storage/upload-media';
@@ -64,6 +65,7 @@ export function PropertyShareModal({
   const [copied, setCopied] = useState(false);
   const [generatingPdf, setGeneratingPdf] = useState(false);
   const [sendingBrochurePdf, setSendingBrochurePdf] = useState(false);
+  const [sendingMediaPath, setSendingMediaPath] = useState<string | null>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [loadingContacts, setLoadingContacts] = useState(false);
   const [contactSearch, setContactSearch] = useState('');
@@ -134,59 +136,7 @@ export function PropertyShareModal({
 
   const formattedMessage = useMemo(() => {
     if (!property) return '';
-
-    const lines: string[] = [];
-    lines.push(`🏡 *${property.title}*`);
-    if (property.project_name || property.builder_name) {
-      const sub = [property.project_name, property.builder_name]
-        .filter(Boolean)
-        .join(' by ');
-      lines.push(`🏗️ ${sub}`);
-    }
-    if (property.location) {
-      lines.push(`📍 *Location:* ${property.location}`);
-    }
-    if (property.price) {
-      lines.push(`💰 *Price:* ${formatINR(property.price)}`);
-    }
-
-    const specs: string[] = [];
-    const formattedConfig = formatConfiguration(
-      property.configuration,
-      property.bedrooms
-    );
-    if (formattedConfig) specs.push(formattedConfig);
-    if (property.carpet_area) specs.push(`${property.carpet_area} sq ft`);
-    if (property.facing) specs.push(`${property.facing} Facing`);
-    if (specs.length > 0) {
-      lines.push(`📐 *Specs:* ${specs.join(' • ')}`);
-    }
-
-    if (property.possession_status) {
-      const statusMap: Record<string, string> = {
-        ready_to_move: 'Ready to Move',
-        under_construction: 'Under Construction',
-        nearing_possession: 'Nearing Possession',
-      };
-      lines.push(
-        `⏳ *Status:* ${statusMap[property.possession_status] || property.possession_status}`
-      );
-    }
-
-    if (property.rera_id) {
-      lines.push(`📜 *RERA Reg:* ${property.rera_id}`);
-    }
-
-    if (property.tags && property.tags.length > 0) {
-      lines.push(`✨ *Highlights:* ${property.tags.join(', ')}`);
-    }
-
-    lines.push('');
-    lines.push(
-      'Would you like to schedule an exclusive site visit? Reply to this message or let us know your preferred time!'
-    );
-
-    return lines.join('\n');
+    return formatPropertyShareMessage(property);
   }, [property]);
 
   if (!property) return null;
@@ -337,10 +287,47 @@ export function PropertyShareModal({
     }
   }
 
+  async function handleSendAttachedMediaToContact(
+    contact: Contact,
+    item: PropertyMediaItem,
+    kind: 'image' | 'document'
+  ) {
+    if (!property || !contact.id) return;
+    setSendingMediaPath(item.path);
+    try {
+      const res = await fetch('/api/whatsapp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contact_id: contact.id,
+          message_type: kind,
+          media_url: item.url,
+          filename: kind === 'document' ? item.name : undefined,
+          content_text:
+            kind === 'image'
+              ? `${property.title}${property.location ? ` — ${property.location}` : ''}`
+              : item.name,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || t('mediaSendFailed'));
+      }
+      toast.success(t('mediaSentSuccess', { name: item.name }));
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : t('mediaSendFailed'));
+    } finally {
+      setSendingMediaPath(null);
+    }
+  }
+
+  const attachedImages = property.images ?? [];
+  const attachedDocs = property.documents ?? [];
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-h-[85vh] w-full max-w-[95vw] overflow-x-hidden overflow-y-auto p-4 sm:max-w-xl sm:p-6">
-        <DialogHeader className="pb-1">
+      <DialogContent className="flex max-h-[85vh] w-full max-w-[95vw] flex-col overflow-hidden p-0 sm:max-w-xl">
+        <DialogHeader className="border-border shrink-0 border-b px-4 pt-4 pb-3 sm:px-6 sm:pt-6">
           <DialogTitle className="flex items-center gap-2 text-base font-semibold sm:text-lg">
             <MessageCircle className="size-5 text-emerald-500" />
             {t('title')}
@@ -350,11 +337,11 @@ export function PropertyShareModal({
           </DialogDescription>
         </DialogHeader>
 
-        {/* Content Container */}
-        <div className="space-y-4">
+        {/* Scrollable Content Container */}
+        <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
           {/* Message preview block */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Label className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
                 {t('previewLabel')}
               </Label>
@@ -391,7 +378,7 @@ export function PropertyShareModal({
               </div>
             </div>
 
-            <div className="border-border bg-muted/40 text-foreground rounded-lg border p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap select-all">
+            <div className="border-border bg-muted/40 text-foreground max-h-40 overflow-y-auto rounded-lg border p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap select-all">
               {formattedMessage}
             </div>
           </div>
@@ -461,6 +448,87 @@ export function PropertyShareModal({
                     {t('chatInCrm')}
                   </Button>
                 </div>
+
+                {/* Attached Property Media (Photos & PDFs) */}
+                {(attachedImages.length > 0 || attachedDocs.length > 0) && (
+                  <div className="border-border/60 mt-3 space-y-2 border-t pt-3">
+                    <p className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
+                      {t('attachedMediaLabel')}
+                    </p>
+                    <div className="max-h-40 space-y-1.5 overflow-y-auto pr-1">
+                      {attachedImages.map((img) => (
+                        <div
+                          key={img.path}
+                          className="border-border bg-background/70 flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-xs"
+                        >
+                          <div className="flex min-w-0 flex-1 items-center gap-2">
+                            <ImageIcon className="text-primary size-3.5 shrink-0" />
+                            <span className="truncate">{img.name}</span>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            disabled={
+                              !selectedContact.phone ||
+                              sendingMediaPath === img.path
+                            }
+                            onClick={() =>
+                              handleSendAttachedMediaToContact(
+                                selectedContact,
+                                img,
+                                'image'
+                              )
+                            }
+                            className="h-7 gap-1 px-2 text-[11px]"
+                          >
+                            {sendingMediaPath === img.path ? (
+                              <Loader2 className="size-3 animate-spin" />
+                            ) : (
+                              <Send className="size-3" />
+                            )}
+                            {t('sendPhoto')}
+                          </Button>
+                        </div>
+                      ))}
+                      {attachedDocs.map((doc) => (
+                        <div
+                          key={doc.path}
+                          className="border-border bg-background/70 flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-xs"
+                        >
+                          <div className="flex min-w-0 flex-1 items-center gap-2">
+                            <FileText className="text-primary size-3.5 shrink-0" />
+                            <span className="truncate">{doc.name}</span>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            disabled={
+                              !selectedContact.phone ||
+                              sendingMediaPath === doc.path
+                            }
+                            onClick={() =>
+                              handleSendAttachedMediaToContact(
+                                selectedContact,
+                                doc,
+                                'document'
+                              )
+                            }
+                            className="h-7 gap-1 px-2 text-[11px]"
+                          >
+                            {sendingMediaPath === doc.path ? (
+                              <Loader2 className="size-3 animate-spin" />
+                            ) : (
+                              <Send className="size-3" />
+                            )}
+                            {t('sendDocument')}
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <>
@@ -490,7 +558,7 @@ export function PropertyShareModal({
                   />
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
                   {loadingContacts ? (
                     <p className="text-muted-foreground py-4 text-center text-xs">
                       {t('loadingContacts')}
@@ -500,47 +568,59 @@ export function PropertyShareModal({
                       {t('noContactsFound')}
                     </p>
                   ) : (
-                    filteredContacts.map((contact) => (
-                      <div
-                        key={contact.id}
-                        className="hover:bg-muted/60 hover:border-border flex items-center justify-between rounded-md border border-transparent p-2 text-xs transition-colors"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setSelectedContact(contact)}
-                          className="min-w-0 flex-1 pr-2 text-left"
+                    filteredContacts.map((contact) => {
+                      const nameDigits = contact.name?.replace(/\D/g, '') ?? '';
+                      const phoneDigits =
+                        contact.phone?.replace(/\D/g, '') ?? '';
+                      const isPhoneOnlyName =
+                        !contact.name ||
+                        (Boolean(phoneDigits) && nameDigits === phoneDigits);
+                      return (
+                        <div
+                          key={contact.id}
+                          className="hover:bg-muted/60 hover:border-border flex items-center justify-between rounded-md border border-transparent p-2 text-xs transition-colors"
                         >
-                          <p className="text-foreground truncate font-medium">
-                            {contact.name || t('unnamedLead')}
-                          </p>
-                          <p className="text-muted-foreground text-[11px]">
-                            {contact.phone || t('noPhone')}
-                          </p>
-                        </button>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <Button
+                          <button
                             type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleChatInCrm(contact)}
-                            className="text-muted-foreground hover:text-foreground h-8 px-2 text-xs"
+                            onClick={() => setSelectedContact(contact)}
+                            className="min-w-0 flex-1 pr-2 text-left"
                           >
-                            {t('chatInCrm')}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => handleSendToContact(contact)}
-                            disabled={!contact.phone}
-                            className="h-8 gap-1 px-2.5 text-xs text-emerald-600 dark:text-emerald-400"
-                          >
-                            <MessageCircle className="size-3" />
-                            {t('sendBtn')}
-                          </Button>
+                            <p className="text-foreground truncate font-medium">
+                              {contact.name ||
+                                contact.phone ||
+                                t('unnamedLead')}
+                            </p>
+                            {(!isPhoneOnlyName || !contact.phone) && (
+                              <p className="text-muted-foreground text-[11px]">
+                                {contact.phone || t('noPhone')}
+                              </p>
+                            )}
+                          </button>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleChatInCrm(contact)}
+                              className="text-muted-foreground hover:text-foreground h-8 px-2 text-xs"
+                            >
+                              {t('chatInCrm')}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => handleSendToContact(contact)}
+                              disabled={!contact.phone}
+                              className="h-8 gap-1 px-2.5 text-xs text-emerald-600 dark:text-emerald-400"
+                            >
+                              <MessageCircle className="size-3" />
+                              {t('sendBtn')}
+                            </Button>
+                          </div>
                         </div>
-                      </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
               </>

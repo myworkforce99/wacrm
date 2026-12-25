@@ -32,6 +32,7 @@ import {
   Loader2,
   Lock,
   UserCheck,
+  Building2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -58,12 +59,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { formatINRRange } from '@/lib/currency';
+import { formatCurrency, formatINR, formatINRRange } from '@/lib/currency';
 import { format } from 'date-fns';
 import { useTranslations } from 'next-intl';
 import { contactHandle } from '@/lib/whatsapp/wa-identity';
 import { ScheduleVisitSheet } from '@/components/site-visits/schedule-visit-sheet';
 import { CostSheetModal } from '@/components/contacts/cost-sheet-modal';
+import { InboxPropertyShareSheet } from './property-share-sheet';
 import { addContactTag, deleteContactTag } from '@/lib/contacts/tag-api';
 import { toast } from 'sonner';
 
@@ -102,6 +104,7 @@ export function ContactSidebar({
   // Cross-module action modals
   const [scheduleVisitOpen, setScheduleVisitOpen] = useState(false);
   const [costSheetOpen, setCostSheetOpen] = useState(false);
+  const [sharePropertyOpen, setSharePropertyOpen] = useState(false);
   const [editRequirementsOpen, setEditRequirementsOpen] = useState(false);
 
   // Requirements edit form state
@@ -403,31 +406,46 @@ export function ContactSidebar({
               </div>
             )}
 
-            {/* In-Chat Action Buttons: Schedule Visit & Send Cost Sheet */}
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!canManage}
-                title={!canManage ? tSidebar('claimToSchedule') : undefined}
-                onClick={() => setScheduleVisitOpen(true)}
-                className="border-border hover:bg-muted flex h-8 items-center justify-center gap-1.5 px-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Calendar className="text-primary h-3.5 w-3.5" />
-                <span>{tSidebar('scheduleVisit')}</span>
-              </Button>
+            {/* In-Chat Action Buttons: Schedule Visit, Cost Sheet & Share Property */}
+            <div className="space-y-2 pt-1">
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!canManage}
+                  title={!canManage ? tSidebar('claimToSchedule') : undefined}
+                  onClick={() => setScheduleVisitOpen(true)}
+                  className="border-border hover:bg-muted flex h-8 items-center justify-center gap-1.5 px-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Calendar className="text-primary h-3.5 w-3.5" />
+                  <span>{tSidebar('scheduleVisit')}</span>
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!canManage}
+                  title={
+                    !canManage ? tSidebar('claimToSendCostSheet') : undefined
+                  }
+                  onClick={() => setCostSheetOpen(true)}
+                  className="border-border hover:bg-muted flex h-8 items-center justify-center gap-1.5 px-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Zap className="h-3.5 w-3.5 text-emerald-500" />
+                  <span>{tSidebar('costSheet')}</span>
+                </Button>
+              </div>
               <Button
                 variant="outline"
                 size="sm"
                 disabled={!canManage}
                 title={
-                  !canManage ? tSidebar('claimToSendCostSheet') : undefined
+                  !canManage ? tSidebar('claimToShareProperty') : undefined
                 }
-                onClick={() => setCostSheetOpen(true)}
-                className="border-border hover:bg-muted flex h-8 items-center justify-center gap-1.5 px-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50"
+                onClick={() => setSharePropertyOpen(true)}
+                className="border-border hover:bg-muted flex h-8 w-full items-center justify-center gap-1.5 px-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <Zap className="h-3.5 w-3.5 text-emerald-500" />
-                <span>{tSidebar('costSheet')}</span>
+                <Building2 className="h-3.5 w-3.5 text-blue-500" />
+                <span>{tSidebar('shareProperty')}</span>
               </Button>
             </div>
           </div>
@@ -616,8 +634,9 @@ export function ContactSidebar({
                     </p>
                     <div className="text-muted-foreground mt-1 flex items-center justify-between text-xs">
                       <span className="font-semibold">
-                        {deal.currency ?? '₹'}
-                        {deal.value.toLocaleString()}
+                        {!deal.currency || deal.currency === 'INR'
+                          ? formatINR(deal.value)
+                          : formatCurrency(deal.value, deal.currency)}
                       </span>
                       {deal.stage && (
                         <span
@@ -702,12 +721,19 @@ export function ContactSidebar({
         contactId={contact.id}
       />
 
+      {/* Share Property Sheet */}
+      <InboxPropertyShareSheet
+        open={sharePropertyOpen}
+        onOpenChange={setSharePropertyOpen}
+        contact={contact}
+      />
+
       {/* Edit Real Estate Requirements Dialog */}
       <Dialog
         open={editRequirementsOpen}
         onOpenChange={setEditRequirementsOpen}
       >
-        <DialogContent className="w-full max-w-[95vw] p-4 sm:max-w-md sm:p-6">
+        <DialogContent className="max-h-[90vh] w-full max-w-[95vw] overflow-x-hidden overflow-y-auto p-4 sm:max-w-md sm:p-6">
           <DialogHeader>
             <DialogTitle>{tSidebar('editRequirementsTitle')}</DialogTitle>
           </DialogHeader>

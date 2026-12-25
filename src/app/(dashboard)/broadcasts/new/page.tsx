@@ -14,7 +14,7 @@ import {
   useBroadcastSending,
   AudienceConfig,
 } from '@/hooks/use-broadcast-sending';
-import { Check } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCan } from '@/hooks/use-can';
 
@@ -134,6 +134,14 @@ export default function NewBroadcastPage() {
     }
     toast.success(t('toastDraftSaved'));
     router.push('/broadcasts');
+  }
+
+  if (profileLoading || !canCreate) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="text-primary size-6 animate-spin" />
+      </div>
+    );
   }
 
   return (

@@ -53,6 +53,7 @@ export function TeamDashboardClient() {
   const [performance, setPerformance] = useState<AgentPerformance[] | null>(
     null
   );
+  const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Filters & Search state
@@ -98,10 +99,14 @@ export function TeamDashboardClient() {
   }, [isPrint, loading]);
 
   const loadAll = useCallback(() => {
+    setLoadError(false);
     const db = createClient();
     return loadTeamPerformance(db, 30)
       .then((data) => setPerformance(data))
-      .catch((err) => console.error('[team-dashboard] failed:', err))
+      .catch((err) => {
+        console.error('[team-dashboard] failed:', err);
+        setLoadError(true);
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -313,6 +318,24 @@ export function TeamDashboardClient() {
                 <span>{tFilters('clearFilters')}</span>
               </Button>
             </div>
+          </div>
+        )}
+
+        {/* Load Error Banner */}
+        {loadError && (
+          <div className="border-destructive/30 bg-destructive/5 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs sm:text-sm">
+            <span className="text-foreground flex items-center gap-2 font-medium">
+              <AlertTriangle className="text-destructive size-4 shrink-0" />
+              {t('loadError')}
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void loadAll()}
+              className="h-8 text-xs"
+            >
+              {t('retry')}
+            </Button>
           </div>
         )}
 

@@ -98,6 +98,7 @@ import {
   MoreVertical,
   Trash2,
   User,
+  AlertTriangle,
 } from 'lucide-react';
 
 export type VisitWithDetails = SiteVisit & {
@@ -440,7 +441,7 @@ function VisitCard({
 
       {/* Right action strip */}
       <div
-        className="border-border/60 flex flex-col items-center justify-center gap-1.5 border-l px-2.5"
+        className="border-border/60 flex shrink-0 flex-row items-center justify-center gap-1 border-l px-2.5"
         onClick={(e) => e.stopPropagation()}
       >
         {visit.contact && (
@@ -785,6 +786,7 @@ export default function SiteVisitsPage() {
   const {
     data: siteVisitsData,
     isLoading: loading,
+    isError: loadError,
     refetch: refetchVisits,
   } = useQuery({
     queryKey: ['site-visits', accountId],
@@ -1552,6 +1554,21 @@ export default function SiteVisitsPage() {
             <p className="text-muted-foreground mt-3 text-sm font-medium">
               {t('loading')}
             </p>
+          </div>
+        ) : loadError ? (
+          <div className="border-destructive/30 bg-destructive/5 flex flex-col items-center justify-center gap-3 rounded-2xl border px-4 py-14 text-center">
+            <AlertTriangle className="text-destructive size-8" />
+            <p className="text-foreground text-sm font-semibold">
+              {t('errorLoadBanner')}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void refetchVisits()}
+              className="text-xs"
+            >
+              {t('retry')}
+            </Button>
           </div>
         ) : visits.length === 0 ? (
           <div className="border-border flex flex-col items-center justify-center rounded-2xl border border-dashed py-20">

@@ -12,10 +12,14 @@ import {
   ArrowRight,
   Sparkles,
   Info,
+  ShieldAlert,
+  AlertTriangle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { EmptyIllustration } from '@/components/visuals';
 import { Button } from '@/components/ui/button';
+import { GatedButton } from '@/components/ui/gated-button';
+import { useCan } from '@/hooks/use-can';
 import {
   Popover,
   PopoverContent,
@@ -94,10 +98,13 @@ export function AiPlayground({
   onGoToKnowledge?: () => void;
 }) {
   const t = useTranslations('Agents.playground');
+  const canSimulate = useCan('send-messages');
+  const canConfigure = useCan('edit-settings');
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [systemPrompt, setSystemPrompt] = useState<string>('');
+  const [configured, setConfigured] = useState<boolean | null>(null);
   const [promptOpen, setPromptOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -114,11 +121,14 @@ export function AiPlayground({
         try {
           const res = await fetch('/api/ai/config');
           if (res.ok) {
-            const data = await res.json();
+            const data = await res.json().catch(() => ({}));
             if (data.system_prompt) setSystemPrompt(data.system_prompt);
+            setConfigured(Boolean(data.configured));
+          } else {
+            setConfigured(false);
           }
         } catch {
-          // Fallback to default prompt preview
+          setConfigured(false);
         }
       })();
     }, 0);
@@ -133,6 +143,7 @@ export function AiPlayground({
   }, [turns, sending]);
 
   const sendMessage = async (textToSend?: string) => {
+    if (!canSimulate) return;
     const text = (textToSend || input).trim();
     if (!text || sending) return;
 
@@ -195,7 +206,7 @@ export function AiPlayground({
   };
 
   return (
-    <div className="border-border bg-card flex h-[calc(100vh-230px)] min-h-[440px] flex-col rounded-xl border shadow-xs sm:h-[650px]">
+    <div className="border-border bg-card flex h-[calc(100dvh-348px)] min-h-[300px] flex-col rounded-xl border shadow-xs sm:h-[650px]">
       {/* Interactive Controls Header */}
       <div className="border-border flex flex-wrap items-center justify-between gap-2 border-b p-3 sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
@@ -221,7 +232,7 @@ export function AiPlayground({
               <span className="hidden sm:inline">{t('promptButton')}</span>
             </PopoverTrigger>
             <PopoverContent
-              className="border-border bg-popover w-80 space-y-2 p-4 text-xs sm:w-96"
+              className="border-border bg-popover w-80 max-w-[calc(100vw-2rem)] space-y-2 p-4 text-xs sm:w-96"
               align="end"
             >
               <div className="border-border flex items-center justify-between border-b pb-1.5">
@@ -266,15 +277,43 @@ export function AiPlayground({
         </div>
       </div>
 
+      {/* Role & configuration alerts */}
+      {!canSimulate && (
+        <div className="border-border bg-muted/50 text-muted-foreground flex items-center gap-2 border-b px-3 py-2 text-xs sm:px-4">
+          <ShieldAlert className="size-3.5 shrink-0 text-amber-500" />
+          <span>{t('viewerReadOnlyNotice')}</span>
+        </div>
+      )}
+      {configured === false && canSimulate && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 sm:px-4 dark:text-amber-300">
+          <span className="flex items-center gap-2">
+            <AlertTriangle className="size-3.5 shrink-0" />
+            {t('notConfiguredNotice')} {!canConfigure && t('askAdminConfigure')}
+          </span>
+          {canConfigure && onGoToSetup && (
+            <button
+              type="button"
+              onClick={onGoToSetup}
+              className="font-semibold underline hover:no-underline"
+            >
+              {t('goToSetup')}
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Transcript Chat Area */}
-      <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-4">
+      <div
+        ref={scrollRef}
+        className="flex-1 space-y-4 overflow-y-auto p-3 sm:p-4"
+      >
         {turns.length === 0 && (
-          <div className="text-muted-foreground flex h-full flex-col items-center justify-center p-4 text-center">
+          <div className="text-muted-foreground flex h-full flex-col items-center justify-center p-2 text-center sm:p-4">
             <EmptyIllustration
               variant="agents-playground"
-              className="mb-3 h-24 md:h-32"
+              className="mb-2 h-16 sm:mb-3 sm:h-24 md:h-32"
             />
-            <p className="text-foreground text-base font-semibold sm:text-lg">
+            <p className="text-foreground text-sm font-semibold sm:text-lg">
               {t('emptyTitle')}
             </p>
             <p className="text-muted-foreground mt-1 max-w-md text-xs leading-relaxed sm:text-sm">
@@ -282,17 +321,18 @@ export function AiPlayground({
             </p>
 
             {/* Quick Prompts Suggestions */}
-            <div className="mt-6 w-full max-w-lg space-y-2">
-              <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+            <div className="mt-3 w-full max-w-lg space-y-1.5 sm:mt-6 sm:space-y-2">
+              <p className="text-muted-foreground text-[11px] font-semibold tracking-wide uppercase sm:text-xs">
                 {t('quickPrompts')}
               </p>
-              <div className="flex flex-wrap justify-center gap-2">
+              <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2">
                 {quickPrompts.map((q, idx) => (
                   <button
                     key={idx}
                     type="button"
+                    disabled={!canSimulate || sending}
                     onClick={() => void sendMessage(q)}
-                    className="border-border bg-muted/60 hover:bg-muted hover:border-primary/40 text-foreground rounded-full border px-3 py-1.5 text-left text-xs transition-all"
+                    className="border-border bg-muted/60 hover:bg-muted hover:border-primary/40 text-foreground rounded-full border px-2.5 py-1 text-left text-[11px] transition-all disabled:cursor-not-allowed disabled:opacity-50 sm:px-3 sm:py-1.5 sm:text-xs"
                   >
                     {q}
                   </button>
@@ -375,12 +415,17 @@ export function AiPlayground({
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={t('placeholder')}
+          disabled={!canSimulate}
+          placeholder={
+            !canSimulate ? t('readOnlyPlaceholder') : t('placeholder')
+          }
           rows={1}
-          className="border-border bg-muted/80 text-foreground placeholder-muted-foreground focus:border-primary/50 flex-1 resize-none rounded-xl border px-3.5 py-2.5 text-xs transition-colors outline-none sm:text-sm"
+          className="border-border bg-muted/80 text-foreground placeholder-muted-foreground focus:border-primary/50 flex-1 resize-none rounded-xl border px-3.5 py-2.5 text-xs transition-colors outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
         />
-        <Button
+        <GatedButton
           size="sm"
+          canAct={canSimulate}
+          gateReason={t('gateSimulate')}
           onClick={() => void sendMessage()}
           disabled={!input.trim() || sending}
           className="h-10 w-10 shrink-0 rounded-xl p-0"
@@ -391,7 +436,7 @@ export function AiPlayground({
           ) : (
             <Send className="size-4" />
           )}
-        </Button>
+        </GatedButton>
       </div>
     </div>
   );

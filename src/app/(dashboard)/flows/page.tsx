@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/dashboard/skeleton';
@@ -19,6 +19,7 @@ import {
   HelpCircle,
   UserPlus,
   FileText,
+  AlertTriangle,
 } from 'lucide-react';
 
 import { useTranslations } from 'next-intl';
@@ -94,6 +95,7 @@ export default function FlowsPage() {
   const t = useTranslations('Flows.list');
   const [flows, setFlows] = useState<FlowRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [creating, setCreating] = useState(false);
@@ -101,40 +103,37 @@ export default function FlowsPage() {
   const [pendingDelete, setPendingDelete] = useState<FlowRow | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const [flowsRes, tmplRes] = await Promise.all([
-          fetch('/api/flows'),
-          fetch('/api/flows/templates'),
-        ]);
-        if (!flowsRes.ok) {
-          throw new Error(`Failed to load flows: ${flowsRes.status}`);
-        }
-        const flowsJson = (await flowsRes.json()) as { flows: FlowRow[] };
-        if (!cancelled) setFlows(flowsJson.flows ?? []);
-        // Templates endpoint is forward-looking — if it 404s on an
-        // older deployment, gracefully fall through.
-        if (tmplRes.ok) {
-          const tmplJson = (await tmplRes.json()) as {
-            templates: TemplateSummary[];
-          };
-          if (!cancelled) setTemplates(tmplJson.templates ?? []);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          console.error(err);
-          toast.error(t('loadError'));
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
+  const fetchFlows = useCallback(async () => {
+    setLoading(true);
+    setLoadError(false);
+    try {
+      const [flowsRes, tmplRes] = await Promise.all([
+        fetch('/api/flows'),
+        fetch('/api/flows/templates'),
+      ]);
+      if (!flowsRes.ok) {
+        throw new Error(`Failed to load flows: ${flowsRes.status}`);
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
+      const flowsJson = (await flowsRes.json()) as { flows: FlowRow[] };
+      setFlows(flowsJson.flows ?? []);
+      if (tmplRes.ok) {
+        const tmplJson = (await tmplRes.json()) as {
+          templates: TemplateSummary[];
+        };
+        setTemplates(tmplJson.templates ?? []);
+      }
+    } catch (err) {
+      console.error(err);
+      setLoadError(true);
+      toast.error(t('loadError'));
+    } finally {
+      setLoading(false);
+    }
   }, [t]);
+
+  useEffect(() => {
+    void fetchFlows();
+  }, [fetchFlows]);
 
   async function handleCreate() {
     if (!newName.trim()) return;
@@ -253,7 +252,7 @@ export default function FlowsPage() {
 
   if (loading) {
     return (
-      <div className="space-y-6 p-6">
+      <div className="space-y-6">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <Skeleton className="h-8 w-40" />
@@ -271,8 +270,8 @@ export default function FlowsPage() {
   }
 
   return (
-    <PullToRefresh>
-      <div className="space-y-6 p-6">
+    <PullToRefresh onRefresh={fetchFlows}>
+      <div className="space-y-6">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-foreground text-2xl font-semibold">
@@ -293,7 +292,22 @@ export default function FlowsPage() {
           </GatedButton>
         </header>
 
-        {flows.length === 0 ? (
+        {loadError ? (
+          <div className="border-destructive/30 bg-destructive/5 flex flex-col items-center justify-center gap-3 rounded-xl border px-4 py-14 text-center">
+            <AlertTriangle className="text-destructive size-8" />
+            <p className="text-foreground text-sm font-semibold">
+              {t('loadError')}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void fetchFlows()}
+              className="text-xs"
+            >
+              {t('retry')}
+            </Button>
+          </div>
+        ) : flows.length === 0 ? (
           <div>
             <EmptyState
               onCreate={() => setCreateOpen(true)}

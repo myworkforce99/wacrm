@@ -78,6 +78,7 @@ export default function AutomationsPage() {
   const [deleting, setDeleting] = useState(false);
 
   async function load() {
+    setError(null);
     try {
       const supabase = createClient();
       const { data, error: fetchErr } = await supabase
@@ -104,54 +105,72 @@ export default function AutomationsPage() {
         prev?.map((x) => (x.id === a.id ? { ...x, is_active: next } : x)) ??
         prev
     );
-    const res = await fetch(`/api/automations/${a.id}`, {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ is_active: next }),
-    });
-    if (!res.ok) {
-      // Roll back on error.
+    try {
+      const res = await fetch(`/api/automations/${a.id}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ is_active: next }),
+      });
+      if (!res.ok) {
+        setAutomations(
+          (prev) =>
+            prev?.map((x) =>
+              x.id === a.id ? { ...x, is_active: !next } : x
+            ) ?? prev
+        );
+        const body = await res.json().catch(() => ({}));
+        toast.error(body?.error ?? t('toasts.updateError'));
+        return;
+      }
+      toast.success(next ? t('toasts.activated') : t('toasts.paused'));
+    } catch {
       setAutomations(
         (prev) =>
           prev?.map((x) => (x.id === a.id ? { ...x, is_active: !next } : x)) ??
           prev
       );
-      const body = await res.json().catch(() => ({}));
-      toast.error(body?.error ?? t('toasts.updateError'));
-      return;
+      toast.error(t('networkError'));
     }
-    toast.success(next ? t('toasts.activated') : t('toasts.paused'));
   }
 
   async function duplicate(a: Automation) {
-    const res = await fetch(`/api/automations/${a.id}/duplicate`, {
-      method: 'POST',
-    });
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      toast.error(body?.error ?? t('toasts.duplicateError'));
-      return;
+    try {
+      const res = await fetch(`/api/automations/${a.id}/duplicate`, {
+        method: 'POST',
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        toast.error(body?.error ?? t('toasts.duplicateError'));
+        return;
+      }
+      toast.success(t('toasts.duplicated'));
+      load();
+    } catch {
+      toast.error(t('networkError'));
     }
-    toast.success(t('toasts.duplicated'));
-    load();
   }
 
   async function confirmDelete() {
     if (!pendingDelete) return;
     setDeleting(true);
-    const res = await fetch(`/api/automations/${pendingDelete.id}`, {
-      method: 'DELETE',
-    });
-    setDeleting(false);
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      toast.error(body?.error ?? t('toasts.deleteError'));
-      return;
+    try {
+      const res = await fetch(`/api/automations/${pendingDelete.id}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        toast.error(body?.error ?? t('toasts.deleteError'));
+        return;
+      }
+      toast.success(t('toasts.deleted'));
+      vibrate([50, 100, 50]);
+      setPendingDelete(null);
+      load();
+    } catch {
+      toast.error(t('networkError'));
+    } finally {
+      setDeleting(false);
     }
-    toast.success(t('toasts.deleted'));
-    vibrate([50, 100, 50]);
-    setPendingDelete(null);
-    load();
   }
 
   async function startFromTemplate(slug: TemplateSlug) {
@@ -162,7 +181,7 @@ export default function AutomationsPage() {
     return (
       <div className="flex h-64 flex-col items-center justify-center gap-2">
         <p className="text-sm text-red-400">{error}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>
+        <Button variant="outline" onClick={() => void load()}>
           {t('retry')}
         </Button>
       </div>
@@ -171,7 +190,7 @@ export default function AutomationsPage() {
 
   if (automations === null) {
     return (
-      <div className="space-y-4 p-6">
+      <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <Skeleton className="h-8 w-40" />
@@ -223,22 +242,24 @@ export default function AutomationsPage() {
             </h2>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
               {TEMPLATE_ORDER.map((slug) => {
-                const t = AUTOMATION_TEMPLATES[slug];
+                const tmpl = AUTOMATION_TEMPLATES[slug];
                 const Icon = TEMPLATE_ICON[slug];
                 return (
                   <button
                     key={slug}
+                    disabled={!canCreate}
+                    title={!canCreate ? t('gateCreate') : undefined}
                     onClick={() => startFromTemplate(slug)}
-                    className="group border-border bg-card hover:border-primary/50 hover:bg-card/80 flex flex-col items-start rounded-xl border p-4 text-left transition-colors"
+                    className="group border-border bg-card hover:border-primary/50 hover:bg-card/80 flex flex-col items-start rounded-xl border p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <div className="bg-primary/10 text-primary group-hover:bg-primary/15 mb-3 flex h-9 w-9 items-center justify-center rounded-lg">
                       <Icon className="h-5 w-5" />
                     </div>
                     <div className="text-foreground text-sm font-semibold">
-                      {t.name}
+                      {tmpl.name}
                     </div>
                     <p className="text-muted-foreground mt-1 text-xs">
-                      {t.description}
+                      {tmpl.description}
                     </p>
                   </button>
                 );

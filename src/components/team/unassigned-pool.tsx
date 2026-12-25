@@ -182,52 +182,64 @@ export function UnassignedPool() {
       </div>
 
       <div className="flex snap-x snap-mandatory scrollbar-thin gap-3 overflow-x-auto pb-2">
-        {leads.slice(0, 10).map((lead) => (
-          <div
-            key={lead.id}
-            className="border-border bg-card flex min-w-[270px] snap-start flex-col justify-between rounded-lg border p-3 shadow-xs transition-shadow hover:shadow-md"
-          >
-            <div className="space-y-1.5">
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-foreground truncate text-sm font-semibold">
-                  {lead.name || lead.phone || t('sourceUnknown')}
-                </p>
-                {lead.lead_details?.source && (
-                  <SourceBadge source={lead.lead_details.source} />
-                )}
-              </div>
-              <p className="text-muted-foreground text-xs">
-                {lead.phone && (
-                  <span className="mr-2 font-mono">
-                    {formatPhoneDisplay(lead.phone)}
-                  </span>
-                )}
-                <span>{formatDate(lead.created_at, 'numeric')}</span>
-              </p>
-            </div>
+        {leads.slice(0, 10).map((lead) => {
+          const nameDigits = lead.name?.replace(/\D/g, '') ?? '';
+          const phoneDigits = lead.phone?.replace(/\D/g, '') ?? '';
+          const isPhoneOnlyName =
+            !lead.name || (Boolean(phoneDigits) && nameDigits === phoneDigits);
+          const displayName = isPhoneOnlyName
+            ? lead.phone
+              ? formatPhoneDisplay(lead.phone)
+              : t('sourceUnknown')
+            : lead.name;
 
-            <Button
-              size="sm"
-              variant="outline"
-              className="mt-3 w-full gap-1.5 text-xs font-medium"
-              onClick={() => openAssignSheet(lead.id)}
+          return (
+            <div
+              key={lead.id}
+              className="border-border bg-card flex min-w-[270px] snap-start flex-col justify-between rounded-lg border p-3 shadow-xs transition-shadow hover:shadow-md"
             >
-              <UserPlus className="text-primary size-3.5" />
-              {t('assignBtn')}
-            </Button>
-          </div>
-        ))}
+              <div className="space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-foreground truncate text-sm font-semibold">
+                    {displayName}
+                  </p>
+                  {lead.lead_details?.source && (
+                    <SourceBadge source={lead.lead_details.source} />
+                  )}
+                </div>
+                <p className="text-muted-foreground text-xs">
+                  {!isPhoneOnlyName && lead.phone && (
+                    <span className="mr-2 font-mono">
+                      {formatPhoneDisplay(lead.phone)}
+                    </span>
+                  )}
+                  <span>{formatDate(lead.created_at, 'numeric')}</span>
+                </p>
+              </div>
+
+              <Button
+                size="sm"
+                variant="outline"
+                className="mt-3 w-full gap-1.5 text-xs font-medium"
+                onClick={() => openAssignSheet(lead.id)}
+              >
+                <UserPlus className="text-primary size-3.5" />
+                {t('assignBtn')}
+              </Button>
+            </div>
+          );
+        })}
       </div>
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent
-          side="bottom"
-          className="sm:side-right h-[80vh] sm:h-auto sm:max-w-md"
+          side="right"
+          className="bg-popover border-border flex max-h-dvh w-full max-w-full flex-col overflow-hidden p-0 sm:max-w-md"
         >
-          <SheetHeader>
+          <SheetHeader className="border-border/50 shrink-0 border-b px-5 pt-5 pb-4">
             <SheetTitle>{t('sheetTitle')}</SheetTitle>
           </SheetHeader>
-          <div className="mt-4 flex flex-col gap-2 overflow-y-auto pb-8">
+          <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-5 py-4 pb-8">
             {agents.map((agent) => (
               <button
                 key={agent.id}

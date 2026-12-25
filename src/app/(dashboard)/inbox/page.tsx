@@ -740,10 +740,12 @@ function InboxPageInner() {
     const { data, error } = await query.select('id, assigned_agent_id');
     if (error) {
       console.error('Failed to claim lead:', error);
+      toast.error(t('claimFailed'));
       return;
     }
 
     if (!prevAgentId && (!data || data.length === 0)) {
+      toast.info(t('alreadyClaimed'));
       setResyncToken((t) => t + 1);
       return;
     }
@@ -887,12 +889,13 @@ function InboxPageInner() {
           />
         </div>
 
-        {/* Right panel: Contact sidebar — desktop only, and only when the
-            agent hasn't collapsed it via the thread-header toggle (#258).
-            On mobile it's always hidden (the `lg:block` below), so the
-            toggle — which is itself desktop-only — never affects it. */}
-        {contactPanelOpen && (
-          <div className="hidden lg:block">
+        {/* Right panel: Contact sidebar — desktop only, and only when a
+            contact/conversation is active and the panel hasn't been
+            collapsed (#258). Avoiding rendering an empty right sidebar
+            alongside the center empty state prevents duplicate
+            "Select a conversation" placeholders. */}
+        {contactPanelOpen && activeContact && (
+          <div className="hidden min-h-0 lg:flex">
             <ContactSidebar
               contact={activeContact}
               conversation={activeConversation}
@@ -912,7 +915,7 @@ function InboxPageInner() {
         >
           <SheetHeader className="border-border shrink-0 border-b p-4">
             <SheetTitle className="text-left text-base">
-              {activeContact?.name || activeContact?.phone || 'Contact Details'}
+              {t('contactInfo')}
             </SheetTitle>
           </SheetHeader>
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">

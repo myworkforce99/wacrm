@@ -252,7 +252,10 @@
       "startingConversation": "Iniciando...",
       "startConversationError": "Falha ao iniciar conversa",
       "contactNotFound": "Contato não encontrado",
-      "unnamedContact": "este contato"
+      "unnamedContact": "este contato",
+      "contactInfo": "Informações do contato",
+      "claimFailed": "Não foi possível assumir este lead. Tente novamente.",
+      "alreadyClaimed": "Este lead já foi assumido por outro membro da equipe."
     },
     "conversationList": {
       "searchPlaceholder": "Buscar conversas...",
@@ -339,7 +342,7 @@
       "claimToUnlock": "Reivindicar lead",
       "unassignedLockedHint": "Este lead não está atribuído. Reivindique-o para responder, enviar modelos e gerenciar requisitos.",
       "assignedToOtherAgentHint": "Atribuído a {agent}. Apenas o agente atribuído ou um administrador pode responder.",
-      "typeMessagePlaceholder": "Digite uma mensagem... (Shift+Enter para nova linha)",
+      "typeMessagePlaceholder": "Digite uma mensagem…",
       "readOnlyTitle": "Somente leitura — sua função não pode enviar mensagens",
       "recording": "Gravando… {current} / {max}",
       "cancel": "Cancelar",
@@ -373,7 +376,8 @@
       "uploadFailed": "Falha no envio.",
       "gateSendMessages": "enviar mensagens",
       "quickReplyNamePlaceholder": "ex: Confirmação de visita",
-      "save": "Salvar"
+      "save": "Salvar",
+      "shareProperty": "Compartilhar imóvel"
     },
     "bubble": {
       "photo": "Foto",
@@ -504,7 +508,9 @@
       "intentSelfUse": "Uso próprio",
       "intentInvestment": "Investimento",
       "cancel": "Cancelar",
-      "saveRequirements": "Salvar requisitos"
+      "saveRequirements": "Salvar requisitos",
+      "shareProperty": "Compartilhar imóvel",
+      "claimToShareProperty": "Assuma o lead para compartilhar imóveis"
     },
     "aiBanner": {
       "pausedTitle": "O assistente de IA está pausado aqui",
@@ -515,6 +521,35 @@
       "resumed": "IA retomada.",
       "updateError": "Não foi possível atualizar o assistente de IA.",
       "networkError": "Não foi possível conectar ao servidor."
+    },
+    "propertyShare": {
+      "title": "Compartilhar imóvel",
+      "description": "Escolha um imóvel para enviar detalhes, folheto PDF gerado ou fotos/PDFs anexados neste chat.",
+      "loadFailed": "Falha ao carregar imóveis.",
+      "sessionExpiredWarning": "Sessão de 24 horas do WhatsApp expirada. Mensagens diretas exigem janela ativa; você ainda pode baixar ou copiar detalhes.",
+      "selectProperty": "Selecionar imóvel",
+      "propertyCount": "{count} imóveis",
+      "searchPlaceholder": "Buscar por título, projeto, localização ou BHK...",
+      "noProperties": "Nenhum imóvel encontrado.",
+      "priceOnRequest": "Preço sob consulta",
+      "recommended": "Compatível",
+      "attachedMedia": "Fotos e PDFs anexados",
+      "sendPhoto": "Enviar foto",
+      "sendDocument": "Enviar PDF",
+      "messagePreview": "Prévia da mensagem do WhatsApp",
+      "insertIntoComposer": "Inserir na mensagem",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "copyFailed": "Falha ao copiar mensagem.",
+      "sendBrochurePdf": "Enviar folheto PDF gerado",
+      "downloadPdf": "Baixar PDF",
+      "sendDetails": "Enviar texto de detalhes",
+      "pdfDownloaded": "Folheto PDF baixado.",
+      "pdfFailed": "Falha ao gerar folheto PDF.",
+      "pdfSent": "Folheto PDF enviado! ✓",
+      "textSent": "Detalhes do imóvel enviados! ✓",
+      "mediaSent": "\"{name}\" enviado! ✓",
+      "sendFailed": "Falha ao enviar pelo WhatsApp."
     }
   },
   "Contacts": {
@@ -764,7 +799,17 @@
       "toastTemplateFailed": "Falha ao enviar o modelo: {reason}",
       "assignmentHistoryTitle": "Histórico de Atribuição",
       "noAssignmentHistory": "Nenhum histórico de atribuição encontrado.",
-      "assignedTo": "Assigned to: "
+      "assignedTo": "Assigned to: ",
+      "readOnlyNotice": "Modo somente leitura: seu perfil pode visualizar este lead, mas não editar nem enviar mensagens.",
+      "notFoundTitle": "Lead não encontrado",
+      "notFoundDesc": "Este lead pode ter sido excluído ou você não tem permissão para visualizá-lo.",
+      "loadFailed": "Não foi possível carregar os detalhes do lead. Tente novamente.",
+      "retry": "Tentar novamente",
+      "close": "Fechar",
+      "toastVisitFailed": "Falha ao atualizar o status da visita",
+      "toastVisitUpdated": "Status da visita atualizado",
+      "toastMatchSent": "Imóvel enviado via WhatsApp",
+      "toastMatchFailed": "Falha ao enviar imóvel: {reason}"
     },
     "importModal": {
       "title": "Importar contatos",
@@ -845,6 +890,13 @@
       "save": "Reatribuir",
       "success": "{count, plural, one {# lead reatribuído} other {# leads reatribuídos}} com sucesso.",
       "error": "Falha ao reatribuir leads. Tente novamente."
+    },
+    "importPage": {
+      "adminRequiredTitle": "Acesso de administrador necessário",
+      "adminRequiredDesc": "Apenas Proprietários e Admins podem importar leads em massa.",
+      "backToLeads": "Voltar para Leads",
+      "unreadableFile": "Não foi possível ler este arquivo. Envie um CSV ou Excel válido.",
+      "emptySheet": "Nenhuma planilha legível encontrada neste arquivo."
     }
   },
   "Pipelines": {
@@ -899,7 +951,9 @@
       "exportDeals": "Exportar",
       "gateExportDeals": "exportar negócios",
       "gateCreatePipelines": "criar funis",
-      "gateCreateDeals": "criar negócios"
+      "gateCreateDeals": "criar negócios",
+      "askAdminPipeline": "Peça a um Admin ou Proprietário para criar seu primeiro funil.",
+      "stagesCreateFailed": "Funil criado, mas falhou ao inicializar as etapas padrão."
     },
     "table": {
       "deal": "Negócio e detalhes",
@@ -919,7 +973,11 @@
       "addDeal": "Adicionar negócio",
       "moveToStage": "Mudar para etapa",
       "totalValue": "Valor total",
-      "currentStage": "Etapa atual"
+      "currentStage": "Etapa atual",
+      "dealNotYours": "Você só pode atualizar negócios atribuídos a você.",
+      "updateStatusFailed": "Falha ao atualizar o status do negócio",
+      "markedWon": "Marcado como ganho",
+      "markedLost": "Marcado como perdido"
     },
     "card": {
       "noContact": "Sem contato",
@@ -1282,7 +1340,8 @@
         "duplicateError": "Falha ao duplicar",
         "deleteError": "Falha ao excluir"
       },
-      "gateCreate": "criar automações"
+      "gateCreate": "criar automações",
+      "networkError": "Erro de rede — verifique sua conexão e tente novamente."
     },
     "edit": {
       "loading": "Carregando...",
@@ -1555,7 +1614,8 @@
       "upgradeRequired": "Os fluxos de qualificação exigem o plano Growth ou Pro.",
       "upgradeAction": "Upgrade",
       "deleteTitle": "Excluir fluxo",
-      "gateCreate": "criar fluxos"
+      "gateCreate": "criar fluxos",
+      "retry": "Tentar novamente"
     },
     "edit": {
       "notFound": "Fluxo não encontrado.",
@@ -2721,7 +2781,12 @@
       "systemPromptHint": "Adicionado às instruções base do assistente no WhatsApp e aos trechos da sua base de conhecimento imobiliário:",
       "editPromptLink": "Editar prompt em Configurações →",
       "manageKnowledgeLink": "Gerenciar base de conhecimento",
-      "sendAriaLabel": "Enviar mensagem"
+      "sendAriaLabel": "Enviar mensagem",
+      "viewerReadOnlyNotice": "Acesso somente leitura: apenas Proprietários, Admins e Agentes podem simular respostas aqui.",
+      "readOnlyPlaceholder": "Somente leitura — observadores não podem simular respostas",
+      "gateSimulate": "simular conversas com IA",
+      "notConfiguredNotice": "O assistente de IA ainda não está configurado.",
+      "askAdminConfigure": "Peça a um Admin ou Proprietário para configurar o assistente em Configuração."
     },
     "usage": {
       "title": "Uso de tokens",
@@ -2850,7 +2915,9 @@
       "statusRescheduled": "Rescheduled",
       "toastStatusUpdated": "Visit status updated.",
       "toastStatusError": "Failed to update visit status.",
-      "gateScheduleVisits": "agendar visitas"
+      "gateScheduleVisits": "agendar visitas",
+      "errorLoadBanner": "Não foi possível carregar as visitas. Tente novamente.",
+      "retry": "Tentar novamente"
     },
     "schedule": {
       "title": "Schedule Visit",
@@ -2950,7 +3017,10 @@
       "sqft": "sq ft",
       "facingSuffix": "Face",
       "reraIdMissing": "Sem RERA",
-      "reraCompliant": "RERA Reg"
+      "reraCompliant": "RERA Reg",
+      "errorLoad": "Não foi possível carregar os imóveis. Tente novamente.",
+      "retry": "Tentar novamente",
+      "askAdminAdd": "Peça a um Admin ou Proprietário para adicionar imóveis ao inventário."
     },
     "form": {
       "createTitle": "Adicionar Propriedade",
@@ -2999,7 +3069,21 @@
       "errorManagerOnly": "Apenas administradores e proprietários podem adicionar ou editar imóveis.",
       "toastCreated": "Propriedade criada com sucesso.",
       "toastUpdated": "Propriedade atualizada com sucesso.",
-      "toastSaveFailed": "Falha ao salvar a propriedade. Verifique os dados inseridos."
+      "toastSaveFailed": "Falha ao salvar a propriedade. Verifique os dados inseridos.",
+      "sectionMedia": "5. Fotos e Folhetos (Imagens e PDFs)",
+      "labelImages": "Fotos do imóvel (PNG / JPG / WEBP)",
+      "addImagesBtn": "Adicionar fotos",
+      "imagesHint": "Envie fotos, fachadas ou plantas (máx. 5 MB cada) para compartilhamento rápido.",
+      "labelDocuments": "Folhetos e Plantas (PDF)",
+      "addDocumentsBtn": "Adicionar PDFs",
+      "documentsHint": "Anexe folhetos ou plantas em PDF (máx. 16 MB cada) para manter tudo organizado.",
+      "removeMedia": "Remover anexo",
+      "viewDocument": "Abrir PDF",
+      "invalidImageType": "\"{name}\" não é uma imagem compatível (use PNG, JPG ou WEBP).",
+      "imageTooLarge": "\"{name}\" excede o limite de 5 MB do WhatsApp.",
+      "invalidPdfType": "\"{name}\" deve ser um arquivo PDF.",
+      "pdfTooLarge": "\"{name}\" excede o limite de 16 MB.",
+      "mediaUploadFailed": "Falha ao enviar anexo."
     },
     "share": {
       "title": "Compartilhar Propriedade no WhatsApp",
@@ -3025,7 +3109,12 @@
       "uploadingPdf": "Enviando PDF...",
       "pdfSentSuccess": "Folheto em PDF enviado ao contato! ✓",
       "pdfSendFailed": "Falha ao enviar o folheto em PDF.",
-      "pdfDownloaded": "Folheto em PDF baixado."
+      "pdfDownloaded": "Folheto em PDF baixado.",
+      "attachedMediaLabel": "Fotos e PDFs anexados do imóvel",
+      "sendPhoto": "Enviar foto",
+      "sendDocument": "Enviar PDF",
+      "mediaSentSuccess": "\"{name}\" enviado via WhatsApp! ✓",
+      "mediaSendFailed": "Falha ao enviar anexo via WhatsApp."
     },
     "delete": {
       "title": "Excluir Propriedade",
@@ -3041,7 +3130,14 @@
       "price": "Preço",
       "type": "Tipo",
       "bedrooms": "Quartos",
-      "tags": "Tags"
+      "tags": "Tags",
+      "shareProperty": "Compartilhar no WhatsApp",
+      "photosTitle": "Fotos do imóvel",
+      "documentsTitle": "Folhetos e Plantas (PDF)",
+      "notFound": "Imóvel não encontrado.",
+      "backToProperties": "Voltar para Imóveis",
+      "errorLoad": "Não foi possível carregar o imóvel. Tente novamente.",
+      "retry": "Tentar novamente"
     }
   },
   "CostSheet": {
@@ -3071,7 +3167,11 @@
     "gst": "Imposto GST Legal",
     "stampDuty": "Imposto de Selo",
     "registration": "Taxa de Registro e Documentação",
-    "totalEstimate": "Total Estimado com Tudo Incluído"
+    "totalEstimate": "Total Estimado com Tudo Incluído",
+    "noContactsFound": "Nenhum contato correspondente encontrado.",
+    "changeContact": "Alterar",
+    "searchPropertyPlaceholder": "Buscar imóveis por título, projeto, localização...",
+    "bestMatch": "Melhor opção"
   },
   "Integrations": {
     "capture_email": {
@@ -3197,7 +3297,9 @@
       "subtitle": "Monitore tempos de resposta, capacidade dos agentes e funil de vendas em sua equipe.",
       "printReport": "Imprimir Relatório",
       "emptySearchTitle": "Nenhum agente encontrado",
-      "emptySearchDesc": "Tente ajustar sua busca ou filtros para ver os membros da equipe."
+      "emptySearchDesc": "Tente ajustar sua busca ou filtros para ver os membros da equipe.",
+      "loadError": "Não foi possível carregar as métricas da equipe.",
+      "retry": "Tentar novamente"
     },
     "kpis": {
       "teamStrength": "Força da Equipe",
@@ -3261,7 +3363,7 @@
       "leadsWorked": "Leads Trabalhados",
       "visitsNoShow": "Visitas / Não Comparecimento",
       "conversion": "Conversão",
-      "staleBadge": "⚠️ {count} estagnados",
+      "staleBadge": "{count} estagnados",
       "available": "Disponível",
       "onLeave": "Ausente",
       "viewLeadsBtn": "Ver Leads",
@@ -4120,5 +4222,14 @@
     "status": {
       "offlineOrExpiredAlt": "Ilustração de status offline ou link expirado"
     }
+  },
+  "Errors": {
+    "boundaryTitle": "Algo deu errado nesta página",
+    "boundaryDesc": "Ocorreu um erro inesperado ao carregar esta tela. Seus dados estão seguros — tente recarregar ou volte ao painel.",
+    "tryAgain": "Tentar novamente",
+    "backToDashboard": "Voltar ao painel",
+    "notFoundTitle": "Página não encontrada",
+    "notFoundDesc": "A página ou o registro solicitado não existe ou pode ter sido removido.",
+    "errorCode": "Referência: {digest}"
   }
 }

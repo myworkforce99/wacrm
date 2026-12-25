@@ -761,6 +761,17 @@ export interface SiteVisit {
   property?: Property | null;
 }
 
+/**
+ * Stored media attachment (image or PDF brochure/floor-plan) linked to a
+ * Property listing in `properties.images` / `properties.documents` (migration 146).
+ */
+export interface PropertyMediaItem {
+  url: string;
+  path: string;
+  name: string;
+  size?: number;
+}
+
 export interface Property {
   id: string;
   account_id: string;
@@ -779,6 +790,8 @@ export interface Property {
   possession_date?: string;
   carpet_area?: number;
   facing?: string;
+  images?: PropertyMediaItem[];
+  documents?: PropertyMediaItem[];
   created_at: string;
   updated_at: string;
 }

@@ -215,14 +215,19 @@ export function PipelineBoard({
         headers: { 'Content-Type': 'application/json' },
       });
       if (res.ok) {
-        toast.success(tCard('won') ? `Marked as won ✓` : 'Marked as won ✓');
+        toast.success(t('markedWon'));
         const deal = deals.find((d) => d.id === dealId);
         if (deal) onEditDeal({ ...deal, status: 'won' });
       } else {
-        toast.error('Failed to update deal status');
+        const body = await res.json().catch(() => ({}));
+        toast.error(
+          body?.error === 'DEAL_NOT_YOURS'
+            ? t('dealNotYours')
+            : (body?.error ?? t('updateStatusFailed'))
+        );
       }
     } catch {
-      toast.error('Failed to update deal status');
+      toast.error(t('updateStatusFailed'));
     } finally {
       setMoveDealId(null);
     }
@@ -251,14 +256,19 @@ export function PipelineBoard({
         headers: { 'Content-Type': 'application/json' },
       });
       if (res.ok) {
-        toast.success('Marked as lost');
+        toast.success(t('markedLost'));
         const deal = deals.find((d) => d.id === lostInterceptDealId);
         if (deal) onEditDeal({ ...deal, status: 'lost' });
       } else {
-        toast.error('Failed to update deal status');
+        const body = await res.json().catch(() => ({}));
+        toast.error(
+          body?.error === 'DEAL_NOT_YOURS'
+            ? t('dealNotYours')
+            : (body?.error ?? t('updateStatusFailed'))
+        );
       }
     } catch {
-      toast.error('Failed to update deal status');
+      toast.error(t('updateStatusFailed'));
     } finally {
       setLostInterceptLoading(false);
       setLostInterceptDealId(null);

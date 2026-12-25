@@ -84,7 +84,7 @@ export function AgentCard({
   return (
     <Card className="border-border bg-card flex flex-col overflow-hidden shadow-xs transition-shadow hover:shadow-md print:break-inside-avoid">
       <CardHeader className="border-border/50 bg-muted/20 flex flex-row items-center gap-3 border-b pb-3">
-        <Avatar className="ring-border size-11 ring-1">
+        <Avatar className="ring-border size-11 shrink-0 ring-1">
           <AvatarImage src={agent.avatarUrl ?? undefined} />
           <AvatarFallback className="text-sm font-semibold">
             {agent.name.charAt(0).toUpperCase()}
@@ -126,20 +126,21 @@ export function AgentCard({
               />
             )}
           </div>
-          <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-            {agent.role} {!agent.isAvailable && `• ${t('onLeave')}`}
-          </p>
+          <div className="mt-0.5 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+              {agent.role} {!agent.isAvailable && `• ${t('onLeave')}`}
+            </p>
+            {agent.staleLeadCount > 0 && (
+              <Badge
+                variant="outline"
+                className="shrink-0 border-amber-300 bg-amber-50 text-xs font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-400"
+              >
+                <AlertTriangle className="mr-1 size-3" />
+                {t('staleBadge', { count: agent.staleLeadCount })}
+              </Badge>
+            )}
+          </div>
         </div>
-
-        {agent.staleLeadCount > 0 && (
-          <Badge
-            variant="outline"
-            className="shrink-0 border-amber-300 bg-amber-50 text-xs font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-400"
-          >
-            <AlertTriangle className="mr-1 size-3" />
-            {t('staleBadge', { count: agent.staleLeadCount })}
-          </Badge>
-        )}
       </CardHeader>
 
       <CardContent className="flex flex-1 flex-col justify-between pt-4">

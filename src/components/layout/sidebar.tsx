@@ -134,7 +134,7 @@ const navItems: NavItem[] = [
 ];
 
 const bottomNavItems = [
-  { href: '/settings', labelKey: 'settings', icon: Settings, adminOnly: true },
+  { href: '/settings', labelKey: 'settings', icon: Settings },
 ];
 
 interface SidebarProps {
@@ -246,7 +246,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
 
       <aside
         className={cn(
-          'border-border bg-sidebar fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r transition-transform duration-200 ease-out will-change-transform lg:static lg:z-0 lg:translate-x-0 lg:transition-none',
+          'border-border bg-sidebar fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r transition-transform duration-200 ease-out will-change-transform lg:static lg:z-0 lg:h-full lg:translate-x-0 lg:transition-none',
           open ? 'translate-x-0' : '-translate-x-full'
         )}
         aria-label={t('primaryNav')}
@@ -313,12 +313,6 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
 
           <ul className="flex flex-col gap-1">
             {bottomNavItems.map((item) => {
-              if (
-                item.adminOnly &&
-                (!accountRole || !canEditSettings(accountRole))
-              ) {
-                return null;
-              }
               const isActive = pathname.startsWith(item.href);
               return (
                 <li key={item.href}>

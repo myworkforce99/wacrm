@@ -35,6 +35,13 @@ export type FacingDirection = z.infer<typeof FacingDirectionEnum>;
 
 export const FACING_DIRECTIONS = FacingDirectionEnum.options;
 
+export const PropertyMediaItemSchema = z.object({
+  url: z.string().url(),
+  path: z.string().min(1),
+  name: z.string().min(1),
+  size: z.number().nonnegative().optional(),
+});
+
 export const PropertyInputSchema = z.object({
   title: z
     .string({
@@ -82,6 +89,8 @@ export const PropertyInputSchema = z.object({
     .nullable()
     .optional(),
   facing: FacingDirectionEnum.nullable().optional(),
+  images: z.array(PropertyMediaItemSchema).nullable().optional(),
+  documents: z.array(PropertyMediaItemSchema).nullable().optional(),
 });
 
 export const PropertyPatchSchema = PropertyInputSchema.partial();

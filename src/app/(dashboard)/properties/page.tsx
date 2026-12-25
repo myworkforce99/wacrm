@@ -75,6 +75,8 @@ import {
   TableProperties,
   Compass,
   X,
+  Image as ImageIcon,
+  FileText,
 } from 'lucide-react';
 import type { Property } from '@/types';
 import { PROPERTY_CONFIGURATIONS } from '@/types';
@@ -118,6 +120,7 @@ function PropertiesPageInner() {
   const {
     data: properties = [],
     isLoading: loading,
+    isError: loadError,
     refetch: refetchProperties,
   } = useQuery({
     queryKey: ['properties', accountId],
@@ -675,10 +678,25 @@ function PropertiesPageInner() {
           </div>
         </div>
 
-        {/* 3. Content Display (Loading / Empty / Table / Grid) */}
+        {/* 3. Content Display (Loading / Error / Empty / Table / Grid) */}
         {loading ? (
           <div className="flex flex-col items-center justify-center gap-2 py-16">
             <Loader2 className="text-primary size-7 animate-spin" />
+          </div>
+        ) : loadError ? (
+          <div className="border-destructive/30 bg-destructive/5 flex flex-col items-center justify-center gap-3 rounded-xl border px-4 py-14 text-center">
+            <AlertTriangle className="text-destructive size-8" />
+            <p className="text-foreground text-sm font-semibold">
+              {t('errorLoad')}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void refetchProperties()}
+              className="text-xs"
+            >
+              {t('retry')}
+            </Button>
           </div>
         ) : filteredProperties.length === 0 ? (
           <div className="border-border flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed px-4 py-16 text-center">
@@ -690,7 +708,9 @@ function PropertiesPageInner() {
                 {t('noProperties')}
               </p>
               <p className="text-muted-foreground mt-1 max-w-sm text-xs">
-                {t('noPropertiesSub')}
+                {activeFiltersCount > 0 || canManageInventory
+                  ? t('noPropertiesSub')
+                  : t('askAdminAdd')}
               </p>
             </div>
             {activeFiltersCount > 0 ? (
@@ -786,6 +806,23 @@ function PropertiesPageInner() {
                                 {property.tags.length > 2 && (
                                   <span className="text-muted-foreground text-[10px]">
                                     +{property.tags.length - 2}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                            {((property.images?.length ?? 0) > 0 ||
+                              (property.documents?.length ?? 0) > 0) && (
+                              <div className="text-muted-foreground flex items-center gap-2.5 pt-1 text-[11px]">
+                                {(property.images?.length ?? 0) > 0 && (
+                                  <span className="inline-flex items-center gap-1">
+                                    <ImageIcon className="size-3" />
+                                    {property.images!.length}
+                                  </span>
+                                )}
+                                {(property.documents?.length ?? 0) > 0 && (
+                                  <span className="inline-flex items-center gap-1">
+                                    <FileText className="size-3" />
+                                    {property.documents!.length} PDF
                                   </span>
                                 )}
                               </div>
@@ -943,15 +980,41 @@ function PropertiesPageInner() {
                   key={property.id}
                   className="border-border/70 hover:border-primary/50 flex h-full flex-col justify-between overflow-hidden shadow-xs transition-colors"
                 >
-                  {/* Property Visual Header / Architectural Placeholder */}
+                  {/* Property Visual Header / Cover Photo or Architectural Placeholder */}
                   <div className="bg-muted/30 border-border/50 group relative flex h-36 w-full items-center justify-center overflow-hidden border-b">
-                    <PropertyPlaceholder
-                      propertyType={property.property_type}
-                      className="transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none"
-                    />
+                    {property.images && property.images.length > 0 ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={property.images[0].url}
+                        alt={property.title}
+                        className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none"
+                      />
+                    ) : (
+                      <PropertyPlaceholder
+                        propertyType={property.property_type}
+                        className="transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none"
+                      />
+                    )}
                     <span className="bg-background/85 text-muted-foreground border-border/60 absolute bottom-2 left-2.5 z-10 rounded-md border px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase backdrop-blur-xs">
                       {property.property_type || 'Residential'}
                     </span>
+                    {((property.images?.length ?? 0) > 0 ||
+                      (property.documents?.length ?? 0) > 0) && (
+                      <div className="bg-background/85 text-foreground border-border/60 absolute right-2.5 bottom-2 z-10 flex items-center gap-2 rounded-md border px-2 py-0.5 text-[10px] font-medium backdrop-blur-xs">
+                        {(property.images?.length ?? 0) > 0 && (
+                          <span className="inline-flex items-center gap-1">
+                            <ImageIcon className="size-3" />
+                            {property.images!.length}
+                          </span>
+                        )}
+                        {(property.documents?.length ?? 0) > 0 && (
+                          <span className="inline-flex items-center gap-1">
+                            <FileText className="size-3" />
+                            {property.documents!.length}
+                          </span>
+                        )}
+                      </div>
+                    )}
 
                     {/* Possession Badge overlay (top-left) */}
                     <div className="absolute top-2.5 left-2.5 z-10">

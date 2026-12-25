@@ -29,10 +29,10 @@ export default function AgentsPage() {
           const data = await res.json().catch(() => ({}));
           if (!cancelled) {
             setHasEmbeddingsKey(Boolean(data?.has_embeddings_key));
-            setTab(data?.configured ? 'playground' : 'setup');
+            setTab(data?.configured || !canEdit ? 'playground' : 'setup');
           }
         } catch {
-          if (!cancelled) setTab('setup');
+          if (!cancelled) setTab(canEdit ? 'setup' : 'playground');
         } finally {
           if (!cancelled) setDecided(true);
         }
@@ -42,10 +42,10 @@ export default function AgentsPage() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, []);
+  }, [canEdit]);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 pb-20 md:pb-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <div>
         <div className="flex items-center gap-2">
           <Bot className="text-primary h-6 w-6" />
@@ -62,21 +62,33 @@ export default function AgentsPage() {
           onValueChange={(v) => setTab(v as Tab)}
           className="mt-2"
         >
-          <TabsList className="flex h-auto flex-wrap gap-1">
-            <TabsTrigger value="playground">
-              <Sparkles className="mr-1.5 h-4 w-4" /> {t('tabPlayground')}
+          <TabsList className="grid h-auto w-full grid-cols-3 gap-0.5 sm:inline-flex sm:w-auto sm:gap-1">
+            <TabsTrigger
+              value="playground"
+              className="px-1.5 py-2 text-xs sm:px-3 sm:text-sm"
+            >
+              <Sparkles className="mr-1.5 hidden h-4 w-4 shrink-0 sm:inline-block" />
+              <span className="truncate">{t('tabPlayground')}</span>
             </TabsTrigger>
-            <TabsTrigger value="knowledge">
-              <BookOpen className="mr-1.5 h-4 w-4" /> {t('tabKnowledge')}
+            <TabsTrigger
+              value="knowledge"
+              className="px-1.5 py-2 text-xs sm:px-3 sm:text-sm"
+            >
+              <BookOpen className="mr-1.5 hidden h-4 w-4 shrink-0 sm:inline-block" />
+              <span className="truncate">{t('tabKnowledge')}</span>
             </TabsTrigger>
-            <TabsTrigger value="setup">
-              <Settings2 className="mr-1.5 h-4 w-4" /> {t('tabSetup')}
+            <TabsTrigger
+              value="setup"
+              className="px-1.5 py-2 text-xs sm:px-3 sm:text-sm"
+            >
+              <Settings2 className="mr-1.5 hidden h-4 w-4 shrink-0 sm:inline-block" />
+              <span className="truncate">{t('tabSetup')}</span>
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="playground" className="mt-4">
             <AiPlayground
-              onGoToSetup={() => setTab('setup')}
+              onGoToSetup={canEdit ? () => setTab('setup') : undefined}
               onGoToKnowledge={() => setTab('knowledge')}
             />
           </TabsContent>
@@ -90,7 +102,7 @@ export default function AgentsPage() {
           </TabsContent>
 
           <TabsContent value="setup" className="mt-4">
-            <AiConfig />
+            <AiConfig showKnowledgeCard={false} />
           </TabsContent>
         </Tabs>
       )}

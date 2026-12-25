@@ -202,7 +202,7 @@ export function InviteMemberDialog({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="bg-popover border-border w-full max-w-[95vw] p-4 sm:max-w-md sm:p-6">
+      <DialogContent className="bg-popover border-border max-h-[90vh] w-full max-w-[95vw] overflow-x-hidden overflow-y-auto p-4 sm:max-w-md sm:p-6">
         {result ? (
           <>
             <DialogHeader>

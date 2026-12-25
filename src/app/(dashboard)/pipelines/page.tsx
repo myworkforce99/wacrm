@@ -250,7 +250,12 @@ export default function PipelinesPage() {
         color: s.color,
         position: s.position,
       }));
-      await supabase.from('pipeline_stages').insert(stagesPayload);
+      const { error: stagesError } = await supabase
+        .from('pipeline_stages')
+        .insert(stagesPayload);
+      if (stagesError) {
+        console.error('Failed to seed pipeline stages:', stagesError.message);
+      }
 
       return pipeline as Pipeline;
     }, [supabase, accountId]);
@@ -443,7 +448,12 @@ export default function PipelinesPage() {
       color: s.color,
       position: s.position,
     }));
-    await supabase.from('pipeline_stages').insert(stagesPayload);
+    const { error: stagesError } = await supabase
+      .from('pipeline_stages')
+      .insert(stagesPayload);
+    if (stagesError) {
+      toast.error(t('stagesCreateFailed'));
+    }
 
     setNewPipelineName('');
     setNewPipelineOpen(false);
@@ -599,11 +609,11 @@ export default function PipelinesPage() {
             />
           ))}
         </div>
-        <div className="flex gap-3">
+        <div className="flex gap-3 overflow-hidden">
           {[1, 2, 3, 4, 5].map((i) => (
             <div
               key={i}
-              className="bg-muted/50 h-96 w-72 animate-pulse rounded-xl"
+              className="bg-muted/50 h-96 w-72 shrink-0 animate-pulse rounded-xl"
             />
           ))}
         </div>
@@ -731,7 +741,7 @@ export default function PipelinesPage() {
           <div className="border-border/70 bg-card space-y-3 rounded-xl border p-3 shadow-xs">
             <div className="flex flex-col gap-2.5 md:flex-row">
               {/* Omni-Search Box */}
-              <div className="relative w-84">
+              <div className="relative w-full md:w-80">
                 <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
                 <Input
                   value={search}
@@ -850,7 +860,7 @@ export default function PipelinesPage() {
             {/* Status Tabs & Desktop View Mode Switcher */}
             <div className="border-border/40 flex flex-wrap items-center justify-between gap-3 border-t pt-2.5">
               {/* Status Filter Tabs */}
-              <div className="border-border bg-muted/40 flex gap-1 rounded-lg border p-0.5">
+              <div className="border-border bg-muted/40 flex max-w-full gap-1 overflow-x-auto rounded-lg border p-0.5">
                 {(
                   [
                     {
@@ -961,8 +971,10 @@ export default function PipelinesPage() {
             <h3 className="text-foreground mt-4 text-lg font-medium">
               {t('noPipelinesYet')}
             </h3>
-            <p className="text-muted-foreground mt-2 text-sm">
-              {t('createToStartTracking')}
+            <p className="text-muted-foreground mt-2 max-w-sm text-center text-sm">
+              {canEditSettings
+                ? t('createToStartTracking')
+                : t('askAdminPipeline')}
             </p>
             <GatedButton
               canAct={canEditSettings}

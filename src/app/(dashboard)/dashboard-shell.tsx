@@ -179,7 +179,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
             Your profile). Headless — renders nothing. */}
         <BrowserNotificationsListener />
 
-        <div className="print:hidden">
+        <div className="lg:flex lg:min-h-0 print:hidden">
           <Sidebar open={sidebarOpen} onClose={closeSidebar} />
         </div>
 

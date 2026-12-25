@@ -212,15 +212,15 @@ export function TasksWidget({
 
       <form
         onSubmit={handleCreate}
-        className="border-border mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row"
+        className="border-border mt-3 flex flex-col gap-2 border-t pt-3"
       >
         <Input
           value={newTaskTitle}
           onChange={(e) => setNewTaskTitle(e.target.value)}
           placeholder={t('placeholder')}
-          className="text-foreground min-w-0 flex-1 text-xs sm:text-sm"
+          className="text-foreground w-full text-xs sm:text-sm"
         />
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <DateTimePicker
             value={dueDate}
             onChange={setDueDate}

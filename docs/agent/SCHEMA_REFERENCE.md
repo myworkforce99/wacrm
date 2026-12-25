@@ -8,8 +8,8 @@ running fork where migrations may have been added since this was written.
 
 ## Current migration state
 
-- **Highest existing migration: `145_platform_config_and_secrets.sql`.**
-- **Every new migration in the implementation plan starts at `146` and increments strictly.** Never renumber or edit an existing migration file — see `AGENT_GUARDRAILS.md`.
+- **Highest existing migration: `146_property_media.sql`.**
+- **Every new migration in the implementation plan starts at `147` and increments strictly.** Never renumber or edit an existing migration file — see `AGENT_GUARDRAILS.md`.
 - Migration files live at `supabase/migrations/NNN_description.sql`, three-digit, snake_case description.
 - `supabase/ci/verify-schema.sql` exists as a schema-check script — any new table should keep it passing; extend it if it asserts against a fixed table list.
 
@@ -55,7 +55,7 @@ running fork where migrations may have been added since this was written.
 | `ai_knowledge_chunks`             | 030                               | pgvector/full-text retrieval                                                                                                                                                                                                                                                                                                                                       |
 | `ai_usage_log`                    | 033, extended 136/138             | spend/usage tracking (`openai`, `anthropic`, `gemini`; modes `auto_reply`, `draft`, `inbound_email`, `social_caption`, `playground`)                                                                                                                                                                                                                               |
 | `lead_details`                    | 100                               | Real-estate 1-to-1 extension of contacts: budget_min, budget_max, location_preference, property_type, intent                                                                                                                                                                                                                                                       |
-| `properties`                      | 100, policy updated 130           | Real-estate property listings; admin/owner mutation only (130); read/share for agents                                                                                                                                                                                                                                                                              |
+| `properties`                      | 100, policy 130, media 146        | Real-estate property listings with `images` & `documents` JSONB (`property-media` bucket); admin/owner mutation only (130); read/share for agents                                                                                                                                                                                                                  |     |
 | `site_visits`                     | 100                               | Scheduled field visits, pickup logistics, status tracking (pending, confirmed, completed, no_show, rescheduled)                                                                                                                                                                                                                                                    |
 | `assignment_history`              | 102                               | Immutable audit log of conversation re-assignments and SLA transitions                                                                                                                                                                                                                                                                                             |
 | `push_subscriptions`              | 104                               | Web push notification subscription storage per user (for background visit/lead alerts)                                                                                                                                                                                                                                                                             |
@@ -101,7 +101,7 @@ Copy the existing style (doc-comments explaining _why_ a field exists, not just 
 // location_preference, property_type, intent, created_at, updated_at
 
 // Property — id, account_id, title, location, price, property_type,
-// bedrooms, tags, created_at, updated_at
+// bedrooms, tags, images, documents, created_at, updated_at
 
 // SiteVisit — id, account_id, contact_id (nullable), property_id (nullable),
 // scheduled_at, status ('pending'|'confirmed'|'completed'|'no_show'|'rescheduled'),

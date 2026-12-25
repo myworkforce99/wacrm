@@ -261,10 +261,15 @@ export function MessageBubble({
   // Row alignment + width cap are owned by <MessageActions> so its hover
   // group matches the bubble's content area, not the full row.
   return (
-    <div className={cn('flex flex-col', isAgent ? 'items-end' : 'items-start')}>
+    <div
+      className={cn(
+        'flex max-w-full min-w-0 flex-col',
+        isAgent ? 'items-end' : 'items-start'
+      )}
+    >
       <div
         className={cn(
-          'relative rounded-2xl px-3 py-2',
+          'relative max-w-full min-w-0 rounded-2xl px-3 py-2',
           isAgent
             ? 'bg-primary text-primary-foreground rounded-br-md'
             : 'bg-muted text-foreground rounded-bl-md'
@@ -319,7 +324,7 @@ export function MessageBubble({
       </div>
       {failure && (
         <p
-          className="text-muted-foreground mt-0.5 px-1 text-[10px] leading-tight"
+          className="text-muted-foreground mt-0.5 max-w-full px-1 text-[10px] leading-tight [overflow-wrap:anywhere] break-words"
           title={failure}
         >
           {t('notDelivered')}: {failure}
