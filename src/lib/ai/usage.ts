@@ -1,12 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { AiProvider, AiUsage } from './types';
+import type { AiProvider, AiUsage, AiUsageMode } from './types';
 
 export interface LogAiUsageArgs {
   accountId: string;
-  /** Null for a draft not tied to one thread, or when the row was
-   *  deleted between generation and logging. */
+  /** Null for calls not tied to a WhatsApp thread (playground, social
+   *  caption, inbound email extraction), or when deleted. */
   conversationId: string | null;
-  mode: 'auto_reply' | 'draft';
+  mode: AiUsageMode;
   provider: AiProvider;
   model: string;
   /** Provider usage; a no-op when null (nothing worth recording). */

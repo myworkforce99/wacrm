@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 170" fill="none" aria-hidden="true">
+  <g id="blueprint-grid" stroke="var(--border, lightgray)" stroke-opacity="0.45" stroke-width="1">
+    <path d="M 30 0 V 170 M 90 0 V 170 M 150 0 V 170 M 210 0 V 170 M 270 0 V 170 M 330 0 V 170" />
+    <path d="M 0 34 H 360 M 0 85 H 360 M 0 136 H 360" />
+  </g>
+  <g id="apartment-elevation" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="180" cy="96" r="56" fill="var(--primary, royalblue)" fill-opacity="0.08" />
+    <path d="M 74 148 H 286" stroke="var(--border, lightgray)" />
+    <rect x="108" y="64" width="48" height="84" rx="8" fill="var(--card, white)" stroke="var(--border, lightgray)" />
+    <path d="M 120 82 H 144 M 120 98 H 144 M 120 114 H 144" stroke="currentColor" stroke-opacity="0.25" />
+    <rect x="148" y="34" width="66" height="114" rx="10" fill="var(--card, white)" stroke="var(--primary, royalblue)" stroke-opacity="0.7" />
+    <rect x="148" y="34" width="66" height="114" rx="10" fill="var(--primary, royalblue)" fill-opacity="0.08" />
+    <path d="M 164 56 H 198 M 164 74 H 198 M 164 92 H 198 M 164 110 H 198" stroke="var(--primary, royalblue)" stroke-opacity="0.6" />
+    <rect x="171" y="124" width="20" height="24" rx="4" fill="var(--primary, royalblue)" fill-opacity="0.16" stroke="var(--primary, royalblue)" />
+    <rect x="208" y="78" width="44" height="70" rx="8" fill="var(--card, white)" stroke="var(--border, lightgray)" />
+    <path d="M 220 96 H 240 M 220 112 H 240" stroke="currentColor" stroke-opacity="0.25" />
+  </g>
+</svg>
+

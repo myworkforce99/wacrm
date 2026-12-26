@@ -130,4 +130,153 @@ export function registerWriteTools(
       jsonResult(await client.updateContact(id, body))
     )
   );
+
+  server.registerTool(
+    'create_property',
+    {
+      title: 'Create property',
+      description:
+        'Create a real estate property listing (requires properties:write scope).',
+      inputSchema: {
+        title: z.string().describe('Property listing title.'),
+        location: z.string().optional().describe('Locality or city.'),
+        price: z.number().nonnegative().optional().describe('Price in INR.'),
+        property_type: z.string().optional(),
+        configuration: z
+          .string()
+          .optional()
+          .describe('e.g. 2BHK, 3BHK, Villa, Plot.'),
+        bedrooms: z.number().int().nonnegative().optional(),
+        rera_id: z.string().optional().describe('RERA registration number.'),
+        project_name: z.string().optional(),
+        builder_name: z.string().optional(),
+        tags: z.array(z.string()).optional(),
+      },
+      annotations: {
+        title: 'Create property',
+        readOnlyHint: false,
+        openWorldHint: true,
+      },
+    },
+    handle(async (args) => jsonResult(await client.createProperty(args)))
+  );
+
+  server.registerTool(
+    'update_property',
+    {
+      title: 'Update property',
+      description: 'Update an existing property listing by id.',
+      inputSchema: {
+        id: z.string().describe('Property id.'),
+        title: z.string().optional(),
+        location: z.string().optional(),
+        price: z.number().nonnegative().optional(),
+        configuration: z.string().optional(),
+        rera_id: z.string().optional(),
+        tags: z.array(z.string()).optional(),
+      },
+      annotations: {
+        title: 'Update property',
+        readOnlyHint: false,
+        openWorldHint: true,
+      },
+    },
+    handle(async ({ id, ...body }) =>
+      jsonResult(await client.updateProperty(id, body))
+    )
+  );
+
+  server.registerTool(
+    'create_site_visit',
+    {
+      title: 'Create site visit',
+      description:
+        'Schedule a property site visit for a contact (requires site_visits:write scope).',
+      inputSchema: {
+        contact_id: z.string().uuid().describe('Contact UUID.'),
+        property_id: z.string().uuid().optional().describe('Property UUID.'),
+        scheduled_at: z
+          .string()
+          .datetime()
+          .optional()
+          .describe('ISO-8601 date-time for the visit.'),
+        status: z
+          .enum(['pending', 'confirmed', 'completed', 'no_show', 'rescheduled'])
+          .optional(),
+        pickup_required: z.boolean().optional(),
+        pickup_location: z.string().optional(),
+        notes: z.string().optional(),
+      },
+      annotations: {
+        title: 'Create site visit',
+        readOnlyHint: false,
+        openWorldHint: true,
+      },
+    },
+    handle(async (args) => jsonResult(await client.createSiteVisit(args)))
+  );
+
+  server.registerTool(
+    'update_site_visit',
+    {
+      title: 'Update site visit',
+      description: 'Update a scheduled site visit status, time, or notes.',
+      inputSchema: {
+        id: z.string().describe('Site visit id.'),
+        status: z
+          .enum(['pending', 'confirmed', 'completed', 'no_show', 'rescheduled'])
+          .optional(),
+        scheduled_at: z.string().datetime().optional(),
+        notes: z.string().optional(),
+      },
+      annotations: {
+        title: 'Update site visit',
+        readOnlyHint: false,
+        openWorldHint: true,
+      },
+    },
+    handle(async ({ id, ...body }) =>
+      jsonResult(await client.updateSiteVisit(id, body))
+    )
+  );
+
+  server.registerTool(
+    'create_webhook',
+    {
+      title: 'Create webhook endpoint',
+      description:
+        'Register an HTTPS outbound webhook endpoint for CRM events (requires webhooks:manage scope).',
+      inputSchema: {
+        url: z.string().url().describe('HTTPS webhook destination URL.'),
+        events: z
+          .array(z.string())
+          .min(1)
+          .describe('Event names to subscribe to.'),
+      },
+      annotations: {
+        title: 'Create webhook endpoint',
+        readOnlyHint: false,
+        openWorldHint: true,
+      },
+    },
+    handle(async (args) => jsonResult(await client.createWebhook(args)))
+  );
+
+  server.registerTool(
+    'delete_webhook',
+    {
+      title: 'Delete webhook endpoint',
+      description: 'Remove an outbound webhook endpoint by id.',
+      inputSchema: {
+        id: z.string().describe('Webhook endpoint id.'),
+      },
+      annotations: {
+        title: 'Delete webhook endpoint',
+        readOnlyHint: false,
+        destructiveHint: true,
+        openWorldHint: true,
+      },
+    },
+    handle(async ({ id }) => jsonResult(await client.deleteWebhook(id)))
+  );
 }

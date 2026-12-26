@@ -65,7 +65,7 @@ function validateOne(
   const c = step.step_config ?? {};
   switch (step.step_type) {
     case 'send_message':
-      if (!nonEmpty(c.text)) {
+      if (!nonEmpty(c.text) && !nonEmpty(c.body)) {
         issues.push({
           path: `${path}.text`,
           message: 'message text is required',

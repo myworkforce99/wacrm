@@ -15,6 +15,7 @@
 import { NextResponse } from 'next/server';
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
+import { recordAuditLog } from '@/lib/audit/log';
 import {
   checkRateLimit,
   rateLimitResponse,
@@ -22,7 +23,7 @@ import {
 } from '@/lib/rate-limit';
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -63,6 +64,15 @@ export async function DELETE(
         { status: 404 }
       );
     }
+
+    await recordAuditLog({
+      accountId: ctx.accountId,
+      actorUserId: ctx.userId,
+      action: 'api_key.revoked',
+      entityType: 'api_key',
+      entityId: id,
+      request,
+    });
 
     return NextResponse.json({ success: true });
   } catch (err) {

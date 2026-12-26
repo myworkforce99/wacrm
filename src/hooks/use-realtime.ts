@@ -44,8 +44,11 @@ export function useRealtime({
 
     const supabase = createClient();
 
+    // Append a unique suffix to avoid Supabase channel collisions when remounting
+    // or when previous channel teardown is still in-flight
+    const uniqueChannelName = `${channelName}-${Math.random().toString(36).slice(2, 9)}`;
     const channel = supabase
-      .channel(channelName)
+      .channel(uniqueChannelName)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'messages' },

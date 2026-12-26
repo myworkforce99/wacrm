@@ -4,14 +4,20 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import {
   CONVERSATION_SELECT,
+  getContactSource,
+  matchesAssigneeFilter,
   matchesContactFilters,
   normalizeConversations,
+  type AssigneeFilter,
+  type BudgetFilterRange,
 } from '@/lib/inbox/conversations';
 import { cn } from '@/lib/utils';
 import type { Conversation, ConversationStatus, Tag } from '@/types';
 import { Search, ChevronDown, X } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { useTranslations } from 'next-intl';
+import { useAuth } from '@/hooks/use-auth';
+import { canManageMembers } from '@/lib/auth/roles';
 import { Input } from '@/components/ui/input';
 import {
   DropdownMenu,
@@ -20,7 +26,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { useVirtualizer } from '@tanstack/react-virtual';
+import { SlaBadge } from '@/components/ui/sla-badge';
 
 interface ConversationListProps {
   activeConversationId: string | null;
@@ -34,6 +41,8 @@ interface ConversationListProps {
    * or the tab was throttled. Optional so existing callers keep working.
    */
   resyncToken?: number;
+  /** Current logged in user ID for "Mine" filtering. */
+  currentUserId?: string | null;
 }
 
 const STATUS_COLORS: Record<ConversationStatus, string> = {
@@ -50,8 +59,80 @@ export function ConversationList({
   conversations,
   onConversationsLoaded,
   resyncToken = 0,
+  currentUserId: initialUserId,
 }: ConversationListProps) {
   const t = useTranslations('Inbox.conversationList');
+
+  const { user: authUser, accountRole } = useAuth();
+  const isManager = accountRole ? canManageMembers(accountRole) : false;
+  const [fetchedUserId, setFetchedUserId] = useState<string | null>(null);
+  const currentUserId = initialUserId ?? authUser?.id ?? fetchedUserId;
+  const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>('mine');
+  const effectiveAssigneeFilter =
+    !isManager && assigneeFilter === 'all' ? 'mine' : assigneeFilter;
+
+  // On initial mount/deep-link, align the tab to 'unassigned' if the targeted
+  // conversation is unassigned. Run at most once so user tab clicks are never overridden.
+  const initialDeepLinkHandledRef = useRef(false);
+  useEffect(() => {
+    if (
+      initialDeepLinkHandledRef.current ||
+      !activeConversationId ||
+      conversations.length === 0
+    ) {
+      return;
+    }
+    const activeConv = conversations.find((c) => c.id === activeConversationId);
+    if (!activeConv) return;
+    initialDeepLinkHandledRef.current = true;
+    if (!activeConv.assigned_agent_id) {
+      const timer = setTimeout(() => {
+        setAssigneeFilter('unassigned');
+      }, 0);
+      return () => clearTimeout(timer);
+    }
+  }, [activeConversationId, conversations]);
+
+  // When an unassigned conversation is claimed by the current user, seamlessly
+  // switch to 'mine' tab so the claimed conversation stays in view.
+  // We track the previous assigned_agent_id for the active conversation so that
+  // tab switching is triggered ONLY by the actual claim event transition (null -> currentUserId),
+  // NEVER by the user clicking between tabs.
+  const prevAssignedMapRef = useRef<Map<string, string | null>>(new Map());
+  useEffect(() => {
+    if (!activeConversationId || !currentUserId) return;
+    const activeConv = conversations.find((c) => c.id === activeConversationId);
+    if (!activeConv) return;
+
+    const currentAssigned = activeConv.assigned_agent_id ?? null;
+    const hasPrev = prevAssignedMapRef.current.has(activeConversationId);
+    const prevAssigned = prevAssignedMapRef.current.get(activeConversationId);
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Only transition when this active conversation changed from unassigned (null) to currentUserId
+    if (hasPrev && prevAssigned === null && currentAssigned === currentUserId) {
+      timer = setTimeout(() => {
+        setAssigneeFilter('mine');
+      }, 0);
+    }
+
+    prevAssignedMapRef.current.set(activeConversationId, currentAssigned);
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, [activeConversationId, conversations, currentUserId]);
+
+  useEffect(() => {
+    if (initialUserId || authUser?.id) return;
+    let cancelled = false;
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!cancelled && user) setFetchedUserId(user.id);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [initialUserId, authUser?.id]);
 
   const FILTER_OPTIONS: { label: string; value: InboxFilter }[] = useMemo(
     () => [
@@ -72,7 +153,10 @@ export function ConversationList({
   // Broadcast audience filtering. Company is an exact match on the field.
   const [tags, setTags] = useState<Tag[]>([]);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
-  const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
+  const [selectedSource, setSelectedSource] = useState<string | null>(null);
+  const [selectedConfig, setSelectedConfig] = useState<string | null>(null);
+  const [selectedBudget, setSelectedBudget] =
+    useState<BudgetFilterRange | null>(null);
 
   // Keep the latest callback in a ref so the fetch effect below can
   // have a stable, empty-dep identity. Previously the fetch useCallback
@@ -141,17 +225,36 @@ export function ConversationList({
     };
   }, []);
 
-  // Company options are derived from the loaded conversations — there's no
-  // separate companies table, and only companies with a live conversation
-  // are worth offering as an inbox filter.
-  const companies = useMemo(() => {
+  // Real estate filter facets derived from loaded conversations.
+  const sources = useMemo(() => {
     const set = new Set<string>();
     for (const c of conversations) {
-      const co = c.contact?.company?.trim();
-      if (co) set.add(co);
+      const src = getContactSource(c.contact);
+      if (src) set.add(src);
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [conversations]);
+
+  const configurations = useMemo(() => {
+    const set = new Set<string>();
+    for (const c of conversations) {
+      for (const cfg of c.contact?.lead_details?.configuration_preference ??
+        []) {
+        if (cfg) set.add(cfg);
+      }
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [conversations]);
+
+  const hasBudgetData = useMemo(
+    () =>
+      conversations.some(
+        (c) =>
+          c.contact?.lead_details?.budget_min != null ||
+          c.contact?.lead_details?.budget_max != null
+      ),
+    [conversations]
+  );
 
   const tagsById = useMemo(() => {
     const m = new Map<string, Tag>();
@@ -159,8 +262,32 @@ export function ConversationList({
     return m;
   }, [tags]);
 
+  const counts = useMemo(() => {
+    let mine = 0;
+    let unassigned = 0;
+    for (const c of conversations) {
+      if (currentUserId && c.assigned_agent_id === currentUserId) {
+        mine++;
+      }
+      if (!c.assigned_agent_id) {
+        unassigned++;
+      }
+    }
+    return {
+      all: conversations.length,
+      mine,
+      unassigned,
+    };
+  }, [conversations, currentUserId]);
+
   const filtered = useMemo(() => {
     let result = conversations;
+
+    if (effectiveAssigneeFilter !== 'all') {
+      result = result.filter((c) =>
+        matchesAssigneeFilter(c, effectiveAssigneeFilter, currentUserId)
+      );
+    }
 
     if (filter === 'unread') {
       result = result.filter((c) => c.unread_count > 0);
@@ -168,12 +295,19 @@ export function ConversationList({
       result = result.filter((c) => c.status === filter);
     }
 
-    // Contact-based filters (tags via OR logic, exact company match).
-    if (selectedTagIds.length > 0 || selectedCompany !== null) {
+    // Contact-based filters (tags via OR logic, plus Real Estate source/config/budget).
+    if (
+      selectedTagIds.length > 0 ||
+      selectedSource !== null ||
+      selectedConfig !== null ||
+      selectedBudget !== null
+    ) {
       result = result.filter((c) =>
         matchesContactFilters(c, {
           tagIds: selectedTagIds,
-          company: selectedCompany,
+          source: selectedSource,
+          configuration: selectedConfig,
+          budget: selectedBudget,
         })
       );
     }
@@ -189,7 +323,17 @@ export function ConversationList({
     }
 
     return result;
-  }, [conversations, filter, search, selectedTagIds, selectedCompany]);
+  }, [
+    conversations,
+    effectiveAssigneeFilter,
+    currentUserId,
+    filter,
+    search,
+    selectedTagIds,
+    selectedSource,
+    selectedConfig,
+    selectedBudget,
+  ]);
 
   const toggleTag = useCallback((id: string) => {
     setSelectedTagIds((prev) =>
@@ -199,11 +343,22 @@ export function ConversationList({
 
   const clearContactFilters = useCallback(() => {
     setSelectedTagIds([]);
-    setSelectedCompany(null);
+    setSelectedSource(null);
+    setSelectedConfig(null);
+    setSelectedBudget(null);
   }, []);
 
   const hasContactFilters =
-    selectedTagIds.length > 0 || selectedCompany !== null;
+    selectedTagIds.length > 0 ||
+    selectedSource !== null ||
+    selectedConfig !== null ||
+    selectedBudget !== null;
+
+  const activeFiltersCount =
+    selectedTagIds.length +
+    (selectedSource !== null ? 1 : 0) +
+    (selectedConfig !== null ? 1 : 0) +
+    (selectedBudget !== null ? 1 : 0);
 
   const handleSearchChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -221,13 +376,112 @@ export function ConversationList({
 
   const activeFilter = FILTER_OPTIONS.find((o) => o.value === filter);
 
+  const parentRef = useRef<HTMLDivElement>(null);
+
+  const rowVirtualizer = useVirtualizer({
+    count: filtered.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 72,
+    overscan: 5,
+  });
+
+  useEffect(() => {
+    if (activeConversationId && filtered.length > 0) {
+      const activeIndex = filtered.findIndex(
+        (c) => c.id === activeConversationId
+      );
+      if (activeIndex >= 0) {
+        rowVirtualizer.scrollToIndex(activeIndex, { align: 'auto' });
+      }
+    }
+  }, [activeConversationId, filtered, rowVirtualizer]);
+
   return (
     // w-full on mobile so the list occupies the whole viewport when it's
     // the single pane showing; fixed 320px on desktop where it shares the
     // row with the thread + contact sidebar.
-    <div className="border-border bg-card flex h-full w-full flex-col border-r lg:w-80">
+    <div className="border-border bg-card flex min-h-0 w-full flex-1 flex-col lg:w-[340px] lg:border-r">
       {/* Search + Filter */}
       <div className="border-border space-y-2 border-b p-3">
+        {/* Assignee Filter Tabs (Mine / Unassigned for agents; + All for managers) */}
+        <div
+          className={cn(
+            'bg-muted grid gap-1 rounded-lg p-1 text-xs',
+            isManager ? 'grid-cols-3' : 'grid-cols-2'
+          )}
+        >
+          <button
+            type="button"
+            onClick={() => setAssigneeFilter('mine')}
+            className={cn(
+              'flex min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-1 py-1.5 font-medium transition-all sm:gap-1.5 sm:px-1.5',
+              effectiveAssigneeFilter === 'mine'
+                ? 'bg-card text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            <span className="truncate">{t('tabMine')}</span>
+            <span
+              className={cn(
+                'py-0.2 shrink-0 rounded-full px-1.5 text-[10px] font-semibold',
+                effectiveAssigneeFilter === 'mine'
+                  ? 'bg-primary/10 text-primary'
+                  : 'bg-muted-foreground/15 text-muted-foreground'
+              )}
+            >
+              {counts.mine}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setAssigneeFilter('unassigned')}
+            className={cn(
+              'flex min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-1 py-1.5 font-medium transition-all sm:gap-1.5 sm:px-1.5',
+              effectiveAssigneeFilter === 'unassigned'
+                ? 'bg-card text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            <span>{t('tabUnassigned')}</span>
+            {counts.unassigned > 0 && (
+              <span
+                className={cn(
+                  'py-0.2 shrink-0 rounded-full px-1.5 text-[10px] font-semibold',
+                  effectiveAssigneeFilter === 'unassigned'
+                    ? 'bg-amber-500/15 text-amber-500'
+                    : 'bg-amber-500/20 text-amber-600 dark:text-amber-400'
+                )}
+              >
+                {counts.unassigned}
+              </span>
+            )}
+          </button>
+          {isManager && (
+            <button
+              type="button"
+              onClick={() => setAssigneeFilter('all')}
+              className={cn(
+                'flex min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-1 py-1.5 font-medium transition-all sm:gap-1.5 sm:px-1.5',
+                effectiveAssigneeFilter === 'all'
+                  ? 'bg-card text-foreground shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              <span className="truncate">{t('tabAll')}</span>
+              <span
+                className={cn(
+                  'py-0.2 shrink-0 rounded-full px-1.5 text-[10px] font-semibold',
+                  effectiveAssigneeFilter === 'all'
+                    ? 'bg-primary/10 text-primary'
+                    : 'bg-muted-foreground/15 text-muted-foreground'
+                )}
+              >
+                {counts.all}
+              </span>
+            </button>
+          )}
+        </div>
+
         <div className="relative">
           <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
           <Input
@@ -238,7 +492,7 @@ export function ConversationList({
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex scrollbar-none items-center gap-1 overflow-x-auto py-0.5">
           <DropdownMenu>
             <DropdownMenuTrigger className="text-muted-foreground hover:text-foreground hover:bg-muted inline-flex h-7 items-center justify-center gap-1 rounded-md px-2 text-xs">
               {activeFilter?.label ?? t('filterAll')}
@@ -307,48 +561,148 @@ export function ConversationList({
             </DropdownMenu>
           )}
 
-          {companies.length > 0 && (
+          {sources.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger
                 className={cn(
-                  'hover:bg-muted inline-flex h-7 max-w-40 items-center justify-center gap-1 rounded-md px-2 text-xs',
-                  selectedCompany
+                  'hover:bg-muted inline-flex h-7 max-w-36 items-center justify-center gap-1 rounded-md px-2 text-xs',
+                  selectedSource
                     ? 'text-primary'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
                 <span className="truncate">
-                  {selectedCompany ?? t('company')}
+                  {selectedSource ?? t('sourceFilter')}
                 </span>
                 <ChevronDown className="h-3 w-3 shrink-0" />
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="start"
-                className="border-border bg-popover max-h-64 w-56"
+                className="border-border bg-popover max-h-64 w-52"
               >
                 <DropdownMenuItem
-                  onClick={() => setSelectedCompany(null)}
+                  onClick={() => setSelectedSource(null)}
                   className={cn(
                     'text-sm',
-                    selectedCompany === null
+                    selectedSource === null
                       ? 'text-primary'
                       : 'text-popover-foreground'
                   )}
                 >
-                  {t('allCompanies')}
+                  {t('allSources')}
                 </DropdownMenuItem>
-                {companies.map((co) => (
+                {sources.map((src) => (
                   <DropdownMenuItem
-                    key={co}
-                    onClick={() => setSelectedCompany(co)}
+                    key={src}
+                    onClick={() => setSelectedSource(src)}
                     className={cn(
                       'text-sm',
-                      selectedCompany === co
+                      selectedSource === src
                         ? 'text-primary'
                         : 'text-popover-foreground'
                     )}
                   >
-                    <span className="truncate">{co}</span>
+                    <span className="truncate">{src}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+
+          {configurations.length > 0 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className={cn(
+                  'hover:bg-muted inline-flex h-7 max-w-32 items-center justify-center gap-1 rounded-md px-2 text-xs',
+                  selectedConfig
+                    ? 'text-primary'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                <span className="truncate">
+                  {selectedConfig ?? t('configFilter')}
+                </span>
+                <ChevronDown className="h-3 w-3 shrink-0" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                className="border-border bg-popover max-h-64 w-44"
+              >
+                <DropdownMenuItem
+                  onClick={() => setSelectedConfig(null)}
+                  className={cn(
+                    'text-sm',
+                    selectedConfig === null
+                      ? 'text-primary'
+                      : 'text-popover-foreground'
+                  )}
+                >
+                  {t('allConfigs')}
+                </DropdownMenuItem>
+                {configurations.map((cfg) => (
+                  <DropdownMenuItem
+                    key={cfg}
+                    onClick={() => setSelectedConfig(cfg)}
+                    className={cn(
+                      'text-sm',
+                      selectedConfig === cfg
+                        ? 'text-primary'
+                        : 'text-popover-foreground'
+                    )}
+                  >
+                    <span className="truncate">{cfg}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+
+          {hasBudgetData && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className={cn(
+                  'hover:bg-muted inline-flex h-7 max-w-36 items-center justify-center gap-1 rounded-md px-2 text-xs',
+                  selectedBudget
+                    ? 'text-primary'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                <span className="truncate">
+                  {selectedBudget
+                    ? t(`budget_${selectedBudget}`)
+                    : t('budgetFilter')}
+                </span>
+                <ChevronDown className="h-3 w-3 shrink-0" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                className="border-border bg-popover max-h-64 w-48"
+              >
+                <DropdownMenuItem
+                  onClick={() => setSelectedBudget(null)}
+                  className={cn(
+                    'text-sm',
+                    selectedBudget === null
+                      ? 'text-primary'
+                      : 'text-popover-foreground'
+                  )}
+                >
+                  {t('allBudgets')}
+                </DropdownMenuItem>
+                {(
+                  ['under_50l', '50l_1cr', '1cr_2cr', 'above_2cr'] as const
+                ).map((range) => (
+                  <DropdownMenuItem
+                    key={range}
+                    onClick={() => setSelectedBudget(range)}
+                    className={cn(
+                      'text-sm',
+                      selectedBudget === range
+                        ? 'text-primary'
+                        : 'text-popover-foreground'
+                    )}
+                  >
+                    {t(`budget_${range}`)}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
@@ -379,20 +733,42 @@ export function ConversationList({
                 </button>
               );
             })}
-            {selectedCompany && (
+            {selectedSource && (
               <button
-                onClick={() => setSelectedCompany(null)}
+                onClick={() => setSelectedSource(null)}
                 className="bg-muted text-foreground hover:bg-muted/70 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]"
               >
-                <span className="max-w-24 truncate">{selectedCompany}</span>
+                <span className="max-w-24 truncate">{selectedSource}</span>
+                <X className="h-3 w-3" />
+              </button>
+            )}
+            {selectedConfig && (
+              <button
+                onClick={() => setSelectedConfig(null)}
+                className="bg-muted text-foreground hover:bg-muted/70 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]"
+              >
+                <span className="max-w-24 truncate">{selectedConfig}</span>
+                <X className="h-3 w-3" />
+              </button>
+            )}
+            {selectedBudget && (
+              <button
+                onClick={() => setSelectedBudget(null)}
+                className="bg-muted text-foreground hover:bg-muted/70 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]"
+              >
+                <span className="max-w-28 truncate">
+                  {t(`budget_${selectedBudget}`)}
+                </span>
                 <X className="h-3 w-3" />
               </button>
             )}
             <button
+              type="button"
               onClick={clearContactFilters}
-              className="text-muted-foreground hover:text-foreground px-1 text-[11px]"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-red-200/60 bg-red-50 px-1.5 py-0.5 text-[11px] font-medium text-red-600 shadow-2xs transition-colors hover:border-red-300 hover:bg-red-100 hover:text-red-700 dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-400 dark:hover:border-red-800 dark:hover:bg-red-900/50 dark:hover:text-red-300"
             >
-              {t('clearAll')}
+              <X className="size-3" />
+              {t('clearAll')} ({activeFiltersCount})
             </button>
           </div>
         )}
@@ -400,11 +776,11 @@ export function ConversationList({
 
       {/* Conversation Items.
           `min-h-0` is load-bearing: a flex child defaults to
-          min-height:auto, so without it this ScrollArea grows to fit
+          min-height:auto, so without it this container grows to fit
           every conversation instead of shrinking to the remaining
           space — the list then overflows and gets clipped by the
           parent's overflow-hidden with no scrollbar (issue #229). */}
-      <ScrollArea className="min-h-0 flex-1">
+      <div ref={parentRef} className="min-h-0 flex-1 overflow-y-auto">
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <div className="border-primary h-5 w-5 animate-spin rounded-full border-2 border-t-transparent" />
@@ -416,19 +792,42 @@ export function ConversationList({
             </p>
           </div>
         ) : (
-          <div className="flex flex-col">
-            {filtered.map((conv) => (
-              <ConversationItem
-                key={conv.id}
-                conversation={conv}
-                isActive={conv.id === activeConversationId}
-                onSelect={handleSelect}
-                t={t}
-              />
-            ))}
+          <div
+            style={{
+              height: `${rowVirtualizer.getTotalSize()}px`,
+              width: '100%',
+              position: 'relative',
+            }}
+            className="pb-20 lg:pb-0"
+          >
+            {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+              const conv = filtered[virtualRow.index];
+              if (!conv) return null;
+              return (
+                <div
+                  key={conv.id}
+                  data-index={virtualRow.index}
+                  ref={rowVirtualizer.measureElement}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    transform: `translateY(${virtualRow.start}px)`,
+                  }}
+                >
+                  <ConversationItem
+                    conversation={conv}
+                    isActive={conv.id === activeConversationId}
+                    onSelect={handleSelect}
+                    t={t}
+                  />
+                </div>
+              );
+            })}
           </div>
         )}
-      </ScrollArea>
+      </div>
     </div>
   );
 }
@@ -488,15 +887,29 @@ function ConversationItem({
           <span className="text-foreground truncate text-sm font-medium">
             {displayName}
           </span>
-          <span className="text-muted-foreground shrink-0 text-[10px]">
-            {timeAgo}
-          </span>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {conversation.first_unanswered_at && (
+              <SlaBadge
+                firstUnansweredAt={conversation.first_unanswered_at}
+                className="h-4 px-1.5 py-0 text-[10px]"
+              />
+            )}
+            <span className="text-muted-foreground text-[10px]">{timeAgo}</span>
+          </div>
         </div>
         <div className="mt-0.5 flex items-center justify-between gap-2">
           <p className="text-muted-foreground truncate text-xs">
             {conversation.last_message_text || t('noMessagesYet')}
           </p>
           <div className="flex shrink-0 items-center gap-1.5">
+            {!conversation.assigned_agent_id && (
+              <span
+                className="py-0.2 rounded-sm bg-amber-500/10 px-1 text-[10px] font-medium text-amber-600 dark:text-amber-400"
+                title={t('tabUnassigned')}
+              >
+                {t('tabUnassigned')}
+              </span>
+            )}
             {conversation.unread_count > 0 && (
               <span className="bg-primary text-primary-foreground flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold">
                 {conversation.unread_count}

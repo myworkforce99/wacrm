@@ -1,7 +1,7 @@
 import { NextResponse, after } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption';
-import { getMediaUrl, downloadMedia } from '@/lib/whatsapp/meta-api';
+import { getMediaUrl } from '@/lib/whatsapp/meta-api';
 import { mirrorInboundMedia } from '@/lib/whatsapp/mirror-inbound-media';
 import { normalizePhone } from '@/lib/whatsapp/phone-utils';
 import {
@@ -14,6 +14,7 @@ import {
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe';
 import { reopenClosedConversation } from '@/lib/conversations/reopen';
 import { verifyMetaWebhookSignature } from '@/lib/whatsapp/webhook-signature';
+import { getPlatformMetaConfig } from '@/lib/platform/config';
 import { runAutomationsForTrigger } from '@/lib/automations/engine';
 import { dispatchInboundToFlows } from '@/lib/flows/engine';
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply';
@@ -233,8 +234,9 @@ export async function POST(request: Request) {
   // signed. request.json() would re-encode and break the signature.
   const rawBody = await request.text();
   const signature = request.headers.get('x-hub-signature-256');
+  const { appSecretRaw } = await getPlatformMetaConfig();
 
-  if (!verifyMetaWebhookSignature(rawBody, signature)) {
+  if (!verifyMetaWebhookSignature(rawBody, signature, appSecretRaw)) {
     // 401 (not 200) — we want Meta's delivery dashboard to show failures
     // loudly if a misconfiguration causes signatures to stop matching,
     // rather than silently eating events.
@@ -295,6 +297,25 @@ async function processWebhook(body: { entry?: WhatsAppWebhookEntry[] }) {
             wabaId: entry.id,
           },
           supabaseAdmin()
+        );
+        continue;
+      }
+
+      // Handle account_update and any other event types cleanly without throwing.
+      // Returns 200 (already sent by POST) and creates no messages or contacts.
+      if (change.field === 'account_update') {
+        const val = change.value as Record<string, unknown> | undefined;
+        console.log('[webhook] received account_update event:', {
+          wabaId: entry.id,
+          event: val?.event,
+          phone_number: val?.phone_number ? '***' : undefined,
+        });
+        continue;
+      }
+
+      if (change.field !== 'messages') {
+        console.log(
+          `[webhook] unhandled event field "${change.field}" for entry ${entry.id}`
         );
         continue;
       }
@@ -887,7 +908,7 @@ async function processMessage(
     sendPushToAccount(accountId, {
       title: 'New Lead',
       body: `${contactRecord.name} sent their first message!`,
-      url: `/conversations/${conversation.id}`,
+      url: `/inbox?c=${conversation.id}`,
     }).catch(console.error);
   }
 

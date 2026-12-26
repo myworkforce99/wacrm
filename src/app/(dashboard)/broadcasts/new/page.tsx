@@ -14,7 +14,7 @@ import {
   useBroadcastSending,
   AudienceConfig,
 } from '@/hooks/use-broadcast-sending';
-import { Check } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCan } from '@/hooks/use-can';
 
@@ -114,6 +114,10 @@ export default function NewBroadcastPage() {
       audience_filter: {
         type: audience.type,
         tagIds: audience.tagIds,
+        customField: audience.customField,
+        leadSegment: audience.leadSegment,
+        excludeTagIds: audience.excludeTagIds,
+        csvContacts: audience.csvContacts,
       },
       status: 'draft',
       total_recipients: 0,
@@ -132,6 +136,14 @@ export default function NewBroadcastPage() {
     router.push('/broadcasts');
   }
 
+  if (profileLoading || !canCreate) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="text-primary size-6 animate-spin" />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-3xl space-y-8">
       {/* Header */}
@@ -141,47 +153,57 @@ export default function NewBroadcastPage() {
       </div>
 
       {/* Step Indicator */}
-      <div className="flex items-center justify-between">
-        {steps.map((step, index) => {
-          const isActive = index === currentStep;
-          const isCompleted = index < currentStep;
+      <div className="space-y-2">
+        <div className="flex items-center justify-between px-1 sm:hidden">
+          <span className="text-primary text-xs font-semibold tracking-wider uppercase">
+            Step {currentStep + 1} of {steps.length}
+          </span>
+          <span className="text-foreground text-xs font-medium">
+            {t(`steps.${steps[currentStep].label}`)}
+          </span>
+        </div>
+        <div className="flex items-center justify-between">
+          {steps.map((step, index) => {
+            const isActive = index === currentStep;
+            const isCompleted = index < currentStep;
 
-          return (
-            <div key={step.key} className="flex flex-1 items-center">
-              <div className="flex items-center gap-2">
-                <div
-                  className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium transition-all ${
-                    isCompleted
-                      ? 'bg-primary text-primary-foreground'
-                      : isActive
-                        ? 'border-primary bg-primary/10 text-primary border-2'
-                        : 'border-border bg-muted text-muted-foreground border'
-                  }`}
-                >
-                  {isCompleted ? <Check className="h-4 w-4" /> : index + 1}
+            return (
+              <div key={step.key} className="flex flex-1 items-center">
+                <div className="flex items-center gap-2">
+                  <div
+                    className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium transition-all ${
+                      isCompleted
+                        ? 'bg-primary text-primary-foreground'
+                        : isActive
+                          ? 'border-primary bg-primary/10 text-primary border-2'
+                          : 'border-border bg-muted text-muted-foreground border'
+                    }`}
+                  >
+                    {isCompleted ? <Check className="h-4 w-4" /> : index + 1}
+                  </div>
+                  <span
+                    className={`hidden text-sm font-medium sm:block ${
+                      isActive
+                        ? 'text-foreground'
+                        : isCompleted
+                          ? 'text-primary'
+                          : 'text-muted-foreground'
+                    }`}
+                  >
+                    {t(`steps.${step.label}`)}
+                  </span>
                 </div>
-                <span
-                  className={`hidden text-sm font-medium sm:block ${
-                    isActive
-                      ? 'text-foreground'
-                      : isCompleted
-                        ? 'text-primary'
-                        : 'text-muted-foreground'
-                  }`}
-                >
-                  {t(`steps.${step.label}`)}
-                </span>
+                {index < steps.length - 1 && (
+                  <div
+                    className={`mx-3 h-px flex-1 ${
+                      index < currentStep ? 'bg-primary' : 'bg-muted'
+                    }`}
+                  />
+                )}
               </div>
-              {index < steps.length - 1 && (
-                <div
-                  className={`mx-3 h-px flex-1 ${
-                    index < currentStep ? 'bg-primary' : 'bg-muted'
-                  }`}
-                />
-              )}
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
 
       {/* Step Content */}

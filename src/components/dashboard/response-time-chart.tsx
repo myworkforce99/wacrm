@@ -1,10 +1,9 @@
 'use client';
 
-import { Clock } from 'lucide-react';
 import { DOW_SHORT_MON_FIRST } from '@/lib/dashboard/date-utils';
 import type { ResponseTimeSummary } from '@/lib/dashboard/types';
 import { BarChart } from '@/components/tremor/bar-chart';
-import { EmptyState } from './empty-state';
+import { IllustratedEmptyState } from '@/components/visuals';
 import { Skeleton } from './skeleton';
 
 interface ResponseTimeChartProps {
@@ -48,8 +47,8 @@ export function ResponseTimeChart({
 
   return (
     <section className="border-border bg-card rounded-xl border">
-      <header className="border-border flex items-center justify-between gap-3 border-b px-5 py-4">
-        <div>
+      <header className="border-border flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
+        <div className="min-w-0">
           <h2 className="text-foreground text-sm font-semibold">
             {t('title')}
           </h2>
@@ -57,9 +56,9 @@ export function ResponseTimeChart({
             {t('description')}
           </p>
         </div>
-        <div className="flex items-center gap-3 text-right text-xs">
+        <div className="flex flex-wrap items-center gap-3 text-right text-xs">
           {thresholdMinutes > 0 && (
-            <span className="rounded-full border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 font-medium text-rose-300 tabular-nums">
+            <span className="rounded-full border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 font-medium whitespace-nowrap text-rose-500 tabular-nums dark:text-rose-300">
               {t('target', { minutes: thresholdMinutes })}
             </span>
           )}
@@ -84,10 +83,10 @@ export function ResponseTimeChart({
         {loading || !data ? (
           <Skeleton className="h-[260px] w-full" />
         ) : !hasData ? (
-          <EmptyState
-            icon={Clock}
+          <IllustratedEmptyState
+            variant="response-time"
             title={t('noReplies')}
-            hint={t('noRepliesHint')}
+            description={t('noRepliesHint')}
           />
         ) : (
           <BarChart
@@ -99,7 +98,7 @@ export function ResponseTimeChart({
             colors={['violet']}
             valueFormatter={(value) => `${value.toFixed(1)}m`}
             showLegend={false}
-            yAxisWidth={48}
+            yAxisWidth={64}
             // Compact height so the chart sits well inside the card
             // without dominating the row alongside the donut + activity feed.
             className="h-[260px]"

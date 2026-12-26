@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useCan } from '@/hooks/use-can';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -73,6 +74,7 @@ export function InteractiveBuilder({
   showPreview = true,
 }: InteractiveBuilderProps) {
   const t = useTranslations('Interactive');
+  const canEditSettings = useCan('edit-settings');
   const [advanced, setAdvanced] = useState(false);
   const validation = validateInteractivePayload(value);
 
@@ -166,15 +168,17 @@ export function InteractiveBuilder({
             <ListEditor value={value} onChange={onChange} advanced={advanced} />
           )}
 
-          <label className="text-muted-foreground flex items-center gap-2 text-xs">
-            <input
-              type="checkbox"
-              checked={advanced}
-              onChange={(e) => setAdvanced(e.target.checked)}
-              className="accent-primary h-3.5 w-3.5"
-            />
-            {t('showIds')}
-          </label>
+          {canEditSettings && (
+            <label className="text-muted-foreground flex items-center gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={advanced}
+                onChange={(e) => setAdvanced(e.target.checked)}
+                className="accent-primary h-3.5 w-3.5"
+              />
+              {t('showIds')}
+            </label>
+          )}
 
           {!validation.ok && (
             <p className="text-xs text-red-400">{validation.error}</p>

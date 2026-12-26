@@ -1,13 +1,10 @@
 // ============================================================
 // Configuration — read once at startup from the environment.
 //
-// The server needs the URL of a wacrm instance and an API key.
-// Two opt-in flags decide whether write / broadcast tools are
-// registered at all: by default the server is READ-ONLY, so an
-// MCP client can never see a tool that mutates data or sends a
-// message unless the operator turns it on deliberately. The API
-// key's own scopes are still enforced server-side on top of this —
-// this is a second, client-side guard, not a replacement.
+// Supports `PROPFLOW_*` env vars (with legacy `WACRM_*` fallback).
+// By default the server is READ-ONLY, so an MCP client can never see
+// a tool that mutates data or sends a message unless the operator
+// turns it on deliberately.
 // ============================================================
 
 export interface Config {
@@ -24,17 +21,21 @@ function truthy(value: string | undefined): boolean {
 }
 
 export function loadConfig(): Config {
-  const baseUrlRaw = process.env.WACRM_BASE_URL?.trim();
-  const apiKey = process.env.WACRM_API_KEY?.trim();
+  const baseUrlRaw = (
+    process.env.PROPFLOW_BASE_URL || process.env.WACRM_BASE_URL
+  )?.trim();
+  const apiKey = (
+    process.env.PROPFLOW_API_KEY || process.env.WACRM_API_KEY
+  )?.trim();
 
   const missing: string[] = [];
-  if (!baseUrlRaw) missing.push('WACRM_BASE_URL');
-  if (!apiKey) missing.push('WACRM_API_KEY');
+  if (!baseUrlRaw) missing.push('PROPFLOW_BASE_URL');
+  if (!apiKey) missing.push('PROPFLOW_API_KEY');
   if (missing.length > 0) {
     throw new Error(
       `Missing required environment variable(s): ${missing.join(', ')}. ` +
-        `Set WACRM_BASE_URL to your instance URL (e.g. https://crm.example.com) ` +
-        `and WACRM_API_KEY to a key from Settings → API keys.`
+        `Set PROPFLOW_BASE_URL to your workspace URL (e.g. https://app.example.com) ` +
+        `and PROPFLOW_API_KEY to a Pro API key from Settings → Developer / API.`
     );
   }
 
@@ -42,16 +43,21 @@ export function loadConfig(): Config {
   const baseUrl = baseUrlRaw!.replace(/\/+$/, '');
   if (!/^https?:\/\//.test(baseUrl)) {
     throw new Error(
-      `WACRM_BASE_URL must start with http:// or https:// (got "${baseUrl}").`
+      `PROPFLOW_BASE_URL must start with http:// or https:// (got "${baseUrl}").`
     );
   }
 
-  const enableWrites = truthy(process.env.WACRM_ENABLE_WRITES);
-  const enableBroadcasts = truthy(process.env.WACRM_ENABLE_BROADCASTS);
+  const enableWrites = truthy(
+    process.env.PROPFLOW_ENABLE_WRITES ?? process.env.WACRM_ENABLE_WRITES
+  );
+  const enableBroadcasts = truthy(
+    process.env.PROPFLOW_ENABLE_BROADCASTS ??
+      process.env.WACRM_ENABLE_BROADCASTS
+  );
 
   if (enableBroadcasts && !enableWrites) {
     throw new Error(
-      'WACRM_ENABLE_BROADCASTS requires WACRM_ENABLE_WRITES to also be set.'
+      'PROPFLOW_ENABLE_BROADCASTS requires PROPFLOW_ENABLE_WRITES to also be set.'
     );
   }
 

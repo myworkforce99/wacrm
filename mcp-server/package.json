@@ -1,20 +1,15 @@
 {
-  "name": "wacrm-mcp",
-  "version": "0.1.1",
-  "mcpName": "io.github.ArnasDon/wacrm-mcp",
-  "description": "Model Context Protocol (MCP) server for wacrm — drive your self-hosted WhatsApp CRM from Claude, Cursor, and other MCP clients.",
+  "name": "propflow-mcp",
+  "version": "0.2.0",
+  "mcpName": "io.propflow/mcp",
+  "description": "Model Context Protocol (MCP) server for PropFlow Real Estate CRM — drive contacts, conversations, properties, site visits, and webhooks from Claude, Cursor, and other MCP clients.",
   "license": "MIT",
-  "author": "Arnas Donauskas",
-  "homepage": "https://github.com/ArnasDon/wacrm",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/ArnasDon/wacrm.git",
-    "directory": "mcp-server"
-  },
+  "author": "PropFlow",
   "keywords": [
     "mcp",
     "model-context-protocol",
-    "wacrm",
+    "propflow",
+    "real-estate",
     "whatsapp",
     "crm",
     "claude",
@@ -25,7 +20,7 @@
     "node": ">=20.0.0"
   },
   "bin": {
-    "wacrm-mcp": "./dist/index.js"
+    "propflow-mcp": "./dist/index.js"
   },
   "files": [
     "dist",

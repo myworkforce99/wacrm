@@ -19,6 +19,7 @@ import type { PostgrestError } from '@supabase/supabase-js';
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { isAccountRole } from '@/lib/auth/roles';
+import { recordAuditLog } from '@/lib/audit/log';
 import {
   checkRateLimit,
   rateLimitResponse,
@@ -119,6 +120,16 @@ export async function PATCH(
 
     if (error) return rpcErrorToResponse(error);
 
+    await recordAuditLog({
+      accountId: ctx.accountId,
+      actorUserId: ctx.userId,
+      action: 'member.role_changed',
+      entityType: 'member',
+      entityId: userId,
+      metadata: { new_role: role },
+      request,
+    });
+
     return NextResponse.json({ ok: true });
   } catch (err) {
     return toErrorResponse(err);
@@ -126,7 +137,7 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ userId: string }> }
 ) {
   try {
@@ -145,6 +156,15 @@ export async function DELETE(
     });
 
     if (error) return rpcErrorToResponse(error);
+
+    await recordAuditLog({
+      accountId: ctx.accountId,
+      actorUserId: ctx.userId,
+      action: 'member.removed',
+      entityType: 'member',
+      entityId: userId,
+      request,
+    });
 
     return NextResponse.json({ ok: true, newPersonalAccountId: data });
   } catch (err) {

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
+import { requireLiveFeature } from '@/lib/billing/catalog';
 import {
   checkRateLimit,
   rateLimitResponse,
@@ -30,7 +31,8 @@ type Params = { params: Promise<{ conversationId: string }> };
  */
 export async function POST(request: Request, { params }: Params) {
   try {
-    const { supabase, accountId, userId } = await requireRole('agent');
+    const { supabase, accountId, userId, account } = await requireRole('agent');
+    await requireLiveFeature(account, 'ai_auto_reply');
 
     // Reuse the send bucket: this is a cheap per-user inbox action and
     // toggling it in a tight loop has no legitimate use.

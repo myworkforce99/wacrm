@@ -1,11 +1,40 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
-import { formatCurrency, formatINR } from '@/lib/currency';
-import { MessageCircle, Phone, ArrowUpRight } from 'lucide-react';
+import { formatCurrency, formatINR, formatINRRange } from '@/lib/currency';
+import { formatTime } from '@/lib/date';
+import {
+  Users,
+  Calendar,
+  Zap,
+  Coins,
+  Trophy,
+  MessageSquare,
+  MessageCircle,
+  Phone,
+  Pencil,
+  RotateCw,
+  Building2,
+  CalendarCheck,
+  Car,
+  Sparkles,
+  CheckCircle2,
+  AlertTriangle,
+} from 'lucide-react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { toast } from 'sonner';
+
+import { Task } from '@/types';
 
 import {
   loadActivity,
@@ -13,32 +42,41 @@ import {
   loadMetrics,
   loadPipelineDonut,
   loadResponseTime,
+  loadSourceRoi,
   getFollowupsDueCount,
 } from '@/lib/dashboard/queries';
 import type {
   ActivityItem,
   ConversationsSeriesPoint,
+  DashboardScope,
   MetricsBundle,
   PipelineDonutData,
   ResponseTimeSummary,
+  SourceRoiRow,
 } from '@/lib/dashboard/types';
 
-import { PageHeader } from '@/components/layout/page-header';
+import { PageBanner, IllustratedEmptyState } from '@/components/visuals';
+import { useCan } from '@/hooks/use-can';
 import { SkeletonCard } from '@/components/dashboard/skeleton';
+import { MetricCard } from '@/components/dashboard/metric-card';
 import { TasksWidget } from '@/components/dashboard/tasks-widget';
 import { QuickActions } from '@/components/dashboard/quick-actions';
 import { ConversationsChart } from '@/components/dashboard/conversations-chart';
 import { PipelineDonut } from '@/components/dashboard/pipeline-donut';
+import { LeadSourceRoi } from '@/components/dashboard/lead-source-roi';
 import { ResponseTimeChart } from '@/components/dashboard/response-time-chart';
 import { ActivityFeed } from '@/components/dashboard/activity-feed';
-import { WhatsappSetupChecklist } from '@/components/onboarding/whatsapp-setup-checklist';
-import { TeamSetupChecklist } from '@/components/onboarding/team-setup-checklist';
+import { AgencyLaunchChecklist } from '@/components/onboarding/agency-launch-checklist';
 import { SourceBadge } from '@/components/ui/source-badge';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { avatarColorForName, initialsForName } from '@/lib/avatar-color';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
+import {
+  getAgentAssignedContactIds,
+  buildAgentContactFilter,
+} from '@/lib/contacts/agent-scoping';
 
 type RangeDays = 7 | 30 | 90;
 
@@ -49,23 +87,64 @@ interface DashboardLead {
   contact_tags?: { tags?: { name?: string } }[];
   lead_details?: {
     location_preference?: string;
+    budget_min?: number;
     budget_max?: number;
+    configuration_preference?: string[];
     source?: string;
-  }[];
-  deals?: { pipeline_stages?: { name?: string } }[];
+  } | null;
+  deals?: { status?: string; pipeline_stages?: { name?: string } }[];
 }
 
 interface DashboardVisit {
   id: string;
+  contact_id?: string | null;
+  property_id?: string | null;
   scheduled_at: string;
   status: string;
-  contacts?: { name?: string };
-  properties?: { title?: string };
+  pickup_required?: boolean;
+  pickup_location?: string | null;
+  contacts?: { name?: string; phone?: string };
+  properties?: { title?: string; location?: string };
 }
 
 export default function DashboardPage() {
+  return (
+    <Suspense fallback={null}>
+      <DashboardPageInner />
+    </Suspense>
+  );
+}
+
+function DashboardPageInner() {
   const t = useTranslations('Dashboard.page');
-  const { defaultCurrency, profile } = useAuth();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const {
+    defaultCurrency,
+    profile,
+    user,
+    loading: authLoading,
+    profileLoading,
+    canManageMembers: isManager,
+  } = useAuth();
+  const isViewOnly = useCan('view-only');
+  const canEditSettings = useCan('edit-settings');
+  const loadSeqRef = useRef(0);
+
+  const scope = useMemo<DashboardScope | undefined>(
+    () =>
+      !profileLoading && !isManager && user?.id
+        ? { agentUserId: user.id, profileId: profile?.id }
+        : undefined,
+    [profileLoading, isManager, user?.id, profile?.id]
+  );
+
+  useEffect(() => {
+    if (searchParams.get('notice') === 'team_admin_only') {
+      toast.info(t('teamAdminOnlyNotice'));
+      router.replace('/dashboard', { scroll: false });
+    }
+  }, [searchParams, router, t]);
 
   const [metrics, setMetrics] = useState<MetricsBundle | null>(null);
   const [metricsLoading, setMetricsLoading] = useState(true);
@@ -74,7 +153,6 @@ export default function DashboardPage() {
     count: number;
     overdue: number;
   } | null>(null);
-  const [followupsLoading, setFollowupsLoading] = useState(true);
 
   const [range, setRange] = useState<RangeDays>(30);
   const [series, setSeries] = useState<
@@ -103,73 +181,221 @@ export default function DashboardPage() {
   const [todayVisits, setTodayVisits] = useState<DashboardVisit[]>([]);
   const [todayVisitsLoading, setTodayVisitsLoading] = useState(true);
 
+  const [todayTasks, setTodayTasks] = useState<Task[]>([]);
+  const [todayTasksLoading, setTodayTasksLoading] = useState(true);
+
+  const [sourceRoi, setSourceRoi] = useState<SourceRoiRow[] | null>(null);
+  const [sourceRoiLoading, setSourceRoiLoading] = useState(true);
+
+  const [hotLeadsCount, setHotLeadsCount] = useState(0);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
   const loadAll = useCallback(() => {
+    // Wait until auth & profile role finish resolving so Owner/Admin accounts
+    // never flash agent-only queries on initial mount.
+    if (authLoading || profileLoading || !user?.id) return;
+
+    const seq = ++loadSeqRef.current;
+    const isStale = () => loadSeqRef.current !== seq;
     const db = createClient();
 
-    void loadMetrics(db)
-      .then((m) => setMetrics(m))
+    void loadMetrics(db, scope)
+      .then((m) => {
+        if (!isStale()) setMetrics(m);
+      })
       .catch((err) => console.error('[dashboard] metrics failed:', err))
-      .finally(() => setMetricsLoading(false));
-
-    void getFollowupsDueCount(db)
-      .then((f) => setFollowups(f))
-      .catch((err) => console.error('[dashboard] followups failed:', err))
-      .finally(() => setFollowupsLoading(false));
-
-    void loadConversationsSeries(db, 30)
-      .then((s) => setSeries((prev) => ({ ...prev, 30: s })))
-      .catch((err) => console.error('[dashboard] series failed:', err))
-      .finally(() => setSeriesLoading(false));
-
-    void loadPipelineDonut(db)
-      .then((p) => setPipeline(p))
-      .catch((err) => console.error('[dashboard] pipeline failed:', err))
-      .finally(() => setPipelineLoading(false));
-
-    void loadResponseTime(db)
-      .then((r) => setResponseTime(r))
-      .catch((err) => console.error('[dashboard] response time failed:', err))
-      .finally(() => setResponseTimeLoading(false));
-
-    void loadActivity(db, 50)
-      .then((a) => setActivity(a))
-      .catch((err) => console.error('[dashboard] activity failed:', err))
-      .finally(() => setActivityLoading(false));
-
-    void db
-      .from('contacts')
-      .select(
-        '*, lead_details(*), deals(status, pipeline_stages(name)), contact_tags(tags(name))'
-      )
-      .order('created_at', { ascending: false })
-      .limit(5)
-      .then(({ data, error }) => {
-        if (error) console.error('[dashboard] recent leads failed:', error);
-        else setRecentLeads(data || []);
-        setRecentLeadsLoading(false);
+      .finally(() => {
+        if (!isStale()) setMetricsLoading(false);
       });
 
+    void getFollowupsDueCount(db, scope)
+      .then((f) => {
+        if (!isStale()) setFollowups(f);
+      })
+      .catch((err) => console.error('[dashboard] followups failed:', err));
+
+    void loadConversationsSeries(db, 30, scope)
+      .then((s) => {
+        if (!isStale()) setSeries((prev) => ({ ...prev, 30: s }));
+      })
+      .catch((err) => console.error('[dashboard] series failed:', err))
+      .finally(() => {
+        if (!isStale()) setSeriesLoading(false);
+      });
+
+    void loadPipelineDonut(db, scope)
+      .then((p) => {
+        if (!isStale()) setPipeline(p);
+      })
+      .catch((err) => console.error('[dashboard] pipeline failed:', err))
+      .finally(() => {
+        if (!isStale()) setPipelineLoading(false);
+      });
+
+    void loadSourceRoi(db, scope)
+      .then((r) => {
+        if (!isStale()) setSourceRoi(r);
+      })
+      .catch((err) => console.error('[dashboard] source ROI failed:', err))
+      .finally(() => {
+        if (!isStale()) setSourceRoiLoading(false);
+      });
+
+    void loadResponseTime(db, scope)
+      .then((r) => {
+        if (!isStale()) setResponseTime(r);
+      })
+      .catch((err) => console.error('[dashboard] response time failed:', err))
+      .finally(() => {
+        if (!isStale()) setResponseTimeLoading(false);
+      });
+
+    void loadActivity(db, 50)
+      .then((a) => {
+        if (!isStale()) setActivity(a);
+      })
+      .catch((err) => console.error('[dashboard] activity failed:', err))
+      .finally(() => {
+        if (!isStale()) setActivityLoading(false);
+      });
+
+    // Hot leads count via tags lookup
+    void (async () => {
+      try {
+        const { data: tag } = await db
+          .from('tags')
+          .select('id')
+          .eq('name', 'hot-lead')
+          .maybeSingle();
+
+        if (tag?.id) {
+          const { count, error } = await db
+            .from('contact_tags')
+            .select('contact_id', { count: 'exact', head: true })
+            .eq('tag_id', tag.id);
+          if (!error && count !== null) setHotLeadsCount(count);
+        }
+      } catch (err) {
+        console.error('[dashboard] hot leads count error:', err);
+      }
+    })();
+
+    // Recent leads
+    void (async () => {
+      let recentLeadsQuery = db
+        .from('contacts')
+        .select(
+          '*, lead_details(*), deals(status, pipeline_stages!deals_stage_id_fkey(name)), contact_tags(tags(name))'
+        )
+        .order('created_at', { ascending: false })
+        .order('created_at', { referencedTable: 'deals', ascending: false })
+        .limit(6);
+
+      if (!isManager && user?.id) {
+        const assignedIds = await getAgentAssignedContactIds(
+          db,
+          user.id,
+          profile?.id
+        );
+        const filter = buildAgentContactFilter(
+          user.id,
+          profile?.id,
+          assignedIds
+        );
+        recentLeadsQuery = recentLeadsQuery.or(filter);
+      }
+
+      const { data, error } = await recentLeadsQuery;
+      if (error) console.error('[dashboard] recent leads failed:', error);
+      else setRecentLeads(data || []);
+      setRecentLeadsLoading(false);
+    })();
+
+    // Today's site visits
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
     const todayEnd = new Date();
     todayEnd.setHours(23, 59, 59, 999);
 
-    void db
-      .from('site_visits')
-      .select('*, contacts(name), properties(title)')
-      .gte('scheduled_at', todayStart.toISOString())
-      .lte('scheduled_at', todayEnd.toISOString())
-      .order('scheduled_at', { ascending: true })
-      .then(({ data, error }) => {
-        if (error) console.error('[dashboard] today visits failed:', error);
-        else setTodayVisits(data || []);
-        setTodayVisitsLoading(false);
-      });
-  }, []);
+    void (async () => {
+      const { data, error } = await db
+        .from('site_visits')
+        .select(
+          '*, contacts(name, phone, user_id), properties(title, location), tasks(id, assigned_to)'
+        )
+        .gte('scheduled_at', todayStart.toISOString())
+        .lte('scheduled_at', todayEnd.toISOString())
+        .order('scheduled_at', { ascending: true });
+
+      if (error) {
+        console.error('[dashboard] today visits failed:', error);
+      } else {
+        let visits =
+          (data as unknown as (DashboardVisit & {
+            contacts?: { name?: string; phone?: string; user_id?: string };
+            tasks?:
+              | { id: string; assigned_to?: string }
+              | { id: string; assigned_to?: string }[];
+          })[]) || [];
+
+        if (!isManager && user?.id) {
+          const assignedIds = await getAgentAssignedContactIds(
+            db,
+            user.id,
+            profile?.id
+          );
+          visits = visits.filter((v) => {
+            const task = Array.isArray(v.tasks) ? v.tasks[0] : v.tasks;
+            if (
+              task?.assigned_to === user.id ||
+              (profile?.id && task?.assigned_to === profile.id)
+            ) {
+              return true;
+            }
+            if (
+              v.contacts?.user_id === user.id ||
+              (profile?.id && v.contacts?.user_id === profile.id)
+            ) {
+              return true;
+            }
+            if (v.contact_id && assignedIds.includes(v.contact_id)) {
+              return true;
+            }
+            return false;
+          });
+        }
+        setTodayVisits(visits);
+      }
+      setTodayVisitsLoading(false);
+    })();
+
+    // Today's tasks (tasks.assigned_to stores auth.users.id, not profiles.id)
+    const tasksUrl =
+      !isManager && user?.id
+        ? `/api/tasks?due_today=true&assigned_to=${user.id}`
+        : '/api/tasks?due_today=true';
+
+    fetch(tasksUrl)
+      .then((r) => r.json())
+      .then((d) => {
+        setTodayTasks(d.tasks || []);
+      })
+      .catch((e) => console.error('[dashboard] tasks failed:', e))
+      .finally(() => setTodayTasksLoading(false));
+  }, [authLoading, profileLoading, isManager, user, profile, scope]);
 
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    loadAll();
+    setTimeout(() => {
+      setIsRefreshing(false);
+      toast.success(t('refresh'));
+    }, 600);
+  };
 
   const handleRangeChange = useCallback(
     (r: RangeDays) => {
@@ -177,186 +403,284 @@ export default function DashboardPage() {
       if (series[r] !== null) return;
       setSeriesLoading(true);
       const db = createClient();
-      loadConversationsSeries(db, r)
+      loadConversationsSeries(db, r, scope)
         .then((s) => setSeries((prev) => ({ ...prev, [r]: s })))
         .catch((err) => console.error('[dashboard] series failed:', err))
         .finally(() => setSeriesLoading(false));
     },
-    [series]
+    [series, scope]
   );
 
+  const handleVisitStatusChange = async (
+    visitId: string,
+    newStatus: 'completed' | 'no_show'
+  ) => {
+    // Optimistic update
+    setTodayVisits((prev) =>
+      prev.map((v) => (v.id === visitId ? { ...v, status: newStatus } : v))
+    );
+
+    const db = createClient();
+    const { error } = await db
+      .from('site_visits')
+      .update({ status: newStatus })
+      .eq('id', visitId);
+
+    if (error) {
+      console.error('Failed to update site visit:', error);
+      toast.error(t('visitUpdateFailed'));
+      loadAll();
+    } else {
+      toast.success(t('visitUpdated'));
+    }
+  };
+
   const firstName = profile?.full_name?.split(' ')[0] || '';
-  const hotLeadsCount = 3; // Mocked for UI, ideally from query
+  const currentHour = new Date().getHours();
+  const greetingText =
+    currentHour < 12
+      ? t('greeting')
+      : currentHour < 17
+        ? t('greetingAfternoon')
+        : t('greetingEvening');
+
+  // Compute completed & upcoming visits count for today
+  const completedVisitsCount = todayVisits.filter(
+    (v) => v.status === 'completed'
+  ).length;
+  const upcomingVisitsCount = todayVisits.filter(
+    (v) => v.status === 'pending' || v.status === 'confirmed'
+  ).length;
 
   return (
     <div className="space-y-6">
-      <WhatsappSetupChecklist />
-      <TeamSetupChecklist />
+      <AgencyLaunchChecklist onSampleDataChanged={loadAll} />
 
-      <PageHeader
-        title={t('greeting') + `, ${firstName} 👋`}
-        subtitle={
-          <span>
-            Here&apos;s your pipeline today.{' '}
-            <Link
-              href="/contacts?tag=hot-lead"
-              className="text-primary font-medium underline-offset-2 hover:underline"
-            >
-              {t('hotLeadsNotice', { count: hotLeadsCount })}
-            </Link>
+      <PageBanner
+        variant="dashboard-welcome"
+        title={
+          <h1 className="text-foreground text-2xl font-semibold">
+            <span className="flex flex-wrap items-center gap-2.5">
+              <span>
+                {greetingText + (firstName ? `, ${firstName}` : '')} 👋
+              </span>
+              <span
+                className={cn(
+                  'rounded-full px-2.5 py-0.5 text-xs font-semibold tracking-wide uppercase',
+                  isManager
+                    ? 'border-primary/30 bg-primary/10 text-primary border'
+                    : 'border-muted bg-muted/60 text-muted-foreground border'
+                )}
+              >
+                {isManager ? t('teamView') : t('agentView')}
+              </span>
+            </span>
+          </h1>
+        }
+        description={
+          <span className="inline-flex flex-wrap items-center gap-1.5">
+            {t('pipelineSubtitlePrefix')}{' '}
+            {hotLeadsCount > 0 ? (
+              <Link
+                href="/contacts?tag=hot-lead"
+                className="text-primary hover:text-primary/80 inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                <span>{t('hotLeadsNotice', { count: hotLeadsCount })}</span>
+              </Link>
+            ) : null}
           </span>
+        }
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            {!metricsLoading && metrics && (
+              <Link
+                href={canEditSettings ? '/settings?tab=whatsapp' : '/inbox'}
+                className={cn(
+                  'inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors',
+                  metrics.whatsappConnected && metrics.whatsappFailed24h === 0
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300'
+                    : 'border-amber-500/30 bg-amber-500/10 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300'
+                )}
+              >
+                {metrics.whatsappConnected &&
+                metrics.whatsappFailed24h === 0 ? (
+                  <CheckCircle2 className="size-3.5 shrink-0" />
+                ) : (
+                  <AlertTriangle className="size-3.5 shrink-0" />
+                )}
+                <span>
+                  {metrics.whatsappConnected
+                    ? metrics.whatsappFailed24h > 0
+                      ? t('whatsappFailedCount', {
+                          count: metrics.whatsappFailed24h,
+                        })
+                      : t('whatsappHealthConnected')
+                    : t('whatsappHealthDisconnected')}
+                </span>
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={handleRefresh}
+              title={t('refresh')}
+              aria-label={t('refresh')}
+              className="text-muted-foreground hover:bg-muted hover:text-foreground border-border bg-card inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors motion-reduce:transition-none"
+            >
+              <RotateCw
+                className={cn(
+                  'h-3.5 w-3.5',
+                  isRefreshing && 'text-primary animate-spin'
+                )}
+              />
+              <span className="hidden sm:inline">{t('refresh')}</span>
+            </button>
+          </div>
         }
       />
 
-      {/* Quick actions */}
+      {/* Quick actions bar */}
       <QuickActions />
 
-      {/* Stat cards */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {/* Situational Awareness KPI Strip */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
         {metricsLoading ? (
-          Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)
+          Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)
         ) : (
           <>
-            <div className="border-border bg-card rounded-xl border p-5 shadow-sm">
-              <div className="mb-3 text-2xl">👥</div>
-              <div className="text-foreground text-3xl font-bold">
-                {metrics?.activeConversations.current ?? 0}
-              </div>
-              <div className="text-muted-foreground mt-1 text-sm">
-                Active Leads
-              </div>
-              <div className="mt-2 text-xs font-medium text-green-600">
-                +
-                {(metrics?.activeConversations.current ?? 0) -
-                  (metrics?.activeConversations.previous ?? 0)}{' '}
-                today
-              </div>
-            </div>
+            <MetricCard
+              title={t('activeLeads')}
+              value={String(metrics?.activeConversations.current ?? 0)}
+              icon={Users}
+              iconBgClassName="bg-blue-500/10 text-blue-600 dark:text-blue-400"
+              backdropMotif="active-leads"
+              href="/contacts"
+              subtitle={t('activeConversationsSubtitle', {
+                count: metrics?.activeConversations.current ?? 0,
+              })}
+            />
 
-            <div className="border-border bg-card rounded-xl border p-5 shadow-sm">
-              <div className="mb-3 text-2xl">📅</div>
-              <div className="text-foreground text-3xl font-bold">
-                {todayVisits.length}
-              </div>
-              <div className="text-muted-foreground mt-1 text-sm">
-                Site Visits Today
-              </div>
-              <div className="mt-2 text-xs font-medium text-green-600">
-                All confirmed
-              </div>
-            </div>
+            <MetricCard
+              title={t('siteVisitsToday')}
+              value={String(todayVisits.length)}
+              icon={Calendar}
+              iconBgClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+              backdropMotif="site-visits"
+              href="/site-visits"
+              subtitle={
+                todayVisits.length > 0
+                  ? t('siteVisitsSubtitle', {
+                      completed: completedVisitsCount,
+                      scheduled: upcomingVisitsCount,
+                    })
+                  : t('noVisitsToday')
+              }
+            />
 
-            <div className="border-border bg-card rounded-xl border p-5 shadow-sm">
-              <div className="mb-3 text-2xl">⚡</div>
-              <div className="text-foreground text-3xl font-bold">
-                {followups?.count ?? 0}
-              </div>
-              <div className="text-muted-foreground mt-1 text-sm">
-                Follow-ups Due
-              </div>
-              <div
-                className={cn(
-                  'mt-2 text-xs font-medium',
-                  (followups?.overdue ?? 0) > 0
-                    ? 'text-red-500'
-                    : 'text-green-600'
-                )}
-              >
-                {(followups?.overdue ?? 0) > 0
-                  ? `${followups?.overdue} overdue`
-                  : 'All caught up'}
-              </div>
-            </div>
+            <MetricCard
+              title={t('actionItems')}
+              value={String(followups?.count ?? 0)}
+              icon={Zap}
+              iconBgClassName={
+                (followups?.overdue ?? 0) > 0
+                  ? 'bg-red-500/10 text-red-600 dark:text-red-400'
+                  : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+              }
+              backdropMotif="action-items"
+              href="/contacts"
+              subtitle={
+                (followups?.overdue ?? 0) > 0
+                  ? t('overdueCount', { count: followups?.overdue ?? 0 })
+                  : t('allCaughtUp')
+              }
+              subtitleClassName={
+                (followups?.overdue ?? 0) > 0
+                  ? 'text-red-500 font-medium'
+                  : 'text-emerald-600 dark:text-emerald-400 font-medium'
+              }
+            />
 
-            <div className="border-border bg-card rounded-xl border p-5 shadow-sm">
-              <div className="mb-3 text-2xl">👤</div>
-              <div className="text-foreground text-3xl font-bold">
-                {metrics?.newContactsToday.current ?? 0}
-              </div>
-              <div className="text-muted-foreground mt-1 text-sm">
-                {t('newContactsToday')}
-              </div>
-              <div
-                className={cn(
-                  'mt-2 text-xs font-medium',
-                  (metrics?.newContactsToday.current ?? 0) -
-                    (metrics?.newContactsToday.previous ?? 0) >=
-                    0
-                    ? 'text-green-600'
-                    : 'text-red-500'
-                )}
-              >
-                {(metrics?.newContactsToday.current ?? 0) -
-                  (metrics?.newContactsToday.previous ?? 0) >=
-                0
-                  ? '+'
-                  : ''}
-                {(metrics?.newContactsToday.current ?? 0) -
-                  (metrics?.newContactsToday.previous ?? 0)}{' '}
-                vs yesterday
-              </div>
-            </div>
+            <MetricCard
+              title={t('openDealsValue')}
+              value={
+                defaultCurrency === 'INR'
+                  ? formatINR(metrics?.openDealsValue ?? 0)
+                  : formatCurrency(
+                      metrics?.openDealsValue ?? 0,
+                      defaultCurrency
+                    )
+              }
+              icon={Coins}
+              iconBgClassName="bg-purple-500/10 text-purple-600 dark:text-purple-400"
+              backdropMotif="open-deals"
+              href="/pipelines"
+              subtitle={t('openDeals', { count: metrics?.openDealsCount ?? 0 })}
+            />
 
-            <div className="border-border bg-card rounded-xl border p-5 shadow-sm">
-              <div className="mb-3 text-2xl">💰</div>
-              <div className="text-foreground text-3xl font-bold">
-                {metrics?.openDealsValue
-                  ? defaultCurrency === 'INR'
-                    ? formatINR(metrics.openDealsValue)
-                    : formatCurrency(metrics.openDealsValue, defaultCurrency)
-                  : 0}
-              </div>
-              <div className="text-muted-foreground mt-1 text-sm">
-                {t('openDealsValue')}
-              </div>
-              <div className="text-muted-foreground mt-2 text-xs font-medium">
-                {t('openDeals', { count: metrics?.openDealsCount ?? 0 })}
-              </div>
-            </div>
+            <MetricCard
+              title={t('wonDealsThisMonth')}
+              value={
+                defaultCurrency === 'INR'
+                  ? formatINR(metrics?.wonDealsValue30d ?? 0)
+                  : formatCurrency(
+                      metrics?.wonDealsValue30d ?? 0,
+                      defaultCurrency
+                    )
+              }
+              icon={Trophy}
+              iconBgClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+              backdropMotif="open-deals"
+              href="/pipelines"
+              subtitle={t('wonDealsSubtitle', {
+                count: metrics?.wonDealsCount30d ?? 0,
+                lost: metrics?.lostDealsCount30d ?? 0,
+              })}
+              subtitleClassName={
+                (metrics?.wonDealsCount30d ?? 0) > 0
+                  ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+                  : undefined
+              }
+            />
 
-            <div className="border-border bg-card rounded-xl border p-5 shadow-sm">
-              <div className="mb-3 text-2xl">📤</div>
-              <div className="text-foreground text-3xl font-bold">
-                {metrics?.messagesSentToday.current ?? 0}
-              </div>
-              <div className="text-muted-foreground mt-1 text-sm">
-                {t('messagesSentToday')}
-              </div>
-              <div
-                className={cn(
-                  'mt-2 text-xs font-medium',
+            <MetricCard
+              title={t('messagesSentToday')}
+              value={String(metrics?.messagesSentToday.current ?? 0)}
+              icon={MessageSquare}
+              iconBgClassName="bg-teal-500/10 text-teal-600 dark:text-teal-400"
+              backdropMotif="messages-sent"
+              href="/inbox"
+              delta={{
+                sign:
+                  (metrics?.messagesSentToday.current ?? 0) -
+                  (metrics?.messagesSentToday.previous ?? 0),
+                label: `${
                   (metrics?.messagesSentToday.current ?? 0) -
                     (metrics?.messagesSentToday.previous ?? 0) >=
-                    0
-                    ? 'text-green-600'
-                    : 'text-red-500'
-                )}
-              >
-                {(metrics?.messagesSentToday.current ?? 0) -
-                  (metrics?.messagesSentToday.previous ?? 0) >=
-                0
-                  ? '+'
-                  : ''}
-                {(metrics?.messagesSentToday.current ?? 0) -
-                  (metrics?.messagesSentToday.previous ?? 0)}{' '}
-                vs yesterday
-              </div>
-            </div>
+                  0
+                    ? '+'
+                    : ''
+                }${(metrics?.messagesSentToday.current ?? 0) - (metrics?.messagesSentToday.previous ?? 0)} ${t('vsYesterday')}`,
+              }}
+            />
           </>
         )}
       </div>
 
-      {/* Two-column layout */}
+      {/* Main operational view: Recent Leads & Visits/Tasks */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Recent Leads Widget */}
         <div className="flex min-h-0 flex-col lg:col-span-2">
-          <div className="border-border bg-card flex-1 rounded-xl border p-5 shadow-sm">
+          <div className="border-border bg-card flex-1 rounded-xl border p-4 shadow-sm sm:p-5">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-foreground text-lg font-semibold">
-                {t('recentLeads')}
-              </h3>
+              <div className="flex items-center gap-2">
+                <Users className="text-primary h-4 w-4" />
+                <h3 className="text-foreground text-sm font-semibold sm:text-base">
+                  {t('recentLeads')}
+                </h3>
+              </div>
               <Link
                 href="/contacts"
-                className="text-primary text-sm font-medium hover:underline"
+                className="text-primary hover:text-primary/80 text-xs font-medium hover:underline sm:text-sm"
               >
                 {t('viewAll')}
               </Link>
@@ -364,77 +688,132 @@ export default function DashboardPage() {
 
             <div className="flex flex-col">
               {recentLeadsLoading ? (
-                <div className="text-muted-foreground py-8 text-center text-sm">
-                  Loading...
+                <div className="space-y-3 py-4">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className="border-border flex items-center gap-3 border-b py-3 last:border-0"
+                    >
+                      <div className="bg-muted h-9 w-9 animate-pulse rounded-full" />
+                      <div className="flex-1 space-y-1.5">
+                        <div className="bg-muted h-4 w-1/3 animate-pulse rounded" />
+                        <div className="bg-muted h-3 w-1/2 animate-pulse rounded" />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               ) : recentLeads.length === 0 ? (
-                <div className="text-muted-foreground py-8 text-center text-sm">
-                  No recent leads.
+                <div className="text-muted-foreground flex flex-col items-center justify-center py-10 text-center">
+                  <Users className="text-muted-foreground/40 mb-2 h-8 w-8" />
+                  <p className="text-sm font-medium">{t('noRecentLeads')}</p>
+                  <p className="text-muted-foreground/80 mt-1 max-w-sm text-xs">
+                    {t('noRecentLeadsHint')}
+                  </p>
+                  <Link
+                    href="/contacts"
+                    className="text-primary mt-3 text-xs font-semibold hover:underline"
+                  >
+                    {t('addLead')}
+                  </Link>
                 </div>
               ) : (
                 recentLeads.map((lead) => {
                   const isHot = lead.contact_tags?.some(
-                    (t) => t.tags?.name === 'hot-lead'
+                    (tagItem) => tagItem.tags?.name === 'hot-lead'
                   );
                   const location =
-                    lead.lead_details?.[0]?.location_preference ||
-                    'No location';
-                  const budget = lead.lead_details?.[0]?.budget_max
-                    ? defaultCurrency === 'INR'
-                      ? formatINR(lead.lead_details[0].budget_max)
-                      : formatCurrency(
-                          lead.lead_details[0].budget_max,
-                          defaultCurrency
-                        )
-                    : 'No budget';
-                  const source = lead.lead_details?.[0]?.source || 'manual';
+                    lead.lead_details?.location_preference || t('noLocation');
+
+                  const min = lead.lead_details?.budget_min;
+                  const max = lead.lead_details?.budget_max;
+                  const budgetFormatted =
+                    defaultCurrency === 'INR'
+                      ? formatINRRange(min, max)
+                      : !min && !max
+                        ? t('noBudget')
+                        : min && !max
+                          ? formatCurrency(min, defaultCurrency)
+                          : !min && max
+                            ? formatCurrency(max, defaultCurrency)
+                            : `${formatCurrency(min as number, defaultCurrency)} - ${formatCurrency(max as number, defaultCurrency)}`;
+
+                  const source = lead.lead_details?.source || 'manual';
                   const stageName =
                     lead.deals?.[0]?.pipeline_stages?.name || 'New';
+                  const configs = lead.lead_details?.configuration_preference;
 
                   return (
                     <div
                       key={lead.id}
-                      className="border-border flex items-center gap-3 border-b py-3 last:border-0"
+                      className="border-border hover:bg-muted/30 -mx-2 flex flex-col gap-3 rounded-lg border-b p-3 transition-colors last:border-0 sm:mx-0 sm:flex-row sm:items-center"
                     >
-                      <Avatar className="h-9 w-9 shrink-0">
-                        <AvatarFallback
-                          className="text-sm font-medium text-white"
-                          style={{ background: avatarColorForName(lead.name) }}
-                        >
-                          {initialsForName(lead.name)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-foreground truncate text-sm font-medium">
-                            {lead.name || 'Unknown'}
-                          </span>
-                          {isHot && (
-                            <span className="rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-600 uppercase">
-                              HOT
-                            </span>
-                          )}
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <Avatar className="h-9 w-9 shrink-0">
+                          <AvatarFallback
+                            className="text-sm font-medium text-white"
+                            style={{
+                              background: avatarColorForName(lead.name),
+                            }}
+                          >
+                            {initialsForName(lead.name)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Link
+                              href={`/contacts?contactId=${lead.id}`}
+                              className="text-foreground hover:text-primary truncate text-sm font-semibold hover:underline"
+                            >
+                              {lead.name || 'Unknown'}
+                            </Link>
+                            {isHot && (
+                              <span className="rounded-full border border-red-500/30 bg-red-500/10 px-1.5 py-0.5 text-[9px] font-bold text-red-600 uppercase dark:text-red-400">
+                                {t('hotBadge')}
+                              </span>
+                            )}
+                            {configs && configs.length > 0 && (
+                              <span className="bg-secondary text-secondary-foreground rounded px-1.5 py-0.5 text-[10px] font-medium">
+                                {configs.join(', ')}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-muted-foreground mt-0.5 truncate text-xs">
+                            {location} · {budgetFormatted}
+                          </p>
                         </div>
-                        <p className="text-muted-foreground truncate text-xs">
-                          {location} · {budget}
-                        </p>
                       </div>
-                      <div className="hidden shrink-0 sm:block">
-                        <SourceBadge source={source} />
-                      </div>
-                      <div className="ml-2 hidden shrink-0 sm:block">
-                        <StatusBadge status={stageName} />
-                      </div>
-                      <div className="ml-auto flex items-center gap-1.5 pl-2">
-                        <Link
-                          href={`/inbox?contact=${lead.id}`}
-                          className="hover:bg-muted text-muted-foreground hover:text-foreground rounded-lg p-1.5"
-                        >
-                          <MessageCircle className="size-4" />
-                        </Link>
-                        <button className="hover:bg-muted text-muted-foreground hover:text-foreground rounded-lg p-1.5">
-                          <Phone className="size-4" />
-                        </button>
+
+                      <div className="border-border/40 flex shrink-0 items-center justify-between gap-2 border-t pt-1 sm:justify-end sm:border-t-0 sm:pt-0">
+                        <div className="flex items-center gap-1.5">
+                          <SourceBadge source={source} />
+                          <StatusBadge status={stageName} />
+                        </div>
+
+                        <div className="flex items-center gap-1 pl-2">
+                          {lead.phone && (
+                            <a
+                              href={`tel:${lead.phone}`}
+                              title={t('call')}
+                              className="hover:bg-muted text-muted-foreground rounded-lg p-1.5 transition-colors hover:text-emerald-600"
+                            >
+                              <Phone className="h-4 w-4" />
+                            </a>
+                          )}
+                          <Link
+                            href={`/inbox?contactId=${lead.id}`}
+                            title={t('chat')}
+                            className="hover:bg-muted text-muted-foreground hover:text-primary rounded-lg p-1.5 transition-colors"
+                          >
+                            <MessageCircle className="h-4 w-4" />
+                          </Link>
+                          <Link
+                            href={`/contacts?contactId=${lead.id}`}
+                            title="Edit Contact"
+                            className="hover:bg-muted text-muted-foreground hover:text-foreground rounded-lg p-1.5 transition-colors"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Link>
+                        </div>
                       </div>
                     </div>
                   );
@@ -444,54 +823,120 @@ export default function DashboardPage() {
           </div>
         </div>
 
+        {/* Right column: Today's Visits & Tasks */}
         <div className="flex flex-col gap-6 lg:col-span-1">
-          <div className="border-border bg-card rounded-xl border p-5 shadow-sm">
+          {/* Today's Visits Widget */}
+          <div className="border-border bg-card rounded-xl border p-4 shadow-sm sm:p-5">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-foreground text-sm font-semibold">
-                {t('todayVisits')}
-              </h3>
-              <span className="text-primary bg-primary/10 rounded-full px-2 py-0.5 text-xs font-medium">
-                {todayVisits.length}{' '}
-                {t('todayVisits').split(' ')[0].toLowerCase()}
-              </span>
+              <div className="flex items-center gap-2">
+                <CalendarCheck className="h-4 w-4 text-emerald-500" />
+                <h3 className="text-foreground text-sm font-semibold">
+                  {t('todayVisits')}
+                </h3>
+              </div>
+              <Link
+                href="/site-visits"
+                className="text-primary hover:text-primary/80 text-xs font-medium hover:underline"
+              >
+                {t('viewAll')}
+              </Link>
             </div>
-            <div className="flex flex-col">
+
+            <div className="flex flex-col space-y-3">
               {todayVisitsLoading ? (
-                <div className="text-muted-foreground py-4 text-center text-sm">
-                  Loading...
+                <div className="text-muted-foreground py-6 text-center text-xs">
+                  Loading visits...
                 </div>
               ) : todayVisits.length === 0 ? (
-                <div className="text-muted-foreground py-4 text-center text-sm">
-                  No visits scheduled today.
-                </div>
+                <IllustratedEmptyState
+                  variant="todays-visits"
+                  title={t('noVisitsToday')}
+                  action={
+                    !isViewOnly
+                      ? {
+                          label: `+ ${t('scheduleVisit')}`,
+                          href: '/site-visits',
+                        }
+                      : undefined
+                  }
+                  className="min-h-40 py-4"
+                />
               ) : (
                 todayVisits.map((v) => {
-                  const time = new Date(v.scheduled_at).toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  });
+                  const time = formatTime(v.scheduled_at);
+                  const isActionable =
+                    v.status === 'pending' || v.status === 'confirmed';
+
                   return (
                     <div
                       key={v.id}
-                      className="border-border flex items-center gap-3 border-b py-3 last:border-0"
+                      className="border-border hover:bg-muted/30 -mx-1 flex flex-col gap-2 rounded-lg border-b p-2.5 transition-colors last:border-0 sm:mx-0"
                     >
-                      <div className="bg-primary/10 min-w-[56px] shrink-0 rounded-lg px-2 py-1.5 text-center">
-                        <div className="text-primary text-[9px] font-bold uppercase">
-                          TODAY
+                      <div className="flex items-center gap-3">
+                        <div className="bg-primary/10 border-primary/20 min-w-[54px] shrink-0 rounded-lg border px-2 py-1 text-center">
+                          <div className="text-primary text-[8px] font-bold tracking-wider uppercase">
+                            {t('today')}
+                          </div>
+                          <div className="text-primary text-xs font-bold tabular-nums">
+                            {time}
+                          </div>
                         </div>
-                        <div className="text-primary text-xs font-bold">
-                          {time}
+
+                        <div className="min-w-0 flex-1">
+                          <Link
+                            href={
+                              v.contact_id
+                                ? `/contacts?contactId=${v.contact_id}`
+                                : '/site-visits'
+                            }
+                            className="text-foreground hover:text-primary block truncate text-xs font-semibold hover:underline sm:text-sm"
+                          >
+                            {v.contacts?.name || 'Client'}
+                          </Link>
+                          <p className="text-muted-foreground mt-0.5 flex items-center gap-1 truncate text-xs">
+                            <Building2 className="text-muted-foreground h-3 w-3 shrink-0" />
+                            <span>
+                              {v.properties?.title || 'Property visit'}
+                            </span>
+                          </p>
+                        </div>
+
+                        <div className="shrink-0">
+                          <StatusBadge status={v.status} />
                         </div>
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-foreground truncate text-sm font-medium">
-                          {v.contacts?.name || 'Unknown'}
-                        </p>
-                        <p className="text-muted-foreground truncate text-xs">
-                          📍 {v.properties?.title || 'No property'}
-                        </p>
-                      </div>
-                      <StatusBadge status={v.status} />
+
+                      {v.pickup_required && (
+                        <div className="flex items-center gap-1.5 rounded bg-amber-500/10 px-2 py-1 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                          <Car className="h-3 w-3" />
+                          <span className="truncate">
+                            {t('pickup', {
+                              location: v.pickup_location || 'Requested',
+                            })}
+                          </span>
+                        </div>
+                      )}
+
+                      {isActionable && (
+                        <div className="mt-1 flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() =>
+                              handleVisitStatusChange(v.id, 'completed')
+                            }
+                            className="cursor-pointer rounded border border-green-500/30 bg-green-500/10 px-2 py-0.5 text-[11px] font-semibold text-green-700 transition-colors hover:bg-green-500/20 dark:text-green-300"
+                          >
+                            {t('completeVisit')}
+                          </button>
+                          <button
+                            onClick={() =>
+                              handleVisitStatusChange(v.id, 'no_show')
+                            }
+                            className="cursor-pointer rounded border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[11px] font-semibold text-red-700 transition-colors hover:bg-red-500/20 dark:text-red-300"
+                          >
+                            {t('noShowVisit')}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   );
                 })
@@ -499,20 +944,27 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="border-border bg-card flex min-h-[300px] flex-1 flex-col rounded-xl border shadow-sm">
-            <TasksWidget />
+          {/* Today's Tasks Widget */}
+          <div
+            id="tasks"
+            className="border-border bg-card flex min-h-[300px] flex-1 flex-col rounded-xl border shadow-sm"
+          >
+            <TasksWidget
+              initialTasks={todayTasks}
+              initialLoading={todayTasksLoading}
+            />
           </div>
         </div>
       </div>
 
-      {/* Charts row */}
+      {/* Pipeline & Lead Source ROI Row */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <div className="h-full lg:col-span-3">
-          <ConversationsChart
-            series={series}
-            loading={seriesLoading}
-            range={range}
-            onRangeChange={handleRangeChange}
+          <LeadSourceRoi
+            rows={sourceRoi}
+            loading={sourceRoiLoading}
+            currency={defaultCurrency}
+            canManageIntegrations={canEditSettings}
           />
         </div>
         <div className="h-full lg:col-span-2">
@@ -524,10 +976,25 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Response time */}
-      <ResponseTimeChart data={responseTime} loading={responseTimeLoading} />
+      {/* Messaging & SLA Analytics Row */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+        <div className="h-full lg:col-span-3">
+          <ConversationsChart
+            series={series}
+            loading={seriesLoading}
+            range={range}
+            onRangeChange={handleRangeChange}
+          />
+        </div>
+        <div className="h-full lg:col-span-2">
+          <ResponseTimeChart
+            data={responseTime}
+            loading={responseTimeLoading}
+          />
+        </div>
+      </div>
 
-      {/* Activity feed */}
+      {/* Recent activity feed */}
       <div className="grid grid-cols-1">
         <div className="flex min-h-0 flex-col">
           <ActivityFeed items={activity} loading={activityLoading} />

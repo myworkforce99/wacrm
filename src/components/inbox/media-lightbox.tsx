@@ -116,7 +116,7 @@ export function MediaLightbox({
   if (!item) return null;
 
   const authorLabel = item.fromCustomer ? contactLabel : t('you');
-  const timestamp = format(new Date(item.createdAt), 'MMM d, yyyy HH:mm');
+  const timestamp = format(new Date(item.createdAt), 'dd MMM yyyy, HH:mm');
 
   return (
     <Dialog

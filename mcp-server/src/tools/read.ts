@@ -23,7 +23,7 @@ export function registerReadTools(
     {
       title: 'Who am I',
       description:
-        'Verify the API key and show which wacrm account it is bound to and what scopes it carries. Call this first to discover what actions are possible.',
+        'Verify the API key and show which workspace it is bound to and what scopes it carries. Call this first to discover what actions are possible.',
       inputSchema: {},
       annotations: { ...READ_ONLY, title: 'Who am I' },
     },
@@ -158,5 +158,85 @@ export function registerReadTools(
       annotations: { ...READ_ONLY, title: 'Get broadcast status' },
     },
     handle(async ({ id }) => jsonResult(await client.getBroadcast(id)))
+  );
+
+  server.registerTool(
+    'list_properties',
+    {
+      title: 'List properties',
+      description:
+        'List real estate properties in the inventory, newest first. Paginated via cursor.',
+      inputSchema: {
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(100)
+          .optional()
+          .describe('Page size, 1–100 (default 50).'),
+        cursor: z.string().optional().describe('Opaque pagination cursor.'),
+      },
+      annotations: { ...READ_ONLY, title: 'List properties' },
+    },
+    handle(async (args) => jsonResult(await client.listProperties(args)))
+  );
+
+  server.registerTool(
+    'get_property',
+    {
+      title: 'Get property',
+      description: 'Read a single property listing by id.',
+      inputSchema: {
+        id: z.string().describe('Property id.'),
+      },
+      annotations: { ...READ_ONLY, title: 'Get property' },
+    },
+    handle(async ({ id }) => jsonResult(await client.getProperty(id)))
+  );
+
+  server.registerTool(
+    'list_site_visits',
+    {
+      title: 'List site visits',
+      description:
+        'List scheduled property site visits, newest first. Paginated via cursor.',
+      inputSchema: {
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(100)
+          .optional()
+          .describe('Page size, 1–100 (default 50).'),
+        cursor: z.string().optional().describe('Opaque pagination cursor.'),
+      },
+      annotations: { ...READ_ONLY, title: 'List site visits' },
+    },
+    handle(async (args) => jsonResult(await client.listSiteVisits(args)))
+  );
+
+  server.registerTool(
+    'get_site_visit',
+    {
+      title: 'Get site visit',
+      description: 'Read a single site visit by id.',
+      inputSchema: {
+        id: z.string().describe('Site visit id.'),
+      },
+      annotations: { ...READ_ONLY, title: 'Get site visit' },
+    },
+    handle(async ({ id }) => jsonResult(await client.getSiteVisit(id)))
+  );
+
+  server.registerTool(
+    'list_webhooks',
+    {
+      title: 'List webhooks',
+      description:
+        'List outbound webhook endpoints configured for the workspace (requires webhooks:manage scope).',
+      inputSchema: {},
+      annotations: { ...READ_ONLY, title: 'List webhooks' },
+    },
+    handle(async () => jsonResult(await client.listWebhooks()))
   );
 }

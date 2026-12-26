@@ -7,7 +7,7 @@ export default async function TeamPage() {
   try {
     await requireRole('admin');
   } catch {
-    redirect('/dashboard');
+    redirect('/dashboard?notice=team_admin_only');
   }
 
   return <TeamDashboardClient />;

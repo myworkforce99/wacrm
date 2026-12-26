@@ -1,14 +1,21 @@
 import { MetadataRoute } from 'next';
+import {
+  APP_BG_HEX,
+  APP_BRAND_HEX,
+  APP_DESCRIPTION,
+  APP_NAME,
+  APP_SHORT_NAME,
+} from '@/lib/brand';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'wacrm',
-    short_name: 'wacrm',
-    description: 'WhatsApp CRM for Real Estate',
+    name: APP_NAME,
+    short_name: APP_SHORT_NAME,
+    description: APP_DESCRIPTION,
     start_url: '/',
     display: 'standalone',
-    background_color: '#020617', // slate-950
-    theme_color: '#7c3aed', // primary (violet-600)
+    background_color: APP_BG_HEX,
+    theme_color: APP_BRAND_HEX,
     icons: [
       {
         src: '/icon-192x192.png',

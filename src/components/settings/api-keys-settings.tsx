@@ -18,6 +18,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Copy, KeyRound, Loader2, Plus, Trash2 } from 'lucide-react';
+import { IllustratedEmptyState } from '@/components/visuals';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -35,12 +36,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RequireRole } from '@/components/auth/require-role';
 import { useAuth } from '@/hooks/use-auth';
+import { resolvePlanTier } from '@/lib/billing/entitlements';
+import { usePlanCatalog } from '@/hooks/use-plan-catalog';
 import {
   API_SCOPES,
   SCOPE_DESCRIPTIONS,
   type ApiScope,
 } from '@/lib/api-keys/scopes';
 import { useTranslations } from 'next-intl';
+import { formatDate } from '@/lib/date';
 import { SettingsPanelHead } from './settings-panel-head';
 
 interface ApiKey {
@@ -55,11 +59,7 @@ interface ApiKey {
 }
 
 function fmtDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
+  return formatDate(iso, 'medium');
 }
 
 function keyStatus(k: ApiKey): 'active' | 'revoked' | 'expired' {
@@ -70,8 +70,11 @@ function keyStatus(k: ApiKey): 'active' | 'revoked' | 'expired' {
 }
 
 export function ApiKeysSettings() {
-  const { canEditSettings } = useAuth();
+  const { canEditSettings, account, profileLoading } = useAuth();
+  const { plans } = usePlanCatalog();
   const t = useTranslations('Settings.apiKeys');
+  const apiEnabled =
+    plans[resolvePlanTier(account?.plan_tier)].features.api_access;
 
   const [keys, setKeys] = useState<ApiKey[]>([]);
   const [loading, setLoading] = useState(true);
@@ -79,6 +82,10 @@ export function ApiKeysSettings() {
   const [revoking, setRevoking] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    if (!apiEnabled) {
+      setLoading(false);
+      return;
+    }
     try {
       const res = await fetch('/api/account/api-keys', { cache: 'no-store' });
       if (!res.ok) {
@@ -94,11 +101,15 @@ export function ApiKeysSettings() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [apiEnabled, t]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (profileLoading) return;
+    const timer = setTimeout(() => {
+      void load();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [load, profileLoading]);
 
   async function handleRevoke(key: ApiKey) {
     setRevoking(key.id);
@@ -126,11 +137,41 @@ export function ApiKeysSettings() {
     }
   }
 
-  if (loading) {
+  if (loading || profileLoading) {
     return (
       <div className="flex items-center justify-center py-12">
         <Loader2 className="text-primary size-6 animate-spin" />
       </div>
+    );
+  }
+
+  if (!apiEnabled) {
+    return (
+      <section className="animate-in fade-in-50 space-y-6 duration-200">
+        <SettingsPanelHead
+          title={t('title')}
+          description={t('proRequiredDesc')}
+        />
+        <Card>
+          <CardContent className="p-6">
+            <IllustratedEmptyState
+              variant="api-upgrade"
+              title={t('proRequiredTitle')}
+              description={t('proRequiredBody')}
+              action={
+                canEditSettings
+                  ? {
+                      label: t('upgradeToPro'),
+                      href: '/settings?tab=billing',
+                      variant: 'default',
+                    }
+                  : undefined
+              }
+              className="border-0 bg-transparent py-6"
+            />
+          </CardContent>
+        </Card>
+      </section>
     );
   }
 
@@ -145,6 +186,7 @@ export function ApiKeysSettings() {
           headerCode: (chunks: React.ReactNode) => (
             <code className="text-xs">{chunks}</code>
           ),
+          authHeaderExample: 'Authorization: Bearer <key>',
         })}
         action={
           <RequireRole min="admin">
@@ -357,7 +399,7 @@ function CreateKeyDialog({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="border-border bg-popover sm:max-w-md">
+      <DialogContent className="border-border bg-popover max-h-[90vh] w-full max-w-[95vw] overflow-x-hidden overflow-y-auto p-4 sm:max-w-md sm:p-6">
         {createdKey ? (
           <>
             <DialogHeader>

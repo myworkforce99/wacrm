@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
+import {
+  getLivePlanDefinition,
+  requireLiveFeature,
+} from '@/lib/billing/catalog';
 import { sendTemplateMessage } from '@/lib/whatsapp/meta-api';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import type { SendTimeParams } from '@/lib/whatsapp/template-send-builder';
@@ -15,6 +19,7 @@ import {
   rateLimitResponse,
   RATE_LIMITS,
 } from '@/lib/rate-limit';
+import { loadPlatformControlStatus } from '@/lib/platform/status';
 
 interface BroadcastResult {
   phone: string;
@@ -72,7 +77,21 @@ export async function POST(request: Request) {
     // to arbitrary phone numbers from the account's WhatsApp number.
     // Nothing about that is recoverable after the fact, so the check has
     // to happen here.
-    const { supabase, accountId, userId } = await requireRole('admin');
+    const { supabase, accountId, userId, account } = await requireRole('admin');
+    await requireLiveFeature(account, 'broadcasts');
+
+    const platformStatus = await loadPlatformControlStatus();
+    if (!platformStatus.broadcasts_enabled) {
+      return NextResponse.json(
+        {
+          error:
+            platformStatus.maintenance_banner_message ||
+            'WhatsApp broadcasts are temporarily paused for platform maintenance.',
+          code: 'service_paused_by_operator',
+        },
+        { status: 503 }
+      );
+    }
 
     // Per-user broadcast budget. Note: this limits how often a user
     // can *start* a campaign, not how many messages go out inside
@@ -117,6 +136,19 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: 'template_name is required' },
         { status: 400 }
+      );
+    }
+
+    const maxRecipients = (await getLivePlanDefinition(account.plan_tier))
+      .maxBroadcastRecipients;
+    if (recipients.length > maxRecipients) {
+      return NextResponse.json(
+        {
+          error: `Your plan allows up to ${maxRecipients} recipients per broadcast. Upgrade to reach larger audiences.`,
+          code: 'broadcast_limit_exceeded',
+          limit: maxRecipients,
+        },
+        { status: 403 }
       );
     }
 

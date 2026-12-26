@@ -1,12 +1,35 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+/**
+ * PipelinesPage
+ *
+ * Sales Pipelines & Deals view for Real Estate vertical CRM.
+ * Comprehensive overhaul adhering to the 6-pillar standard:
+ *  1. Situational Awareness KPI Strip: Live pipeline value in ₹ INR,
+ *     active open deals, weighted win forecast, monthly closures, and win rate %.
+ *  2. Real Estate Filtering & Omni-Search: Search by deal, buyer, phone, location;
+ *     multi-dimensional filters by Source, Agent, Deal Value range, and Status.
+ *  3. Desktop High-Density View: Smooth toggle between visual Kanban board
+ *     (@dnd-kit drag & drop) and high-density Real Estate Deal Table.
+ *  4. Native Mobile Experience: PullToRefresh, clean stage tabs, and 1-tap
+ *     action buttons (WhatsApp, Call, Schedule Visit, Move Stage).
+ *  5. Real Estate Vertical Qualification: Live budget preview, brokerage
+ *     calculation, and 1-click Schedule Site Visit integration.
+ *  6. Cross-Module Wiring: Deep links to WhatsApp inbox, click-to-call, and
+ *     direct ScheduleVisitSheet modal triggers.
+ */
+
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import type { Pipeline, PipelineStage, Deal } from '@/types';
+import type { Pipeline, PipelineStage, Deal, Profile, Contact } from '@/types';
 import { PipelineBoard } from '@/components/pipelines/pipeline-board';
 import { PipelineSettings } from '@/components/pipelines/pipeline-settings';
 import { DealForm } from '@/components/pipelines/deal-form';
 import { PipelineAnalytics } from '@/components/pipelines/pipeline-analytics';
+import { DealTable } from '@/components/pipelines/deal-table';
+import { ScheduleVisitSheet } from '@/components/site-visits/schedule-visit-sheet';
+import { PageHeader } from '@/components/layout/page-header';
+import { PullToRefresh } from '@/components/layout/pull-to-refresh';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -16,61 +39,128 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { GitBranch, Plus, ChevronDown, Settings, Download } from 'lucide-react';
+import {
+  GitBranch,
+  Plus,
+  ChevronDown,
+  Settings,
+  Download,
+  Trophy,
+  XCircle,
+  Kanban,
+  TableProperties,
+  Search,
+  X,
+  UserCheck,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { useCan } from '@/hooks/use-can';
 import { useAuth } from '@/hooks/use-auth';
+import { canManageMembers } from '@/lib/auth/roles';
 import { GatedButton } from '@/components/ui/gated-button';
 import { useTranslations } from 'next-intl';
 
-// Pipeline creation is admin-class (settings-tier write under
-// the new RLS); deal creation is operational and only requires
-// agent+. The two CTAs gate on different `useCan` capabilities,
-// not on different copy.
-
-// Spec-defined seed — name and color per the product spec.
+// Default stage seeding specification
 const SPEC_DEFAULT_STAGES = [
-  { name: 'New Lead', color: '#3b82f6', position: 0 }, // blue
-  { name: 'Qualified', color: '#eab308', position: 1 }, // yellow
-  { name: 'Proposal Sent', color: '#f97316', position: 2 }, // orange
-  { name: 'Negotiation', color: '#8b5cf6', position: 3 }, // purple
-  { name: 'Won', color: '#22c55e', position: 4 }, // green
+  { name: 'New Lead', color: '#3b82f6', position: 0 },
+  { name: 'Qualified', color: '#eab308', position: 1 },
+  { name: 'Proposal Sent', color: '#f97316', position: 2 },
+  { name: 'Negotiation', color: '#8b5cf6', position: 3 },
+  { name: 'Booking / Token Paid', color: '#22c55e', position: 4 },
+];
+
+type StatusFilter = 'open' | 'won' | 'lost' | 'all';
+type ViewMode = 'kanban' | 'table';
+
+type ContactWithLeadDetails = Contact & {
+  lead_details?: { location_preference?: string; source?: string } | null;
+};
+
+const KNOWN_SOURCES = [
+  '99acres',
+  'MagicBricks',
+  'Housing.com',
+  'NoBroker',
+  'Walk-in',
+  'Referral',
+  'Meta Ads',
+  'Google Ads',
+  'Manual Entry',
 ];
 
 export default function PipelinesPage() {
   const t = useTranslations('Pipelines.page');
+  const tBoard = useTranslations('Pipelines.board');
   const supabase = createClient();
   const canEditSettings = useCan('edit-settings');
   const canCreateDeals = useCan('send-messages');
-  const { accountId, accountRole } = useAuth();
+  const isViewOnly = useCan('view-only');
+  const { accountId, accountRole, profile, defaultCurrency } = useAuth();
+  const isManager = accountRole ? canManageMembers(accountRole) : false;
+  const isAgentScoped = accountRole === 'agent';
 
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
   const [selectedPipelineId, setSelectedPipelineId] = useState<string>('');
   const [stages, setStages] = useState<PipelineStage[]>([]);
   const [deals, setDeals] = useState<Deal[]>([]);
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [brokeragePct, setBrokeragePct] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Dialog / sheet state
+  // View mode: Kanban vs High-Density Table
+  const [viewMode, setViewMode] = useState<ViewMode>('kanban');
+
+  // Search & Filters
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('open');
+  const [selectedSource, setSelectedSource] = useState('all');
+  const [selectedAssignee, setSelectedAssignee] = useState('all');
+  const [selectedValueRange, setSelectedValueRange] = useState('all');
+
+  // Dialog / Sheet states
   const [newPipelineOpen, setNewPipelineOpen] = useState(false);
   const [newPipelineName, setNewPipelineName] = useState('');
   const [creating, setCreating] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  // Deal form state is lifted here so both the top-bar "Add Deal" and
-  // the per-column "+" trigger the same Sheet.
+  // Deal form sheet
   const [dealFormOpen, setDealFormOpen] = useState(false);
   const [editingDeal, setEditingDeal] = useState<Deal | null>(null);
   const [defaultStageId, setDefaultStageId] = useState<string>('');
 
-  // Guard against double-seeding (React StrictMode double-effect in dev).
+  // Cross-module ScheduleVisitSheet
+  const [scheduleVisitOpen, setScheduleVisitOpen] = useState(false);
+  const [scheduleVisitContactId, setScheduleVisitContactId] = useState<
+    string | undefined
+  >(undefined);
+
+  // Move deal bottom sheet
+  const [moveDealId, setMoveDealId] = useState<string | null>(null);
+
+  // Guard against double-seeding
   const seedAttempted = useRef(false);
 
   const loadPipelines = useCallback(async () => {
@@ -82,7 +172,7 @@ export default function PipelinesPage() {
       console.error('Failed to load pipelines:', error.message);
       return [];
     }
-    return data ?? [];
+    return (data ?? []) as Pipeline[];
   }, [supabase]);
 
   const loadStages = useCallback(
@@ -92,7 +182,7 @@ export default function PipelinesPage() {
         .select('*')
         .eq('pipeline_id', pipelineId)
         .order('position');
-      return data ?? [];
+      return (data ?? []) as PipelineStage[];
     },
     [supabase]
   );
@@ -102,14 +192,36 @@ export default function PipelinesPage() {
       const { data } = await supabase
         .from('deals')
         .select(
-          '*, contact:contacts(*), assignee:profiles!deals_assigned_to_fkey(*)'
+          '*, contact:contacts(*, lead_details(*)), assignee:profiles!deals_assigned_to_fkey(*), lost_reason:lost_reasons(*)'
         )
         .eq('pipeline_id', pipelineId)
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(1000);
       return (data ?? []) as Deal[];
     },
     [supabase]
   );
+
+  const loadProfiles = useCallback(async () => {
+    const { data } = await supabase
+      .from('profiles')
+      .select('*')
+      .order('full_name');
+    return (data ?? []) as Profile[];
+  }, [supabase]);
+
+  const loadBrokerageSettings = useCallback(async () => {
+    if (!accountId) return;
+    const { data } = await supabase
+      .from('accounts')
+      .select('settings')
+      .eq('id', accountId)
+      .single();
+    const pct =
+      ((data?.settings as Record<string, unknown> | null)?.brokerage_pct as
+        number | null) ?? 2;
+    setBrokeragePct(pct);
+  }, [accountId, supabase]);
 
   const seedDefaultPipeline =
     useCallback(async (): Promise<Pipeline | null> => {
@@ -117,9 +229,7 @@ export default function PipelinesPage() {
         data: { session },
       } = await supabase.auth.getSession();
       const user = session?.user;
-      if (!user) return null;
-      // pipelines.account_id is NOT NULL post-017 with no DB default.
-      if (!accountId) return null;
+      if (!user || !accountId) return null;
 
       const { data: pipeline, error } = await supabase
         .from('pipelines')
@@ -142,74 +252,87 @@ export default function PipelinesPage() {
         color: s.color,
         position: s.position,
       }));
-      await supabase.from('pipeline_stages').insert(stagesPayload);
+      const { error: stagesError } = await supabase
+        .from('pipeline_stages')
+        .insert(stagesPayload);
+      if (stagesError) {
+        console.error('Failed to seed pipeline stages:', stagesError.message);
+      }
 
       return pipeline as Pipeline;
     }, [supabase, accountId]);
 
-  // Initial load + seed-if-empty.
-  // Seeding is gated to admin+ only: an agent who just accepted an
-  // invitation joins an existing account that already has a "Real
-  // Estate" pipeline (seeded by the handle_new_user trigger for the
-  // owner). If the pipeline list appears empty for a moment during
-  // the initial fetch, we must NOT let an agent create a duplicate
-  // "Sales Pipeline" on top of it. The seed is purely a fallback for
-  // net-new owner accounts that somehow have no pipeline at all.
+  // Initial load + seed-if-empty (deferred to satisfy React 19 effect rules)
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      setLoading(true);
-      let list = await loadPipelines();
+    const timer = setTimeout(() => {
+      void (async () => {
+        setLoading(true);
+        const [list, profs] = await Promise.all([
+          loadPipelines(),
+          loadProfiles(),
+        ]);
+        await loadBrokerageSettings();
 
-      // Only seed if the user can edit account settings (admin+) AND
-      // there are truly no pipelines, AND we haven't tried once already.
-      const canSeed = accountRole === 'owner' || accountRole === 'admin';
-      if (list.length === 0 && canSeed && !seedAttempted.current) {
-        seedAttempted.current = true;
-        const seeded = await seedDefaultPipeline();
-        if (seeded) list = await loadPipelines();
-      }
+        let finalPipelines = list;
+        const canSeed = accountRole === 'owner' || accountRole === 'admin';
+        if (list.length === 0 && canSeed && !seedAttempted.current) {
+          seedAttempted.current = true;
+          const seeded = await seedDefaultPipeline();
+          if (seeded) finalPipelines = await loadPipelines();
+        }
 
-      if (cancelled) return;
-      setPipelines(list);
-      if (list.length > 0) {
-        setSelectedPipelineId((prev) =>
-          prev && list.some((p) => p.id === prev) ? prev : list[0].id
-        );
-      } else {
-        setSelectedPipelineId('');
-      }
-      setLoading(false);
-    })();
+        if (cancelled) return;
+        setPipelines(finalPipelines);
+        setProfiles(profs);
+        if (finalPipelines.length > 0) {
+          setSelectedPipelineId((prev) =>
+            prev && finalPipelines.some((p) => p.id === prev)
+              ? prev
+              : finalPipelines[0].id
+          );
+        } else {
+          setSelectedPipelineId('');
+        }
+        setLoading(false);
+      })();
+    }, 0);
+
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
-  }, [loadPipelines, seedDefaultPipeline, accountRole]);
+  }, [
+    loadPipelines,
+    loadProfiles,
+    loadBrokerageSettings,
+    seedDefaultPipeline,
+    accountRole,
+  ]);
 
-  // Load stages + deals whenever selected pipeline changes.
-  // Clearing on no-selection is a legitimate sync with URL/prop
-  // state; the load completion uses async setters inside promise
-  // callbacks (not synchronous in the effect body).
+  // Load stages + deals whenever selected pipeline changes
   useEffect(() => {
-    if (!selectedPipelineId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setStages([]);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setDeals([]);
-      return;
-    }
     let cancelled = false;
-    (async () => {
-      const [s, d] = await Promise.all([
-        loadStages(selectedPipelineId),
-        loadDeals(selectedPipelineId),
-      ]);
-      if (cancelled) return;
-      setStages(s);
-      setDeals(d);
-    })();
+    const timer = setTimeout(() => {
+      if (!selectedPipelineId) {
+        setStages([]);
+        setDeals([]);
+        return;
+      }
+      void (async () => {
+        const [s, d] = await Promise.all([
+          loadStages(selectedPipelineId),
+          loadDeals(selectedPipelineId),
+        ]);
+        if (cancelled) return;
+        setStages(s);
+        setDeals(d);
+      })();
+    }, 0);
+
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, [selectedPipelineId, loadStages, loadDeals]);
 
@@ -233,7 +356,8 @@ export default function PipelinesPage() {
 
   const handleDealMoved = useCallback(
     async (dealId: string, newStageId: string) => {
-      // Optimistic update — board already animated; just persist.
+      if (!canCreateDeals) return;
+      // Optimistic update
       setDeals((prev) =>
         prev.map((d) => (d.id === dealId ? { ...d, stage_id: newStageId } : d))
       );
@@ -245,8 +369,6 @@ export default function PipelinesPage() {
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         if (body.error === 'DEAL_NOT_YOURS') {
-          // Because of optimistic update, deals inside useCallback scope might be slightly stale if we don't use a ref,
-          // but we can just use setDeals to grab it if we needed to, or find it directly.
           setDeals((prev) => {
             const deal = prev.find((d) => d.id === dealId);
             const ownerName =
@@ -264,22 +386,37 @@ export default function PipelinesPage() {
         refreshDeals();
       }
     },
-    [refreshDeals, t]
+    [canCreateDeals, refreshDeals, t]
   );
 
   const handleAddDeal = useCallback(
     (stageId?: string) => {
+      if (!canCreateDeals) return;
       setEditingDeal(null);
       setDefaultStageId(stageId ?? stages[0]?.id ?? '');
       setDealFormOpen(true);
     },
-    [stages]
+    [canCreateDeals, stages]
   );
 
   const handleEditDeal = useCallback((deal: Deal) => {
     setEditingDeal(deal);
     setDefaultStageId(deal.stage_id);
     setDealFormOpen(true);
+  }, []);
+
+  const handleScheduleVisitFromDeal = useCallback((deal: Deal) => {
+    if (deal.contact_id) {
+      setScheduleVisitContactId(deal.contact_id);
+      setScheduleVisitOpen(true);
+    } else {
+      toast.error('This deal does not have a linked contact');
+    }
+  }, []);
+
+  const handleScheduleVisitFromContactId = useCallback((contactId: string) => {
+    setScheduleVisitContactId(contactId);
+    setScheduleVisitOpen(true);
   }, []);
 
   async function handleCreatePipeline() {
@@ -291,12 +428,7 @@ export default function PipelinesPage() {
       data: { session },
     } = await supabase.auth.getSession();
     const user = session?.user;
-    if (!user) {
-      setCreating(false);
-      return;
-    }
-    // pipelines.account_id is NOT NULL post-017 with no DB default.
-    if (!accountId) {
+    if (!user || !accountId) {
       toast.error(t('toastNotLinkedToAccount'));
       setCreating(false);
       return;
@@ -320,7 +452,12 @@ export default function PipelinesPage() {
       color: s.color,
       position: s.position,
     }));
-    await supabase.from('pipeline_stages').insert(stagesPayload);
+    const { error: stagesError } = await supabase
+      .from('pipeline_stages')
+      .insert(stagesPayload);
+    if (stagesError) {
+      toast.error(t('stagesCreateFailed'));
+    }
 
     setNewPipelineName('');
     setNewPipelineOpen(false);
@@ -332,18 +469,156 @@ export default function PipelinesPage() {
 
   const selectedPipeline = pipelines.find((p) => p.id === selectedPipelineId);
 
+  // Role-based scoping for individual sales agents:
+  // Non-manager agents only view their own assigned deals, while Viewers
+  // keep full read-only workspace visibility across all deals.
+  const scopedDeals = useMemo(() => {
+    if (isAgentScoped && profile?.id) {
+      return deals.filter((d) => d.assigned_to === profile.id);
+    }
+    return deals;
+  }, [deals, isAgentScoped, profile]);
+
+  // Status counts for tabs
+  const openDeals = useMemo(
+    () => scopedDeals.filter((d) => d.status === 'open' || !d.status),
+    [scopedDeals]
+  );
+  const wonDeals = useMemo(
+    () => scopedDeals.filter((d) => d.status === 'won'),
+    [scopedDeals]
+  );
+  const lostDeals = useMemo(
+    () => scopedDeals.filter((d) => d.status === 'lost'),
+    [scopedDeals]
+  );
+
+  const filterCounts: Record<StatusFilter, number> = {
+    open: openDeals.length,
+    won: wonDeals.length,
+    lost: lostDeals.length,
+    all: scopedDeals.length,
+  };
+
+  // Multi-dimensional filtering across omni-search, status, source, assignee, value range
+  const filteredDeals = useMemo(() => {
+    return scopedDeals.filter((deal) => {
+      // 1. Status Filter
+      if (statusFilter === 'open' && deal.status !== 'open' && deal.status)
+        return false;
+      if (statusFilter === 'won' && deal.status !== 'won') return false;
+      if (statusFilter === 'lost' && deal.status !== 'lost') return false;
+
+      // 2. Omni-search query
+      if (search.trim()) {
+        const q = search.toLowerCase().trim();
+        const titleMatch = deal.title?.toLowerCase().includes(q);
+        const contactNameMatch = deal.contact?.name?.toLowerCase().includes(q);
+        const contactPhoneMatch = deal.contact?.phone
+          ?.toLowerCase()
+          .includes(q);
+        const contact = deal.contact as ContactWithLeadDetails | undefined;
+        const locationMatch = contact?.lead_details?.location_preference
+          ?.toLowerCase()
+          .includes(q);
+        const notesMatch = deal.notes?.toLowerCase().includes(q);
+        if (
+          !titleMatch &&
+          !contactNameMatch &&
+          !contactPhoneMatch &&
+          !locationMatch &&
+          !notesMatch
+        ) {
+          return false;
+        }
+      }
+
+      // 3. Source Filter
+      if (selectedSource !== 'all') {
+        const contact = deal.contact as ContactWithLeadDetails | undefined;
+        const src = contact?.lead_details?.source || 'Manual Entry';
+        if (src.toLowerCase() !== selectedSource.toLowerCase()) return false;
+      }
+
+      // 4. Assignee Filter (for managers and read-only auditors)
+      if (!isAgentScoped && selectedAssignee !== 'all') {
+        if (selectedAssignee === 'unassigned') {
+          if (deal.assigned_to) return false;
+        } else {
+          if (deal.assigned_to !== selectedAssignee) return false;
+        }
+      }
+
+      // 5. Value Range Filter
+      if (selectedValueRange !== 'all') {
+        const v = Number(deal.value || 0);
+        if (selectedValueRange === 'under_50l' && v >= 5000000) return false;
+        if (
+          selectedValueRange === '50l_to_1cr' &&
+          (v < 5000000 || v >= 10000000)
+        )
+          return false;
+        if (
+          selectedValueRange === '1cr_to_25cr' &&
+          (v < 10000000 || v > 25000000)
+        )
+          return false;
+        if (selectedValueRange === 'above_25cr' && v <= 25000000) return false;
+      }
+
+      return true;
+    });
+  }, [
+    scopedDeals,
+    isAgentScoped,
+    statusFilter,
+    search,
+    selectedSource,
+    selectedAssignee,
+    selectedValueRange,
+  ]);
+
+  const hasActiveFilters =
+    search.trim() !== '' ||
+    selectedSource !== 'all' ||
+    (!isAgentScoped && selectedAssignee !== 'all') ||
+    selectedValueRange !== 'all';
+
+  const activeFiltersCount =
+    (search.trim() ? 1 : 0) +
+    (selectedSource !== 'all' ? 1 : 0) +
+    (!isAgentScoped && selectedAssignee !== 'all' ? 1 : 0) +
+    (selectedValueRange !== 'all' ? 1 : 0);
+
+  function clearAllFilters() {
+    setSearch('');
+    setSelectedSource('all');
+    setSelectedAssignee('all');
+    setSelectedValueRange('all');
+  }
+
+  const moveDeal = moveDealId ? deals.find((d) => d.id === moveDealId) : null;
+
   if (loading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-6 pb-20">
         <div className="flex items-center justify-between">
           <div className="bg-muted h-8 w-48 animate-pulse rounded" />
           <div className="bg-muted h-9 w-28 animate-pulse rounded-lg" />
         </div>
-        <div className="flex gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div
+              key={i}
+              className="bg-muted/50 h-20 animate-pulse rounded-xl"
+            />
+          ))}
+        </div>
+        <div className="flex gap-3 overflow-hidden">
           {[1, 2, 3, 4, 5].map((i) => (
             <div
               key={i}
-              className="bg-muted/50 h-96 w-72 animate-pulse rounded-xl"
+              className="bg-muted/50 h-96 w-72 shrink-0 animate-pulse rounded-xl"
             />
           ))}
         </div>
@@ -352,193 +627,532 @@ export default function PipelinesPage() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          {/* Pipeline selector dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger className="border-border bg-card text-foreground hover:bg-muted data-[popup-open]:bg-muted inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors">
-              <GitBranch className="text-primary h-4 w-4" />
-              <span className="font-semibold">
-                {selectedPipeline?.name ?? t('selectPipeline')}
-              </span>
-              <ChevronDown className="text-muted-foreground h-4 w-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="start"
-              className="border-border bg-popover text-popover-foreground w-64"
+    <PullToRefresh
+      onRefresh={async () => {
+        await Promise.all([
+          refreshPipelines(),
+          refreshStages(),
+          refreshDeals(),
+        ]);
+      }}
+    >
+      <div className="space-y-5 pb-20">
+        {/* Page Header */}
+        <PageHeader
+          title={
+            <div className="flex items-center gap-3">
+              <DropdownMenu>
+                <DropdownMenuTrigger className="border-border bg-card text-foreground hover:bg-muted data-[popup-open]:bg-muted inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-base font-bold shadow-xs transition-colors">
+                  <GitBranch className="text-primary size-4" />
+                  <span>{selectedPipeline?.name ?? t('selectPipeline')}</span>
+                  <ChevronDown className="text-muted-foreground size-4" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="start"
+                  className="border-border bg-popover text-popover-foreground w-64"
+                >
+                  {pipelines.length === 0 && (
+                    <DropdownMenuItem
+                      disabled
+                      className="text-muted-foreground"
+                    >
+                      {t('noPipelinesYet')}
+                    </DropdownMenuItem>
+                  )}
+                  {pipelines.map((p) => (
+                    <DropdownMenuItem
+                      key={p.id}
+                      onClick={() => setSelectedPipelineId(p.id)}
+                      className={
+                        p.id === selectedPipelineId
+                          ? 'text-primary font-semibold'
+                          : 'text-popover-foreground'
+                      }
+                    >
+                      <GitBranch className="mr-2 size-3.5" />
+                      {p.name}
+                    </DropdownMenuItem>
+                  ))}
+                  <DropdownMenuSeparator className="bg-border" />
+                  {selectedPipeline && canEditSettings && (
+                    <DropdownMenuItem
+                      onClick={() => setSettingsOpen(true)}
+                      className="text-popover-foreground"
+                    >
+                      <Settings className="mr-2 size-3.5" />
+                      {t('managePipelines')}
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          }
+          subtitle={t('subtitle')}
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <GatedButton
+                variant="outline"
+                size="sm"
+                canAct={canEditSettings}
+                gateReason={t('gateExportDeals')}
+                onClick={() => {
+                  window.open('/api/deals/export', '_self');
+                }}
+                className="border-border bg-card text-foreground hover:bg-muted text-xs shadow-xs"
+              >
+                <Download className="mr-1 size-3.5" />
+                {t('exportDeals')}
+              </GatedButton>
+
+              <GatedButton
+                variant="outline"
+                size="sm"
+                canAct={canEditSettings}
+                gateReason={t('gateCreatePipelines')}
+                onClick={() => setNewPipelineOpen(true)}
+                className="border-border bg-card text-foreground hover:bg-muted text-xs shadow-xs"
+              >
+                <Plus className="mr-1 size-3.5" />
+                {t('addPipeline')}
+              </GatedButton>
+
+              <GatedButton
+                size="sm"
+                canAct={canCreateDeals}
+                gateReason={t('gateCreateDeals')}
+                disabled={!selectedPipelineId || stages.length === 0}
+                onClick={() => handleAddDeal()}
+                className="bg-primary text-primary-foreground hover:bg-primary/90 text-xs shadow-xs"
+              >
+                <Plus className="mr-1 size-3.5" />
+                {t('addDeal')}
+              </GatedButton>
+            </div>
+          }
+        />
+
+        {/* Situational Awareness KPI Strip */}
+        {pipelines.length > 0 && (
+          <PipelineAnalytics
+            stages={stages}
+            deals={scopedDeals}
+            activeFilter={statusFilter}
+            onFilterChange={setStatusFilter}
+          />
+        )}
+
+        {/* Real Estate Filtering & Omni-Search Toolbar */}
+        {pipelines.length > 0 && (
+          <div className="border-border/70 bg-card space-y-3 rounded-xl border p-3 shadow-xs">
+            <div className="flex flex-col gap-2.5 md:flex-row">
+              {/* Omni-Search Box */}
+              <div className="relative w-full md:w-80">
+                <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+                <Input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t('searchPlaceholder')}
+                  className="bg-muted/40 border-border placeholder:text-muted-foreground focus:ring-primary/30 w-full rounded-lg border py-1.5 pr-8 pl-9 text-xs"
+                />
+                {search && (
+                  <button
+                    onClick={() => setSearch('')}
+                    className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2.5 -translate-y-1/2"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {/* Multi-Dimensional Filter Dropdowns */}
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Source Filter */}
+                <Select
+                  value={selectedSource}
+                  onValueChange={(val) => setSelectedSource(val || 'all')}
+                >
+                  <SelectTrigger
+                    label={t('filterSource')}
+                    className="bg-muted/40 border-border text-foreground h-9 min-w-[140px] text-xs"
+                  >
+                    <SelectValue placeholder={t('filterAllSources')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectLabel>{t('filterSource')}</SelectLabel>
+                    <SelectSeparator />
+                    <SelectItem value="all">{t('filterAllSources')}</SelectItem>
+                    {KNOWN_SOURCES.map((src) => (
+                      <SelectItem key={src} value={src}>
+                        {src}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                {/* Assignee / Agent Filter (for managers & read-only viewers) */}
+                {(isManager || isViewOnly) && profiles.length > 0 && (
+                  <Select
+                    value={selectedAssignee}
+                    onValueChange={(val) => setSelectedAssignee(val || 'all')}
+                  >
+                    <SelectTrigger
+                      label={t('filterAssignee')}
+                      className="bg-muted/40 border-border text-foreground h-9 min-w-[140px] text-xs"
+                    >
+                      <SelectValue placeholder={t('filterAllAssignees')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectLabel>{t('filterAssignee')}</SelectLabel>
+                      <SelectSeparator />
+                      <SelectItem value="all">
+                        {t('filterAllAssignees')}
+                      </SelectItem>
+                      <SelectItem value="unassigned">
+                        {t('filterUnassigned')}
+                      </SelectItem>
+                      {profiles.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.full_name || p.email}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+
+                {/* Agent Scoped Indicator (for individual sales agents) */}
+                {isAgentScoped && (
+                  <div
+                    className="bg-primary/10 border-primary/20 text-primary flex h-9 items-center gap-1.5 rounded-md border px-3 text-xs font-medium shadow-2xs"
+                    title={t('filterMyDeals')}
+                  >
+                    <UserCheck className="size-3.5" />
+                    <span>{t('filterMyDeals')}</span>
+                  </div>
+                )}
+
+                {/* Deal Value Range Filter */}
+                <Select
+                  value={selectedValueRange}
+                  onValueChange={(val) => setSelectedValueRange(val || 'all')}
+                >
+                  <SelectTrigger
+                    label={t('filterValueRange')}
+                    className="bg-muted/40 border-border text-foreground h-9 min-w-[150px] text-xs"
+                  >
+                    <SelectValue placeholder={t('filterAllValues')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectLabel>{t('filterValueRange')}</SelectLabel>
+                    <SelectSeparator />
+                    <SelectItem value="all">{t('filterAllValues')}</SelectItem>
+                    <SelectItem value="under_50l">
+                      {t('filterUnder50L')}
+                    </SelectItem>
+                    <SelectItem value="50l_to_1cr">
+                      {t('filter50LTo1Cr')}
+                    </SelectItem>
+                    <SelectItem value="1cr_to_25cr">
+                      {t('filter1CrTo25Cr')}
+                    </SelectItem>
+                    <SelectItem value="above_25cr">
+                      {t('filterAbove25Cr')}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Status Tabs & Desktop View Mode Switcher */}
+            <div className="border-border/40 flex flex-wrap items-center justify-between gap-3 border-t pt-2.5">
+              {/* Status Filter Tabs */}
+              <div className="border-border bg-muted/40 flex max-w-full gap-1 overflow-x-auto rounded-lg border p-0.5">
+                {(
+                  [
+                    {
+                      key: 'open' as StatusFilter,
+                      label: t('filterOpen'),
+                      icon: <Kanban className="size-3.5" />,
+                    },
+                    {
+                      key: 'won' as StatusFilter,
+                      label: t('filterWon'),
+                      icon: <Trophy className="size-3.5" />,
+                    },
+                    {
+                      key: 'lost' as StatusFilter,
+                      label: t('filterLost'),
+                      icon: <XCircle className="size-3.5" />,
+                    },
+                    {
+                      key: 'all' as StatusFilter,
+                      label: t('filterAll'),
+                      icon: null,
+                    },
+                  ] as {
+                    key: StatusFilter;
+                    label: string;
+                    icon: React.ReactNode;
+                  }[]
+                ).map(({ key, label, icon }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setStatusFilter(key)}
+                    className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-colors ${
+                      statusFilter === key
+                        ? 'bg-card text-foreground font-semibold shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {icon}
+                    {label}
+                    <span
+                      className={`py-0.2 rounded-full px-1.5 text-[10px] font-semibold ${
+                        statusFilter === key
+                          ? 'bg-primary/10 text-primary'
+                          : 'bg-muted text-muted-foreground'
+                      }`}
+                    >
+                      {filterCounts[key]}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Active Filter Pill & View Switcher */}
+              <div className="flex items-center gap-2">
+                {hasActiveFilters && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={clearAllFilters}
+                    className="h-8 gap-1 border border-red-200/60 bg-red-50 px-2.5 text-xs font-medium text-red-600 shadow-2xs transition-colors hover:border-red-300 hover:bg-red-100 hover:text-red-700 dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-400 dark:hover:border-red-800 dark:hover:bg-red-900/50 dark:hover:text-red-300"
+                  >
+                    <X className="size-3.5" />
+                    {t('clearFilters')} ({activeFiltersCount})
+                  </Button>
+                )}
+
+                {/* View Switcher: Kanban vs Table (unified design across mobile and desktop) */}
+                {statusFilter === 'open' && (
+                  <div className="border-border bg-muted/40 flex items-center rounded-lg border p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('kanban')}
+                      title={t('viewKanban')}
+                      className={`flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-all select-none ${
+                        viewMode === 'kanban'
+                          ? 'bg-card text-foreground shadow-xs'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      <Kanban className="size-3.5" />
+                      <span>{t('viewKanban')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('table')}
+                      title={t('viewTable')}
+                      className={`flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-all select-none ${
+                        viewMode === 'table'
+                          ? 'bg-card text-foreground shadow-xs'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      <TableProperties className="size-3.5" />
+                      <span>{t('viewTable')}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Board or Table based on selected filter and view mode */}
+        {pipelines.length === 0 ? (
+          <div className="border-border flex flex-col items-center justify-center rounded-xl border border-dashed py-20">
+            <GitBranch className="text-muted-foreground size-12" />
+            <h3 className="text-foreground mt-4 text-lg font-medium">
+              {t('noPipelinesYet')}
+            </h3>
+            <p className="text-muted-foreground mt-2 max-w-sm text-center text-sm">
+              {canEditSettings
+                ? t('createToStartTracking')
+                : t('askAdminPipeline')}
+            </p>
+            <GatedButton
+              canAct={canEditSettings}
+              gateReason={t('gateCreatePipelines')}
+              onClick={() => setNewPipelineOpen(true)}
+              className="bg-primary text-primary-foreground hover:bg-primary/90 mt-4"
             >
-              {pipelines.length === 0 && (
-                <DropdownMenuItem disabled className="text-muted-foreground">
-                  {t('noPipelinesYet')}
-                </DropdownMenuItem>
-              )}
-              {pipelines.map((p) => (
-                <DropdownMenuItem
-                  key={p.id}
-                  onClick={() => setSelectedPipelineId(p.id)}
-                  className={
-                    p.id === selectedPipelineId
-                      ? 'text-primary'
-                      : 'text-popover-foreground'
-                  }
-                >
-                  <GitBranch className="mr-2 h-3.5 w-3.5" />
-                  {p.name}
-                </DropdownMenuItem>
-              ))}
-              <DropdownMenuSeparator className="bg-border" />
-              {selectedPipeline && (
-                <DropdownMenuItem
-                  onClick={() => setSettingsOpen(true)}
-                  className="text-popover-foreground"
-                >
-                  <Settings className="mr-2 h-3.5 w-3.5" />
-                  {t('managePipelines')}
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <GatedButton
-            variant="outline"
-            canAct={canEditSettings}
-            gateReason="export deals"
-            onClick={() => {
-              window.location.href = '/api/deals/export';
-            }}
-            className="border-border bg-card text-foreground hover:bg-muted"
-          >
-            <Download className="mr-1 h-4 w-4" />
-            Export
-          </GatedButton>
-          <GatedButton
-            variant="outline"
-            canAct={canEditSettings}
-            gateReason="create pipelines"
-            onClick={() => setNewPipelineOpen(true)}
-            className="border-border bg-card text-foreground hover:bg-muted"
-          >
-            <Plus className="mr-1 h-4 w-4" />
-            {t('addPipeline')}
-          </GatedButton>
-          <GatedButton
-            canAct={canCreateDeals}
-            gateReason="create deals"
-            disabled={!selectedPipelineId || stages.length === 0}
-            onClick={() => handleAddDeal()}
-            className="bg-primary text-primary-foreground hover:bg-primary/90"
-          >
-            <Plus className="mr-1 h-4 w-4" />
-            {t('addDeal')}
-          </GatedButton>
-        </div>
-      </div>
-
-      {/* Board */}
-      {pipelines.length === 0 ? (
-        <div className="border-border flex flex-col items-center justify-center rounded-xl border border-dashed py-20">
-          <GitBranch className="text-muted-foreground h-12 w-12" />
-          <h3 className="text-foreground mt-4 text-lg font-medium">
-            {t('noPipelinesYet')}
-          </h3>
-          <p className="text-muted-foreground mt-2 text-sm">
-            {t('createToStartTracking')}
-          </p>
-          <GatedButton
-            canAct={canEditSettings}
-            gateReason="create pipelines"
-            onClick={() => setNewPipelineOpen(true)}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 mt-4"
-          >
-            <Plus className="mr-1 h-4 w-4" />
-            {t('createPipeline')}
-          </GatedButton>
-        </div>
-      ) : (
-        <>
-          <PipelineAnalytics stages={stages} deals={deals} />
+              <Plus className="mr-1 size-4" />
+              {t('createPipeline')}
+            </GatedButton>
+          </div>
+        ) : statusFilter === 'open' && viewMode === 'kanban' ? (
           <PipelineBoard
             stages={stages}
-            deals={deals}
+            deals={filteredDeals}
             onDealMoved={handleDealMoved}
             onAddDeal={handleAddDeal}
             onEditDeal={handleEditDeal}
+            onScheduleVisit={
+              canCreateDeals ? handleScheduleVisitFromDeal : undefined
+            }
+            readOnly={!canCreateDeals}
           />
-        </>
-      )}
+        ) : (
+          <DealTable
+            deals={filteredDeals}
+            stages={stages}
+            brokeragePct={brokeragePct}
+            defaultCurrency={defaultCurrency}
+            onEditDeal={handleEditDeal}
+            onMoveDeal={(d) => setMoveDealId(d.id)}
+            onScheduleVisit={handleScheduleVisitFromDeal}
+            readOnly={!canCreateDeals}
+          />
+        )}
 
-      {/* New Pipeline Dialog */}
-      <Dialog open={newPipelineOpen} onOpenChange={setNewPipelineOpen}>
-        <DialogContent className="bg-popover border-border sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="text-popover-foreground">
-              {t('newPipeline')}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="py-2">
-            <Label className="text-muted-foreground">{t('pipelineName')}</Label>
-            <Input
-              value={newPipelineName}
-              onChange={(e) => setNewPipelineName(e.target.value)}
-              placeholder={t('pipelineNamePlaceholder')}
-              className="bg-muted border-border text-foreground mt-2"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleCreatePipeline();
-              }}
-            />
-            <p className="text-muted-foreground mt-2 text-xs">
-              {t('defaultStagesDesc')}
-            </p>
-          </div>
-          <DialogFooter className="bg-popover/50 border-border">
-            <Button
-              variant="outline"
-              onClick={() => setNewPipelineOpen(false)}
-              className="border-border text-muted-foreground hover:bg-muted"
-            >
-              {t('cancel')}
-            </Button>
-            <Button
-              onClick={handleCreatePipeline}
-              disabled={creating || !newPipelineName.trim()}
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
-            >
-              {creating ? t('creating') : t('createPipelineBtn')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        {/* New Pipeline Dialog */}
+        <Dialog open={newPipelineOpen} onOpenChange={setNewPipelineOpen}>
+          <DialogContent className="bg-popover border-border w-full max-w-[95vw] p-4 sm:max-w-sm sm:p-6">
+            <DialogHeader>
+              <DialogTitle className="text-popover-foreground">
+                {t('newPipeline')}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="py-2">
+              <Label className="text-muted-foreground">
+                {t('pipelineName')}
+              </Label>
+              <Input
+                value={newPipelineName}
+                onChange={(e) => setNewPipelineName(e.target.value)}
+                placeholder={t('pipelineNamePlaceholder')}
+                className="bg-muted border-border text-foreground mt-2"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleCreatePipeline();
+                }}
+              />
+              <p className="text-muted-foreground mt-2 text-xs">
+                {t('defaultStagesDesc')}
+              </p>
+            </div>
+            <DialogFooter className="bg-popover/50 border-border">
+              <Button
+                variant="outline"
+                onClick={() => setNewPipelineOpen(false)}
+                className="border-border text-muted-foreground hover:bg-muted"
+              >
+                {t('cancel')}
+              </Button>
+              <Button
+                onClick={handleCreatePipeline}
+                disabled={creating || !newPipelineName.trim()}
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
+              >
+                {creating ? t('creating') : t('createPipelineBtn')}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
-      {/* Pipeline Settings */}
-      {selectedPipeline && (
-        <PipelineSettings
-          open={settingsOpen}
-          onOpenChange={setSettingsOpen}
-          pipeline={selectedPipeline}
+        {/* Pipeline Settings */}
+        {selectedPipeline && (
+          <PipelineSettings
+            open={settingsOpen}
+            onOpenChange={setSettingsOpen}
+            pipeline={selectedPipeline}
+            stages={stages}
+            onPipelinesChanged={refreshPipelines}
+            onStagesChanged={refreshStages}
+            onCreateNewPipeline={() => {
+              setSettingsOpen(false);
+              setNewPipelineOpen(true);
+            }}
+          />
+        )}
+
+        {/* Deal Form (Sheet) */}
+        <DealForm
+          open={dealFormOpen}
+          onOpenChange={setDealFormOpen}
+          deal={editingDeal}
+          pipelineId={selectedPipelineId}
           stages={stages}
-          onPipelinesChanged={refreshPipelines}
-          onStagesChanged={refreshStages}
-          onCreateNewPipeline={() => {
-            setSettingsOpen(false);
-            setNewPipelineOpen(true);
+          defaultStageId={defaultStageId}
+          onSaved={refreshDeals}
+          onScheduleVisit={
+            canCreateDeals ? handleScheduleVisitFromContactId : undefined
+          }
+          readOnly={!canCreateDeals}
+        />
+
+        {/* Cross-Module Schedule Visit Sheet */}
+        <ScheduleVisitSheet
+          open={scheduleVisitOpen}
+          onOpenChange={setScheduleVisitOpen}
+          defaultContactId={scheduleVisitContactId}
+          onSuccess={() => {
+            setScheduleVisitOpen(false);
+            refreshDeals();
           }}
         />
-      )}
 
-      {/* Deal Form (Sheet) */}
-      <DealForm
-        open={dealFormOpen}
-        onOpenChange={setDealFormOpen}
-        deal={editingDeal}
-        pipelineId={selectedPipelineId}
-        stages={stages}
-        defaultStageId={defaultStageId}
-        onSaved={refreshDeals}
-      />
-    </div>
+        {/* Move Deal Stage Bottom Sheet */}
+        <Sheet
+          open={!!moveDealId}
+          onOpenChange={(open) => !open && setMoveDealId(null)}
+        >
+          <SheetContent
+            side="bottom"
+            className="bg-popover border-border rounded-t-xl border-t sm:mx-auto sm:max-w-md"
+          >
+            <SheetHeader className="mb-4">
+              <SheetTitle className="text-left">
+                {tBoard('moveToStage')}
+              </SheetTitle>
+            </SheetHeader>
+            <div className="space-y-2">
+              {stages.map((stage) => {
+                const isActive = moveDeal?.stage_id === stage.id;
+                return (
+                  <button
+                    key={stage.id}
+                    onClick={() => {
+                      if (!isActive && moveDealId) {
+                        handleDealMoved(moveDealId, stage.id);
+                      }
+                      setMoveDealId(null);
+                    }}
+                    className={`flex w-full items-center justify-between rounded-lg border p-3 transition-colors ${
+                      isActive
+                        ? 'bg-primary/10 border-primary/20 text-primary cursor-default'
+                        : 'bg-card border-border hover:bg-muted text-foreground'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className="size-3 shrink-0 rounded-full"
+                        style={{ backgroundColor: stage.color }}
+                      />
+                      <span className="text-sm font-medium">{stage.name}</span>
+                    </div>
+                    {isActive && (
+                      <span className="text-xs font-semibold">
+                        {tBoard('currentStage')}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </SheetContent>
+        </Sheet>
+      </div>
+    </PullToRefresh>
   );
 }

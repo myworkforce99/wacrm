@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
+import { requireLiveFeature } from '@/lib/billing/catalog';
 import {
   checkRateLimit,
   rateLimitResponse,
   RATE_LIMITS,
 } from '@/lib/rate-limit';
 import { loadAiConfig } from '@/lib/ai/config';
+import { assertAccountWithinAiQuota } from '@/lib/ai/platform';
 import { buildConversationContext } from '@/lib/ai/context';
 import { retrieveKnowledge } from '@/lib/ai/knowledge';
 import { generateReply } from '@/lib/ai/generate';
@@ -26,7 +28,8 @@ import { AiError } from '@/lib/ai/types';
  */
 export async function POST(request: Request) {
   try {
-    const { supabase, accountId, userId } = await requireRole('agent');
+    const { supabase, accountId, userId, account } = await requireRole('agent');
+    await requireLiveFeature(account, 'ai_drafts');
 
     const userLimit = checkRateLimit(`ai-draft:${userId}`, RATE_LIMITS.aiDraft);
     if (!userLimit.success) return rateLimitResponse(userLimit);
@@ -70,7 +73,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const config = await loadAiConfig(supabase, accountId).catch((err) => {
+    const config = await loadAiConfig(supabase, accountId, {
+      allowDefaultActive: true,
+    }).catch((err) => {
       // Decrypt failure — surface distinctly from "not configured".
       console.error('[ai/draft] loadAiConfig error:', err);
       throw new AiError('Stored API key could not be decrypted.', {
@@ -82,12 +87,14 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            'AI assistant is not set up. Enable it in Settings → AI Assistant.',
+            'AI assistant is not enabled. Turn it on in AI Agents → Assistant Settings.',
           code: 'ai_not_configured',
         },
         { status: 400 }
       );
     }
+
+    await assertAccountWithinAiQuota(supabaseAdmin(), accountId);
 
     const messages = await buildConversationContext(supabase, conversationId);
     // Nothing to draft from — a brand-new thread with no customer text

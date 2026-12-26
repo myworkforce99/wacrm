@@ -29,6 +29,7 @@ import { NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { createClient } from '@/lib/supabase/server';
+import { PlanGateError } from '@/lib/billing/entitlements';
 import { hasMinRole, isAccountRole, type AccountRole } from './roles';
 
 // ------------------------------------------------------------
@@ -70,6 +71,17 @@ export function toErrorResponse(err: unknown): NextResponse {
   if (err instanceof UnauthorizedError || err instanceof ForbiddenError) {
     return NextResponse.json({ error: err.message }, { status: err.status });
   }
+  if (err instanceof PlanGateError) {
+    return NextResponse.json(
+      {
+        error: err.message,
+        code: err.code,
+        ...(err.feature ? { feature: err.feature } : {}),
+        ...(err.requiredPlan ? { required_plan: err.requiredPlan } : {}),
+      },
+      { status: err.status }
+    );
+  }
   console.error('[toErrorResponse] uncategorized error:', err);
   return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
 }
@@ -94,15 +106,25 @@ export interface AccountContext {
     subscription_status:
       'trialing' | 'active' | 'past_due' | 'canceled' | 'paused';
     plan_tier: 'starter' | 'growth' | 'pro';
+    current_period_end?: string | null;
+    seat_limit?: number;
+    default_currency?: string;
     portal_connections?: Record<
       string,
       {
         connected: boolean;
         connected_at?: string;
         test_lead_received?: boolean;
+        key_prefix?: string;
+        has_key?: boolean;
       }
     >;
     cost_sheet_template_id?: string | null;
+    settings?: {
+      cost_sheet_mode?: 'standard' | 'advance';
+      cost_sheet_rates?: Record<string, number>;
+      [key: string]: unknown;
+    } | null;
   };
 }
 
@@ -165,7 +187,7 @@ export async function getCurrentAccount(): Promise<AccountContext> {
   const { data: account, error: accountErr } = await supabase
     .from('accounts')
     .select(
-      'id, name, subscription_status, plan_tier, portal_connections, cost_sheet_template_id'
+      'id, name, subscription_status, plan_tier, current_period_end, seat_limit, default_currency, portal_connections, cost_sheet_template_id, settings'
     )
     .eq('id', data.account_id)
     .maybeSingle();
@@ -190,7 +212,12 @@ export async function getCurrentAccount(): Promise<AccountContext> {
       name: account.name,
       subscription_status: account.subscription_status,
       plan_tier: account.plan_tier,
+      current_period_end: account.current_period_end ?? null,
+      seat_limit: account.seat_limit,
+      default_currency: account.default_currency ?? 'INR',
       portal_connections: account.portal_connections,
+      cost_sheet_template_id: account.cost_sheet_template_id,
+      settings: account.settings ?? null,
     },
   };
 }

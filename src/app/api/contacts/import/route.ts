@@ -1,21 +1,12 @@
 import { NextResponse } from 'next/server';
-import { getCurrentAccount } from '@/lib/auth/account';
-import { createClient } from '@/lib/supabase/server';
-import { hasMinRole } from '@/lib/auth/roles';
-import { toApiErrorResponse } from '@/lib/api/v1/respond';
+import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { normalizeKey } from '@/lib/contacts/dedupe';
 
 export async function POST(request: Request) {
   try {
-    const account = await getCurrentAccount();
-    if (!account)
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const account = await requireRole('admin');
 
-    if (!hasMinRole(account.role, 'admin')) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
-
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     if (!Array.isArray(body)) {
       return NextResponse.json(
         { error: 'Invalid request body' },
@@ -23,7 +14,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const supabase = await createClient();
+    const supabase = account.supabase;
 
     let created = 0;
     let skipped = 0;
@@ -53,33 +44,62 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, created, skipped, errors });
     }
 
-    const contactsPayload = rowsToProcess.map((row) => ({
-      account_id: account.accountId,
-      user_id: account.userId,
-      name: row.name || null,
-      phone: row.phone,
-      phone_normalized: normalizeKey(row.phone),
-      email: row.email || null,
-    }));
+    // Check existing contacts in the database to prevent duplicate key errors and properly account for skipped dupes
+    const normalizedKeys = rowsToProcess
+      .map((r) => normalizeKey(r.phone))
+      .filter((k): k is string => Boolean(k));
 
-    const { data: insertedContacts, error: contactError } = await supabase
+    const { data: existingContacts, error: queryError } = await supabase
       .from('contacts')
-      .upsert(contactsPayload, {
-        onConflict: 'account_id,phone_normalized',
-        ignoreDuplicates: true,
-      })
-      .select('id, phone_normalized');
+      .select('id, phone_normalized')
+      .eq('account_id', account.accountId)
+      .in('phone_normalized', normalizedKeys);
 
-    if (contactError) {
-      console.error('Batch insert error:', contactError);
+    if (queryError) {
+      console.error('Error checking existing contacts:', queryError);
       return NextResponse.json(
-        { error: 'Failed to insert contacts' },
+        { error: 'Failed to verify existing contacts' },
         { status: 500 }
       );
     }
 
-    created = insertedContacts ? insertedContacts.length : 0;
-    skipped += rowsToProcess.length - created;
+    const existingPhoneSet = new Set(
+      (existingContacts || []).map(
+        (c: { phone_normalized: string }) => c.phone_normalized
+      )
+    );
+
+    const rowsToInsert = rowsToProcess.filter(
+      (row) => !existingPhoneSet.has(normalizeKey(row.phone))
+    );
+    skipped += rowsToProcess.length - rowsToInsert.length;
+
+    let insertedContacts: { id: string; phone_normalized: string }[] = [];
+    if (rowsToInsert.length > 0) {
+      const contactsPayload = rowsToInsert.map((row) => ({
+        account_id: account.accountId,
+        user_id: account.userId,
+        name: row.name || null,
+        phone: row.phone,
+        email: row.email || null,
+      }));
+
+      const { data, error: contactError } = await supabase
+        .from('contacts')
+        .insert(contactsPayload)
+        .select('id, phone_normalized');
+
+      if (contactError) {
+        console.error('Batch insert error:', contactError);
+        return NextResponse.json(
+          { error: 'Failed to insert contacts' },
+          { status: 500 }
+        );
+      }
+      insertedContacts = data || [];
+    }
+
+    created = insertedContacts.length;
 
     if (created > 0 && insertedContacts) {
       const insertedMap = new Map(
@@ -112,6 +132,7 @@ export async function POST(request: Request) {
             budget_max: row.budget_max || null,
             location_preference: row.location || null,
             property_type: row.bhk_config || null,
+            configuration_preference: row.bhk_config ? [row.bhk_config] : null,
             intent: row.stage || null,
             source: row.source || null,
           });
@@ -119,9 +140,10 @@ export async function POST(request: Request) {
 
         if (row.notes) {
           notesPayload.push({
+            account_id: account.accountId,
             contact_id: contactId,
             user_id: account.userId,
-            content: row.notes,
+            note_text: row.notes,
           });
         }
       }
@@ -151,6 +173,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true, created, skipped, errors });
   } catch (error) {
-    return toApiErrorResponse(error);
+    return toErrorResponse(error);
   }
 }

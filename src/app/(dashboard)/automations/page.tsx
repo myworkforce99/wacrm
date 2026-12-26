@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { PullToRefresh } from '@/components/layout/pull-to-refresh';
@@ -78,6 +79,7 @@ export default function AutomationsPage() {
   const [deleting, setDeleting] = useState(false);
 
   async function load() {
+    setError(null);
     try {
       const supabase = createClient();
       const { data, error: fetchErr } = await supabase
@@ -104,54 +106,72 @@ export default function AutomationsPage() {
         prev?.map((x) => (x.id === a.id ? { ...x, is_active: next } : x)) ??
         prev
     );
-    const res = await fetch(`/api/automations/${a.id}`, {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ is_active: next }),
-    });
-    if (!res.ok) {
-      // Roll back on error.
+    try {
+      const res = await fetch(`/api/automations/${a.id}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ is_active: next }),
+      });
+      if (!res.ok) {
+        setAutomations(
+          (prev) =>
+            prev?.map((x) =>
+              x.id === a.id ? { ...x, is_active: !next } : x
+            ) ?? prev
+        );
+        const body = await res.json().catch(() => ({}));
+        toast.error(body?.error ?? t('toasts.updateError'));
+        return;
+      }
+      toast.success(next ? t('toasts.activated') : t('toasts.paused'));
+    } catch {
       setAutomations(
         (prev) =>
           prev?.map((x) => (x.id === a.id ? { ...x, is_active: !next } : x)) ??
           prev
       );
-      const body = await res.json().catch(() => ({}));
-      toast.error(body?.error ?? t('toasts.updateError'));
-      return;
+      toast.error(t('networkError'));
     }
-    toast.success(next ? t('toasts.activated') : t('toasts.paused'));
   }
 
   async function duplicate(a: Automation) {
-    const res = await fetch(`/api/automations/${a.id}/duplicate`, {
-      method: 'POST',
-    });
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      toast.error(body?.error ?? t('toasts.duplicateError'));
-      return;
+    try {
+      const res = await fetch(`/api/automations/${a.id}/duplicate`, {
+        method: 'POST',
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        toast.error(body?.error ?? t('toasts.duplicateError'));
+        return;
+      }
+      toast.success(t('toasts.duplicated'));
+      load();
+    } catch {
+      toast.error(t('networkError'));
     }
-    toast.success(t('toasts.duplicated'));
-    load();
   }
 
   async function confirmDelete() {
     if (!pendingDelete) return;
     setDeleting(true);
-    const res = await fetch(`/api/automations/${pendingDelete.id}`, {
-      method: 'DELETE',
-    });
-    setDeleting(false);
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      toast.error(body?.error ?? t('toasts.deleteError'));
-      return;
+    try {
+      const res = await fetch(`/api/automations/${pendingDelete.id}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        toast.error(body?.error ?? t('toasts.deleteError'));
+        return;
+      }
+      toast.success(t('toasts.deleted'));
+      vibrate([50, 100, 50]);
+      setPendingDelete(null);
+      load();
+    } catch {
+      toast.error(t('networkError'));
+    } finally {
+      setDeleting(false);
     }
-    toast.success(t('toasts.deleted'));
-    vibrate([50, 100, 50]);
-    setPendingDelete(null);
-    load();
   }
 
   async function startFromTemplate(slug: TemplateSlug) {
@@ -162,7 +182,7 @@ export default function AutomationsPage() {
     return (
       <div className="flex h-64 flex-col items-center justify-center gap-2">
         <p className="text-sm text-red-400">{error}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>
+        <Button variant="outline" onClick={() => void load()}>
           {t('retry')}
         </Button>
       </div>
@@ -171,7 +191,7 @@ export default function AutomationsPage() {
 
   if (automations === null) {
     return (
-      <div className="space-y-4 p-6">
+      <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <Skeleton className="h-8 w-40" />
@@ -207,38 +227,60 @@ export default function AutomationsPage() {
           </div>
           <GatedButton
             canAct={canCreate}
-            gateReason="create automations"
+            gateReason={t('gateCreate')}
             onClick={() => router.push('/automations/new')}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 hidden md:flex"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1.5"
           >
             <Plus className="h-4 w-4" />
-            {t('create')}
+            <span>{t('create')}</span>
           </GatedButton>
         </div>
 
+        <div className="border-border bg-muted/40 text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-3.5 py-2.5 text-xs">
+          <span className="text-foreground font-semibold">
+            {t('guideLabel')}
+          </span>
+          <span>{t('guideText')}</span>
+          <Link
+            href="/flows"
+            className="text-primary font-medium hover:underline"
+          >
+            {t('guideFlowsLink')}
+          </Link>
+          <span>•</span>
+          <Link
+            href="/agents"
+            className="text-primary font-medium hover:underline"
+          >
+            {t('guideAiLink')}
+          </Link>
+        </div>
+
         {showTemplates && (
-          <section className="hidden md:block">
+          <section>
             <h2 className="text-muted-foreground mb-3 text-sm font-semibold">
               {t('templatesTitle')}
             </h2>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
               {TEMPLATE_ORDER.map((slug) => {
-                const t = AUTOMATION_TEMPLATES[slug];
+                const tmpl = AUTOMATION_TEMPLATES[slug];
                 const Icon = TEMPLATE_ICON[slug];
                 return (
                   <button
                     key={slug}
+                    disabled={!canCreate}
+                    title={!canCreate ? t('gateCreate') : undefined}
                     onClick={() => startFromTemplate(slug)}
-                    className="group border-border bg-card hover:border-primary/50 hover:bg-card/80 flex flex-col items-start rounded-xl border p-4 text-left transition-colors"
+                    className="group border-border bg-card hover:border-primary/50 hover:bg-card/80 flex flex-col items-start rounded-xl border p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <div className="bg-primary/10 text-primary group-hover:bg-primary/15 mb-3 flex h-9 w-9 items-center justify-center rounded-lg">
                       <Icon className="h-5 w-5" />
                     </div>
                     <div className="text-foreground text-sm font-semibold">
-                      {t.name}
+                      {tmpl.name}
                     </div>
                     <p className="text-muted-foreground mt-1 text-xs">
-                      {t.description}
+                      {tmpl.description}
                     </p>
                   </button>
                 );
@@ -248,16 +290,25 @@ export default function AutomationsPage() {
         )}
 
         {automations.length === 0 ? (
-          <div className="border-border bg-card/40 flex hidden h-48 flex-col items-center justify-center rounded-xl border border-dashed md:flex">
+          <div className="border-border bg-card/40 flex h-52 flex-col items-center justify-center rounded-xl border border-dashed p-6 text-center">
             <div className="bg-primary/10 flex h-12 w-12 items-center justify-center rounded-xl">
               <Zap className="text-primary h-6 w-6" />
             </div>
             <p className="text-foreground mt-3 text-sm font-medium">
               {t('emptyTitle')}
             </p>
-            <p className="text-muted-foreground mt-1 text-xs">
+            <p className="text-muted-foreground mt-1 max-w-sm text-xs">
               {t('emptyDesc')}
             </p>
+            <GatedButton
+              canAct={canCreate}
+              gateReason={t('gateCreate')}
+              onClick={() => router.push('/automations/new')}
+              className="bg-primary text-primary-foreground hover:bg-primary/90 mt-4"
+            >
+              <Plus className="h-4 w-4" />
+              {t('create')}
+            </GatedButton>
           </div>
         ) : (
           <ul className="space-y-3">
@@ -280,7 +331,7 @@ export default function AutomationsPage() {
           open={!!pendingDelete}
           onOpenChange={(v) => !v && setPendingDelete(null)}
         >
-          <DialogContent>
+          <DialogContent className="w-full max-w-[95vw] p-4 sm:max-w-md sm:p-6">
             <DialogHeader>
               <DialogTitle>{t('deleteTitle')}</DialogTitle>
               <DialogDescription>
@@ -350,10 +401,8 @@ function AutomationCard({
 
         <button
           type="button"
-          onClick={() => {
-            if (window.innerWidth >= 768) onEdit();
-          }}
-          className="min-w-0 flex-1 cursor-default text-left md:cursor-pointer"
+          onClick={onEdit}
+          className="min-w-0 flex-1 cursor-pointer text-left"
         >
           <div className="flex items-center gap-2">
             <span className="text-foreground truncate text-sm font-semibold">
@@ -407,7 +456,7 @@ function AutomationCard({
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label={t('openMenu')}
-              className="text-muted-foreground hover:bg-muted hover:text-foreground data-[popup-open]:bg-muted hidden h-8 w-8 items-center justify-center rounded-md transition-colors md:inline-flex"
+              className="text-muted-foreground hover:bg-muted hover:text-foreground data-[popup-open]:bg-muted inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors"
             >
               <MoreVertical className="h-4 w-4" />
             </DropdownMenuTrigger>

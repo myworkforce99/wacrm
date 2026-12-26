@@ -4,17 +4,44 @@ import {
   getCurrentAccount,
   toErrorResponse,
 } from '@/lib/auth/account';
+import { getPlatformInboundEmailConfig } from '@/lib/platform/config';
+
+function sanitizePortalEntry(entry: Record<string, unknown> | undefined) {
+  if (!entry) return {};
+  const { api_key: legacyKey, ...rest } = entry;
+  return {
+    ...rest,
+    ...(typeof legacyKey === 'string' && legacyKey.length > 0
+      ? { has_key: true }
+      : {}),
+  };
+}
+
+function sanitizePortalConnections(
+  connections: Record<string, Record<string, unknown>>
+) {
+  const sanitized: Record<string, Record<string, unknown>> = {};
+  for (const [portal, entry] of Object.entries(connections)) {
+    sanitized[portal] = sanitizePortalEntry(entry);
+  }
+  return sanitized;
+}
 
 export async function GET() {
   try {
     const ctx = await getCurrentAccount();
 
-    // Check if INBOUND_EMAIL_DOMAIN is set, fallback to a dummy if not in dev
-    const domain = process.env.INBOUND_EMAIL_DOMAIN || 'capture.example.com';
+    const inboundCfg = await getPlatformInboundEmailConfig();
+    const domain = inboundCfg.domain || 'capture.example.com';
     const capture_email = `leads+${ctx.accountId.slice(0, 8)}@${domain}`;
 
     return NextResponse.json({
-      portal_connections: ctx.account.portal_connections || {},
+      portal_connections: sanitizePortalConnections(
+        (ctx.account.portal_connections || {}) as Record<
+          string,
+          Record<string, unknown>
+        >
+      ),
       capture_email,
     });
   } catch (err) {
@@ -40,7 +67,12 @@ export async function PATCH(request: Request) {
     }
 
     const { portal, connected } = body;
-    const currentConnections = ctx.account.portal_connections || {};
+    const currentConnections = sanitizePortalConnections(
+      (ctx.account.portal_connections || {}) as Record<
+        string,
+        Record<string, unknown>
+      >
+    );
 
     const updatedConnections = {
       ...currentConnections,
@@ -69,7 +101,14 @@ export async function PATCH(request: Request) {
       );
     }
 
-    return NextResponse.json({ portal_connections: data.portal_connections });
+    return NextResponse.json({
+      portal_connections: sanitizePortalConnections(
+        (data.portal_connections || {}) as Record<
+          string,
+          Record<string, unknown>
+        >
+      ),
+    });
   } catch (err) {
     return toErrorResponse(err);
   }

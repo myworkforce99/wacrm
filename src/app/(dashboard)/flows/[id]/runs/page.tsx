@@ -135,7 +135,7 @@ export default function FlowRunsPage() {
     return () => {
       cancelled = true;
     };
-  }, [params.id]);
+  }, [params.id, t]);
 
   function toggle(runId: string) {
     setExpanded((prev) => {
@@ -259,14 +259,16 @@ function RunCard({
               )}
             </Badge>
             {run.status === 'active' && run.current_node_key && (
-              <code className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px]">
-                {t('atNode', { node: run.current_node_key })}
-              </code>
+              <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px]">
+                {t('inProgress')}
+              </span>
             )}
           </div>
           <div className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-2 text-[11px]">
             <span>
-              {t('started', { time: format(new Date(run.started_at), 'PP p') })}
+              {t('started', {
+                time: format(new Date(run.started_at), 'dd MMM yyyy, p'),
+              })}
             </span>
             {run.reprompt_count > 0 && (
               <span>· {t('reprompts', { count: run.reprompt_count })}</span>
@@ -278,20 +280,32 @@ function RunCard({
       {expanded && (
         <div className="border-border border-t px-4 py-3">
           {Object.keys(run.vars).length > 0 && (
-            <details className="mb-3">
-              <summary className="text-muted-foreground cursor-pointer text-xs">
+            <div className="mb-3 space-y-1.5">
+              <p className="text-muted-foreground text-xs font-medium">
                 {t('capturedVars', { count: Object.keys(run.vars).length })}
-              </summary>
-              <pre className="bg-background text-muted-foreground mt-2 overflow-x-auto rounded-md p-2 text-[11px]">
-                {JSON.stringify(run.vars, null, 2)}
-              </pre>
-            </details>
+              </p>
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                {Object.entries(run.vars).map(([k, v]) => (
+                  <div
+                    key={k}
+                    className="border-border bg-background flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-xs"
+                  >
+                    <span className="text-muted-foreground capitalize">
+                      {k.replace(/_/g, ' ')}
+                    </span>
+                    <span className="text-foreground truncate font-medium">
+                      {String(v ?? '')}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
           <div className="flex flex-col gap-1">
             {events.length === 0 ? (
               <p className="text-muted-foreground text-xs">{t('noEvents')}</p>
             ) : (
-              events.map((ev, ix) => <EventLine key={ix} ev={ev} />)
+              events.map((ev, ix) => <EventLine key={ix} ev={ev} t={t} />)
             )}
           </div>
         </div>
@@ -312,21 +326,36 @@ const EVENT_COLOR: Record<string, string> = {
   completed: 'text-emerald-300',
 };
 
-function EventLine({ ev }: { ev: EventRow }) {
+const EVENT_LABEL_KEY: Record<string, string> = {
+  started: 'eventStarted',
+  node_entered: 'eventStepReached',
+  message_sent: 'eventMessageSent',
+  reply_received: 'eventReplyReceived',
+  fallback_fired: 'eventFallback',
+  handoff: 'eventHandoff',
+  timeout: 'eventTimeout',
+  error: 'eventError',
+  completed: 'eventCompleted',
+};
+
+function EventLine({
+  ev,
+  t,
+}: {
+  ev: EventRow;
+  t: ReturnType<typeof useTranslations>;
+}) {
   const cls = EVENT_COLOR[ev.event_type] ?? 'text-muted-foreground';
+  const labelKey = EVENT_LABEL_KEY[ev.event_type];
+  const label = labelKey ? t(labelKey) : ev.event_type.replace(/_/g, ' ');
   return (
     <div className="flex items-start gap-2 rounded-md px-2 py-1 text-xs">
-      <span className="text-muted-foreground w-32 shrink-0 text-[10px]">
+      <span className="text-muted-foreground w-20 shrink-0 text-[10px]">
         {format(new Date(ev.created_at), 'HH:mm:ss')}
       </span>
-      <span className={cn('w-32 shrink-0 font-mono text-[10px]', cls)}>
-        {ev.event_type}
+      <span className={cn('w-36 shrink-0 text-[11px] font-medium', cls)}>
+        {label}
       </span>
-      {ev.node_key && (
-        <code className="bg-muted text-muted-foreground shrink-0 rounded px-1 py-0.5 text-[10px]">
-          {ev.node_key}
-        </code>
-      )}
       {Object.keys(ev.payload).length > 0 && (
         <span className="text-muted-foreground min-w-0 truncate text-[10px]">
           {summarizePayload(ev.payload)}
@@ -337,12 +366,10 @@ function EventLine({ ev }: { ev: EventRow }) {
 }
 
 function summarizePayload(payload: Record<string, unknown>): string {
-  // Show the keys that matter most to a human debugger; full JSON is
-  // available via the "Captured vars" details panel for the run.
-  const keys = ['reply_id', 'captured_key', 'reason', 'advancing_to'];
+  const keys = ['reason', 'reply_title', 'updated_field'];
   for (const k of keys) {
     if (k in payload && payload[k] !== null && payload[k] !== undefined) {
-      return `${k}=${String(payload[k]).slice(0, 80)}`;
+      return String(payload[k]).slice(0, 80);
     }
   }
   return '';

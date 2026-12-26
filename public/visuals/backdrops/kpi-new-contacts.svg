@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 96" fill="none" aria-hidden="true">
+  <g id="backdrop-new-contacts" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="24" y="22" width="72" height="58" rx="10" fill="var(--primary, royalblue)" fill-opacity="0.08" stroke="var(--primary, royalblue)" stroke-opacity="0.26" />
+    <circle cx="54" cy="44" r="9" stroke="var(--primary, royalblue)" stroke-opacity="0.32" />
+    <path d="M 40 68 C 42 59 66 59 68 68" stroke="var(--primary, royalblue)" stroke-opacity="0.32" />
+    <path d="M 78 36 V 50 M 71 43 H 85" stroke="var(--primary, royalblue)" stroke-opacity="0.36" />
+  </g>
+</svg>
+

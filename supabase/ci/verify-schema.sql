@@ -86,6 +86,165 @@ BEGIN
     RAISE EXCEPTION 'public.site_visits is missing — migration 043 did not apply';
   END IF;
 
+  -- Embedded signup columns (135)
+  IF (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'whatsapp_config'
+      AND column_name IN ('onboarding_method', 'business_id', 'embedded_signup_completed_at')
+  ) <> 3 THEN
+    RAISE EXCEPTION
+      'whatsapp_config.onboarding_method/business_id/embedded_signup_completed_at are missing — migration 135 did not apply';
+  END IF;
+
+  -- Gemini provider CHECK constraints (136)
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.ai_configs'::regclass
+      AND conname = 'ai_configs_provider_check'
+      AND pg_get_constraintdef(oid) LIKE '%gemini%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.ai_usage_log'::regclass
+      AND conname = 'ai_usage_log_provider_check'
+      AND pg_get_constraintdef(oid) LIKE '%gemini%'
+  ) THEN
+    RAISE EXCEPTION
+      'ai_configs/ai_usage_log provider CHECK constraints missing gemini — migration 136 did not apply';
+  END IF;
+
+  -- Phase 0 security & tenancy schema invariants (137)
+  IF to_regclass('public.message_templates_account_name_language_key') IS NULL THEN
+    RAISE EXCEPTION
+      'message_templates_account_name_language_key is missing — migration 137 did not apply';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'accounts'
+      AND column_name = 'inbound_email_prefix'
+  ) OR to_regclass('public.idx_accounts_inbound_email_prefix') IS NULL THEN
+    RAISE EXCEPTION
+      'accounts.inbound_email_prefix / idx_accounts_inbound_email_prefix missing — migration 137 did not apply';
+  END IF;
+
+  -- Phase 2 platform AI & super admin schema invariants (138)
+  IF to_regclass('public.platform_admins') IS NULL THEN
+    RAISE EXCEPTION 'public.platform_admins is missing — migration 138 did not apply';
+  END IF;
+  IF to_regclass('public.platform_settings') IS NULL THEN
+    RAISE EXCEPTION 'public.platform_settings is missing — migration 138 did not apply';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'accounts'
+      AND column_name = 'ai_monthly_token_limit'
+  ) THEN
+    RAISE EXCEPTION 'accounts.ai_monthly_token_limit is missing — migration 138 did not apply';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'ai_configs'
+      AND column_name = 'api_key' AND is_nullable = 'NO'
+  ) THEN
+    RAISE EXCEPTION 'ai_configs.api_key is still NOT NULL — migration 138 did not apply';
+  END IF;
+
+  -- Phase 5 audit logs, data deletion tracking & profile locale (139)
+  IF to_regclass('public.audit_logs') IS NULL THEN
+    RAISE EXCEPTION 'public.audit_logs is missing — migration 139 did not apply';
+  END IF;
+  IF to_regclass('public.data_deletion_requests') IS NULL THEN
+    RAISE EXCEPTION 'public.data_deletion_requests is missing — migration 139 did not apply';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'profiles'
+      AND column_name = 'preferred_locale'
+  ) THEN
+    RAISE EXCEPTION 'profiles.preferred_locale is missing — migration 139 did not apply';
+  END IF;
+
+  -- Super Admin ops & governance schema invariants (140)
+  IF to_regclass('public.super_admin_audit_logs') IS NULL THEN
+    RAISE EXCEPTION 'public.super_admin_audit_logs is missing — migration 140 did not apply';
+  END IF;
+  IF (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'platform_settings'
+      AND column_name IN (
+        'ai_auto_reply_enabled',
+        'broadcasts_enabled',
+        'social_publishing_enabled',
+        'maintenance_banner_message',
+        'maintenance_banner_tone',
+        'maintenance_banner_active'
+      )
+  ) <> 6 THEN
+    RAISE EXCEPTION
+      'platform_settings kill-switch/banner columns are missing — migration 140 did not apply';
+  END IF;
+
+  -- Trial & Plan Catalog schema invariants (141)
+  IF to_regclass('public.plan_configs') IS NULL THEN
+    RAISE EXCEPTION 'public.plan_configs is missing — migration 141 did not apply';
+  END IF;
+  IF (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'platform_settings'
+      AND column_name IN (
+        'default_trial_days',
+        'default_trial_plan_tier',
+        'trial_expiry_mode'
+      )
+  ) <> 3 THEN
+    RAISE EXCEPTION
+      'platform_settings trial default columns are missing — migration 141 did not apply';
+  END IF;
+
+  -- India currency default invariants (142)
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'accounts'
+      AND column_name = 'default_currency' AND column_default ILIKE '%INR%'
+  ) THEN
+    RAISE EXCEPTION 'accounts.default_currency default is not INR — migration 142 did not apply';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'plan_configs'
+      AND column_name = 'currency' AND column_default ILIKE '%INR%'
+  ) THEN
+    RAISE EXCEPTION 'plan_configs.currency default is not INR — migration 142 did not apply';
+  END IF;
+
+  -- Social OAuth pending selection store invariants (144)
+  IF to_regclass('public.social_oauth_pending_selections') IS NULL THEN
+    RAISE EXCEPTION
+      'public.social_oauth_pending_selections is missing — migration 144 did not apply';
+  END IF;
+
+  -- Platform config & encrypted secrets invariants (145)
+  IF (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'platform_settings'
+      AND column_name IN (
+        'branding',
+        'meta_app_id',
+        'meta_es_config_id',
+        'meta_social_config_id',
+        'inbound_email_domain',
+        'vapid_public_key',
+        'stripe_payment_method_types',
+        'allowed_invite_hosts',
+        'whatsapp_templates_dry_run',
+        'ai_request_timeout_ms',
+        'ai_context_message_limit',
+        'secrets_enc'
+      )
+  ) <> 12 THEN
+    RAISE EXCEPTION
+      'platform_settings extended config/secrets columns are missing — migration 145 did not apply';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

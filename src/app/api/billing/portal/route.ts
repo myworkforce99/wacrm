@@ -1,11 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
-import Stripe from 'stripe';
-import { supabaseAdmin } from '@/lib/automations/admin-client';
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_dummy', {
-  apiVersion: '2026-08-26.dahlia',
-});
+import { BillingConfigError, getStripeClientAsync } from '@/lib/billing/stripe';
+import { getRequestOrigin } from '@/lib/http/origin';
 
 export async function POST(request: Request) {
   let ctx;
@@ -13,6 +9,16 @@ export async function POST(request: Request) {
     ctx = await requireRole('owner');
   } catch (err) {
     return toErrorResponse(err);
+  }
+
+  let stripe;
+  try {
+    stripe = await getStripeClientAsync();
+  } catch (err) {
+    if (err instanceof BillingConfigError) {
+      return NextResponse.json({ error: err.message }, { status: 500 });
+    }
+    throw err;
   }
 
   try {
@@ -33,7 +39,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+    const baseUrl = getRequestOrigin(request);
 
     const session = await stripe.billingPortal.sessions.create({
       customer: account.stripe_customer_id,

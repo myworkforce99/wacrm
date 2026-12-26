@@ -413,7 +413,6 @@ function NodeCard({
   onSetEntry: () => void;
   t: ReturnType<typeof useTranslations>;
 }) {
-  const meta = NODE_META[node.node_type];
   const c = nodeColors(node.node_type);
   const hasError = issues.some((i) => i.severity === 'error');
   const tSummary = useTranslations('Flows.summary');
@@ -450,9 +449,6 @@ function NodeCard({
             >
               {t(`nodes.${node.node_type}.label`)}
             </span>
-            <code className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px]">
-              {node.node_key}
-            </code>
             {isEntry && (
               <Badge
                 variant="outline"
@@ -606,6 +602,8 @@ function AddNodeButton({
     'collect_input',
     'condition',
     'set_tag',
+    'update_contact_field',
+    'assign_conversation',
     'handoff',
     'end',
   ];

@@ -12,6 +12,8 @@ import {
   Pencil,
   RotateCcw,
   Upload,
+  Sparkles,
+  Info,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import {
@@ -138,13 +140,14 @@ function emptyButton(type: TemplateButton['type']): TemplateButton {
 export function TemplateManager() {
   const t = useTranslations('Settings.templates');
   const supabase = createClient();
-  const { user, loading: authLoading } = useAuth();
+  const { user, accountId, loading: authLoading, profileLoading } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [seedingStarters, setSeedingStarters] = useState(false);
   const [form, setForm] = useState<TemplateFormData>(emptyForm);
   // Non-null when the dialog is editing an existing row — switches the
   // submit handler from POST /submit to PATCH /[id] and changes the
@@ -190,22 +193,25 @@ export function TemplateManager() {
   }, [bodyVarCount]);
 
   useEffect(() => {
-    if (authLoading) return;
-    if (!user) {
+    if (authLoading || profileLoading) return;
+    if (!user || !accountId) {
       setLoading(false);
       return;
     }
-    fetchTemplates(user.id);
+    const timer = setTimeout(() => {
+      void fetchTemplates(accountId);
+    }, 0);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authLoading, user?.id]);
+  }, [authLoading, profileLoading, user?.id, accountId]);
 
-  async function fetchTemplates(userId: string) {
+  async function fetchTemplates(targetAccountId: string) {
     try {
       setLoading(true);
       const { data, error } = await supabase
         .from('message_templates')
         .select('*')
-        .eq('user_id', userId)
+        .eq('account_id', targetAccountId)
         .order('created_at', { ascending: false });
       if (error) throw error;
       setTemplates(data || []);
@@ -296,15 +302,9 @@ export function TemplateManager() {
       }
       // Refresh first, then close — re-opening the dialog
       // immediately should not show a stale list.
-      if (user) await fetchTemplates(user.id);
+      if (accountId) await fetchTemplates(accountId);
       toast.success(
-        data.dry_run
-          ? isEdit
-            ? t('toastSaveEditDry')
-            : t('toastSaveNewDry')
-          : isEdit
-            ? t('toastSubmitEditSuccess')
-            : t('toastSubmitNewSuccess')
+        t(isEdit ? 'toastSubmitEditSuccess' : 'toastSubmitNewSuccess')
       );
       setDialogOpen(false);
       setForm(emptyForm);
@@ -356,12 +356,50 @@ export function TemplateManager() {
         // the same short timer as `success`.
         toast.error(t('toastSyncTruncated'), { duration: 10000 });
       }
-      await fetchTemplates(user.id);
+      if (accountId) await fetchTemplates(accountId);
     } catch (err) {
       console.error('Template sync error:', err);
       toast.error(err instanceof Error ? err.message : t('toastSyncError'));
     } finally {
       setSyncing(false);
+    }
+  }
+
+  async function handleSeedStarters() {
+    if (!user || seedingStarters) return;
+    setSeedingStarters(true);
+    try {
+      const res = await fetch('/api/whatsapp/templates/seed-starters', {
+        method: 'POST',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(
+          data?.error || `Starter template setup failed (HTTP ${res.status})`
+        );
+      }
+      if ((data.submitted ?? 0) > 0) {
+        toast.success(t('toastStartersSubmitted', { count: data.submitted }));
+      } else {
+        toast.info(t('toastStartersAlreadyInstalled'));
+      }
+      if (Array.isArray(data.failed) && data.failed.length > 0) {
+        const preview = data.failed
+          .slice(0, 2)
+          .map(
+            (f: { name: string; message: string }) => `${f.name}: ${f.message}`
+          )
+          .join('; ');
+        toast.error(t('toastStartersPartialFail', { preview }));
+      }
+      if (accountId) await fetchTemplates(accountId);
+    } catch (err) {
+      console.error('Seed starter templates error:', err);
+      toast.error(
+        err instanceof Error ? err.message : t('toastStartersFailed')
+      );
+    } finally {
+      setSeedingStarters(false);
     }
   }
 
@@ -539,7 +577,20 @@ export function TemplateManager() {
         title={t('title')}
         description={t('description')}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={handleSeedStarters}
+              disabled={seedingStarters}
+              title={t('installStartersTitle')}
+            >
+              {seedingStarters ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Sparkles className="size-4" />
+              )}
+              {seedingStarters ? t('installingStarters') : t('installStarters')}
+            </Button>
             <Button
               variant="outline"
               onClick={handleSyncFromMeta}
@@ -559,13 +610,49 @@ export function TemplateManager() {
         }
       />
 
+      <div className="border-border bg-muted/40 text-muted-foreground flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs">
+        <Info className="text-primary mt-0.5 size-4 shrink-0" />
+        <p>{t('windowPolicyHint')}</p>
+      </div>
+
       {templates.length === 0 ? (
         <Card>
-          <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-            <p className="text-muted-foreground text-sm">{t('noTemplates')}</p>
-            <p className="text-muted-foreground mt-1 text-xs">
-              {t('createFirst')}
-            </p>
+          <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">
+            <div>
+              <p className="text-muted-foreground text-sm">
+                {t('noTemplates')}
+              </p>
+              <p className="text-muted-foreground mt-1 text-xs">
+                {t('createFirst')}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleSyncFromMeta}
+                disabled={syncing}
+              >
+                <RefreshCw
+                  className={`size-3.5 ${syncing ? 'animate-spin' : ''}`}
+                />
+                {syncing ? t('syncing') : t('syncFromMeta')}
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleSeedStarters}
+                disabled={seedingStarters}
+              >
+                {seedingStarters ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="size-3.5" />
+                )}
+                {seedingStarters
+                  ? t('installingStarters')
+                  : t('installStarters')}
+              </Button>
+            </div>
           </CardContent>
         </Card>
       ) : (
@@ -696,7 +783,7 @@ export function TemplateManager() {
           }
         }}
       >
-        <DialogContent className="bg-popover border-border max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="bg-popover border-border max-h-[90vh] w-full max-w-[95vw] overflow-x-hidden overflow-y-auto p-4 sm:max-w-2xl sm:p-6">
           <DialogHeader>
             <DialogTitle className="text-popover-foreground">
               {editingId ? t('dialogEditTitle') : t('dialogNewTitle')}
@@ -1160,7 +1247,7 @@ export function TemplateManager() {
           if (!open) setTemplateToDelete(null);
         }}
       >
-        <DialogContent className="bg-popover border-border sm:max-w-sm">
+        <DialogContent className="bg-popover border-border w-full max-w-[95vw] p-4 sm:max-w-sm sm:p-6">
           <DialogHeader>
             <DialogTitle className="text-popover-foreground">
               {t('deleteDialogTitle')}

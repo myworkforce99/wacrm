@@ -1,12 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { UserPlus, Briefcase, Radio, Zap } from 'lucide-react';
+import {
+  UserPlus,
+  Briefcase,
+  CalendarCheck,
+  Radio,
+  Zap,
+  FileSpreadsheet,
+} from 'lucide-react';
 import type { ComponentType } from 'react';
-
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
+import { useCan } from '@/hooks/use-can';
 import { CostSheetModal } from '@/components/contacts/cost-sheet-modal';
 import {
   Tooltip,
@@ -15,15 +22,13 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 
-// Quick-action shortcuts. Each navigates to the page that owns the
-// relevant "create" flow. We deliberately don't try to auto-open any
-// modal on the target page — that'd require touching those pages,
-// which is out of scope here.
 interface Action {
   labelKey: string;
   href: string;
   icon: ComponentType<{ className?: string }>;
   tint: string;
+  bgTint: string;
+  adminOnly?: boolean;
 }
 
 const ACTIONS: Action[] = [
@@ -32,24 +37,36 @@ const ACTIONS: Action[] = [
     href: '/contacts',
     icon: UserPlus,
     tint: 'text-primary',
+    bgTint: 'bg-primary/10',
   },
   {
     labelKey: 'newDeal',
     href: '/pipelines',
     icon: Briefcase,
-    tint: 'text-blue-400',
+    tint: 'text-blue-500 dark:text-blue-400',
+    bgTint: 'bg-blue-500/10',
+  },
+  {
+    labelKey: 'scheduleVisit',
+    href: '/site-visits',
+    icon: CalendarCheck,
+    tint: 'text-emerald-500 dark:text-emerald-400',
+    bgTint: 'bg-emerald-500/10',
   },
   {
     labelKey: 'newBroadcast',
     href: '/broadcasts/new',
     icon: Radio,
-    tint: 'text-amber-400',
+    tint: 'text-amber-500 dark:text-amber-400',
+    bgTint: 'bg-amber-500/10',
+    adminOnly: true,
   },
   {
     labelKey: 'newAutomation',
     href: '/automations/new',
     icon: Zap,
-    tint: 'text-primary',
+    tint: 'text-purple-500 dark:text-purple-400',
+    bgTint: 'bg-purple-500/10',
   },
 ];
 
@@ -57,25 +74,40 @@ export function QuickActions() {
   const t = useTranslations('Dashboard.quickActions');
   const [costSheetOpen, setCostSheetOpen] = useState(false);
   const { account } = useAuth();
+  const isViewOnly = useCan('view-only');
+  const canCreateBroadcast = useCan('create-broadcast');
   const hasCostSheet = !!account?.cost_sheet_template_id;
 
+  if (isViewOnly) return null;
+
+  const visibleActions = ACTIONS.filter(
+    (a) => !a.adminOnly || canCreateBroadcast
+  );
+
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-      {ACTIONS.map((a) => {
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+      {visibleActions.map((a) => {
         const Icon = a.icon;
         return (
           <Link
             key={a.href}
             href={a.href}
-            className="group border-border bg-card hover:border-border hover:bg-muted/60 flex items-center gap-3 rounded-xl border px-4 py-3 transition-colors"
+            className="group border-border bg-card hover:border-primary/40 hover:bg-muted/50 flex items-center gap-2 rounded-xl border p-2.5 transition-all hover:shadow-sm sm:gap-3 sm:px-4 sm:py-3"
           >
             <div
-              className={`bg-muted flex h-9 w-9 items-center justify-center rounded-lg ${a.tint}`}
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-transform group-hover:scale-105 sm:h-9 sm:w-9 ${a.bgTint} ${a.tint}`}
             >
               <Icon className="h-4 w-4" />
             </div>
-            <span className="text-foreground text-sm font-medium">
-              {t(a.labelKey as string)}
+            <span className="text-foreground min-w-0 text-xs leading-tight font-medium sm:truncate sm:text-sm">
+              {t(
+                a.labelKey as
+                  | 'newContact'
+                  | 'newDeal'
+                  | 'scheduleVisit'
+                  | 'newBroadcast'
+                  | 'newAutomation'
+              )}
             </span>
           </Link>
         );
@@ -89,23 +121,21 @@ export function QuickActions() {
               if (hasCostSheet) setCostSheetOpen(true);
             }}
             disabled={!hasCostSheet}
-            className={`group border-border col-span-2 flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors sm:col-span-1 ${
+            className={`group border-border flex w-full items-center gap-2 rounded-xl border p-2.5 text-left transition-all sm:gap-3 sm:px-4 sm:py-3 ${
               hasCostSheet
-                ? 'bg-card hover:border-border hover:bg-muted/60'
-                : 'bg-muted/30 cursor-not-allowed opacity-50'
+                ? 'bg-card hover:border-primary/40 hover:bg-muted/50 cursor-pointer hover:shadow-sm'
+                : 'bg-muted/20 cursor-not-allowed opacity-50'
             }`}
           >
-            <div className="bg-muted flex h-9 w-9 items-center justify-center rounded-lg text-emerald-500">
-              <Zap className="h-4 w-4" />
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-500/10 text-teal-600 transition-transform group-hover:scale-105 sm:h-9 sm:w-9 dark:text-teal-400">
+              <FileSpreadsheet className="h-4 w-4" />
             </div>
-            <span className="text-foreground text-sm font-medium">
-              Send Cost Sheet
+            <span className="text-foreground min-w-0 text-xs leading-tight font-medium sm:truncate sm:text-sm">
+              {t('sendCostSheet')}
             </span>
           </TooltipTrigger>
           {!hasCostSheet && (
-            <TooltipContent>
-              Set up your Cost Sheet in Settings -&gt; Cost Sheet
-            </TooltipContent>
+            <TooltipContent>{t('costSheetTooltipDisabled')}</TooltipContent>
           )}
         </Tooltip>
       </TooltipProvider>

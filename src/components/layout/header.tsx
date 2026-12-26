@@ -2,18 +2,20 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/use-auth';
+import { useSuperAdmin } from '@/hooks/use-super-admin';
+import { canEditSettings } from '@/lib/auth/roles';
 import {
+  HelpCircle,
   LogOut,
   Menu,
   Settings as SettingsIcon,
+  ShieldCheck,
   User,
   Search,
   ChevronDown,
-  Bell,
 } from 'lucide-react';
-import { useUnreadNotifications } from '@/hooks/use-unread-notifications';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -25,6 +27,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { ModeToggle } from '@/components/layout/mode-toggle';
+import { CommandPalette } from '@/components/layout/command-palette';
+import { NotificationPopover } from '@/components/layout/notification-popover';
+import { SupportDialog } from '@/components/layout/support-dialog';
 
 const pageTitles: Record<string, string> = {
   '/dashboard': 'dashboard',
@@ -35,6 +40,13 @@ const pageTitles: Record<string, string> = {
   '/broadcasts': 'broadcasts',
   '/automations': 'automations',
   '/settings': 'settings',
+  '/site-visits': 'visits',
+  '/flows': 'flows',
+  '/agents': 'aiAgents',
+  '/properties': 'properties',
+  '/team': 'team',
+  '/integrations': 'integrations',
+  '/social-media': 'socialMedia',
 };
 
 function getPageTitleKey(pathname: string): string {
@@ -56,16 +68,34 @@ import { useTranslations } from 'next-intl';
 export function Header({ onOpenSidebar }: HeaderProps) {
   const t = useTranslations('Header');
   const pathname = usePathname();
-  const { profile, accountRole, signOut, refreshProfile } = useAuth();
-  const unreadNotifs = useUnreadNotifications();
+  const { user, profile, accountRole, signOut, refreshProfile } = useAuth();
   const [isUpdatingAvailability, setIsUpdatingAvailability] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
+  const isSuperAdmin = useSuperAdmin();
+  const settingsHref =
+    accountRole && canEditSettings(accountRole)
+      ? '/settings?tab=whatsapp'
+      : '/settings?tab=profile';
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const handleAvailabilityChange = async (isAvailable: boolean) => {
-    if (!profile) return;
+    const targetUserId = profile?.user_id ?? user?.id;
+    if (!targetUserId) return;
     setIsUpdatingAvailability(true);
     try {
       const res = await fetch(
-        `/api/account/members/${profile.id}/availability`,
+        `/api/account/members/${targetUserId}/availability`,
         {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
@@ -75,12 +105,10 @@ export function Header({ onOpenSidebar }: HeaderProps) {
       if (!res.ok) throw new Error('Failed to update availability');
       await refreshProfile();
       toast.success(
-        isAvailable
-          ? 'You are now marked as available'
-          : 'You are now marked as unavailable'
+        isAvailable ? t('availabilityOnline') : t('availabilityOffline')
       );
-    } catch (err) {
-      toast.error('Failed to update availability');
+    } catch {
+      toast.error(t('availabilityError'));
     } finally {
       setIsUpdatingAvailability(false);
     }
@@ -111,26 +139,23 @@ export function Header({ onOpenSidebar }: HeaderProps) {
 
       {/* Center: Global search */}
       <div className="mx-8 hidden max-w-sm flex-1 md:flex">
-        <div className="relative w-full">
-          <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder={t('searchPlaceholder')}
-            className="border-border bg-muted placeholder:text-muted-foreground focus:ring-primary/30 w-full rounded-lg border py-1.5 pr-3 pl-9 text-sm focus:ring-2 focus:outline-none"
-          />
-        </div>
+        <button
+          type="button"
+          onClick={() => setCommandOpen(true)}
+          className="border-border bg-muted/60 hover:bg-muted text-muted-foreground focus:ring-primary/30 flex w-full items-center justify-between rounded-lg border px-3 py-1.5 text-sm transition-colors focus:ring-2 focus:outline-none"
+        >
+          <div className="flex items-center gap-2">
+            <Search className="text-muted-foreground size-4 shrink-0" />
+            <span className="truncate">{t('searchPlaceholder')}</span>
+          </div>
+          <kbd className="border-border bg-card text-muted-foreground inline-flex h-5 items-center gap-1 rounded border px-1.5 font-mono text-[10px] font-medium select-none">
+            ⌘K
+          </kbd>
+        </button>
       </div>
 
       <div className="flex items-center gap-2">
-        <Link
-          href="/notifications"
-          className="hover:bg-muted relative flex rounded-lg p-2"
-        >
-          <Bell className="text-muted-foreground size-4" />
-          {unreadNotifs > 0 && (
-            <span className="bg-primary absolute top-1 right-1 h-2 w-2 rounded-full" />
-          )}
-        </Link>
+        <NotificationPopover />
 
         <DropdownMenu>
           <DropdownMenuTrigger className="hover:bg-muted flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors focus:outline-none">
@@ -178,7 +203,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
             <DropdownMenuItem
               render={
                 <Link
-                  href="/settings?tab=whatsapp"
+                  href={settingsHref}
                   className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
                 />
               }
@@ -186,9 +211,24 @@ export function Header({ onOpenSidebar }: HeaderProps) {
               <SettingsIcon className="size-4" />
               {t('menuSettings')}
             </DropdownMenuItem>
+            {isSuperAdmin ? (
+              <DropdownMenuItem
+                render={
+                  <Link
+                    href="/super-admin"
+                    className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
+                  />
+                }
+              >
+                <ShieldCheck className="size-4" />
+                {t('superAdminConsole')}
+              </DropdownMenuItem>
+            ) : null}
             {accountRole === 'agent' && (
               <div className="flex items-center justify-between px-2 py-1.5 hover:bg-transparent">
-                <span className="pl-1 text-sm font-medium">Availability</span>
+                <span className="pl-1 text-sm font-medium">
+                  {t('availability')}
+                </span>
                 <Switch
                   checked={profile?.is_available}
                   disabled={isUpdatingAvailability}
@@ -198,10 +238,17 @@ export function Header({ onOpenSidebar }: HeaderProps) {
             )}
             <DropdownMenuSeparator className="bg-border" />
             <div className="flex items-center justify-between px-2 py-1.5 hover:bg-transparent">
-              <span className="pl-1 text-sm font-medium">Theme</span>
+              <span className="pl-1 text-sm font-medium">{t('theme')}</span>
               <ModeToggle />
             </div>
             <DropdownMenuSeparator className="bg-border" />
+            <DropdownMenuItem
+              onClick={() => setSupportOpen(true)}
+              className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
+            >
+              <HelpCircle className="size-4" />
+              {t('helpAndSupport')}
+            </DropdownMenuItem>
             <DropdownMenuItem
               onClick={signOut}
               className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
@@ -212,6 +259,8 @@ export function Header({ onOpenSidebar }: HeaderProps) {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
+      <SupportDialog open={supportOpen} onOpenChange={setSupportOpen} />
     </header>
   );
 }

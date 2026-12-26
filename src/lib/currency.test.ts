@@ -12,6 +12,7 @@ describe('formatCurrency', () => {
     const out = formatCurrency(1234, 'INR');
     expect(out).toContain('1,234');
     expect(out).not.toContain('.00');
+    expect(formatCurrency(150000, 'INR')).toContain('1,50,000');
   });
 
   it('defaults to INR when no currency is given', () => {

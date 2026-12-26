@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import {
+  ForbiddenError,
+  UnauthorizedError,
+  requireRole,
+  toErrorResponse,
+} from '@/lib/auth/account';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import {
   deleteMessageTemplate,
@@ -11,6 +16,7 @@ import {
 } from '@/lib/whatsapp/template-validators';
 import { buildMetaTemplatePayload } from '@/lib/whatsapp/template-components';
 import { ensureMediaHeaderHandle } from '@/lib/whatsapp/template-header-handle';
+import { getPlatformMetaConfig } from '@/lib/platform/config';
 
 /**
  * Per-template lifecycle endpoint.
@@ -37,11 +43,8 @@ const EDITABLE_STATUSES = new Set(['APPROVED', 'REJECTED', 'PAUSED']);
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function isDryRun(): boolean {
-  return (
-    process.env.WHATSAPP_TEMPLATES_DRY_RUN === 'true' ||
-    process.env.WHATSAPP_TEMPLATES_DRY_RUN === '1'
-  );
+async function isDryRun(): Promise<boolean> {
+  return (await getPlatformMetaConfig()).whatsappTemplatesDryRun;
 }
 
 export async function PATCH(
@@ -56,29 +59,7 @@ export async function PATCH(
         { status: 400 }
       );
     }
-    const supabase = await createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    // Resolve the caller's account_id so template + whatsapp_config
-    // lookups work for teammates who didn't author the row.
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('account_id')
-      .eq('user_id', user.id)
-      .maybeSingle();
-    const accountId = profile?.account_id as string | undefined;
-    if (!accountId) {
-      return NextResponse.json(
-        { error: 'Your profile is not linked to an account.' },
-        { status: 403 }
-      );
-    }
+    const { supabase, accountId } = await requireRole('admin');
 
     let payload: TemplatePayload;
     try {
@@ -143,7 +124,8 @@ export async function PATCH(
       );
     }
 
-    if (!isDryRun()) {
+    const dryRun = await isDryRun();
+    if (!dryRun) {
       const { data: config, error: configError } = await supabase
         .from('whatsapp_config')
         .select('*')
@@ -211,6 +193,7 @@ export async function PATCH(
         last_submitted_at: new Date().toISOString(),
       })
       .eq('id', id)
+      .eq('account_id', accountId)
       .select()
       .single();
 
@@ -226,9 +209,12 @@ export async function PATCH(
     return NextResponse.json({
       success: true,
       template: row,
-      dry_run: isDryRun(),
+      dry_run: dryRun,
     });
   } catch (error) {
+    if (error instanceof UnauthorizedError || error instanceof ForbiddenError) {
+      return toErrorResponse(error);
+    }
     console.error('Error editing template:', error);
     return NextResponse.json(
       {
@@ -252,30 +238,7 @@ export async function DELETE(
         { status: 400 }
       );
     }
-    const supabase = await createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    // Same account-scoping rationale as the PATCH handler above —
-    // teammates need to be able to operate on shared templates +
-    // the shared whatsapp_config.
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('account_id')
-      .eq('user_id', user.id)
-      .maybeSingle();
-    const accountId = profile?.account_id as string | undefined;
-    if (!accountId) {
-      return NextResponse.json(
-        { error: 'Your profile is not linked to an account.' },
-        { status: 403 }
-      );
-    }
+    const { supabase, accountId } = await requireRole('admin');
 
     const { data: existing, error: lookupErr } = await supabase
       .from('message_templates')
@@ -290,7 +253,7 @@ export async function DELETE(
       );
     }
 
-    if (existing.meta_template_id && !isDryRun()) {
+    if (existing.meta_template_id && !(await isDryRun())) {
       const { data: config, error: configError } = await supabase
         .from('whatsapp_config')
         .select('*')
@@ -319,7 +282,8 @@ export async function DELETE(
     const { error: delErr } = await supabase
       .from('message_templates')
       .delete()
-      .eq('id', id);
+      .eq('id', id)
+      .eq('account_id', accountId);
     if (delErr) {
       return NextResponse.json(
         {
@@ -331,6 +295,9 @@ export async function DELETE(
 
     return NextResponse.json({ success: true, dry_run: isDryRun() });
   } catch (error) {
+    if (error instanceof UnauthorizedError || error instanceof ForbiddenError) {
+      return toErrorResponse(error);
+    }
     console.error('Error deleting template:', error);
     return NextResponse.json(
       {

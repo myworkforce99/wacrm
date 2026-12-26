@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Broadcast } from '@/types';
@@ -18,6 +18,7 @@ import { useCan } from '@/hooks/use-can';
 import { GatedButton } from '@/components/ui/gated-button';
 import { getBroadcastStatus } from '@/lib/broadcast-status';
 import { useTranslations } from 'next-intl';
+import { formatDate } from '@/lib/date';
 import { PullToRefresh } from '@/components/layout/pull-to-refresh';
 
 /**
@@ -70,7 +71,7 @@ export default function BroadcastsPage() {
   // Used to kick off polling only while something is actively sending.
   const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  async function fetchBroadcasts() {
+  const fetchBroadcasts = useCallback(async () => {
     try {
       const supabase = createClient();
       const { data, error: fetchError } = await supabase
@@ -85,11 +86,11 @@ export default function BroadcastsPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [t]);
 
   useEffect(() => {
     fetchBroadcasts();
-  }, []);
+  }, [fetchBroadcasts]);
 
   const anySending = useMemo(
     () => broadcasts.some((b) => b.status === 'sending'),
@@ -130,7 +131,7 @@ export default function BroadcastsPage() {
       stopPolling();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [anySending]);
+  }, [anySending, fetchBroadcasts]);
 
   if (loading) {
     return (
@@ -191,7 +192,7 @@ export default function BroadcastsPage() {
           </div>
           <GatedButton
             canAct={canCreate}
-            gateReason="create broadcasts"
+            gateReason={t('gateCreateBroadcasts')}
             onClick={() => router.push('/broadcasts/new')}
             className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
@@ -211,7 +212,7 @@ export default function BroadcastsPage() {
             </p>
             <GatedButton
               canAct={canCreate}
-              gateReason="create broadcasts"
+              gateReason={t('gateCreateBroadcasts')}
               onClick={() => router.push('/broadcasts/new')}
               className="bg-primary text-primary-foreground hover:bg-primary/90 mt-4"
             >
@@ -293,7 +294,7 @@ export default function BroadcastsPage() {
                         </span>
                       </TableCell>
                       <TableCell className="text-muted-foreground hidden sm:table-cell">
-                        {new Date(broadcast.created_at).toLocaleDateString()}
+                        {formatDate(broadcast.created_at, 'numeric')}
                       </TableCell>
                     </TableRow>
                   );

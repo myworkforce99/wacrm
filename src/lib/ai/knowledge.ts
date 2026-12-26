@@ -150,5 +150,93 @@ export async function retrieveKnowledge(
     }
   }
 
+  // Natural-language fallback: `match_ai_knowledge_fts` uses
+  // `plainto_tsquery('simple', p_query)`, which ANDs every word including
+  // stop words ("what", "is", "the", "do", "you", "have"). When that returns
+  // fewer than `k` chunks, extract meaningful keywords and match with OR.
+  if (picked.size < k) {
+    try {
+      const keywords = extractSearchKeywords(query);
+      if (keywords.length > 0) {
+        const orFilter = keywords
+          .map((kw) => `content.ilike.%${kw}%`)
+          .join(',');
+        const { data, error } = await db
+          .from('ai_knowledge_chunks')
+          .select('id, content')
+          .eq('account_id', accountId)
+          .or(orFilter)
+          .limit(20);
+        if (!error && Array.isArray(data)) {
+          const scored = (data as MatchRow[])
+            .filter((row) => !picked.has(row.id))
+            .map((row) => {
+              const lower = row.content.toLowerCase();
+              const score = keywords.reduce(
+                (acc, kw) => (lower.includes(kw) ? acc + 1 : acc),
+                0
+              );
+              return { row, score };
+            })
+            .sort((a, b) => b.score - a.score);
+          for (const { row } of scored) {
+            if (picked.size >= k) break;
+            picked.set(row.id, row.content);
+          }
+        }
+      }
+    } catch (err) {
+      console.error('[ai knowledge] keyword fallback failed:', err);
+    }
+  }
+
   return Array.from(picked.values()).slice(0, k);
+}
+
+const STOP_WORDS = new Set([
+  'a',
+  'an',
+  'and',
+  'are',
+  'about',
+  'can',
+  'do',
+  'does',
+  'for',
+  'from',
+  'have',
+  'how',
+  'i',
+  'in',
+  'is',
+  'it',
+  'me',
+  'much',
+  'of',
+  'on',
+  'or',
+  'please',
+  'tell',
+  'that',
+  'the',
+  'there',
+  'this',
+  'to',
+  'what',
+  'when',
+  'where',
+  'which',
+  'who',
+  'with',
+  'you',
+  'your',
+]);
+
+function extractSearchKeywords(query: string): string[] {
+  const tokens = query
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 2 && !STOP_WORDS.has(w));
+  return Array.from(new Set(tokens)).slice(0, 6);
 }

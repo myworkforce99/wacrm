@@ -33,7 +33,14 @@ import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { findActiveKeyByHash, touchLastUsed } from '@/lib/api-keys/store';
 import { hashApiKey, looksLikeApiKey } from '@/lib/api-keys/keys';
 import { hasScope, type ApiScope } from '@/lib/api-keys/scopes';
-import { forbidden, rateLimited, unauthorized } from '@/lib/api/v1/respond';
+import {
+  ApiError,
+  forbidden,
+  rateLimited,
+  unauthorized,
+} from '@/lib/api/v1/respond';
+import { isSubscriptionBlocked } from '@/lib/billing/sub-cookie';
+import { hasLivePlanFeature } from '@/lib/billing/catalog';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 
 export interface ApiKeyContext {
@@ -105,11 +112,43 @@ export async function requireApiKey(
     throw forbidden(`This API key is missing the '${scope}' scope`);
   }
 
+  const admin = supabaseAdmin();
+  if (typeof admin?.from === 'function') {
+    const { data: accountRow } = await admin
+      .from('accounts')
+      .select('plan_tier, subscription_status, current_period_end')
+      .eq('id', row.account_id)
+      .maybeSingle();
+
+    if (accountRow) {
+      if (
+        isSubscriptionBlocked(
+          accountRow.subscription_status,
+          accountRow.current_period_end
+        )
+      ) {
+        throw new ApiError(
+          accountRow.subscription_status === 'trialing'
+            ? 'trial_expired'
+            : 'subscription_inactive',
+          'Account subscription is inactive or suspended.',
+          402
+        );
+      }
+
+      if (!(await hasLivePlanFeature(accountRow.plan_tier, 'api_access'))) {
+        throw forbidden(
+          'API access requires the Pro plan or higher. Please upgrade your plan to use public API keys.'
+        );
+      }
+    }
+  }
+
   touchLastUsed(row.id);
 
   return {
     authType: 'api_key',
-    supabase: supabaseAdmin(),
+    supabase: admin,
     accountId: row.account_id,
     keyId: row.id,
     scopes: row.scopes,

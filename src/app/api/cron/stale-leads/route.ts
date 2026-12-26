@@ -1,15 +1,17 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
+import { verifyCronAuth } from '@/lib/cron/auth';
+import { isSubscriptionBlocked } from '@/lib/billing/entitlements';
 
 export async function GET(request: Request) {
-  const authHeader = request.headers.get('authorization');
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!verifyCronAuth(request)) {
     return new Response('Unauthorized', { status: 401 });
   }
 
   const db = supabaseAdmin();
   let processed = 0;
   let stale = 0;
+  let skipped = 0;
 
   try {
     const fortyEightHoursAgo = new Date(
@@ -59,18 +61,98 @@ export async function GET(request: Request) {
 
     processed = staleDeals.length;
 
+    // Skip paused, canceled, past_due, or expired-trialing accounts so
+    // suspended tenants incur zero notifications/automations.
+    const accountIds = Array.from(
+      new Set(
+        staleDeals
+          .map((d: { account_id?: string }) => d.account_id)
+          .filter((id): id is string => Boolean(id))
+      )
+    );
+    const blockedAccountIds = new Set<string>();
+    if (accountIds.length > 0) {
+      const { data: acctRows } = await db
+        .from('accounts')
+        .select('id, subscription_status, current_period_end')
+        .in('id', accountIds);
+      for (const acc of acctRows ?? []) {
+        if (
+          isSubscriptionBlocked(
+            acc.subscription_status as string | null,
+            acc.current_period_end as string | null
+          )
+        ) {
+          blockedAccountIds.add(acc.id as string);
+        }
+      }
+    }
+
+    // Deduplicate against open stale-lead tasks so daily cron runs do not
+    // create repeated follow-up tasks and notifications for the same lead.
+    const contactIds = Array.from(
+      new Set(
+        staleDeals
+          .map((d: { contact_id?: string | null }) => d.contact_id)
+          .filter((id): id is string => Boolean(id))
+      )
+    );
+    const existingStaleContactKeys = new Set<string>();
+    const existingStaleTitleKeys = new Set<string>();
+    if (contactIds.length > 0) {
+      const { data: openTasks } = await db
+        .from('tasks')
+        .select('account_id, contact_id, title')
+        .in('contact_id', contactIds)
+        .eq('done', false)
+        .ilike('title', 'Follow up:%no activity for 2+ days%');
+      for (const task of openTasks ?? []) {
+        if (task.account_id && task.contact_id) {
+          existingStaleContactKeys.add(`${task.account_id}:${task.contact_id}`);
+        }
+      }
+    } else {
+      const { data: openNullContactTasks } = await db
+        .from('tasks')
+        .select('account_id, title')
+        .in('account_id', accountIds)
+        .is('contact_id', null)
+        .eq('done', false)
+        .ilike('title', 'Follow up:%no activity for 2+ days%');
+      for (const task of openNullContactTasks ?? []) {
+        if (task.account_id && task.title) {
+          existingStaleTitleKeys.add(`${task.account_id}:${task.title}`);
+        }
+      }
+    }
+
     for (const deal of staleDeals) {
+      if (blockedAccountIds.has(deal.account_id)) continue;
       const contactObj = Array.isArray(deal.contact)
         ? deal.contact[0]
         : deal.contact;
+
+      const contactName = contactObj?.name || 'Unknown Contact';
+      const taskTitle = `Follow up: ${contactName} — no activity for 2+ days`;
+      const dedupeKey = deal.contact_id
+        ? `${deal.account_id}:${deal.contact_id}`
+        : null;
+      const titleKey = `${deal.account_id}:${taskTitle}`;
+      if (
+        (dedupeKey && existingStaleContactKeys.has(dedupeKey)) ||
+        (!dedupeKey && existingStaleTitleKeys.has(titleKey))
+      ) {
+        skipped++;
+        continue;
+      }
 
       // Resolve user_id from the joined profile (deals.assigned_to is profiles.id).
       // tasks.assigned_to and notifications.user_id both require user_id.
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const dealAssignee = (deal as any).assignee;
       const dealAgentUserId: string | null = Array.isArray(dealAssignee)
-        ? dealAssignee[0]?.user_id ?? null
-        : dealAssignee?.user_id ?? null;
+        ? (dealAssignee[0]?.user_id ?? null)
+        : (dealAssignee?.user_id ?? null);
 
       // Fall back to conversation assignee (already user_id) for legacy data
       const conversations = Array.isArray(contactObj?.conversations)
@@ -83,13 +165,17 @@ export async function GET(request: Request) {
 
       if (agentId) {
         stale++;
-        const contactName = contactObj?.name || 'Unknown Contact';
+        if (dedupeKey) {
+          existingStaleContactKeys.add(dedupeKey);
+        } else {
+          existingStaleTitleKeys.add(titleKey);
+        }
 
         // (a) Create a follow-up task.
         const { error: taskErr } = await db.from('tasks').insert({
           account_id: deal.account_id,
           contact_id: deal.contact_id,
-          title: `Follow up: ${contactName} — no activity for 2+ days`,
+          title: taskTitle,
           due_at: new Date().toISOString(),
           assigned_to: agentId,
           created_by: agentId,
@@ -116,7 +202,7 @@ export async function GET(request: Request) {
           .from('profiles')
           .select('user_id')
           .eq('account_id', deal.account_id)
-          .eq('account_role', 'admin');
+          .in('account_role', ['owner', 'admin']);
 
         if (admins) {
           const adminNotifs = admins
@@ -136,7 +222,7 @@ export async function GET(request: Request) {
       }
     }
 
-    return NextResponse.json({ processed, stale });
+    return NextResponse.json({ processed, stale, skipped });
   } catch (error) {
     console.error('[cron/stale-leads] Error:', error);
     return NextResponse.json({ error: String(error) }, { status: 500 });

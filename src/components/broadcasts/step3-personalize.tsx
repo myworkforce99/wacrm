@@ -362,7 +362,7 @@ export function Step3Personalize({
                       />
                     ) : mapping.type === 'field' ? (
                       <Select
-                        value={mapping.value || undefined}
+                        value={mapping.value ?? ''}
                         onValueChange={(val) =>
                           updateVariable(key, { value: val || '' })
                         }
@@ -382,7 +382,7 @@ export function Step3Personalize({
                       </Select>
                     ) : (
                       <Select
-                        value={mapping.value || undefined}
+                        value={mapping.value ?? ''}
                         onValueChange={(val) =>
                           updateVariable(key, { value: val || '' })
                         }
@@ -430,9 +430,9 @@ export function Step3Personalize({
             <Loader2 className="text-primary h-3.5 w-3.5 animate-spin" />
           )}
         </div>
-        <div className="rounded-lg bg-[#0e1a12] p-3">
-          <div className="bg-primary/30 ml-auto max-w-[85%] rounded-lg px-3 py-2 shadow-sm">
-            <p className="text-primary text-sm whitespace-pre-wrap">
+        <div className="bg-muted/60 border-border/50 rounded-lg border p-3">
+          <div className="bg-primary text-primary-foreground ml-auto max-w-[85%] rounded-2xl rounded-br-sm px-3.5 py-2.5 shadow-sm">
+            <p className="text-sm [overflow-wrap:anywhere] break-words whitespace-pre-wrap">
               {previewText}
             </p>
           </div>

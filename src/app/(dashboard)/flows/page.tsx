@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/dashboard/skeleton';
@@ -19,6 +20,7 @@ import {
   HelpCircle,
   UserPlus,
   FileText,
+  AlertTriangle,
 } from 'lucide-react';
 
 import { useTranslations } from 'next-intl';
@@ -94,45 +96,45 @@ export default function FlowsPage() {
   const t = useTranslations('Flows.list');
   const [flows, setFlows] = useState<FlowRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [creating, setCreating] = useState(false);
   const [templates, setTemplates] = useState<TemplateSummary[]>([]);
+  const [pendingDelete, setPendingDelete] = useState<FlowRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const fetchFlows = useCallback(async () => {
+    setLoading(true);
+    setLoadError(false);
+    try {
+      const [flowsRes, tmplRes] = await Promise.all([
+        fetch('/api/flows'),
+        fetch('/api/flows/templates'),
+      ]);
+      if (!flowsRes.ok) {
+        throw new Error(`Failed to load flows: ${flowsRes.status}`);
+      }
+      const flowsJson = (await flowsRes.json()) as { flows: FlowRow[] };
+      setFlows(flowsJson.flows ?? []);
+      if (tmplRes.ok) {
+        const tmplJson = (await tmplRes.json()) as {
+          templates: TemplateSummary[];
+        };
+        setTemplates(tmplJson.templates ?? []);
+      }
+    } catch (err) {
+      console.error(err);
+      setLoadError(true);
+      toast.error(t('loadError'));
+    } finally {
+      setLoading(false);
+    }
+  }, [t]);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const [flowsRes, tmplRes] = await Promise.all([
-          fetch('/api/flows'),
-          fetch('/api/flows/templates'),
-        ]);
-        if (!flowsRes.ok) {
-          throw new Error(`Failed to load flows: ${flowsRes.status}`);
-        }
-        const flowsJson = (await flowsRes.json()) as { flows: FlowRow[] };
-        if (!cancelled) setFlows(flowsJson.flows ?? []);
-        // Templates endpoint is forward-looking — if it 404s on an
-        // older deployment, gracefully fall through.
-        if (tmplRes.ok) {
-          const tmplJson = (await tmplRes.json()) as {
-            templates: TemplateSummary[];
-          };
-          if (!cancelled) setTemplates(tmplJson.templates ?? []);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          console.error(err);
-          toast.error(t('loadError'));
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    void fetchFlows();
+  }, [fetchFlows]);
 
   async function handleCreate() {
     if (!newName.trim()) return;
@@ -147,7 +149,19 @@ export default function FlowsPage() {
           trigger_config: { keywords: [] },
         }),
       });
-      if (!res.ok) throw new Error(`Create failed: ${res.status}`);
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        if (json?.code === 'plan_upgrade_required') {
+          toast.error(t('upgradeRequired'), {
+            action: {
+              label: t('upgradeAction'),
+              onClick: () => router.push('/settings?tab=billing'),
+            },
+          });
+          return;
+        }
+        throw new Error(json?.error ?? `Create failed: ${res.status}`);
+      }
       const json = (await res.json()) as { flow: FlowRow };
       setCreateOpen(false);
       setNewName('');
@@ -170,6 +184,15 @@ export default function FlowsPage() {
       });
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
+        if (json?.code === 'plan_upgrade_required') {
+          toast.error(t('upgradeRequired'), {
+            action: {
+              label: t('upgradeAction'),
+              onClick: () => router.push('/settings?tab=billing'),
+            },
+          });
+          return;
+        }
         throw new Error(json.error ?? `Clone failed: ${res.status}`);
       }
       const json = (await res.json()) as { flow: FlowRow };
@@ -183,18 +206,23 @@ export default function FlowsPage() {
     }
   }
 
-  async function handleDelete(flow: FlowRow) {
-    const yes = window.confirm(t('deleteConfirm', { name: flow.name }));
-    if (!yes) return;
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setDeleting(true);
     try {
-      const res = await fetch(`/api/flows/${flow.id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/flows/${pendingDelete.id}`, {
+        method: 'DELETE',
+      });
       if (!res.ok) throw new Error(`Delete failed: ${res.status}`);
-      setFlows((prev) => prev.filter((f) => f.id !== flow.id));
+      setFlows((prev) => prev.filter((f) => f.id !== pendingDelete.id));
       toast.success(t('deleteSuccess'));
       vibrate([50, 100, 50]);
+      setPendingDelete(null);
     } catch (err) {
       console.error(err);
       toast.error(t('deleteError'));
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -225,7 +253,7 @@ export default function FlowsPage() {
 
   if (loading) {
     return (
-      <div className="space-y-6 p-6">
+      <div className="space-y-6">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <Skeleton className="h-8 w-40" />
@@ -243,35 +271,65 @@ export default function FlowsPage() {
   }
 
   return (
-    <PullToRefresh>
-      <div className="space-y-6 p-6">
+    <PullToRefresh onRefresh={fetchFlows}>
+      <div className="space-y-6">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-foreground text-2xl font-semibold">
-                {t('title')}
-              </h1>
-              <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-amber-300 uppercase">
-                {t('beta')}
-              </span>
-            </div>
+            <h1 className="text-foreground text-2xl font-semibold">
+              {t('title')}
+            </h1>
             <p className="text-muted-foreground mt-1 text-sm">
               {t('description')}
             </p>
           </div>
           <GatedButton
             canAct={canCreate}
-            gateReason="create flows"
+            gateReason={t('gateCreate')}
             onClick={() => setCreateOpen(true)}
-            className="hidden md:inline-flex"
+            className="inline-flex"
           >
             <Plus className="h-4 w-4" />
             {t('newFlow')}
           </GatedButton>
         </header>
 
-        {flows.length === 0 ? (
-          <div className="hidden md:block">
+        <div className="border-border bg-muted/40 text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-3.5 py-2.5 text-xs">
+          <span className="text-foreground font-semibold">
+            {t('guideLabel')}
+          </span>
+          <span>{t('guideText')}</span>
+          <Link
+            href="/automations"
+            className="text-primary font-medium hover:underline"
+          >
+            {t('guideAutomationsLink')}
+          </Link>
+          <span>•</span>
+          <Link
+            href="/agents"
+            className="text-primary font-medium hover:underline"
+          >
+            {t('guideAiLink')}
+          </Link>
+        </div>
+
+        {loadError ? (
+          <div className="border-destructive/30 bg-destructive/5 flex flex-col items-center justify-center gap-3 rounded-xl border px-4 py-14 text-center">
+            <AlertTriangle className="text-destructive size-8" />
+            <p className="text-foreground text-sm font-semibold">
+              {t('loadError')}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void fetchFlows()}
+              className="text-xs"
+            >
+              {t('retry')}
+            </Button>
+          </div>
+        ) : flows.length === 0 ? (
+          <div>
             <EmptyState
               onCreate={() => setCreateOpen(true)}
               canCreate={canCreate}
@@ -285,7 +343,7 @@ export default function FlowsPage() {
                 key={flow.id}
                 flow={flow}
                 onEdit={() => router.push(`/flows/${flow.id}`)}
-                onDelete={() => handleDelete(flow)}
+                onDelete={() => setPendingDelete(flow)}
                 onToggle={(next) => toggleActive(flow, next)}
                 t={t}
               />
@@ -298,7 +356,7 @@ export default function FlowsPage() {
             `sm:max-w-sm` baked into its default classes. Without the
             sm: prefix our override applies at base only and the
             sm-scoped 384px wins at every real desktop breakpoint. */}
-          <DialogContent className="bg-popover text-popover-foreground sm:max-w-4xl">
+          <DialogContent className="bg-popover text-popover-foreground max-h-[90vh] w-full max-w-[95vw] overflow-y-auto p-4 sm:max-w-4xl sm:p-6">
             <DialogHeader>
               <DialogTitle>{t('createTitle')}</DialogTitle>
               <DialogDescription className="text-muted-foreground">
@@ -372,6 +430,41 @@ export default function FlowsPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        <Dialog
+          open={!!pendingDelete}
+          onOpenChange={(v) => !v && !deleting && setPendingDelete(null)}
+        >
+          <DialogContent className="w-full max-w-[95vw] p-4 sm:max-w-md sm:p-6">
+            <DialogHeader>
+              <DialogTitle>{t('deleteTitle')}</DialogTitle>
+              <DialogDescription>
+                {t('deleteConfirm', { name: pendingDelete?.name ?? '' })}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button
+                variant="ghost"
+                onClick={() => setPendingDelete(null)}
+                disabled={deleting}
+              >
+                {t('cancel')}
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => void confirmDelete()}
+                disabled={deleting}
+              >
+                {deleting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Trash2 className="h-4 w-4" />
+                )}
+                {t('delete')}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </PullToRefresh>
   );
@@ -399,7 +492,7 @@ function EmptyState({
       </p>
       <GatedButton
         canAct={canCreate}
-        gateReason="create flows"
+        gateReason={t('gateCreate')}
         onClick={onCreate}
         className="mt-5"
       >
@@ -471,7 +564,7 @@ function FlowCard({
         </span>
       </div>
 
-      <div className="border-border mt-4 hidden items-center justify-end gap-2 border-t pt-3 md:flex">
+      <div className="border-border mt-4 flex items-center justify-end gap-2 border-t pt-3">
         <Button variant="ghost" size="sm" onClick={onEdit}>
           <Pencil className="h-3.5 w-3.5" />
           {t('edit')}
@@ -480,7 +573,7 @@ function FlowCard({
           variant="ghost"
           size="sm"
           onClick={onDelete}
-          className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
+          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
         >
           <Trash2 className="h-3.5 w-3.5" />
           {t('delete')}

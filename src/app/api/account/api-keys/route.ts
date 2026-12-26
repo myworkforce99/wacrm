@@ -26,6 +26,9 @@ import {
 } from '@/lib/auth/account';
 import { generateApiKey } from '@/lib/api-keys/keys';
 import { normalizeScopes } from '@/lib/api-keys/scopes';
+import { PlanGateError } from '@/lib/billing/entitlements';
+import { requireLiveFeature } from '@/lib/billing/catalog';
+import { recordAuditLog } from '@/lib/audit/log';
 import {
   checkRateLimit,
   rateLimitResponse,
@@ -71,6 +74,18 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const ctx = await requireRole('admin');
+
+    try {
+      await requireLiveFeature(ctx.account, 'api_access');
+    } catch (err) {
+      if (err instanceof PlanGateError) {
+        return NextResponse.json(
+          { error: err.message, code: err.code },
+          { status: err.status }
+        );
+      }
+      throw err;
+    }
 
     const limit = checkRateLimit(
       `admin:apiKeyCreate:${ctx.userId}`,
@@ -144,6 +159,16 @@ export async function POST(request: Request) {
         { status: 500 }
       );
     }
+
+    await recordAuditLog({
+      accountId: ctx.accountId,
+      actorUserId: ctx.userId,
+      action: 'api_key.created',
+      entityType: 'api_key',
+      entityId: data.id,
+      metadata: { name: rawName, key_prefix: prefix, scopes },
+      request,
+    });
 
     return NextResponse.json(
       {

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Property } from '@/types';
+import type { Property, PropertyMediaItem } from '@/types';
 
 export const PROPERTY_SELECT = '*';
 
@@ -33,6 +33,12 @@ export function serializeProperty(row: Record<string, unknown>): Property {
     possession_date: (row.possession_date as string | null) ?? undefined,
     carpet_area: (row.carpet_area as number | null) ?? undefined,
     facing: (row.facing as string | null) ?? undefined,
+    images: Array.isArray(row.images)
+      ? (row.images as PropertyMediaItem[])
+      : undefined,
+    documents: Array.isArray(row.documents)
+      ? (row.documents as PropertyMediaItem[])
+      : undefined,
     created_at: row.created_at as string,
     updated_at: row.updated_at as string,
   };

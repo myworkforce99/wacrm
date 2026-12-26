@@ -22,6 +22,7 @@ import { NextResponse } from 'next/server';
 import type { PostgrestError } from '@supabase/supabase-js';
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
+import { recordAuditLog } from '@/lib/audit/log';
 import {
   checkRateLimit,
   rateLimitResponse,
@@ -86,6 +87,16 @@ export async function POST(request: Request) {
     });
 
     if (error) return rpcErrorToResponse(error);
+
+    await recordAuditLog({
+      accountId: ctx.accountId,
+      actorUserId: ctx.userId,
+      action: 'ownership.transferred',
+      entityType: 'account',
+      entityId: ctx.accountId,
+      metadata: { new_owner_user_id: newOwnerUserId },
+      request,
+    });
 
     return NextResponse.json({ ok: true });
   } catch (err) {

@@ -32,6 +32,8 @@ import {
 import { validateInteractivePayload } from '@/lib/whatsapp/interactive';
 import { isDeliverableUrl } from '@/lib/webhooks/ssrf';
 import { parseBudget } from '@/lib/contacts/parse-budget';
+import { resolveRoundRobinAgent } from '@/lib/routing/round-robin';
+import { checkAccountSubscriptionBlocked } from '@/lib/billing/entitlements';
 
 // ------------------------------------------------------------
 // Public API
@@ -77,6 +79,11 @@ export async function runAutomationsForTrigger(
 ): Promise<void> {
   try {
     const db = supabaseAdmin();
+
+    const subCheck = await checkAccountSubscriptionBlocked(db, input.accountId);
+    if (subCheck?.blocked) {
+      return;
+    }
 
     // Tenant isolation. `contactId` can be caller-supplied (the manual
     // POST /api/automations/engine entrypoint reads it straight from the
@@ -152,6 +159,14 @@ export async function resumePendingExecution(pending: {
   context: AutomationContext;
 }): Promise<void> {
   const db = supabaseAdmin();
+  const subCheck = await checkAccountSubscriptionBlocked(
+    db,
+    pending.account_id
+  );
+  if (subCheck?.blocked) {
+    return;
+  }
+
   const { data: automation, error } = await db
     .from('automations')
     .select('*')
@@ -385,9 +400,11 @@ async function runStep(
 
   switch (step.step_type) {
     case 'send_message': {
-      const cfg = step.step_config as SendMessageStepConfig;
+      const cfg = step.step_config as SendMessageStepConfig & {
+        body?: string;
+      };
       if (!args.contactId) throw new Error('send_message needs a contact');
-      const text = interpolate(cfg.text, args);
+      const text = interpolate(cfg.text ?? cfg.body, args);
       if (!text.trim()) throw new Error('send_message has empty text');
       const conversationId = await resolveConversationId(args);
       const { whatsapp_message_id } = await engineSendText({
@@ -521,117 +538,10 @@ async function runStep(
         throw new Error('assign_conversation needs a contact');
       let agentId = cfg.agent_id;
       if (cfg.mode === 'round_robin') {
-        // Section S3: Lead routing rules
-        const { data: contactData } = await db
-          .from('contacts')
-          .select('*, lead_details(*)')
-          .eq('id', args.contactId)
-          .maybeSingle();
-
-        if (contactData) {
-          const { data: rules } = await db
-            .from('lead_routing_rules')
-            .select('*')
-            .eq('account_id', args.automation.account_id)
-            .eq('is_active', true)
-            .order('priority', { ascending: true });
-
-          if (rules && rules.length > 0) {
-            const leadDetails = Array.isArray(contactData.lead_details)
-              ? contactData.lead_details[0]
-              : contactData.lead_details;
-
-            for (const rule of rules) {
-              let matched = false;
-              const val = rule.condition_value;
-              switch (rule.condition_type) {
-                case 'source':
-                  matched = leadDetails?.source === val;
-                  break;
-                case 'budget_gte':
-                  matched =
-                    (leadDetails?.budget_min != null &&
-                      leadDetails.budget_min >= Number(val)) ||
-                    (leadDetails?.budget_max != null &&
-                      leadDetails.budget_max >= Number(val));
-                  break;
-                case 'budget_lte':
-                  matched =
-                    (leadDetails?.budget_max != null &&
-                      leadDetails.budget_max <= Number(val)) ||
-                    (leadDetails?.budget_min != null &&
-                      leadDetails.budget_min <= Number(val));
-                  break;
-                case 'location_contains':
-                  matched =
-                    leadDetails?.location_preference != null &&
-                    leadDetails.location_preference
-                      .toLowerCase()
-                      .includes(val.toLowerCase());
-                  break;
-                case 'configuration':
-                  matched =
-                    leadDetails?.configuration_preference?.includes(val) ??
-                    false;
-                  break;
-              }
-              if (matched) {
-                if (rule.action_type === 'assign_to_agent') {
-                  agentId = rule.action_value;
-                  break;
-                } else if (rule.action_type === 'assign_to_role') {
-                  const { data: roleProfiles } = await db
-                    .from('profiles')
-                    .select('user_id')
-                    .eq('account_id', args.automation.account_id)
-                    .eq('account_role', rule.action_value)
-                    .eq('is_available', true);
-
-                  if (roleProfiles && roleProfiles.length > 0) {
-                    const counts = await Promise.all(
-                      roleProfiles.map(async (p) => {
-                        const { count } = await db
-                          .from('conversations')
-                          .select('*', { count: 'exact', head: true })
-                          .eq('assigned_agent_id', p.user_id)
-                          .eq('status', 'open');
-                        return { userId: p.user_id, count: count ?? 0 };
-                      })
-                    );
-                    counts.sort((a, b) => a.count - b.count);
-                    agentId = counts[0].userId;
-                    break;
-                  }
-                }
-              }
-            }
-          }
-        }
-
-        // Section S1: Real round-robin (fallback if no rule matches)
-        if (!agentId) {
-          const { data: profiles } = await db
-            .from('profiles')
-            .select('user_id')
-            .eq('account_id', args.automation.account_id)
-            .eq('account_role', 'agent')
-            .eq('is_available', true);
-
-          if (profiles && profiles.length > 0) {
-            const counts = await Promise.all(
-              profiles.map(async (p) => {
-                const { count } = await db
-                  .from('conversations')
-                  .select('*', { count: 'exact', head: true })
-                  .eq('assigned_agent_id', p.user_id)
-                  .eq('status', 'open');
-                return { userId: p.user_id, count: count ?? 0 };
-              })
-            );
-            counts.sort((a, b) => a.count - b.count);
-            agentId = counts[0].userId;
-          }
-        }
+        agentId = await resolveRoundRobinAgent(db, {
+          accountId: args.automation.account_id,
+          contactId: args.contactId,
+        });
       }
       if (!agentId) {
         // Section S2: If ALL agents are unavailable, alert admin via push
@@ -659,6 +569,24 @@ async function runStep(
         .update({ assigned_agent_id: agentId })
         .eq('account_id', args.automation.account_id)
         .eq('contact_id', args.contactId);
+
+      // Section S3: Auto-assignment audit enrichment per MULTI_AGENT_WORKFLOW_TESTING_PLAN.md
+      const { data: recentHistory } = await db
+        .from('assignment_history')
+        .select('id')
+        .eq('contact_id', args.contactId)
+        .eq('to_agent_id', agentId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (recentHistory) {
+        await db
+          .from('assignment_history')
+          .update({ reason: 'auto_round_robin' })
+          .eq('id', recentHistory.id);
+      }
+
       return `assigned to ${agentId}`;
     }
 

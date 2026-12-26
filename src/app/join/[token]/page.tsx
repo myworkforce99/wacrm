@@ -53,6 +53,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { createClient } from '@/lib/supabase/client';
+import { formatDate } from '@/lib/date';
 
 interface PeekOk {
   ok: true;
@@ -184,6 +185,7 @@ export default function JoinPage() {
       toast.success(t('welcome'));
       // Full reload (not router.push) so AuthProvider re-fetches
       // the profile with the new account_id and account_role.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.href = '/dashboard';
     } catch (err) {
       console.error('[join] redeem error:', err);
@@ -297,11 +299,7 @@ export default function JoinPage() {
       <CardDescription className="text-muted-foreground">
         {t.rich('joinAs', {
           role: tRoles(peek.role),
-          date: new Date(peek.expires_at).toLocaleDateString(undefined, {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-          }),
+          date: formatDate(peek.expires_at, 'medium'),
           badge: (chunks) => (
             <span className="text-foreground inline-flex items-center gap-1">
               <ShieldCheck className="text-primary size-3.5" />
@@ -353,7 +351,7 @@ export default function JoinPage() {
             if (!open) setConflictMessage(null);
           }}
         >
-          <DialogContent className="bg-popover border-border sm:max-w-md">
+          <DialogContent className="bg-popover border-border w-full max-w-[95vw] p-4 sm:max-w-md sm:p-6">
             <DialogHeader>
               <DialogTitle className="text-popover-foreground flex items-center gap-2">
                 <AlertTriangle className="size-4 text-amber-400" />

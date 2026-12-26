@@ -26,12 +26,12 @@ import { toast } from 'sonner';
 import {
   AlertTriangle,
   Loader2,
-  Mail,
   MailX,
   Plus,
   Trash2,
   UsersRound,
 } from 'lucide-react';
+import { IllustratedEmptyState } from '@/components/visuals';
 
 import {
   Avatar,
@@ -47,6 +47,7 @@ import {
 } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { formatDate } from '@/lib/date';
 import {
   Dialog,
   DialogContent,
@@ -108,13 +109,7 @@ const EDITABLE_ROLES: { value: AccountRole }[] = [
 // primary (admin) → muted (agent / viewer).
 
 function fmtDate(iso: string): string {
-  // Match the rest of the dashboard's locale-light formatting.
-  const d = new Date(iso);
-  return d.toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
+  return formatDate(iso, 'medium');
 }
 
 function fmtExpiresIn(
@@ -279,7 +274,7 @@ export function MembersTab() {
           ? 'Agent marked as available'
           : 'Agent marked as unavailable'
       );
-    } catch (err) {
+    } catch {
       setMembers((prev) =>
         prev.map((m) =>
           m.user_id === member.user_id ? { ...m, is_available: previous } : m
@@ -582,16 +577,15 @@ export function MembersTab() {
 
           {invitations.length === 0 ? (
             <Card>
-              <CardContent className="flex flex-col items-center justify-center py-8 text-center">
-                <Mail className="text-muted-foreground size-6" />
-                <p className="text-muted-foreground mt-2 text-sm">
-                  {t('noPendingTitle')}
-                </p>
-                <p className="text-muted-foreground mt-1 text-xs">
-                  {t.rich('noPendingDesc', {
+              <CardContent className="p-4">
+                <IllustratedEmptyState
+                  variant="pending-invitations"
+                  title={t('noPendingTitle')}
+                  description={t.rich('noPendingDesc', {
                     bold: (chunks) => <strong>{chunks}</strong>,
                   })}
-                </p>
+                  className="border-0 bg-transparent py-4"
+                />
               </CardContent>
             </Card>
           ) : (
@@ -659,7 +653,7 @@ export function MembersTab() {
           if (!open) setRemovingMember(null);
         }}
       >
-        <DialogContent className="bg-popover border-border sm:max-w-sm">
+        <DialogContent className="bg-popover border-border w-full max-w-[95vw] p-4 sm:max-w-sm sm:p-6">
           <DialogHeader>
             <DialogTitle className="text-popover-foreground flex items-center gap-2">
               <AlertTriangle className="size-4 text-amber-400" />

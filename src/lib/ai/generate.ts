@@ -6,8 +6,10 @@ import {
   type GenerateResult,
 } from './types';
 import { HANDOFF_SENTINEL, aiRequestTimeoutMs } from './defaults';
+import { getPlatformAiConfig } from '@/lib/platform/config';
 import { generateOpenAi } from './providers/openai';
 import { generateAnthropic } from './providers/anthropic';
+import { generateGemini } from './providers/gemini';
 
 export interface GenerateArgs {
   config: AiConfig;
@@ -26,7 +28,8 @@ export async function generateReply(
   args: GenerateArgs
 ): Promise<GenerateResult> {
   const { config, systemPrompt, messages } = args;
-  const timeoutMs = aiRequestTimeoutMs();
+  const platformAi = await getPlatformAiConfig();
+  const timeoutMs = platformAi.requestTimeoutMs ?? aiRequestTimeoutMs();
   const providerArgs = {
     apiKey: config.apiKey,
     model: config.model,
@@ -42,6 +45,9 @@ export async function generateReply(
       break;
     case 'anthropic':
       result = await generateAnthropic(providerArgs);
+      break;
+    case 'gemini':
+      result = await generateGemini(providerArgs);
       break;
     default:
       throw new AiError(`Unsupported AI provider: ${config.provider}`, {

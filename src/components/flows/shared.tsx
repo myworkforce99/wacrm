@@ -388,13 +388,11 @@ export function summarizeNode(
     }
     case 'collect_input': {
       const prompt = typeof cfg.prompt_text === 'string' ? cfg.prompt_text : '';
-      const varKey = typeof cfg.var_key === 'string' ? cfg.var_key : '';
       if (prompt.length > 0) {
-        return varKey
-          ? `${truncate(prompt, 50)} → vars.${varKey}`
-          : truncate(prompt);
+        return truncate(prompt, 60);
       }
-      return varKey ? `→ vars.${varKey}` : null;
+      const varKey = typeof cfg.var_key === 'string' ? cfg.var_key : '';
+      return varKey ? truncate(varKey, 30) : null;
     }
     case 'condition': {
       const subjectKey =
@@ -464,11 +462,15 @@ export function summarizeNode(
       const field = typeof cfg.field === 'string' ? cfg.field : '';
       const value = typeof cfg.value === 'string' ? cfg.value : '';
       if (!field) return null;
-      return `${field} = ${truncate(value, 30)}`;
+      const cleanField = field.replace(/^custom:lead_details\./, '');
+      return `${cleanField} = ${truncate(value, 30)}`;
     }
     case 'assign_conversation': {
       const mode = typeof cfg.mode === 'string' ? cfg.mode : 'round_robin';
-      return mode === 'round_robin' ? 'Round Robin' : 'Specific Agent';
+      if (mode === 'round_robin') {
+        return t ? t('roundRobin') : 'Round Robin';
+      }
+      return t ? t('specificAgent') : 'Specific Agent';
     }
   }
   return null;

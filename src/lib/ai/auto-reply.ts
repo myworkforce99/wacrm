@@ -1,5 +1,8 @@
 import { supabaseAdmin } from './admin-client';
 import { loadAiConfig } from './config';
+import { assertAccountWithinAiQuota } from './platform';
+import { hasLivePlanFeature } from '@/lib/billing/catalog';
+import { isSubscriptionBlocked } from '@/lib/billing/entitlements';
 import { buildConversationContext } from './context';
 import { retrieveKnowledge } from './knowledge';
 import { generateReply } from './generate';
@@ -13,6 +16,7 @@ import {
 } from '@/lib/flows/meta-send';
 import { sendTypingIndicator } from '@/lib/whatsapp/meta-api';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
+import { loadPlatformControlStatus } from '@/lib/platform/status';
 
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
@@ -59,10 +63,32 @@ export async function dispatchInboundToAiReply(
   } = args;
 
   try {
+    const platformStatus = await loadPlatformControlStatus();
+    if (!platformStatus.ai_auto_reply_enabled) return;
+
     const db = supabaseAdmin();
 
     const config = await loadAiConfig(db, accountId);
     if (!config || !config.autoReplyEnabled) return;
+
+    // Enforce subscription & plan entitlement (`ai_auto_reply` is Growth+).
+    // Ignore rows without `plan_tier` (e.g. unit-test mocks).
+    const { data: acctGate } = await db
+      .from('accounts')
+      .select('plan_tier, subscription_status, current_period_end')
+      .eq('id', accountId)
+      .maybeSingle();
+    if (
+      acctGate &&
+      typeof acctGate.plan_tier === 'string' &&
+      (!(await hasLivePlanFeature(acctGate.plan_tier, 'ai_auto_reply')) ||
+        isSubscriptionBlocked(
+          acctGate.subscription_status,
+          acctGate.current_period_end
+        ))
+    ) {
+      return;
+    }
 
     // Deterministic, user-configured responders win over the LLM — the
     // caller already excludes messages a Flow consumed. Message-level
@@ -120,6 +146,17 @@ export async function dispatchInboundToAiReply(
     // best-effort: a failed indicator must never cost us the reply.
     if (inboundMessageId) {
       await showTypingIndicator(db, accountId, inboundMessageId);
+    }
+
+    // Enforce per-tenant monthly AI token cap (if configured by Super Admin).
+    try {
+      await assertAccountWithinAiQuota(db, accountId);
+    } catch (quotaErr) {
+      console.warn(
+        `[ai auto-reply] account ${accountId} exceeded monthly AI quota — skipping:`,
+        quotaErr instanceof Error ? quotaErr.message : quotaErr
+      );
+      return;
     }
 
     // Ground the reply in the account's knowledge base (best-effort).

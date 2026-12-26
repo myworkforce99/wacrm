@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 84" fill="none" aria-hidden="true">
+  <g id="email-routing-backdrop">
+    <circle cx="136" cy="42" r="34" fill="var(--primary, royalblue)" fill-opacity="0.08" />
+  </g>
+  <g id="inbound-envelope" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="16" y="22" width="56" height="40" rx="8" fill="var(--card, white)" stroke="var(--border, lightgray)" />
+    <path d="M 20 27 L 44 45 L 68 27" stroke="var(--primary, royalblue)" stroke-opacity="0.8" />
+    <circle cx="66" cy="24" r="6" fill="var(--primary, royalblue)" fill-opacity="0.18" stroke="var(--primary, royalblue)" />
+  </g>
+  <g id="routing-paths" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 76 42 H 106" stroke="var(--primary, royalblue)" stroke-dasharray="4 4" />
+    <path d="M 101 37 L 107 42 L 101 47" stroke="var(--primary, royalblue)" />
+  </g>
+  <g id="crm-property-node" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="112" y="16" width="52" height="52" rx="10" fill="var(--card, white)" stroke="var(--primary, royalblue)" stroke-opacity="0.6" />
+    <rect x="112" y="16" width="52" height="52" rx="10" fill="var(--primary, royalblue)" fill-opacity="0.1" />
+    <path d="M 126 39 L 138 28 L 150 39 V 54 H 126 V 39 Z" fill="var(--card, white)" stroke="var(--primary, royalblue)" />
+    <path d="M 134 54 V 45 H 142 V 54" stroke="var(--primary, royalblue)" />
+  </g>
+</svg>
+

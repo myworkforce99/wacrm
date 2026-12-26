@@ -190,4 +190,64 @@ export class WacrmClient {
   getBroadcast(id: string): Promise<{ data: unknown }> {
     return this.request('GET', `/broadcasts/${encodeURIComponent(id)}`);
   }
+
+  // --- Properties ---------------------------------------------------
+
+  listProperties(query: {
+    limit?: number;
+    cursor?: string;
+  }): Promise<Paginated<unknown>> {
+    return this.list('/properties', query);
+  }
+
+  getProperty(id: string): Promise<{ data: unknown }> {
+    return this.request('GET', `/properties/${encodeURIComponent(id)}`);
+  }
+
+  createProperty(body: unknown): Promise<{ data: unknown }> {
+    return this.request('POST', '/properties', { body });
+  }
+
+  updateProperty(id: string, body: unknown): Promise<{ data: unknown }> {
+    return this.request('PATCH', `/properties/${encodeURIComponent(id)}`, {
+      body,
+    });
+  }
+
+  // --- Site Visits --------------------------------------------------
+
+  listSiteVisits(query: {
+    limit?: number;
+    cursor?: string;
+  }): Promise<Paginated<unknown>> {
+    return this.list('/site-visits', query);
+  }
+
+  getSiteVisit(id: string): Promise<{ data: unknown }> {
+    return this.request('GET', `/site-visits/${encodeURIComponent(id)}`);
+  }
+
+  createSiteVisit(body: unknown): Promise<{ data: unknown }> {
+    return this.request('POST', '/site-visits', { body });
+  }
+
+  updateSiteVisit(id: string, body: unknown): Promise<{ data: unknown }> {
+    return this.request('PATCH', `/site-visits/${encodeURIComponent(id)}`, {
+      body,
+    });
+  }
+
+  // --- Webhooks -----------------------------------------------------
+
+  listWebhooks(): Promise<Paginated<unknown>> {
+    return this.list('/webhooks', {});
+  }
+
+  createWebhook(body: unknown): Promise<{ data: unknown }> {
+    return this.request('POST', '/webhooks', { body });
+  }
+
+  deleteWebhook(id: string): Promise<{ data: unknown }> {
+    return this.request('DELETE', `/webhooks/${encodeURIComponent(id)}`);
+  }
 }

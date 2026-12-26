@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" fill="none" aria-hidden="true">
+  <g id="api-backdrop">
+    <circle cx="120" cy="82" r="56" fill="var(--primary, royalblue)" fill-opacity="0.08" />
+    <path d="M 42 132 H 198" stroke="var(--border, lightgray)" stroke-width="2" stroke-linecap="round" />
+  </g>
+  <g id="endpoint-nodes" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 88 82 H 152" stroke="var(--primary, royalblue)" stroke-dasharray="4 4" />
+    <rect x="44" y="58" width="44" height="48" rx="10" fill="var(--card, white)" stroke="var(--border, lightgray)" />
+    <path d="M 60 76 L 54 82 L 60 88 M 72 76 L 78 82 L 72 88" stroke="currentColor" stroke-opacity="0.5" />
+    <rect x="152" y="58" width="44" height="48" rx="10" fill="var(--card, white)" stroke="var(--primary, royalblue)" stroke-opacity="0.6" />
+    <path d="M 164 82 L 174 72 L 184 82 V 92 H 164 V 82 Z" fill="var(--primary, royalblue)" fill-opacity="0.14" stroke="var(--primary, royalblue)" />
+  </g>
+  <g id="api-key-shield" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 120 34 L 146 44 V 74 C 146 94 120 110 120 110 C 120 110 94 94 94 74 V 44 L 120 34 Z" fill="var(--card, white)" />
+    <path d="M 120 34 L 146 44 V 74 C 146 94 120 110 120 110 C 120 110 94 94 94 74 V 44 L 120 34 Z" fill="var(--primary, royalblue)" fill-opacity="0.14" stroke="var(--primary, royalblue)" />
+    <circle cx="114" cy="68" r="7" fill="var(--card, white)" stroke="var(--primary, royalblue)" />
+    <path d="M 121 68 H 134 M 129 68 V 74 M 134 68 V 74" stroke="var(--primary, royalblue)" />
+  </g>
+</svg>
+

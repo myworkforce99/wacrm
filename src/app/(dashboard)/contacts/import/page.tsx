@@ -4,11 +4,19 @@ import { useState, useRef } from 'react';
 import * as xlsx from 'xlsx';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { useRouter } from 'next/navigation';
 import { parseBudget } from '@/lib/contacts/parse-budget';
-import { ChevronLeft, Upload, TableProperties, PlayCircle } from 'lucide-react';
+import {
+  ChevronLeft,
+  Upload,
+  TableProperties,
+  PlayCircle,
+  Loader2,
+  ShieldAlert,
+} from 'lucide-react';
+import { OnboardingIllustration } from '@/components/visuals';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/use-auth';
+import { useTranslations } from 'next-intl';
 
 const CRM_FIELDS = [
   { id: 'ignore', label: '-- Ignore --' },
@@ -57,12 +65,13 @@ function parseIndianMobile(raw: string): string {
 }
 
 export default function ImportLeadsPage() {
-  const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { accountRole } = useAuth();
+  const { accountRole, profileLoading } = useAuth();
+  const tImport = useTranslations('Contacts.importPage');
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [file, setFile] = useState<File | null>(null);
+  const [, setFile] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [headers, setHeaders] = useState<string[]>([]);
   const [data, setData] = useState<unknown[][]>([]);
   const [mapping, setMapping] = useState<Record<number, string>>({});
@@ -73,36 +82,65 @@ export default function ImportLeadsPage() {
     errors?: number;
   } | null>(null);
 
-  if (accountRole !== 'owner' && accountRole !== 'admin') {
+  if (profileLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <p className="text-muted-foreground">
-          Admin access required to import leads.
-        </p>
+        <Loader2 className="text-primary size-6 animate-spin" />
       </div>
     );
   }
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
+  if (accountRole !== 'owner' && accountRole !== 'admin') {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center px-4">
+        <div className="border-border bg-card w-full max-w-md rounded-2xl border p-6 text-center shadow-xs">
+          <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <ShieldAlert className="size-5" />
+          </div>
+          <h2 className="text-foreground text-base font-semibold">
+            {tImport('adminRequiredTitle')}
+          </h2>
+          <p className="text-muted-foreground mt-1.5 text-sm">
+            {tImport('adminRequiredDesc')}
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            nativeButton={false}
+            render={<Link href="/contacts" />}
+            className="mt-5"
+          >
+            <ChevronLeft className="mr-1 size-4" />
+            {tImport('backToLeads')}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const processFile = (f: File) => {
     setFile(f);
 
     const reader = new FileReader();
+    reader.onerror = () => {
+      toast.error(tImport('unreadableFile'));
+    };
     reader.onload = (evt) => {
       try {
         const bstr = evt.target?.result;
         const wb = xlsx.read(bstr, { type: 'binary' });
         const wsname = wb.SheetNames[0];
+        if (!wsname || !wb.Sheets[wsname]) {
+          toast.error(tImport('emptySheet'));
+          return;
+        }
         const ws = wb.Sheets[wsname];
         const rawData: unknown[][] = xlsx.utils.sheet_to_json(ws, {
           header: 1,
         });
 
         if (rawData.length < 2) {
-          toast.error(
-            'File must contain a header row and at least one data row.'
-          );
+          toast.error(tImport('minRowsError'));
           return;
         }
 
@@ -112,7 +150,7 @@ export default function ImportLeadsPage() {
           .filter((r) => r.length > 0 && r.some((cell) => cell));
 
         if (rows.length > 2000) {
-          toast.error('Max 2000 rows allowed for MVP.');
+          toast.error(tImport('maxRowsError'));
           return;
         }
 
@@ -127,19 +165,22 @@ export default function ImportLeadsPage() {
         setStep(2);
       } catch (err) {
         console.error(err);
-        toast.error(
-          'Failed to parse file. Ensure it is a valid CSV or Excel file.'
-        );
+        toast.error(tImport('parseError'));
       }
     };
     reader.readAsBinaryString(f);
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (f) processFile(f);
   };
 
   const handleImport = async () => {
     // Validate that mobile is mapped
     const hasPhone = Object.values(mapping).includes('phone');
     if (!hasPhone) {
-      toast.error('You must map a column to Mobile (Required).');
+      toast.error(tImport('missingPhoneMap'));
       return;
     }
 
@@ -171,14 +212,12 @@ export default function ImportLeadsPage() {
       });
 
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Import failed');
+      if (!res.ok) throw new Error(json.error || tImport('importFailed'));
 
       setResult(json);
       setStep(3);
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : 'An error occurred during import.'
-      );
+      toast.error(err instanceof Error ? err.message : tImport('importError'));
     } finally {
       setImporting(false);
     }
@@ -193,10 +232,8 @@ export default function ImportLeadsPage() {
           </Button>
         </Link>
         <div>
-          <h1 className="text-2xl font-bold">Import Leads</h1>
-          <p className="text-muted-foreground text-sm">
-            Upload CSV or Excel files to bulk-create contacts and lead details.
-          </p>
+          <h1 className="text-2xl font-bold">{tImport('title')}</h1>
+          <p className="text-muted-foreground text-sm">{tImport('subtitle')}</p>
         </div>
       </div>
 
@@ -204,24 +241,42 @@ export default function ImportLeadsPage() {
         <div
           className={`flex items-center gap-2 ${step >= 1 ? 'text-primary' : 'text-muted-foreground'}`}
         >
-          <Upload className="size-4" /> <span>Upload</span>
+          <Upload className="size-4" /> <span>{tImport('stepUpload')}</span>
         </div>
         <div className="bg-border h-px w-8" />
         <div
           className={`flex items-center gap-2 ${step >= 2 ? 'text-primary' : 'text-muted-foreground'}`}
         >
-          <TableProperties className="size-4" /> <span>Map Columns</span>
+          <TableProperties className="size-4" />{' '}
+          <span>{tImport('stepMap')}</span>
         </div>
         <div className="bg-border h-px w-8" />
         <div
           className={`flex items-center gap-2 ${step >= 3 ? 'text-primary' : 'text-muted-foreground'}`}
         >
-          <PlayCircle className="size-4" /> <span>Result</span>
+          <PlayCircle className="size-4" /> <span>{tImport('stepResult')}</span>
         </div>
       </div>
 
       {step === 1 && (
-        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-24">
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setIsDragging(false);
+            const f = e.dataTransfer.files?.[0];
+            if (f) processFile(f);
+          }}
+          className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed py-24 transition-colors ${
+            isDragging
+              ? 'border-primary bg-primary/5'
+              : 'border-border/80 bg-card hover:border-primary/50'
+          }`}
+        >
           <input
             type="file"
             ref={fileInputRef}
@@ -229,37 +284,51 @@ export default function ImportLeadsPage() {
             accept=".csv,.xlsx"
             onChange={handleFileUpload}
           />
-          <Upload className="text-muted-foreground mb-4 size-10" />
-          <h3 className="mb-2 text-lg font-medium">Select a file to upload</h3>
+          <OnboardingIllustration
+            variant="contacts-import"
+            className="mb-4 h-28 md:h-36"
+          />
+          <h3 className="text-foreground mb-2 text-lg font-semibold">
+            {isDragging ? tImport('dropHere') : tImport('selectOrDrop')}
+          </h3>
           <p className="text-muted-foreground mb-6 text-sm">
-            Supported formats: .csv, .xlsx (Max 2000 rows)
+            {tImport('supportedFormats')}
           </p>
-          <Button onClick={() => fileInputRef.current?.click()}>
-            Browse Files
+          <Button
+            onClick={() => fileInputRef.current?.click()}
+            className="min-h-[44px] rounded-full px-6"
+          >
+            {tImport('browseFiles')}
           </Button>
         </div>
       )}
 
       {step === 2 && (
         <div className="space-y-6">
-          <div className="rounded-md border">
+          <div className="border-border bg-card overflow-x-auto rounded-xl border shadow-xs">
             <table className="w-full text-sm">
               <thead className="bg-muted/50 text-left">
-                <tr>
-                  <th className="p-3 font-medium">File Column Header</th>
-                  <th className="p-3 font-medium">CRM Field</th>
-                  <th className="text-muted-foreground p-3 font-medium">
+                <tr className="border-border border-b">
+                  <th className="text-muted-foreground p-3 font-medium whitespace-nowrap">
+                    File Column Header
+                  </th>
+                  <th className="text-muted-foreground p-3 font-medium whitespace-nowrap">
+                    CRM Field
+                  </th>
+                  <th className="text-muted-foreground p-3 font-medium whitespace-nowrap">
                     Preview (Row 1)
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <tbody className="divide-border/60 divide-y">
                 {headers.map((header, idx) => (
-                  <tr key={idx}>
-                    <td className="p-3 font-medium">{header}</td>
+                  <tr key={idx} className="hover:bg-muted/30 transition-colors">
+                    <td className="text-foreground p-3 font-medium whitespace-nowrap">
+                      {header}
+                    </td>
                     <td className="p-3">
                       <select
-                        className="bg-background rounded-md border px-3 py-1.5 text-sm"
+                        className="bg-background border-border text-foreground focus:ring-primary/30 rounded-lg border px-3 py-1.5 text-xs focus:ring-2 focus:outline-none"
                         value={mapping[idx]}
                         onChange={(e) =>
                           setMapping((prev) => ({
@@ -275,7 +344,7 @@ export default function ImportLeadsPage() {
                         ))}
                       </select>
                     </td>
-                    <td className="text-muted-foreground max-w-[200px] truncate p-3">
+                    <td className="text-muted-foreground max-w-[200px] truncate p-3 text-xs">
                       {data[0] ? String(data[0][idx] || '') : ''}
                     </td>
                   </tr>
@@ -284,8 +353,12 @@ export default function ImportLeadsPage() {
             </table>
           </div>
 
-          <div className="flex justify-end gap-3">
-            <Button variant="outline" onClick={() => setStep(1)}>
+          <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
+            <Button
+              variant="outline"
+              onClick={() => setStep(1)}
+              className="border-border"
+            >
               Cancel
             </Button>
             <Button onClick={handleImport} disabled={importing}>
@@ -296,26 +369,30 @@ export default function ImportLeadsPage() {
       )}
 
       {step === 3 && result && (
-        <div className="space-y-4 rounded-lg border p-6 text-center">
-          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-green-100 text-green-600">
+        <div className="bg-card border-border space-y-4 rounded-xl border p-6 text-center shadow-xs">
+          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
             <PlayCircle className="size-6" />
           </div>
-          <h2 className="text-xl font-semibold">Import Complete</h2>
+          <h2 className="text-foreground text-xl font-semibold">
+            Import Complete
+          </h2>
           <div className="flex justify-center gap-8 pt-4">
             <div>
-              <p className="text-3xl font-bold text-green-600">
+              <p className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">
                 {result.created}
               </p>
               <p className="text-muted-foreground text-sm">Imported</p>
             </div>
             <div>
-              <p className="text-3xl font-bold text-amber-500">
+              <p className="text-3xl font-bold text-amber-500 dark:text-amber-400">
                 {result.skipped}
               </p>
               <p className="text-muted-foreground text-sm">Skipped (Dupes)</p>
             </div>
             <div>
-              <p className="text-3xl font-bold text-red-500">{result.errors}</p>
+              <p className="text-3xl font-bold text-rose-500 dark:text-rose-400">
+                {result.errors}
+              </p>
               <p className="text-muted-foreground text-sm">Errors</p>
             </div>
           </div>

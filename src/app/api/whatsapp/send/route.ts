@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
+import { canManageLead } from '@/lib/auth/roles';
+import { requireActiveSubscription } from '@/lib/billing/entitlements';
 import {
   checkRateLimit,
   rateLimitResponse,
@@ -32,7 +34,9 @@ export async function POST(request: Request) {
     // still delivered a real WhatsApp message to the customer and merely
     // failed to record it (surfacing as "sent to Meta but failed to save
     // to DB"). RLS can't un-send that, so the role check belongs here.
-    const { supabase, accountId, userId } = await requireRole('agent');
+    const { supabase, accountId, userId, role, account } =
+      await requireRole('agent');
+    requireActiveSubscription(account);
 
     // Per-user rate limit. Bucket key is scoped to this route so
     // `/broadcast` has an independent budget.
@@ -100,7 +104,7 @@ export async function POST(request: Request) {
     if (conversationIdInput) {
       const { data, error: convError } = await supabase
         .from('conversations')
-        .select('id')
+        .select('id, assigned_agent_id')
         .eq('id', conversationIdInput)
         .eq('account_id', accountId)
         .single();
@@ -111,6 +115,14 @@ export async function POST(request: Request) {
           { status: 404 }
         );
       }
+
+      if (!canManageLead(role, data.assigned_agent_id, userId)) {
+        return NextResponse.json(
+          { error: 'This conversation is assigned to another agent' },
+          { status: 403 }
+        );
+      }
+
       conversationId = data.id;
     } else {
       // contact_id path: verify the contact is in this account first so a
@@ -168,6 +180,7 @@ export async function POST(request: Request) {
         templateMessageParams: template_message_params,
         interactivePayload: interactive_payload,
         replyToMessageId: reply_to_message_id,
+        senderId: userId,
       });
 
       return NextResponse.json({

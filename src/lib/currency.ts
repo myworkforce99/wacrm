@@ -28,10 +28,10 @@ export interface CurrencyOption {
  * list to offer more — nothing else needs to change.
  */
 export const CURRENCIES: CurrencyOption[] = [
+  { code: 'INR', label: 'Indian Rupee', symbol: '₹' },
   { code: 'USD', label: 'US Dollar', symbol: '$' },
   { code: 'EUR', label: 'Euro', symbol: '€' },
   { code: 'GBP', label: 'British Pound', symbol: '£' },
-  { code: 'INR', label: 'Indian Rupee', symbol: '₹' },
   { code: 'AUD', label: 'Australian Dollar', symbol: 'A$' },
   { code: 'CAD', label: 'Canadian Dollar', symbol: 'C$' },
   { code: 'BRL', label: 'Brazilian Real', symbol: 'R$' },
@@ -62,10 +62,11 @@ export function formatCurrency(
   value: number,
   currency: string = DEFAULT_CURRENCY
 ): string {
-  const code = (currency || DEFAULT_CURRENCY).trim();
+  const code = (currency || DEFAULT_CURRENCY).trim().toUpperCase();
   const amount = Number(value) || 0;
+  const locale = code === 'INR' ? 'en-IN' : undefined;
   try {
-    return new Intl.NumberFormat(undefined, {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: code,
       minimumFractionDigits: 0,
@@ -74,7 +75,7 @@ export function formatCurrency(
   } catch {
     // Invalid ISO code — show the raw code + grouped number so the
     // value is still legible instead of throwing.
-    return `${code} ${new Intl.NumberFormat(undefined, {
+    return `${code} ${new Intl.NumberFormat(locale, {
       maximumFractionDigits: 0,
     }).format(amount)}`;
   }

@@ -13,6 +13,8 @@ name: Deploy
 #   NEXT_PUBLIC_SUPABASE_ANON_KEY    — Supabase anon key (branch-specific)
 #   NEXT_PUBLIC_SITE_URL             — Canonical public URL of this deployment
 #   NEXT_PUBLIC_APP_LOCALE           — UI locale (en|ko|pt|es), rebuild to change
+#   NEXT_PUBLIC_SENTRY_DSN           — Sentry project DSN (optional, enables error/trace monitoring)
+#   SENTRY_AUTH_TOKEN                — Sentry auth token (optional, uploads source maps at build time)
 #   DEPLOY_SSH_HOST                  — IP/hostname of your VPS
 #   DEPLOY_SSH_USER                  — SSH username on the VPS
 #   DEPLOY_SSH_KEY                   — Private SSH key (PEM, no passphrase)
@@ -30,8 +32,13 @@ concurrency:
   cancel-in-progress: false # never cancel a running deploy mid-flight
 
 jobs:
+  verify:
+    name: Run CI gate before deploy
+    uses: ./.github/workflows/ci.yml
+
   build-and-push:
     name: Build image & push to GHCR
+    needs: verify
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -43,6 +50,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Set up QEMU (ARM64 + AMD64)
+        uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -67,6 +77,7 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           context: .
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -76,7 +87,27 @@ jobs:
             NEXT_PUBLIC_SUPABASE_URL=${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
             NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
             NEXT_PUBLIC_SITE_URL=${{ secrets.NEXT_PUBLIC_SITE_URL }}
-            NEXT_PUBLIC_APP_LOCALE=${{ secrets.NEXT_PUBLIC_APP_LOCALE }}
+            NEXT_PUBLIC_APP_URL=${{ secrets.NEXT_PUBLIC_APP_URL }}
+            NEXT_PUBLIC_APP_LOCALE=${{ secrets.NEXT_PUBLIC_APP_LOCALE || 'en' }}
+            NEXT_PUBLIC_META_APP_ID=${{ secrets.NEXT_PUBLIC_META_APP_ID }}
+            NEXT_PUBLIC_META_ES_CONFIG_ID=${{ secrets.NEXT_PUBLIC_META_ES_CONFIG_ID }}
+            NEXT_PUBLIC_META_SOCIAL_CONFIG_ID=${{ secrets.NEXT_PUBLIC_META_SOCIAL_CONFIG_ID }}
+            NEXT_PUBLIC_VAPID_PUBLIC_KEY=${{ secrets.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+            NEXT_PUBLIC_APP_NAME=${{ secrets.NEXT_PUBLIC_APP_NAME }}
+            NEXT_PUBLIC_APP_SHORT_NAME=${{ secrets.NEXT_PUBLIC_APP_SHORT_NAME }}
+            NEXT_PUBLIC_APP_DOMAIN=${{ secrets.NEXT_PUBLIC_APP_DOMAIN }}
+            NEXT_PUBLIC_LEGAL_ENTITY=${{ secrets.NEXT_PUBLIC_LEGAL_ENTITY }}
+            NEXT_PUBLIC_SUPPORT_EMAIL=${{ secrets.NEXT_PUBLIC_SUPPORT_EMAIL }}
+            NEXT_PUBLIC_PRIVACY_EMAIL=${{ secrets.NEXT_PUBLIC_PRIVACY_EMAIL }}
+            NEXT_PUBLIC_LEGAL_EMAIL=${{ secrets.NEXT_PUBLIC_LEGAL_EMAIL }}
+            NEXT_PUBLIC_COMPANY_ADDRESS=${{ secrets.NEXT_PUBLIC_COMPANY_ADDRESS }}
+            NEXT_PUBLIC_SUPPORT_PHONE=${{ secrets.NEXT_PUBLIC_SUPPORT_PHONE }}
+            NEXT_PUBLIC_LEGAL_JURISDICTION=${{ secrets.NEXT_PUBLIC_LEGAL_JURISDICTION }}
+            NEXT_PUBLIC_SENTRY_DSN=${{ secrets.NEXT_PUBLIC_SENTRY_DSN }}
+            NEXT_PUBLIC_SENTRY_ENVIRONMENT=${{ github.ref_name == 'main' && 'production' || 'staging' }}
+            SENTRY_RELEASE=${{ github.sha }}
+          secrets: |
+            sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

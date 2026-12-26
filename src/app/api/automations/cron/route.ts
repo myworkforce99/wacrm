@@ -1,14 +1,14 @@
-import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
 import { resumePendingExecution } from '@/lib/automations/engine';
 import type { AutomationContext } from '@/lib/automations/engine';
+import { verifyCronAuth } from '@/lib/cron/auth';
+import { getBlockedAccountIds } from '@/lib/billing/entitlements';
 
 /**
  * Drain due `automation_pending_executions` rows. Meant to be hit
  * on a schedule (Vercel Cron / external pinger) — requires a shared
- * secret via the `x-cron-secret` header to match
- * `AUTOMATION_CRON_SECRET`.
+ * secret via Bearer token (Vercel Cron) or `x-cron-secret` header.
  *
  * The claim step (status = 'running') serves as a simple lock so
  * overlapping invocations don't double-process rows. Best-effort
@@ -16,17 +16,7 @@ import type { AutomationContext } from '@/lib/automations/engine';
  * two-step UPDATE-by-id.
  */
 export async function GET(request: Request) {
-  const expected = process.env.AUTOMATION_CRON_SECRET;
-  if (!expected) {
-    return NextResponse.json({ error: 'cron not configured' }, { status: 503 });
-  }
-  const supplied = request.headers.get('x-cron-secret') ?? '';
-  const suppliedBuf = Buffer.from(supplied);
-  const expectedBuf = Buffer.from(expected);
-  if (
-    suppliedBuf.length !== expectedBuf.length ||
-    !timingSafeEqual(suppliedBuf, expectedBuf)
-  ) {
+  if (!verifyCronAuth(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -43,8 +33,14 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   if (!due || due.length === 0) return NextResponse.json({ processed: 0 });
 
+  const blockedAccountIds = await getBlockedAccountIds(
+    admin,
+    due.map((r) => r.account_id as string)
+  );
+
   let processed = 0;
   for (const row of due) {
+    if (blockedAccountIds.has(row.account_id as string)) continue;
     const { data: claim } = await admin
       .from('automation_pending_executions')
       .update({ status: 'running' })

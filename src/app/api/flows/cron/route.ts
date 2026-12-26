@@ -1,7 +1,8 @@
-import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { resolveFallbackPolicy } from '@/lib/flows/fallback';
+import { verifyCronAuth } from '@/lib/cron/auth';
+import { getBlockedAccountIds } from '@/lib/billing/entitlements';
 
 /**
  * Sweep abandoned active flow runs.
@@ -16,32 +17,12 @@ import { resolveFallbackPolicy } from '@/lib/flows/fallback';
  * index on `flow_runs WHERE status='active'`) forever — blocking any
  * new triggers for them. The cron is therefore not optional.
  *
- * Auth: re-uses `AUTOMATION_CRON_SECRET` so operators only have one
- * secret to provision. The two endpoints (`/api/automations/cron`
- * and this one) are independent operations; we keep them on separate
- * URLs so one failing doesn't block the other.
+ * Auth: validates via Bearer token (Vercel Cron) or `x-cron-secret` header.
  *
- * Hosting: hit on a schedule (Vercel Cron / GitHub Actions / external
- * pinger). A 5-minute interval is more than enough for a 24h timeout
- * default; once per hour would also be acceptable for low-volume
- * tenants.
+ * Hosting: hit on a schedule (Vercel Cron / GitHub Actions / external pinger).
  */
 export async function GET(request: Request) {
-  const expected = process.env.AUTOMATION_CRON_SECRET;
-  if (!expected) {
-    return NextResponse.json({ error: 'cron not configured' }, { status: 503 });
-  }
-  // Constant-time compare so an attacker who can hit the endpoint
-  // can't recover the secret byte-by-byte from response-time deltas.
-  // Length pre-check is required by timingSafeEqual (throws otherwise)
-  // and leaks only the length itself, which isn't sensitive.
-  const supplied = request.headers.get('x-cron-secret') ?? '';
-  const suppliedBuf = Buffer.from(supplied);
-  const expectedBuf = Buffer.from(expected);
-  if (
-    suppliedBuf.length !== expectedBuf.length ||
-    !timingSafeEqual(suppliedBuf, expectedBuf)
-  ) {
+  if (!verifyCronAuth(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -54,7 +35,7 @@ export async function GET(request: Request) {
   const { data: runs, error } = await admin
     .from('flow_runs')
     .select(
-      'id, flow_id, user_id, contact_id, last_advanced_at, flows ( fallback_policy )'
+      'id, flow_id, account_id, user_id, contact_id, last_advanced_at, flows ( fallback_policy )'
     )
     .eq('status', 'active');
 
@@ -67,14 +48,23 @@ export async function GET(request: Request) {
   type Row = {
     id: string;
     flow_id: string;
+    account_id?: string | null;
     user_id: string;
     contact_id: string | null;
     last_advanced_at: string;
     flows: { fallback_policy: unknown } | { fallback_policy: unknown }[] | null;
   };
 
+  const blockedAccountIds = await getBlockedAccountIds(
+    admin,
+    (runs as Row[])
+      .map((r) => r.account_id)
+      .filter((id): id is string => Boolean(id))
+  );
+
   let swept = 0;
   for (const r of runs as Row[]) {
+    if (r.account_id && blockedAccountIds.has(r.account_id)) continue;
     const flowsField = Array.isArray(r.flows) ? r.flows[0] : r.flows;
     const policy = resolveFallbackPolicy(flowsField?.fallback_policy ?? null);
     const lastAdvanced = new Date(r.last_advanced_at);

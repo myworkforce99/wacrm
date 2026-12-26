@@ -5,10 +5,11 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/use-auth';
+import { useSuperAdmin } from '@/hooks/use-super-admin';
 import { useTotalUnread } from '@/hooks/use-total-unread';
-import { useUnreadNotifications } from '@/hooks/use-unread-notifications';
+import { useBrand } from '@/hooks/use-brand';
+
 import {
-  Bell,
   Bot,
   CalendarCheck,
   Crown,
@@ -19,6 +20,7 @@ import {
   Radio,
   Settings,
   Shield,
+  ShieldCheck,
   User,
   UserCog,
   Users,
@@ -28,8 +30,11 @@ import {
   Zap,
   Building,
   Plug,
+  Share2,
+  HelpCircle,
 } from 'lucide-react';
 import type { AccountRole } from '@/lib/auth/roles';
+import { canEditSettings } from '@/lib/auth/roles';
 
 // Per-role chip metadata used in the sidebar's account strip + the
 // Members tab roster. Keeping this near both consumers in a single
@@ -73,18 +78,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
+import { SupportDialog } from '@/components/layout/support-dialog';
 import { toast } from 'sonner';
 
 interface NavItem {
   href: string;
   labelKey: string;
   icon: typeof LayoutDashboard;
-  emoji?: string;
-  /**
-   * When true, the nav row renders a small "Beta" chip after the label.
-   * Purely informational — doesn't affect routing or access.
-   */
-  beta?: boolean;
+  group: 'sales' | 'growth' | 'admin';
   /**
    * When true, only visible to owner and admin roles.
    */
@@ -96,46 +97,62 @@ const navItems: NavItem[] = [
     href: '/dashboard',
     labelKey: 'dashboard',
     icon: LayoutDashboard,
-    emoji: '📊',
+    group: 'sales',
   },
-  { href: '/contacts', labelKey: 'contacts', icon: Users, emoji: '👥' },
+  { href: '/inbox', labelKey: 'inbox', icon: MessageSquare, group: 'sales' },
+  { href: '/contacts', labelKey: 'contacts', icon: Users, group: 'sales' },
   {
     href: '/site-visits',
     labelKey: 'visits',
     icon: CalendarCheck,
-    emoji: '🏠',
+    group: 'sales',
   },
-  { href: '/pipelines', labelKey: 'pipelines', icon: GitBranch, emoji: '📈' },
-  { href: '/inbox', labelKey: 'inbox', icon: MessageSquare, emoji: '💬' },
-  { href: '/broadcasts', labelKey: 'broadcasts', icon: Radio, emoji: '📣' },
+  {
+    href: '/pipelines',
+    labelKey: 'pipelines',
+    icon: GitBranch,
+    group: 'sales',
+  },
+  {
+    href: '/properties',
+    labelKey: 'properties',
+    icon: Building,
+    group: 'sales',
+  },
+  { href: '/broadcasts', labelKey: 'broadcasts', icon: Radio, group: 'growth' },
+  { href: '/automations', labelKey: 'automations', icon: Zap, group: 'growth' },
+  { href: '/flows', labelKey: 'flows', icon: Workflow, group: 'growth' },
+  { href: '/agents', labelKey: 'aiAgents', icon: Bot, group: 'growth' },
+  {
+    href: '/social-media',
+    labelKey: 'socialMedia',
+    icon: Share2,
+    group: 'growth',
+  },
   {
     href: '/integrations',
     labelKey: 'integrations',
     icon: Plug,
-    emoji: '🔌',
+    group: 'growth',
     adminOnly: true,
   },
-  { href: '/automations', labelKey: 'automations', icon: Zap, emoji: '⚡' },
-  {
-    href: '/flows',
-    labelKey: 'flows',
-    icon: Workflow,
-    emoji: '🔀',
-    beta: true,
-  },
-  { href: '/agents', labelKey: 'aiAgents', icon: Bot, emoji: '🤖' },
-  { href: '/properties', labelKey: 'properties', icon: Building, emoji: '🏢' },
   {
     href: '/team',
     labelKey: 'team',
     icon: UsersRound,
-    emoji: '👤',
+    group: 'admin',
     adminOnly: true,
   },
 ];
 
+const NAV_GROUPS: Array<{ id: NavItem['group']; labelKey: string }> = [
+  { id: 'sales', labelKey: 'groupSales' },
+  { id: 'growth', labelKey: 'groupGrowth' },
+  { id: 'admin', labelKey: 'groupAdmin' },
+];
+
 const bottomNavItems = [
-  { href: '/settings', labelKey: 'settings', icon: Settings, adminOnly: true },
+  { href: '/settings', labelKey: 'settings', icon: Settings },
 ];
 
 interface SidebarProps {
@@ -150,6 +167,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const t = useTranslations('Sidebar');
   const pathname = usePathname();
   const {
+    user,
     profile,
     profileLoading,
     account,
@@ -158,8 +176,15 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
     refreshProfile,
   } = useAuth();
   const totalUnread = useTotalUnread();
-  const unreadNotifications = useUnreadNotifications();
+  const brand = useBrand();
+  const isSuperAdmin = useSuperAdmin();
+  const settingsHref =
+    accountRole && canEditSettings(accountRole)
+      ? '/settings?tab=whatsapp'
+      : '/settings?tab=profile';
+
   const [isUpdatingAvailability, setIsUpdatingAvailability] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
   // Only surface the account-name strip when it actually carries
   // information. A solo user's personal account is named after them
   // (the 017 signup trigger seeds it from `full_name`), so showing it
@@ -196,11 +221,12 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   }, [open, onClose]);
 
   const handleAvailabilityChange = async (isAvailable: boolean) => {
-    if (!profile) return;
+    const targetUserId = profile?.user_id ?? user?.id;
+    if (!targetUserId) return;
     setIsUpdatingAvailability(true);
     try {
       const res = await fetch(
-        `/api/account/members/${profile.id}/availability`,
+        `/api/account/members/${targetUserId}/availability`,
         {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
@@ -210,12 +236,10 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
       if (!res.ok) throw new Error('Failed to update availability');
       await refreshProfile();
       toast.success(
-        isAvailable
-          ? 'You are now marked as available'
-          : 'You are now marked as unavailable'
+        isAvailable ? t('availabilityOnline') : t('availabilityOffline')
       );
-    } catch (err) {
-      toast.error('Failed to update availability');
+    } catch {
+      toast.error(t('availabilityError'));
     } finally {
       setIsUpdatingAvailability(false);
     }
@@ -231,7 +255,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         aria-label={t('closeMenu')}
         onClick={onClose}
         className={cn(
-          'bg-background/70 fixed inset-0 z-30 backdrop-blur-sm transition-opacity lg:hidden',
+          'bg-background/70 fixed inset-0 z-40 backdrop-blur-sm transition-opacity lg:hidden',
           open
             ? 'pointer-events-auto opacity-100'
             : 'pointer-events-none opacity-0'
@@ -240,7 +264,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
 
       <aside
         className={cn(
-          'border-border bg-sidebar fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r transition-transform duration-200 ease-out will-change-transform lg:static lg:z-0 lg:translate-x-0 lg:transition-none',
+          'border-border bg-sidebar fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r transition-transform duration-200 ease-out will-change-transform lg:static lg:z-0 lg:h-full lg:translate-x-0 lg:transition-none',
           open ? 'translate-x-0' : '-translate-x-full'
         )}
         aria-label={t('primaryNav')}
@@ -248,10 +272,10 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         <div className="border-border flex shrink-0 items-center justify-between gap-2 border-b px-4 py-5">
           <Link href="/dashboard" className="flex items-center gap-2">
             <div className="bg-primary flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold text-white">
-              W
+              {brand.appMonogram}
             </div>
             <span className="text-foreground text-base font-semibold">
-              WaCRM
+              {brand.appName}
             </span>
           </Link>
           <button
@@ -266,65 +290,60 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
 
         {/* Main navigation */}
         <nav className="flex-1 overflow-y-auto px-3 py-4">
-          <ul className="flex flex-col gap-1">
-            {navItems.map((item) => {
-              if (
-                item.adminOnly &&
-                accountRole !== 'owner' &&
-                accountRole !== 'admin'
-              ) {
-                return null;
-              }
-
-              const isActive =
-                pathname === item.href ||
-                (item.href !== '/dashboard' && pathname.startsWith(item.href));
+          <div className="space-y-4">
+            {NAV_GROUPS.map((group) => {
+              const items = navItems.filter(
+                (item) =>
+                  item.group === group.id &&
+                  (!item.adminOnly ||
+                    (accountRole && canEditSettings(accountRole)))
+              );
+              if (items.length === 0) return null;
 
               return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className={cn(
-                      'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                      isActive
-                        ? 'bg-primary/10 text-primary'
-                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                    )}
-                  >
-                    <span className="text-base leading-none">
-                      {item.emoji ?? <item.icon className="h-4 w-4" />}
-                    </span>
-                    <span>{t(item.labelKey as string)}</span>
-                    {item.beta && (
-                      <span
-                        aria-label={t('beta')}
-                        className="ml-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-amber-300 uppercase"
-                      >
-                        {t('beta')}
-                      </span>
-                    )}
-                    {item.href === '/inbox' && totalUnread > 0 && (
-                      <span className="bg-primary ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white">
-                        {totalUnread > 99 ? '99+' : totalUnread}
-                      </span>
-                    )}
-                  </Link>
-                </li>
+                <div key={group.id}>
+                  <p className="text-muted-foreground/80 px-3 pb-1.5 text-[10px] font-semibold tracking-wider uppercase">
+                    {t(group.labelKey)}
+                  </p>
+                  <ul className="flex flex-col gap-1">
+                    {items.map((item) => {
+                      const isActive =
+                        pathname === item.href ||
+                        (item.href !== '/dashboard' &&
+                          pathname.startsWith(item.href));
+
+                      return (
+                        <li key={item.href}>
+                          <Link
+                            href={item.href}
+                            className={cn(
+                              'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                              isActive
+                                ? 'bg-primary/10 text-primary'
+                                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                            )}
+                          >
+                            <item.icon className="h-4 w-4 shrink-0" />
+                            <span>{t(item.labelKey as string)}</span>
+                            {item.href === '/inbox' && totalUnread > 0 && (
+                              <span className="bg-primary ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white">
+                                {totalUnread > 99 ? '99+' : totalUnread}
+                              </span>
+                            )}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
               );
             })}
-          </ul>
+          </div>
 
           <div className="border-border my-4 border-t" />
 
           <ul className="flex flex-col gap-1">
             {bottomNavItems.map((item) => {
-              if (
-                item.adminOnly &&
-                accountRole !== 'owner' &&
-                accountRole !== 'admin'
-              ) {
-                return null;
-              }
               const isActive = pathname.startsWith(item.href);
               return (
                 <li key={item.href}>
@@ -343,6 +362,16 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                 </li>
               );
             })}
+            <li>
+              <button
+                type="button"
+                onClick={() => setSupportOpen(true)}
+                className="text-muted-foreground hover:bg-muted hover:text-foreground flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:py-2"
+              >
+                <HelpCircle className="h-4 w-4" />
+                {t('helpAndSupport')}
+              </button>
+            </li>
           </ul>
         </nav>
 
@@ -430,7 +459,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               <DropdownMenuItem
                 render={
                   <Link
-                    href="/settings?tab=whatsapp"
+                    href={settingsHref}
                     onClick={onClose}
                     className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
                   />
@@ -439,9 +468,25 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                 <Settings className="size-4" />
                 {t('menuSettings')}
               </DropdownMenuItem>
+              {isSuperAdmin ? (
+                <DropdownMenuItem
+                  render={
+                    <Link
+                      href="/super-admin"
+                      onClick={onClose}
+                      className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
+                    />
+                  }
+                >
+                  <ShieldCheck className="size-4" />
+                  {t('superAdminConsole')}
+                </DropdownMenuItem>
+              ) : null}
               {accountRole === 'agent' && (
                 <div className="flex items-center justify-between px-2 py-1.5 hover:bg-transparent">
-                  <span className="pl-1 text-sm font-medium">Availability</span>
+                  <span className="pl-1 text-sm font-medium">
+                    {t('availability')}
+                  </span>
                   <Switch
                     checked={profile?.is_available}
                     disabled={isUpdatingAvailability}
@@ -461,6 +506,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
           </DropdownMenu>
         </div>
       </aside>
+      <SupportDialog open={supportOpen} onOpenChange={setSupportOpen} />
     </>
   );
 }

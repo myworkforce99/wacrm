@@ -21,6 +21,14 @@ import {
   phoneNumberBelongsToWaba,
 } from '@/lib/whatsapp/waba-pairing';
 import { encrypt, decrypt } from '@/lib/whatsapp/encryption';
+import { provisionTemplatesAfterConnect } from '@/lib/whatsapp/templates-provision';
+import {
+  canEditSettings,
+  isAccountRole,
+  type AccountRole,
+} from '@/lib/auth/roles';
+import { recordAuditLog } from '@/lib/audit/log';
+import { getPlatformMetaConfig } from '@/lib/platform/config';
 
 /**
  * Resolve the caller's account_id from their profile. Inlined here
@@ -32,17 +40,26 @@ import { encrypt, decrypt } from '@/lib/whatsapp/encryption';
  * Returns null if the user has no profile or no account; callers
  * should treat that the same as "not connected".
  */
+async function resolveAccountContext(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string
+): Promise<{ accountId: string; role: AccountRole | null } | null> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('account_id, account_role')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error || !data?.account_id) return null;
+  const role = isAccountRole(data.account_role) ? data.account_role : null;
+  return { accountId: data.account_id as string, role };
+}
+
 async function resolveAccountId(
   supabase: Awaited<ReturnType<typeof createClient>>,
   userId: string
 ): Promise<string | null> {
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('account_id')
-    .eq('user_id', userId)
-    .maybeSingle();
-  if (error || !data?.account_id) return null;
-  return data.account_id as string;
+  const ctx = await resolveAccountContext(supabase, userId);
+  return ctx?.accountId ?? null;
 }
 
 // Lazy-initialised service-role client. We need it to detect a
@@ -171,7 +188,7 @@ export async function GET() {
           reason: 'token_corrupted',
           needs_reset: true,
           message:
-            'The stored access token cannot be decrypted with the current ENCRYPTION_KEY. This usually means the key changed, or it differs between environments (local vs Hostinger vs Vercel). Click "Reset Configuration" below, then re-save.',
+            'The stored WhatsApp access token could not be decrypted. Click "Reset Configuration" below and reconnect your WhatsApp Business account, or contact support if this persists.',
         },
         { status: 200 }
       );
@@ -221,7 +238,8 @@ export async function GET() {
           wabaId: config.waba_id,
           accessToken,
         });
-        const state = appSubscriptionState(subs, process.env.META_APP_ID);
+        const metaCfg = await getPlatformMetaConfig();
+        const state = appSubscriptionState(subs, metaCfg.appId);
         wabaSubscription = {
           checked: true,
           subscribed: state.subscribed,
@@ -278,13 +296,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const accountId = await resolveAccountId(supabase, user.id);
-    if (!accountId) {
+    const acctCtx = await resolveAccountContext(supabase, user.id);
+    if (!acctCtx) {
       return NextResponse.json(
         { error: 'Your profile is not linked to an account.' },
         { status: 403 }
       );
     }
+    if (!acctCtx.role || !canEditSettings(acctCtx.role)) {
+      return NextResponse.json(
+        { error: 'Forbidden: Insufficient permissions to configure WhatsApp' },
+        { status: 403 }
+      );
+    }
+    const accountId = acctCtx.accountId;
 
     const body = await request.json();
     const { phone_number_id, waba_id, access_token, verify_token, pin } = body;
@@ -340,7 +365,7 @@ export async function POST(request: Request) {
     }
 
     // Reject if another account has already claimed this phone_number_id.
-    // wacrm is single-tenant-per-WhatsApp-number — letting two accounts
+    // Each WhatsApp number is bound to a single workspace — letting two accounts
     // bind the same number causes the webhook's `.single()` lookup to
     // throw PGRST116 ("multiple rows"), silently dropping every
     // inbound message. See issue #136. Post-multi-user we key on
@@ -365,7 +390,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            'This WhatsApp phone number is already linked to another account on this instance. Each phone number can only be connected to one wacrm user.',
+            'This WhatsApp phone number is already linked to another workspace. Each phone number can only be connected to one workspace at a time.',
         },
         { status: 409 }
       );
@@ -595,6 +620,41 @@ export async function POST(request: Request) {
       });
     }
 
+    let templatesSync: {
+      synced: boolean;
+      total: number;
+      inserted: number;
+      updated: number;
+      starters_submitted: number;
+    } | null = null;
+
+    if (waba_id) {
+      try {
+        const metaCfg = await getPlatformMetaConfig();
+        const dryRunTemplates = metaCfg.whatsappTemplatesDryRun;
+        const prov = await provisionTemplatesAfterConnect({
+          supabase,
+          accountId,
+          userId: user.id,
+          wabaId: waba_id,
+          accessToken: access_token,
+          dryRun: dryRunTemplates,
+        });
+        templatesSync = {
+          synced: true,
+          total: prov.sync.total,
+          inserted: prov.sync.inserted,
+          updated: prov.sync.updated,
+          starters_submitted: prov.starters?.submitted ?? 0,
+        };
+      } catch (syncErr) {
+        console.warn(
+          '[whatsapp/config] Post-save template sync warning:',
+          syncErr
+        );
+      }
+    }
+
     return NextResponse.json({
       success: true,
       saved: true,
@@ -605,6 +665,7 @@ export async function POST(request: Request) {
       // rather than claiming the number is fully live.
       registration_skipped: registrationSkipped,
       phone_info: phoneInfo,
+      templates_sync: templatesSync,
     });
   } catch (error) {
     console.error('Error in WhatsApp config POST:', error);
@@ -622,7 +683,7 @@ export async function POST(request: Request) {
  * Used by the "Reset Configuration" button to recover from a corrupted
  * encrypted token (mismatched ENCRYPTION_KEY across environments).
  */
-export async function DELETE() {
+export async function DELETE(request?: Request) {
   try {
     const supabase = await createClient();
 
@@ -635,13 +696,20 @@ export async function DELETE() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const accountId = await resolveAccountId(supabase, user.id);
-    if (!accountId) {
+    const acctCtx = await resolveAccountContext(supabase, user.id);
+    if (!acctCtx) {
       return NextResponse.json(
         { error: 'Your profile is not linked to an account.' },
         { status: 403 }
       );
     }
+    if (!acctCtx.role || !canEditSettings(acctCtx.role)) {
+      return NextResponse.json(
+        { error: 'Forbidden: Insufficient permissions to configure WhatsApp' },
+        { status: 403 }
+      );
+    }
+    const accountId = acctCtx.accountId;
 
     const { error: deleteError } = await supabase
       .from('whatsapp_config')
@@ -655,6 +723,16 @@ export async function DELETE() {
         { status: 500 }
       );
     }
+
+    await recordAuditLog({
+      accountId,
+      actorUserId: user.id,
+      actorEmail: user.email ?? null,
+      action: 'whatsapp.disconnected',
+      entityType: 'whatsapp_config',
+      entityId: accountId,
+      request,
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {

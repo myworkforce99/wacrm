@@ -1,22 +1,25 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
 import { startOfDay, subDays } from 'date-fns';
-import { formatINR as formatINRCurrency } from '@/lib/currency';
-
-function formatINR(value: number | null | undefined): string {
-  if (value == null) return '₹0';
-  return formatINRCurrency(value);
-}
+import { verifyCronAuth } from '@/lib/cron/auth';
+import { isSubscriptionBlocked } from '@/lib/billing/entitlements';
+import { sendPushToUser } from '@/lib/push';
+import {
+  extractWorkspaceSettings,
+  formatDateInTimezone,
+  formatWorkspaceCurrency,
+} from '@/lib/workspace/branding';
 
 export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
-    const authHeader = request.headers.get('authorization');
-    const token =
-      authHeader?.split('Bearer ')[1] || url.searchParams.get('token');
+    const token = url.searchParams.get('token');
+    const isTokenValid =
+      token && process.env.CRON_SECRET && token === process.env.CRON_SECRET;
 
     if (
-      token !== process.env.CRON_SECRET &&
+      !verifyCronAuth(request) &&
+      !isTokenValid &&
       process.env.NODE_ENV !== 'development'
     ) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -26,7 +29,9 @@ export async function GET(request: Request) {
 
     const { data: accounts, error: accErr } = await admin
       .from('accounts')
-      .select('id, name')
+      .select(
+        'id, name, default_currency, settings, subscription_status, current_period_end'
+      )
       .in('subscription_status', ['active', 'trialing']);
 
     if (accErr) {
@@ -42,6 +47,15 @@ export async function GET(request: Request) {
     const reports = [];
 
     for (const account of accounts || []) {
+      if (
+        isSubscriptionBlocked(
+          (account as { subscription_status?: string | null })
+            .subscription_status,
+          (account as { current_period_end?: string | null }).current_period_end
+        )
+      ) {
+        continue;
+      }
       // 1. New Leads
       const { count: newLeadsThisWeek } = await admin
         .from('contacts')
@@ -151,27 +165,98 @@ export async function GET(request: Request) {
 
       const staleLeadsCount = (overdueTasks || 0) + (overdueConvs || 0);
 
+      const ws = extractWorkspaceSettings(
+        (account as { settings?: Record<string, unknown> | null }).settings
+      );
+      const currency =
+        (account as { default_currency?: string | null }).default_currency ||
+        'INR';
+
       const report = {
         accountId: account.id,
         accountName: account.name,
-        date: todayStr,
+        timezone: ws.timezone,
+        date: formatDateInTimezone(now, ws.timezone),
         newLeadsThisWeek: newLeadsThisWeek || 0,
         newLeadsLastWeek: newLeadsLastWeek || 0,
         scheduledVisits,
         completedVisits,
         noShowVisits,
         dealsCount,
-        dealsValueFormatted: formatINR(dealsValue),
+        dealsValueFormatted: formatWorkspaceCurrency(dealsValue, currency),
         topAgentName,
         staleLeadsCount,
       };
 
       reports.push(report);
 
-      console.log(
-        `[weekly-report] Sending to account ${account.name}:`,
-        JSON.stringify(report, null, 2)
+      // Deliver weekly summary to workspace owners & admins via in-app
+      // notifications + Web Push (deduplicated per title/day so cron retries
+      // do not spam recipients).
+      const summaryTitle = `Weekly Executive Summary (${report.date})`;
+      const summaryBody = `Leads: ${report.newLeadsThisWeek} (vs ${report.newLeadsLastWeek} last wk) • Visits: ${report.completedVisits} completed / ${report.scheduledVisits} upcoming / ${report.noShowVisits} no-show • Won: ${report.dealsCount} (${report.dealsValueFormatted}) • Top Agent: ${report.topAgentName} • Overdue: ${report.staleLeadsCount}`;
+
+      const { data: recipients } = await admin
+        .from('profiles')
+        .select('user_id')
+        .eq('account_id', account.id)
+        .in('account_role', ['owner', 'admin']);
+
+      const recipientIds = Array.from(
+        new Set(
+          (recipients ?? [])
+            .map((r: { user_id?: string | null }) => r.user_id)
+            .filter((id): id is string => Boolean(id))
+        )
       );
+
+      if (recipientIds.length > 0) {
+        const twelveHoursAgo = new Date(
+          now.getTime() - 12 * 60 * 60 * 1000
+        ).toISOString();
+        const { data: existingNotifs } = await admin
+          .from('notifications')
+          .select('user_id')
+          .eq('account_id', account.id)
+          .eq('title', summaryTitle)
+          .gte('created_at', twelveHoursAgo);
+
+        const alreadyNotified = new Set(
+          (existingNotifs ?? []).map((n: { user_id: string }) => n.user_id)
+        );
+        const pendingRecipients = recipientIds.filter(
+          (uid) => !alreadyNotified.has(uid)
+        );
+
+        if (pendingRecipients.length > 0) {
+          const notifRows = pendingRecipients.map((uid) => ({
+            account_id: account.id,
+            user_id: uid,
+            type: 'conversation_assigned' as const,
+            title: summaryTitle,
+            body: summaryBody,
+          }));
+          const { error: notifErr } = await admin
+            .from('notifications')
+            .insert(notifRows);
+          if (notifErr) {
+            console.error(
+              `[cron/weekly-report] notification insert failed for ${account.id}:`,
+              notifErr.message
+            );
+          }
+
+          await Promise.allSettled(
+            pendingRecipients.map((uid) =>
+              sendPushToUser(uid, {
+                title: summaryTitle,
+                body: summaryBody,
+                url: '/dashboard',
+              })
+            )
+          );
+        }
+      }
     }
 
     return NextResponse.json({ success: true, processed: reports.length });

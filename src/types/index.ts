@@ -47,7 +47,9 @@ export interface Profile {
   account_role?: AccountRole;
   is_available: boolean;
   unavailable_reason?: string | null;
+  preferred_locale?: 'en' | 'es' | 'ko' | 'pt' | null;
   created_at: string;
+  updated_at?: string;
 }
 
 // ============================================================
@@ -73,9 +75,21 @@ export interface Account {
   plan_tier: 'starter' | 'growth' | 'pro';
   /** Seat limit for the account */
   seat_limit: number;
+  /** Default ISO-4217 currency code */
+  default_currency?: string;
+  /** Indexed 8-char prefix (`left(id::text, 8)`) for inbound email routing (migration 137). */
+  inbound_email_prefix?: string;
+  /** Per-tenant monthly AI token cap override (migration 138). */
+  ai_monthly_token_limit?: number | null;
   portal_connections: Record<
     string,
-    { connected: boolean; connected_at?: string; test_lead_received?: boolean }
+    {
+      connected: boolean;
+      connected_at?: string;
+      test_lead_received?: boolean;
+      key_prefix?: string;
+      has_key?: boolean;
+    }
   >;
   settings?: Record<string, unknown> | null;
   cost_sheet_template_id?: string | null;
@@ -146,10 +160,13 @@ export interface Contact {
   /** Hydrated by queries that embed `contact_tags(tags(*))` (e.g. the
    *  Inbox conversation list, for tag filtering). Absent otherwise. */
   tags?: Tag[];
+  /** Hydrated 1-to-1 real estate qualification details. */
+  lead_details?: Partial<LeadDetail> | null;
 }
 
 export interface Tag {
   id: string;
+  account_id?: string;
   user_id: string;
   name: string;
   color: string;
@@ -169,10 +186,19 @@ export interface LeadDetail {
   budget_min?: number;
   budget_max?: number;
   location_preference?: string;
+  /**
+   * Asset class the buyer is interested in.
+   * Values: 'Apartment' | 'Villa' | 'Plot' | 'Commercial' | 'Penthouse' | 'Builder Floor'.
+   * Distinct from `configuration_preference` which stores BHK options.
+   */
   property_type?: string;
   intent?: string;
   /** Portal this lead came from, e.g. '99acres', 'MagicBricks', 'Housing.com', 'Manual'. Set by the email parser (Section M) or manually via the contact form. */
   source?: string;
+  /**
+   * BHK/unit type preferences, e.g. ['2BHK', '3BHK']. Set during qualification.
+   * Distinct from `property_type` which stores the asset class.
+   */
   configuration_preference?: string[];
   possession_preference?: string;
   created_at: string;
@@ -209,6 +235,7 @@ export type ConversationStatus = 'open' | 'pending' | 'closed';
 
 export interface Conversation {
   id: string;
+  account_id?: string;
   user_id: string;
   contact_id: string;
   status: ConversationStatus;
@@ -334,6 +361,7 @@ export interface MessageReaction {
 
 export interface WhatsAppConfig {
   id: string;
+  account_id?: string;
   user_id: string;
   phone_number_id: string;
   waba_id?: string;
@@ -358,6 +386,18 @@ export interface WhatsAppConfig {
    * inbound attachments expire. Migration 039.
    */
   mirror_inbound_media?: boolean;
+  /** Onboarding method: manual form or Meta Embedded Signup v4. Migration 135. */
+  onboarding_method?: 'manual' | 'embedded_signup';
+  /** Meta Business Account / Portfolio ID from Embedded Signup. Migration 135. */
+  business_id?: string;
+  /** Timestamp when WABA was subscribed to our Meta app. Migration 135. */
+  webhook_subscribed_at?: string;
+  /** Timestamp when Embedded Signup was completed. Migration 135. */
+  embedded_signup_completed_at?: string;
+  /** Encrypted 6-digit Cloud API 2FA PIN (AES-256-GCM). Migration 135. */
+  pin_enc?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 // Raw Meta status enum. We persist this verbatim from Meta (sync + webhook)
@@ -387,6 +427,7 @@ export interface TemplateSampleValues {
 
 export interface MessageTemplate {
   id: string;
+  account_id?: string;
   user_id: string;
   name: string;
   category: 'Marketing' | 'Utility' | 'Authentication';
@@ -406,10 +447,30 @@ export interface MessageTemplate {
   submission_error?: string;
   last_submitted_at?: string;
   created_at: string;
+  updated_at?: string;
+}
+
+// ============================================================
+// Lost Reasons (migration 129)
+// ============================================================
+
+/**
+ * Account-scoped lookup table for why a deal was lost.
+ * Agents pick one from a dropdown when marking a deal lost;
+ * admins can add/rename/reorder reasons in pipeline settings.
+ */
+export interface LostReason {
+  id: string;
+  account_id: string;
+  label: string;
+  position: number;
+  is_active: boolean;
+  created_at: string;
 }
 
 export interface Pipeline {
   id: string;
+  account_id?: string;
   user_id: string;
   name: string;
   created_at: string;
@@ -428,6 +489,7 @@ export type DealStatus = 'open' | 'won' | 'lost';
 
 export interface Deal {
   id: string;
+  account_id?: string;
   user_id: string;
   pipeline_id: string;
   stage_id: string;
@@ -439,16 +501,63 @@ export interface Deal {
   conversation_id?: string;
   assigned_to?: string;
   title: string;
+  /**
+   * Expected deal value in the account's default currency (INR).
+   * DB column type is NUMERIC. Always store and read as a number.
+   * The form uses string-formatted display values — parse before persisting.
+   */
   value: number;
   currency?: string;
   notes?: string;
   expected_close_date?: string;
   status?: DealStatus;
+  /**
+   * Frozen when the deal is first marked won or lost (migration 129).
+   * More reliable than updated_at for monthly won/lost reports because
+   * updated_at is bumped on any subsequent field edit.
+   */
+  closed_at?: string | null;
+  /**
+   * FK to lost_reasons.id. Required when status='lost'; NULL otherwise.
+   * Added in migration 129.
+   */
+  lost_reason_id?: string | null;
+  /** Free-form context the agent adds when marking a deal lost. */
+  lost_note?: string | null;
+  /**
+   * Snapshot of stage_id at time of loss. stage_id itself is never
+   * overwritten on close, but lost_from_stage_id gives a guaranteed
+   * immutable record of where in the funnel the deal was lost.
+   */
+  lost_from_stage_id?: string | null;
+  /**
+   * Actual negotiated sale price at close. May differ from the
+   * pre-negotiation `value` field; both are preserved.
+   */
+  won_value?: number | null;
+  /**
+   * How many times this deal has been moved from won/lost back to open.
+   * Zero for most deals; elevated counts flag potential data quality issues.
+   */
+  reopened_count?: number;
+  /**
+   * Updated on every significant deal event (stage move, status change,
+   * note save). Powers the stale-deal "rotting" badge — cards with no
+   * activity after N days get a visual warning.
+   */
+  last_activity_at?: string | null;
+  /**
+   * Optional future date set at loss time so an automation can send a
+   * WhatsApp re-engagement nudge when the buyer may be ready to revisit.
+   */
+  re_engage_on?: string | null;
   created_at: string;
   updated_at?: string;
   contact?: Contact;
   stage?: PipelineStage;
   assignee?: Profile;
+  /** Hydrated when the lost_reason_id FK is joined. */
+  lost_reason?: LostReason;
 }
 
 export interface AssignmentHistory {
@@ -458,11 +567,112 @@ export interface AssignmentHistory {
   from_agent_id?: string | null;
   to_agent_id?: string | null;
   actor_id?: string | null;
-  reason: string;
+  /**
+   * Canonical reason values written by the system:
+   * - 'claim'           — agent claimed an unassigned lead
+   * - 'release_pool'    — agent released lead back to unassigned pool
+   * - 'manual_reassign' — admin/manager manually reassigned
+   * - 'round_robin'     — auto-assigned by the routing engine (round-robin fallback)
+   * - 'routing_rule'    — auto-assigned by a matching lead routing rule
+   * - 'manual'          — DB trigger fallback (auth.uid() was available)
+   * - 'automation'      — DB trigger fallback (no auth.uid(), automation context)
+   */
+  reason:
+    | 'claim'
+    | 'release_pool'
+    | 'manual_reassign'
+    | 'round_robin'
+    | 'routing_rule'
+    | 'manual'
+    | 'automation'
+    | 'contact_edit_modal'
+    | 'contact_create_modal'
+    | 'bulk_reassign'
+    | 'auto_round_robin';
   created_at: string;
   from_agent?: Profile;
   to_agent?: Profile;
   actor?: Profile;
+}
+
+// ============================================================
+// Agent Targets (migration 116)
+// ============================================================
+
+/**
+ * Monthly site-visit and booking targets set per agent by managers.
+ * One row per (account, agent, month). Uses period_start as the
+ * canonical month key (first day of the month, YYYY-MM-DD).
+ */
+export interface AgentTarget {
+  id: string;
+  account_id: string;
+  /** References profiles.user_id — NOT profiles.id */
+  agent_id: string;
+  /** First day of the target month (YYYY-MM-DD). Unique key with agent_id. */
+  period_start: string;
+  /** Last day of the target month (YYYY-MM-DD). */
+  period_end: string;
+  target_visits: number;
+  target_bookings: number;
+}
+
+// ============================================================
+// API Keys (migration 026)
+// ============================================================
+
+/**
+ * Public REST API key row. The raw key is only returned once at
+ * creation time. Only the SHA-256 hash is stored; it is never
+ * reconstructed or returned in list responses.
+ */
+export interface ApiKey {
+  id: string;
+  account_id: string;
+  /** auth.users.id of the creator. NULL if creator was deleted. */
+  created_by: string | null;
+  /** Human-readable label set by the admin (e.g. "Zapier Integration"). */
+  name: string;
+  /** Display prefix e.g. "wacrm_live_a1b2c3d4" */
+  key_prefix: string;
+  /** SHA-256 hash of the raw key — never expose as plaintext. */
+  key_hash: string;
+  /** Scope strings e.g. ['contacts:read', 'messages:send']. */
+  scopes: string[];
+  last_used_at: string | null;
+  /** Expiration timestamp, null if never expires. */
+  expires_at: string | null;
+  /** Revocation timestamp, null if active. */
+  revoked_at: string | null;
+  created_at: string;
+}
+
+// ============================================================
+// Webhook Endpoints (migration 028)
+// ============================================================
+
+/**
+ * Outbound webhook endpoint registered by an account to receive
+ * CRM event notifications via HTTP POST. The `secret` column stores
+ * an AES-256-GCM-encrypted HMAC signing key — never expose as
+ * plaintext in client-facing API responses.
+ */
+export interface WebhookEndpoint {
+  id: string;
+  account_id: string;
+  /** auth.users.id of the creator. NULL if creator was deleted. */
+  created_by: string | null;
+  /** HTTPS endpoint to POST events to. */
+  url: string;
+  /** AES-256-GCM encrypted HMAC secret. Server-side use only. */
+  secret: string;
+  /** Event type subscriptions e.g. ['message.received', 'conversation.created']. */
+  events: string[];
+  is_active: boolean;
+  last_delivery_at: string | null;
+  /** Consecutive failure counter. Auto-disables endpoint when threshold exceeded. */
+  failure_count: number;
+  created_at: string;
 }
 
 export type BroadcastStatus =
@@ -472,6 +682,7 @@ export type RecipientStatus =
 
 export interface Broadcast {
   id: string;
+  account_id?: string;
   user_id: string;
   name: string;
   template_name: string;
@@ -493,6 +704,7 @@ export interface Broadcast {
    */
   delivery_locked_at?: string | null;
   created_at: string;
+  updated_at?: string;
 }
 
 export interface BroadcastRecipient {
@@ -535,6 +747,7 @@ export interface SiteVisit {
   account_id: string;
   contact_id: string | null;
   property_id?: string | null;
+  /** ISO-8601 datetime with timezone offset. Required when creating; null only on legacy/draft rows. */
   scheduled_at?: string;
   status: SiteVisitStatus;
   reminded_24h: boolean;
@@ -544,8 +757,19 @@ export interface SiteVisit {
   pickup_location?: string | null;
   created_at: string;
   updated_at: string;
-  contact?: Contact;
-  property?: Property;
+  contact?: Contact | null;
+  property?: Property | null;
+}
+
+/**
+ * Stored media attachment (image or PDF brochure/floor-plan) linked to a
+ * Property listing in `properties.images` / `properties.documents` (migration 146).
+ */
+export interface PropertyMediaItem {
+  url: string;
+  path: string;
+  name: string;
+  size?: number;
 }
 
 export interface Property {
@@ -566,6 +790,8 @@ export interface Property {
   possession_date?: string;
   carpet_area?: number;
   facing?: string;
+  images?: PropertyMediaItem[];
+  documents?: PropertyMediaItem[];
   created_at: string;
   updated_at: string;
 }
@@ -786,6 +1012,7 @@ export interface AutomationLogStepResult {
 
 export interface AutomationLog {
   id: string;
+  account_id?: string;
   automation_id: string;
   user_id: string;
   contact_id: string | null;
@@ -819,16 +1046,24 @@ export interface QuickReply {
   updated_at: string;
 }
 
+/**
+ * Canonical buyer configuration preferences for lead filtering and
+ * qualification. Includes both BHK options and asset-class options.
+ * This is the single source of truth used in /properties and /site-visits filters.
+ */
 export const PROPERTY_CONFIGURATIONS = [
+  'Studio',
   '1BHK',
   '2BHK',
   '3BHK',
   '4BHK',
-  'Studio',
+  '5+ BHK',
   'Villa',
   'Plot',
   'Commercial',
-];
+] as const;
+
+export type PropertyConfiguration = (typeof PROPERTY_CONFIGURATIONS)[number];
 
 export type BroadcastAudienceType =
   'all' | 'tags' | 'custom_field' | 'csv' | 'lead_segment';
@@ -862,4 +1097,89 @@ export interface Task {
   created_at: string;
   updated_at: string;
   contacts?: { name: string } | null;
+}
+
+// ============================================================
+// Social Media
+// ============================================================
+
+/**
+ * A connected social media account (Instagram or Facebook Page).
+ * Access tokens are never returned in this shape — they are
+ * decrypted server-side only when an API call needs them.
+ */
+export interface SocialAccount {
+  id: string;
+  account_id: string;
+  platform: 'instagram' | 'facebook';
+  display_name: string;
+  platform_user_id: string;
+  /** Token expiry as ISO-8601 string. Null means non-expiring. */
+  token_expires_at: string | null;
+  avatar_url: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export type SocialPostStatus =
+  'draft' | 'scheduled' | 'publishing' | 'published' | 'failed';
+
+/**
+ * A social media post record. `media_url` holds the Supabase
+ * Storage public URL. `platform_post_id` is populated after
+ * a successful Meta Graph API publish call.
+ */
+export interface SocialPost {
+  id: string;
+  account_id: string;
+  social_account_id: string;
+  caption: string | null;
+  media_url: string | null;
+  media_storage_path: string | null;
+  status: SocialPostStatus;
+  scheduled_at: string | null;
+  platform_post_id: string | null;
+  failure_reason: string | null;
+  retry_count: number;
+  last_attempt_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  /** Joined from social_accounts */
+  social_account?: SocialAccount;
+  /** Creator profile information */
+  creator?: {
+    user_id: string;
+    full_name: string;
+    email: string;
+    avatar_url: string | null;
+  };
+}
+
+// ============================================================
+// Push Subscriptions (migration 104)
+// ============================================================
+
+export interface PushSubscription {
+  id: string;
+  user_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  created_at: string;
+}
+
+// ============================================================
+// Broadcast Templates (migration 117)
+// ============================================================
+
+export interface BroadcastTemplate {
+  id: string;
+  name: string;
+  language: string;
+  category: string;
+  body_text: string;
+  tags: string[];
+  created_at: string;
 }

@@ -5,10 +5,23 @@ import type { ApiKeyRow } from '@/lib/api-keys/store';
 import { ApiError } from '@/lib/api/v1/respond';
 import { __resetRateLimitForTests, RATE_LIMITS } from '@/lib/rate-limit';
 
-// Mock the service-role client factory — requireApiKey only stashes
-// the returned client in the context; tests never call through it.
+const adminAccountRow = vi.fn<() => Record<string, unknown> | null>();
+
+// Mock the service-role client factory — returns a lightweight
+// accounts lookup when `adminAccountRow` returns a row, or a bare
+// sentinel when null.
 vi.mock('@/lib/flows/admin-client', () => ({
-  supabaseAdmin: () => ({ __isMockAdminClient: true }),
+  supabaseAdmin: () => ({
+    __isMockAdminClient: true,
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: () =>
+            Promise.resolve({ data: adminAccountRow(), error: null }),
+        }),
+      }),
+    }),
+  }),
 }));
 
 // Mock the store so we control which row a hash resolves to.
@@ -48,6 +61,11 @@ beforeEach(() => {
   __resetRateLimitForTests();
   findActiveKeyByHash.mockReset();
   touchLastUsed.mockReset();
+  adminAccountRow.mockReturnValue({
+    plan_tier: 'pro',
+    subscription_status: 'active',
+    current_period_end: null,
+  });
 });
 
 afterEach(() => {
@@ -132,6 +150,56 @@ describe('requireApiKey', () => {
       requireApiKey(reqWith(`Bearer ${KEY}`)),
       'rate_limited',
       429
+    );
+  });
+
+  it('403s when the account plan lacks api_access (starter/growth)', async () => {
+    findActiveKeyByHash.mockResolvedValue(row());
+    adminAccountRow.mockReturnValue({
+      plan_tier: 'growth',
+      subscription_status: 'active',
+      current_period_end: null,
+    });
+    await expectApiError(
+      requireApiKey(reqWith(`Bearer ${KEY}`)),
+      'forbidden',
+      403
+    );
+
+    adminAccountRow.mockReturnValue({
+      plan_tier: 'starter',
+      subscription_status: 'active',
+      current_period_end: null,
+    });
+    await expectApiError(
+      requireApiKey(reqWith(`Bearer ${KEY}`)),
+      'forbidden',
+      403
+    );
+  });
+
+  it('402s when subscription is paused or trial is expired', async () => {
+    findActiveKeyByHash.mockResolvedValue(row());
+    adminAccountRow.mockReturnValue({
+      plan_tier: 'pro',
+      subscription_status: 'paused',
+      current_period_end: null,
+    });
+    await expectApiError(
+      requireApiKey(reqWith(`Bearer ${KEY}`)),
+      'subscription_inactive',
+      402
+    );
+
+    adminAccountRow.mockReturnValue({
+      plan_tier: 'pro',
+      subscription_status: 'trialing',
+      current_period_end: '2020-01-01T00:00:00Z',
+    });
+    await expectApiError(
+      requireApiKey(reqWith(`Bearer ${KEY}`)),
+      'trial_expired',
+      402
     );
   });
 });

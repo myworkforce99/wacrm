@@ -355,7 +355,7 @@ export function FlowEditorProvider({
     } finally {
       setSaving(false);
     }
-  }, [initialFlow.id, state]);
+  }, [initialFlow.id, state, t]);
 
   // ---- Activate / Pause / Archive ----
   const setStatus = useCallback(
@@ -396,13 +396,11 @@ export function FlowEditorProvider({
         setActivating(false);
       }
     },
-    [canActivate, save, initialFlow.id]
+    [canActivate, save, initialFlow.id, t]
   );
 
   // ---- Delete ----
   const deleteFlow = useCallback(async () => {
-    const yes = window.confirm(t('deleteConfirm', { name: state.name }));
-    if (!yes) return;
     try {
       const res = await fetch(`/api/flows/${initialFlow.id}`, {
         method: 'DELETE',
@@ -413,7 +411,7 @@ export function FlowEditorProvider({
       const msg = err instanceof Error ? err.message : 'Delete failed';
       toast.error(msg);
     }
-  }, [initialFlow.id, router, state.name, t]);
+  }, [initialFlow.id, router]);
 
   // ---- Node mutations ----
   const updateNode = useCallback(

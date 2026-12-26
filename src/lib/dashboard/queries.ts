@@ -1,5 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  buildAgentContactFilter,
+  getAgentAssignedContactIds,
+} from '@/lib/contacts/agent-scoping';
+import {
   daysAgoStart,
   DOW_SHORT_MON_FIRST,
   lastNDayKeys,
@@ -10,28 +14,116 @@ import {
 import type {
   ActivityItem,
   ConversationsSeriesPoint,
+  DashboardScope,
   MetricsBundle,
   PipelineDonutData,
   PipelineStageSlice,
   ResponseTimeBucket,
   ResponseTimeSummary,
+  SourceRoiRow,
 } from './types';
 
 // ------------------------------------------------------------
 // All client-side aggregation. RLS scopes every query to the
-// signed-in user automatically, so we never pass user_id explicitly
-// here. Perf is acceptable for the current scale (low thousands of
-// messages) — if a tenant's dataset outgrows this, we'd migrate the
-// heavy aggregations to SQL RPCs. Noted in the PR.
+// signed-in user automatically; when `scope?.agentUserId` is supplied
+// for an individual sales agent's "Agent View", queries narrow further
+// to that agent's assigned conversations, contacts, tasks, and deals
+// so metrics match Pipelines and Contacts.
 // ------------------------------------------------------------
 
 type DB = SupabaseClient;
 
+function scopeAssigneeIds(scope?: DashboardScope): string[] {
+  if (!scope?.agentUserId) return [];
+  return Array.from(
+    new Set([scope.profileId, scope.agentUserId].filter(Boolean) as string[])
+  );
+}
+
 // --- 1. Metric cards ---------------------------------------------------
 
-export async function loadMetrics(db: DB): Promise<MetricsBundle> {
+export async function loadMetrics(
+  db: DB,
+  scope?: DashboardScope
+): Promise<MetricsBundle> {
   const todayStart = startOfLocalDay().toISOString();
   const yesterdayStart = daysAgoStart(1).toISOString();
+  const thirtyDaysAgo = daysAgoStart(29).toISOString();
+  const twentyFourHoursAgo = new Date(
+    Date.now() - 24 * 60 * 60 * 1000
+  ).toISOString();
+
+  const agentUserId = scope?.agentUserId;
+  const assigneeIds = scopeAssigneeIds(scope);
+
+  let openConvCurQ = db
+    .from('conversations')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'open');
+  let newConvTodayQ = db
+    .from('conversations')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'open')
+    .gte('created_at', todayStart);
+  let newConvYesterdayQ = db
+    .from('conversations')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'open')
+    .gte('created_at', yesterdayStart)
+    .lt('created_at', todayStart);
+  let newContactsTodayQ = db
+    .from('contacts')
+    .select('id', { count: 'exact', head: true })
+    .gte('created_at', todayStart);
+  let newContactsYesterdayQ = db
+    .from('contacts')
+    .select('id', { count: 'exact', head: true })
+    .gte('created_at', yesterdayStart)
+    .lt('created_at', todayStart);
+  let openDealsQ = db
+    .from('deals')
+    .select('value, status')
+    .eq('status', 'open');
+  let closedDealsQ = db
+    .from('deals')
+    .select('value, won_value, status, closed_at, updated_at')
+    .in('status', ['won', 'lost'])
+    .gte('updated_at', thirtyDaysAgo);
+  let messagesTodayQ = db
+    .from('messages')
+    .select('id', { count: 'exact', head: true })
+    .eq('sender_type', 'agent')
+    .gte('created_at', todayStart);
+  let messagesYesterdayQ = db
+    .from('messages')
+    .select('id', { count: 'exact', head: true })
+    .eq('sender_type', 'agent')
+    .gte('created_at', yesterdayStart)
+    .lt('created_at', todayStart);
+
+  if (agentUserId) {
+    openConvCurQ = openConvCurQ.eq('assigned_agent_id', agentUserId);
+    newConvTodayQ = newConvTodayQ.eq('assigned_agent_id', agentUserId);
+    newConvYesterdayQ = newConvYesterdayQ.eq('assigned_agent_id', agentUserId);
+    messagesTodayQ = messagesTodayQ.eq('sender_id', agentUserId);
+    messagesYesterdayQ = messagesYesterdayQ.eq('sender_id', agentUserId);
+    if (assigneeIds.length > 0) {
+      openDealsQ = openDealsQ.in('assigned_to', assigneeIds);
+      closedDealsQ = closedDealsQ.in('assigned_to', assigneeIds);
+    }
+    const assignedIds = await getAgentAssignedContactIds(
+      db,
+      agentUserId,
+      scope?.profileId
+    );
+    const contactFilter = buildAgentContactFilter(
+      agentUserId,
+      scope?.profileId,
+      assignedIds
+    );
+    newContactsTodayQ = newContactsTodayQ.or(contactFilter);
+    newContactsYesterdayQ = newContactsYesterdayQ.or(contactFilter);
+  }
 
   const [
     openConvCur,
@@ -40,45 +132,27 @@ export async function loadMetrics(db: DB): Promise<MetricsBundle> {
     newContactsToday,
     newContactsYesterday,
     openDeals,
+    closedDeals,
     messagesToday,
     messagesYesterday,
+    waConfigRes,
+    waFailedRes,
   ] = await Promise.all([
-    db
-      .from('conversations')
-      .select('id', { count: 'exact', head: true })
-      .eq('status', 'open'),
-    db
-      .from('conversations')
-      .select('id', { count: 'exact', head: true })
-      .eq('status', 'open')
-      .gte('created_at', todayStart),
-    db
-      .from('conversations')
-      .select('id', { count: 'exact', head: true })
-      .eq('status', 'open')
-      .gte('created_at', yesterdayStart)
-      .lt('created_at', todayStart),
-    db
-      .from('contacts')
-      .select('id', { count: 'exact', head: true })
-      .gte('created_at', todayStart),
-    db
-      .from('contacts')
-      .select('id', { count: 'exact', head: true })
-      .gte('created_at', yesterdayStart)
-      .lt('created_at', todayStart),
-    db.from('deals').select('value, status').eq('status', 'open'),
+    openConvCurQ,
+    newConvTodayQ,
+    newConvYesterdayQ,
+    newContactsTodayQ,
+    newContactsYesterdayQ,
+    openDealsQ,
+    closedDealsQ,
+    messagesTodayQ,
+    messagesYesterdayQ,
+    db.from('whatsapp_config').select('status').maybeSingle(),
     db
       .from('messages')
       .select('id', { count: 'exact', head: true })
-      .eq('sender_type', 'agent')
-      .gte('created_at', todayStart),
-    db
-      .from('messages')
-      .select('id', { count: 'exact', head: true })
-      .eq('sender_type', 'agent')
-      .gte('created_at', yesterdayStart)
-      .lt('created_at', todayStart),
+      .eq('status', 'failed')
+      .gte('created_at', twentyFourHoursAgo),
   ]);
 
   const openDealsRows = (openDeals.data ?? []) as { value: number | null }[];
@@ -86,6 +160,23 @@ export async function loadMetrics(db: DB): Promise<MetricsBundle> {
     (sum, d) => sum + (d.value ?? 0),
     0
   );
+
+  const closedRows = (closedDeals.data ?? []) as Array<{
+    value: number | null;
+    won_value: number | null;
+    status: string;
+  }>;
+  let wonDealsValue30d = 0;
+  let wonDealsCount30d = 0;
+  let lostDealsCount30d = 0;
+  for (const row of closedRows) {
+    if (row.status === 'won') {
+      wonDealsCount30d += 1;
+      wonDealsValue30d += Number(row.won_value ?? row.value ?? 0);
+    } else if (row.status === 'lost') {
+      lostDealsCount30d += 1;
+    }
+  }
 
   return {
     activeConversations: {
@@ -101,6 +192,11 @@ export async function loadMetrics(db: DB): Promise<MetricsBundle> {
     },
     openDealsValue,
     openDealsCount: openDealsRows.length,
+    wonDealsValue30d,
+    wonDealsCount30d,
+    lostDealsCount30d,
+    whatsappConnected: waConfigRes.data?.status === 'connected',
+    whatsappFailed24h: waFailedRes.count ?? 0,
     messagesSentToday: {
       current: messagesToday.count ?? 0,
       previous: messagesYesterday.count ?? 0,
@@ -112,19 +208,34 @@ export async function loadMetrics(db: DB): Promise<MetricsBundle> {
 
 export async function loadConversationsSeries(
   db: DB,
-  rangeDays: number
+  rangeDays: number,
+  scope?: DashboardScope
 ): Promise<ConversationsSeriesPoint[]> {
   const start = daysAgoStart(rangeDays - 1).toISOString();
-  const { data, error } = await db
+  const keys = lastNDayKeys(rangeDays);
+  const buckets = new Map<string, { incoming: number; outgoing: number }>();
+  for (const k of keys) buckets.set(k, { incoming: 0, outgoing: 0 });
+
+  let messagesQuery = db
     .from('messages')
     .select('created_at, sender_type')
     .gte('created_at', start)
     .order('created_at', { ascending: true });
-  if (error) throw error;
 
-  const keys = lastNDayKeys(rangeDays);
-  const buckets = new Map<string, { incoming: number; outgoing: number }>();
-  for (const k of keys) buckets.set(k, { incoming: 0, outgoing: 0 });
+  if (scope?.agentUserId) {
+    const { data: convRows } = await db
+      .from('conversations')
+      .select('id')
+      .eq('assigned_agent_id', scope.agentUserId);
+    const convIds = (convRows ?? []).map((c: { id: string }) => c.id);
+    if (convIds.length === 0) {
+      return keys.map((day) => ({ day, incoming: 0, outgoing: 0 }));
+    }
+    messagesQuery = messagesQuery.in('conversation_id', convIds);
+  }
+
+  const { data, error } = await messagesQuery;
+  if (error) throw error;
 
   for (const row of (data ?? []) as {
     created_at: string;
@@ -145,13 +256,25 @@ export async function loadConversationsSeries(
 
 // --- 3. Pipeline donut -------------------------------------------------
 
-export async function loadPipelineDonut(db: DB): Promise<PipelineDonutData> {
+export async function loadPipelineDonut(
+  db: DB,
+  scope?: DashboardScope
+): Promise<PipelineDonutData> {
+  const assigneeIds = scopeAssigneeIds(scope);
+  let dealsQ = db
+    .from('deals')
+    .select('stage_id, value, status')
+    .eq('status', 'open');
+  if (scope?.agentUserId && assigneeIds.length > 0) {
+    dealsQ = dealsQ.in('assigned_to', assigneeIds);
+  }
+
   const [stagesRes, dealsRes] = await Promise.all([
     db
       .from('pipeline_stages')
       .select('id, name, color, pipeline_id, position')
       .order('position'),
-    db.from('deals').select('stage_id, value, status').eq('status', 'open'),
+    dealsQ,
   ]);
 
   const stages = (stagesRes.data ?? []) as {
@@ -193,19 +316,44 @@ export async function loadPipelineDonut(db: DB): Promise<PipelineDonutData> {
 
 // --- 4. Response time by day of week ----------------------------------
 
-export async function loadResponseTime(db: DB): Promise<ResponseTimeSummary> {
+export async function loadResponseTime(
+  db: DB,
+  scope?: DashboardScope
+): Promise<ResponseTimeSummary> {
   // Pull the last 14 days of messages in one shot, then walk per
   // conversation to find each "first inbound" → "first subsequent
   // outbound" pair. 14 days gives us both "this week" + "last week"
   // with enough overlap if the user opens the dashboard late on a
   // Monday.
   const fourteenDaysAgo = daysAgoStart(13).toISOString();
-  const { data, error } = await db
+  let messagesQuery = db
     .from('messages')
     .select('conversation_id, sender_type, created_at')
     .gte('created_at', fourteenDaysAgo)
     .order('conversation_id', { ascending: true })
     .order('created_at', { ascending: true });
+
+  if (scope?.agentUserId) {
+    const { data: convRows } = await db
+      .from('conversations')
+      .select('id')
+      .eq('assigned_agent_id', scope.agentUserId);
+    const convIds = (convRows ?? []).map((c: { id: string }) => c.id);
+    if (convIds.length === 0) {
+      return {
+        buckets: Array.from({ length: 7 }, (_, dow) => ({
+          dow,
+          avgMinutes: null,
+          samples: 0,
+        })),
+        thisWeekAvg: null,
+        lastWeekAvg: null,
+      };
+    }
+    messagesQuery = messagesQuery.in('conversation_id', convIds);
+  }
+
+  const { data, error } = await messagesQuery;
   if (error) throw error;
 
   const rows = (data ?? []) as {
@@ -312,7 +460,9 @@ export async function loadActivity(
       .limit(10),
     db
       .from('deals')
-      .select('id, title, updated_at, stage:pipeline_stages(name)')
+      .select(
+        'id, title, updated_at, stage:pipeline_stages!deals_stage_id_fkey(name)'
+      )
       .order('updated_at', { ascending: false })
       .limit(10),
     db
@@ -536,7 +686,9 @@ export async function loadTeamPerformance(
   // to convert to user_id so dealsByAgent is keyed consistently.
   const { data: dealsRes, error: dErr } = await db
     .from('deals')
-    .select('assigned_to, status, assignee:profiles!deals_assigned_to_fkey(user_id)')
+    .select(
+      'assigned_to, status, assignee:profiles!deals_assigned_to_fkey(user_id)'
+    )
     .not('assigned_to', 'is', null);
   if (dErr) throw dErr;
 
@@ -616,10 +768,10 @@ export async function loadTeamPerformance(
   const { data: staleDealsRes } = await db
     .from('deals')
     .select(
-      'assigned_to, stage:pipeline_stages(name), contact:contacts(conversations(assigned_agent_id)), assignee:profiles!deals_assigned_to_fkey(user_id)'
+      'assigned_to, stage:pipeline_stages!deals_stage_id_fkey(name), contact:contacts(conversations(assigned_agent_id)), assignee:profiles!deals_assigned_to_fkey(user_id)'
     )
     .lt('updated_at', fortyEightHoursAgo)
-    .not('stage', 'is', null);
+    .not('stage_id', 'is', null);
 
   const staleLeadsByAgent = new Map<string, number>();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -653,15 +805,20 @@ export async function loadTeamPerformance(
     .split('T')[0];
   const { data: targetsRes } = await db
     .from('agent_targets')
-    .select('agent_id, target_visits')
+    .select('agent_id, target_visits, target_bookings')
     .eq('period_start', firstDayOfMonth);
 
   const targetsByAgent = new Map<string, number>();
+  const targetsBookingsByAgent = new Map<string, number>();
   for (const t of (targetsRes ?? []) as {
     agent_id: string;
     target_visits: number;
+    target_bookings?: number;
   }[]) {
     targetsByAgent.set(t.agent_id, t.target_visits);
+    if (typeof t.target_bookings === 'number') {
+      targetsBookingsByAgent.set(t.agent_id, t.target_bookings);
+    }
   }
 
   // Assemble the result
@@ -699,13 +856,15 @@ export async function loadTeamPerformance(
       isAvailable: agent.is_available ?? true,
       staleLeadCount: staleLeadsByAgent.get(agent.user_id) ?? 0,
       targetVisits: targetsByAgent.get(agent.user_id) ?? null,
+      targetBookings: targetsBookingsByAgent.get(agent.user_id) ?? null,
       actualVisitsThisMonth: visits.completed, // NOTE: this might need date filtering to strictly 'this month' if visitsCompleted covers rangeDays
     };
   });
 }
 
 export async function getFollowupsDueCount(
-  db: DB
+  db: DB,
+  scope?: DashboardScope
 ): Promise<{ count: number; overdue: number }> {
   const todayEnd = new Date();
   todayEnd.setHours(23, 59, 59, 999);
@@ -715,30 +874,135 @@ export async function getFollowupsDueCount(
 
   const thirtyMinsAgo = new Date(Date.now() - 30 * 60000).toISOString();
 
+  let tasksDueQ = db
+    .from('tasks')
+    .select('*', { count: 'exact', head: true })
+    .eq('done', false)
+    .lte('due_at', todayEnd.toISOString());
+  let tasksOverdueQ = db
+    .from('tasks')
+    .select('*', { count: 'exact', head: true })
+    .eq('done', false)
+    .lt('due_at', todayStart.toISOString());
+  let convsDueQ = db
+    .from('conversations')
+    .select('*', { count: 'exact', head: true })
+    .not('first_unanswered_at', 'is', null);
+  let convsOverdueQ = db
+    .from('conversations')
+    .select('*', { count: 'exact', head: true })
+    .lt('first_unanswered_at', thirtyMinsAgo);
+
+  if (scope?.agentUserId) {
+    tasksDueQ = tasksDueQ.eq('assigned_to', scope.agentUserId);
+    tasksOverdueQ = tasksOverdueQ.eq('assigned_to', scope.agentUserId);
+    convsDueQ = convsDueQ.eq('assigned_agent_id', scope.agentUserId);
+    convsOverdueQ = convsOverdueQ.eq('assigned_agent_id', scope.agentUserId);
+  }
+
   const [tasksCount, tasksOverdue, convsCount, convsOverdue] =
-    await Promise.all([
-      db
-        .from('tasks')
-        .select('*', { count: 'exact', head: true })
-        .eq('done', false)
-        .lte('due_at', todayEnd.toISOString()),
-      db
-        .from('tasks')
-        .select('*', { count: 'exact', head: true })
-        .eq('done', false)
-        .lt('due_at', todayStart.toISOString()),
-      db
-        .from('conversations')
-        .select('*', { count: 'exact', head: true })
-        .not('first_unanswered_at', 'is', null),
-      db
-        .from('conversations')
-        .select('*', { count: 'exact', head: true })
-        .lt('first_unanswered_at', thirtyMinsAgo),
-    ]);
+    await Promise.all([tasksDueQ, tasksOverdueQ, convsDueQ, convsOverdueQ]);
 
   const count = (tasksCount.count ?? 0) + (convsCount.count ?? 0);
   const overdue = (tasksOverdue.count ?? 0) + (convsOverdue.count ?? 0);
 
   return { count, overdue };
+}
+
+/**
+ * Aggregates lead, visit, won deal, and open pipeline value per acquisition
+ * source (`lead_details.source`), sorted by pipeline value descending then leads.
+ */
+export async function loadSourceRoi(
+  db: DB,
+  scope?: DashboardScope
+): Promise<SourceRoiRow[]> {
+  const assigneeIds = scopeAssigneeIds(scope);
+  let allowedContactSet: Set<string> | null = null;
+  if (scope?.agentUserId) {
+    const ids = await getAgentAssignedContactIds(
+      db,
+      scope.agentUserId,
+      scope.profileId
+    );
+    allowedContactSet = new Set(ids);
+  }
+
+  const [leadDetailsRes, visitsRes, dealsRes] = await Promise.all([
+    db.from('lead_details').select('contact_id, source'),
+    db.from('site_visits').select('contact_id'),
+    db
+      .from('deals')
+      .select('contact_id, status, value, won_value, assigned_to'),
+  ]);
+
+  const contactSource = new Map<string, string>();
+  const ensureBucket = (
+    map: Map<string, SourceRoiRow>,
+    src: string
+  ): SourceRoiRow => {
+    const existing = map.get(src);
+    if (existing) return existing;
+    const next: SourceRoiRow = {
+      source: src,
+      leads: 0,
+      visits: 0,
+      wonDeals: 0,
+      pipelineValue: 0,
+    };
+    map.set(src, next);
+    return next;
+  };
+
+  const bySource = new Map<string, SourceRoiRow>();
+
+  for (const row of (leadDetailsRes.data ?? []) as Array<{
+    contact_id: string | null;
+    source: string | null;
+  }>) {
+    if (!row.contact_id) continue;
+    if (allowedContactSet && !allowedContactSet.has(row.contact_id)) continue;
+    const src = row.source?.trim() || 'Manual Entry';
+    contactSource.set(row.contact_id, src);
+    ensureBucket(bySource, src).leads += 1;
+  }
+
+  for (const v of (visitsRes.data ?? []) as Array<{
+    contact_id: string | null;
+  }>) {
+    if (!v.contact_id) continue;
+    const src = contactSource.get(v.contact_id);
+    if (!src) continue;
+    ensureBucket(bySource, src).visits += 1;
+  }
+
+  for (const d of (dealsRes.data ?? []) as Array<{
+    contact_id: string | null;
+    status: string;
+    value: number | null;
+    won_value: number | null;
+    assigned_to: string | null;
+  }>) {
+    if (
+      scope?.agentUserId &&
+      assigneeIds.length > 0 &&
+      (!d.assigned_to || !assigneeIds.includes(d.assigned_to))
+    ) {
+      continue;
+    }
+    if (!d.contact_id) continue;
+    const src = contactSource.get(d.contact_id);
+    if (!src) continue;
+    const bucket = ensureBucket(bySource, src);
+    if (d.status === 'won') {
+      bucket.wonDeals += 1;
+      bucket.pipelineValue += Number(d.won_value ?? d.value ?? 0);
+    } else if (d.status === 'open') {
+      bucket.pipelineValue += Number(d.value ?? 0);
+    }
+  }
+
+  return Array.from(bySource.values())
+    .sort((a, b) => b.pipelineValue - a.pipelineValue || b.leads - a.leads)
+    .slice(0, 6);
 }

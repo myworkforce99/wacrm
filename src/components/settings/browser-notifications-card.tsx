@@ -78,7 +78,22 @@ export function BrowserNotificationsCard({
   async function subscribeToPush() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
     const registration = await navigator.serviceWorker.ready;
-    const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+    let vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() || '';
+    try {
+      const statusRes = await fetch('/api/platform/status', {
+        cache: 'no-store',
+      });
+      if (statusRes.ok) {
+        const statusData = (await statusRes.json()) as {
+          public_config?: { vapid_public_key?: string | null };
+        };
+        if (statusData.public_config?.vapid_public_key) {
+          vapidKey = statusData.public_config.vapid_public_key;
+        }
+      }
+    } catch {
+      // Fall back to NEXT_PUBLIC_VAPID_PUBLIC_KEY
+    }
     if (!vapidKey) return;
 
     const subscription = await registration.pushManager.subscribe({

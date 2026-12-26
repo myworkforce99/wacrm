@@ -17,6 +17,9 @@ touching a directory you haven't touched yet in this session**, and
 treat what's in them as ground truth over anything you'd otherwise
 infer or recall:
 
+- **[`AGENT_MASTER_CONTEXT.md`](./AGENT_MASTER_CONTEXT.md)** —
+  the master all-in-one architecture reference, database invariants,
+  RBAC rules, i18n parity requirements, and UI/UX benchmark checklist.
 - **[`docs/agent/ARCHITECTURE.md`](./docs/agent/ARCHITECTURE.md)** —
   stack, directory map, and the conventions already in use (auth,
   API routes, i18n, design tokens, RLS). Read this first, every
@@ -36,6 +39,11 @@ infer or recall:
   environment setup, and what CI (`.github/workflows/`) already
   checks. Read this before opening a PR, adding a migration, or
   touching deploy config.
+- **[`PROJECT_KANBAN_BOARD.md`](./PROJECT_KANBAN_BOARD.md)** —
+  Unified Kanban (`kanban-plugin: basic`) checklist of all remaining
+  production, branding/domain, Meta, and pilot readiness tasks. Keep its
+  YAML frontmatter, `##` lane headings, `- [ ]` / `- [x]` card syntax, and
+  `%% kanban:settings` block intact when updating task status.
 
 If something in the implementation plan conflicts with what you find
 in the actual code, **the actual code wins** — update the plan's

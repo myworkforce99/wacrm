@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 170" fill="none" aria-hidden="true">
+  <g id="blueprint-grid" stroke="var(--border, lightgray)" stroke-opacity="0.45" stroke-width="1">
+    <path d="M 30 0 V 170 M 90 0 V 170 M 150 0 V 170 M 210 0 V 170 M 270 0 V 170 M 330 0 V 170" />
+    <path d="M 0 34 H 360 M 0 85 H 360 M 0 136 H 360" />
+  </g>
+  <g id="plotted-land" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="180" cy="96" r="56" fill="var(--primary, royalblue)" fill-opacity="0.08" />
+    <path d="M 92 136 L 136 86 H 244 L 268 136 H 92 Z" fill="var(--card, white)" stroke="var(--border, lightgray)" />
+    <path d="M 92 136 L 136 86 H 244 L 268 136 H 92 Z" fill="var(--primary, royalblue)" fill-opacity="0.08" />
+    <path d="M 114 111 H 256 M 180 86 V 136" stroke="var(--border, lightgray)" stroke-dasharray="4 4" />
+    <path d="M 180 40 C 165 40 153 52 153 67 C 153 88 180 112 180 112 C 180 112 207 88 207 67 C 207 52 195 40 180 40 Z" fill="var(--card, white)" />
+    <path d="M 180 40 C 165 40 153 52 153 67 C 153 88 180 112 180 112 C 180 112 207 88 207 67 C 207 52 195 40 180 40 Z" fill="var(--primary, royalblue)" fill-opacity="0.16" stroke="var(--primary, royalblue)" />
+    <circle cx="180" cy="67" r="8" fill="var(--card, white)" stroke="var(--primary, royalblue)" />
+  </g>
+</svg>
+

@@ -1,4 +1,5 @@
 import type { AutomationTriggerType } from '@/types';
+import { formatDate } from '@/lib/date';
 
 export interface TriggerMeta {
   /** Tailwind classes for the Badge pill on the list row. */
@@ -88,5 +89,5 @@ export function formatRelative(
   if (diffSec < 86400) return t('hoursAgo', { n: Math.floor(diffSec / 3600) });
   if (diffSec < 2_592_000)
     return t('daysAgo', { n: Math.floor(diffSec / 86400) });
-  return new Date(iso).toLocaleDateString();
+  return formatDate(iso, 'numeric');
 }

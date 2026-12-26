@@ -4,6 +4,9 @@ import { Suspense, useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
+import { parseInboxContactParam } from '@/lib/navigation/deep-links';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
 import {
   CONVERSATION_SELECT,
   normalizeConversation,
@@ -15,10 +18,19 @@ import type {
   ConversationStatus,
 } from '@/types';
 import { useRealtime } from '@/hooks/use-realtime';
+import { useAuth } from '@/hooks/use-auth';
+import { canManageLead, canClaimLead } from '@/lib/auth/roles';
+import { useMobileNav } from '@/app/(dashboard)/dashboard-shell';
 import { ConversationList } from '@/components/inbox/conversation-list';
 import { MessageThread } from '@/components/inbox/message-thread';
 import { ContactSidebar } from '@/components/inbox/contact-sidebar';
-import { toast } from 'sonner';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
+
 import { WifiOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -42,20 +54,52 @@ function InboxPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   /**
-   * `?c=<id>` deep-link support. Used when landing here from the
-   * dashboard's recent-conversations list so the right thread opens
-   * automatically instead of showing the empty center panel.
+   * `?c=<id>` or `?contactId=<id>` deep-link support. Used when landing here from the
+   * dashboard's recent-conversations list, property share modal, or contacts list.
+   * `?text=<msg>` optionally pre-fills the message composer.
    */
   const deepLinkConvId = searchParams.get('c');
+  const deepLinkContactId = parseInboxContactParam(searchParams);
+  const deepLinkText = searchParams.get('text');
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConversation, setActiveConversation] =
     useState<Conversation | null>(null);
   const [activeContact, setActiveContact] = useState<Contact | null>(null);
+  const [unthreadedContact, setUnthreadedContact] = useState<Contact | null>(
+    null
+  );
+  const [startingConversation, setStartingConversation] = useState(false);
+  const [mobileContactOpen, setMobileContactOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [whatsappConnected, setWhatsappConnected] = useState<boolean | null>(
     null
   );
+  const { user: authUser, accountRole } = useAuth();
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (authUser?.id) {
+      setCurrentUserId(authUser.id);
+      return;
+    }
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (user) setCurrentUserId(user.id);
+    });
+  }, [authUser?.id]);
+
+  const effectiveUserId = authUser?.id || currentUserId;
+  const canManageActiveLead = accountRole
+    ? canManageLead(
+        accountRole,
+        activeConversation?.assigned_agent_id,
+        effectiveUserId
+      )
+    : false;
+  const canClaimActiveLead = accountRole
+    ? canClaimLead(accountRole, activeConversation?.assigned_agent_id)
+    : false;
   /**
    * Bumped whenever we want children (ConversationList, MessageThread)
    * to refetch from the DB — used as a safety net against missed
@@ -176,6 +220,135 @@ function InboxPageInner() {
       hydratingConvIdsRef.current.delete(convId);
     }
   }, []);
+
+  // Direct DB resolution for deep-linked conversation or contact
+  useEffect(() => {
+    if (!deepLinkConvId && !deepLinkContactId) return;
+    const targetKey =
+      deepLinkConvId ||
+      (deepLinkContactId ? `contact:${deepLinkContactId}` : null);
+    if (!targetKey || autoSelectedForDeepLinkRef.current === targetKey) return;
+
+    let cancelled = false;
+    async function resolveDeepLink() {
+      const supabase = createClient();
+      let query = supabase.from('conversations').select(CONVERSATION_SELECT);
+      if (deepLinkConvId) {
+        query = query.eq('id', deepLinkConvId);
+      } else if (deepLinkContactId) {
+        query = query
+          .eq('contact_id', deepLinkContactId)
+          .order('last_message_at', { ascending: false })
+          .limit(1);
+      }
+
+      const { data, error } = await query.maybeSingle();
+      if (cancelled) return;
+
+      if (data && !error) {
+        const fetched = normalizeConversation(data);
+        autoSelectedForDeepLinkRef.current = fetched.id;
+        setUnthreadedContact(null);
+        setConversations((prev) => {
+          const exists = prev.find((c) => c.id === fetched.id);
+          if (exists) return prev;
+          return [fetched, ...prev];
+        });
+        setActiveConversation(fetched);
+        setActiveContact(fetched.contact ?? null);
+        setMessages([]);
+        if (deepLinkContactId) {
+          router.replace(
+            `/inbox?c=${fetched.id}${deepLinkText ? `&text=${encodeURIComponent(deepLinkText)}` : ''}`,
+            { scroll: false }
+          );
+        }
+        return;
+      }
+
+      if (!error && deepLinkContactId) {
+        const { data: contactRow } = await supabase
+          .from('contacts')
+          .select('*')
+          .eq('id', deepLinkContactId)
+          .maybeSingle();
+        if (cancelled) return;
+        if (contactRow) {
+          autoSelectedForDeepLinkRef.current = `contact:${deepLinkContactId}`;
+          setUnthreadedContact(contactRow as Contact);
+          setActiveConversation(null);
+          setActiveContact(contactRow as Contact);
+        } else {
+          toast.error(t('contactNotFound'));
+        }
+      }
+    }
+
+    void resolveDeepLink();
+    return () => {
+      cancelled = true;
+    };
+  }, [deepLinkConvId, deepLinkContactId, deepLinkText, router, t]);
+
+  const handleStartConversation = useCallback(async () => {
+    if (!unthreadedContact || !effectiveUserId) return;
+    setStartingConversation(true);
+    try {
+      const supabase = createClient();
+      const { data: created, error } = await supabase
+        .from('conversations')
+        .insert({
+          account_id: unthreadedContact.account_id,
+          user_id: effectiveUserId,
+          contact_id: unthreadedContact.id,
+          status: 'open',
+        })
+        .select(CONVERSATION_SELECT)
+        .single();
+
+      if (error || !created) {
+        // Handle unique race by re-fetching latest conversation for this contact
+        const { data: existing } = await supabase
+          .from('conversations')
+          .select(CONVERSATION_SELECT)
+          .eq('contact_id', unthreadedContact.id)
+          .order('last_message_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (!existing) {
+          throw error ?? new Error('Failed to create conversation');
+        }
+        const fetched = normalizeConversation(existing);
+        setUnthreadedContact(null);
+        setConversations((prev) =>
+          prev.some((c) => c.id === fetched.id) ? prev : [fetched, ...prev]
+        );
+        setActiveConversation(fetched);
+        setActiveContact(fetched.contact ?? unthreadedContact);
+        router.replace(
+          `/inbox?c=${fetched.id}${deepLinkText ? `&text=${encodeURIComponent(deepLinkText)}` : ''}`,
+          { scroll: false }
+        );
+        return;
+      }
+
+      const fetched = normalizeConversation(created);
+      setUnthreadedContact(null);
+      setConversations((prev) =>
+        prev.some((c) => c.id === fetched.id) ? prev : [fetched, ...prev]
+      );
+      setActiveConversation(fetched);
+      setActiveContact(fetched.contact ?? unthreadedContact);
+      router.replace(
+        `/inbox?c=${fetched.id}${deepLinkText ? `&text=${encodeURIComponent(deepLinkText)}` : ''}`,
+        { scroll: false }
+      );
+    } catch {
+      toast.error(t('startConversationError'));
+    } finally {
+      setStartingConversation(false);
+    }
+  }, [unthreadedContact, effectiveUserId, deepLinkText, router, t]);
 
   // Check WhatsApp connection status on mount
   useEffect(() => {
@@ -411,31 +584,30 @@ function InboxPageInner() {
       // react-hooks/set-state-in-effect. Runs once per ?c=<id> URL value
       // via the ref, so realtime refreshes of the list can't snap the
       // user back to the deep-linked thread after they've navigated.
+      const deepLinkIdentifier =
+        deepLinkConvId ||
+        (deepLinkContactId ? `contact:${deepLinkContactId}` : null);
       if (
-        deepLinkConvId &&
-        autoSelectedForDeepLinkRef.current !== deepLinkConvId &&
+        deepLinkIdentifier &&
+        autoSelectedForDeepLinkRef.current !== deepLinkIdentifier &&
         loaded.length > 0
       ) {
-        autoSelectedForDeepLinkRef.current = deepLinkConvId;
-        // If the deep-linked conversation is already the active one
-        // (e.g. because the user clicked it in the list and we
-        // router.replace()'d the URL, which made the ConversationList
-        // refetch and land us back here), do NOT re-apply it. Doing so
-        // would setMessages([]) on a thread whose messages have
-        // already been loaded by MessageThread — and because
-        // conversationId didn't change, MessageThread wouldn't
-        // refetch. The thread would read "No messages yet" until a
-        // full page reload rehydrated state from scratch.
-        if (activeConversation?.id === deepLinkConvId) return;
-        const match = loaded.find((c) => c.id === deepLinkConvId);
+        autoSelectedForDeepLinkRef.current = deepLinkIdentifier;
+        const match = deepLinkConvId
+          ? loaded.find((c) => c.id === deepLinkConvId)
+          : deepLinkContactId
+            ? loaded.find(
+                (c) =>
+                  c.contact_id === deepLinkContactId ||
+                  c.contact?.id === deepLinkContactId
+              )
+            : null;
+
         if (match) {
+          if (activeConversation?.id === match.id) return;
           setActiveConversation(match);
           setActiveContact(match.contact ?? null);
           setMessages([]);
-          // Mirror the optimistic unread reset that handleSelectConversation
-          // does — the user just deep-linked into this conv, treat that the
-          // same as a click. Leaves activeConversation.unread_count alone so
-          // the MessageThread reset effect still fires the server UPDATE.
           if (match.unread_count > 0) {
             setConversations((prev) =>
               prev.map((c) =>
@@ -446,7 +618,7 @@ function InboxPageInner() {
         }
       }
     },
-    [deepLinkConvId, activeConversation?.id]
+    [deepLinkConvId, deepLinkContactId, activeConversation?.id]
   );
 
   const handleSelectConversation = useCallback(
@@ -495,6 +667,7 @@ function InboxPageInner() {
   const handleCloseConversation = useCallback(() => {
     setActiveConversation(null);
     setActiveContact(null);
+    setMobileContactOpen(false);
     setMessages([]);
     // Clearing the ref lets the deep-link auto-selector fire again if
     // the user later visits /inbox?c=<same-id> — desirable UX.
@@ -554,15 +727,88 @@ function InboxPageInner() {
     [activeConversation]
   );
 
+  const handleClaimActiveLead = useCallback(async () => {
+    if (!canClaimActiveLead || !activeConversation || !effectiveUserId) return;
+    const supabase = createClient();
+    const prevAgentId = activeConversation.assigned_agent_id;
+    let query = supabase
+      .from('conversations')
+      .update({ assigned_agent_id: effectiveUserId })
+      .eq('id', activeConversation.id);
+
+    if (!prevAgentId) {
+      query = query.is('assigned_agent_id', null);
+    }
+
+    const { data, error } = await query.select('id, assigned_agent_id');
+    if (error) {
+      console.error('Failed to claim lead:', error);
+      toast.error(t('claimFailed'));
+      return;
+    }
+
+    if (!prevAgentId && (!data || data.length === 0)) {
+      toast.info(t('alreadyClaimed'));
+      setResyncToken((t) => t + 1);
+      return;
+    }
+
+    if (activeConversation.contact_id) {
+      const { data: recent } = await supabase
+        .from('assignment_history')
+        .select('id')
+        .eq('contact_id', activeConversation.contact_id)
+        .eq('to_agent_id', effectiveUserId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (recent) {
+        await supabase
+          .from('assignment_history')
+          .update({ reason: 'claim' })
+          .eq('id', recent.id);
+      }
+    }
+
+    handleAssignChange(activeConversation.id, effectiveUserId);
+  }, [
+    canClaimActiveLead,
+    activeConversation,
+    effectiveUserId,
+    handleAssignChange,
+    t,
+  ]);
+
   // On mobile (<lg) we show a SINGLE pane — either the list or the
   // thread — rather than cramming both side-by-side. Selecting a
   // conversation slides the thread in; the thread's back button pops
   // it back to the list. On lg+ both panes render side-by-side as
   // before, unchanged.
   const hasActiveConv = !!activeConversation;
+  const { setHideMobileBars } = useMobileNav();
+
+  useEffect(() => {
+    setHideMobileBars(hasActiveConv);
+    return () => setHideMobileBars(false);
+  }, [hasActiveConv, setHideMobileBars]);
+
+  useEffect(() => {
+    if (
+      !deepLinkConvId &&
+      !deepLinkContactId &&
+      activeConversation &&
+      autoSelectedForDeepLinkRef.current
+    ) {
+      setActiveConversation(null);
+      setActiveContact(null);
+      setMessages([]);
+      autoSelectedForDeepLinkRef.current = null;
+    }
+  }, [deepLinkConvId, deepLinkContactId, activeConversation]);
 
   return (
-    <div className="-mx-6 -mt-6 -mb-20 flex h-[calc(100dvh-11rem)] flex-col overflow-hidden md:-mx-8 md:-my-7 md:h-[calc(100dvh-7rem)]">
+    <div className="border-border bg-card flex min-h-0 w-full flex-1 flex-col overflow-hidden md:rounded-xl md:border md:shadow-xs">
       {/* WhatsApp connection banner — in the flex column, not absolute,
           so it pushes the panels down instead of overlapping them. */}
       {whatsappConnected === false && (
@@ -572,14 +818,39 @@ function InboxPageInner() {
         </div>
       )}
 
-      <div className="flex flex-1 overflow-hidden">
+      {unthreadedContact && !activeConversation && (
+        <div className="border-border bg-muted/40 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
+          <p className="text-foreground text-xs">
+            {t('noConversationYet', {
+              name:
+                unthreadedContact.name ||
+                unthreadedContact.phone ||
+                t('unnamedContact'),
+            })}
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleStartConversation}
+            disabled={startingConversation}
+          >
+            {startingConversation
+              ? t('startingConversation')
+              : t('startConversation')}
+          </Button>
+        </div>
+      )}
+
+      <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Left panel: Conversation list.
             Hidden on mobile when a conversation is selected so the
             thread can occupy the full width. Always visible on lg+. */}
         <div
           className={cn(
-            'flex h-full flex-1 lg:flex-none',
-            hasActiveConv ? 'hidden lg:flex' : 'flex'
+            'min-h-0 flex-1 lg:flex-none',
+            hasActiveConv
+              ? 'hidden lg:flex lg:w-[340px]'
+              : 'flex w-full lg:w-[340px]'
           )}
         >
           <ConversationList
@@ -588,6 +859,7 @@ function InboxPageInner() {
             conversations={conversations}
             onConversationsLoaded={handleConversationsLoaded}
             resyncToken={resyncToken}
+            currentUserId={currentUserId}
           />
         </div>
 
@@ -603,8 +875,8 @@ function InboxPageInner() {
             on the right. Issue #165. */}
         <div
           className={cn(
-            'flex h-full min-w-0 flex-1 lg:flex',
-            hasActiveConv ? 'flex' : 'hidden lg:flex'
+            'flex min-h-0 min-w-0 flex-1 flex-col',
+            hasActiveConv ? 'flex w-full' : 'hidden lg:flex'
           )}
         >
           <MessageThread
@@ -621,19 +893,55 @@ function InboxPageInner() {
             onRefresh={handleManualRefresh}
             contactPanelOpen={contactPanelOpen}
             onToggleContactPanel={handleToggleContactPanel}
+            onOpenContactSidebar={() => setMobileContactOpen(true)}
+            initialDraftText={deepLinkText}
           />
         </div>
 
-        {/* Right panel: Contact sidebar — desktop only, and only when the
-            agent hasn't collapsed it via the thread-header toggle (#258).
-            On mobile it's always hidden (the `lg:block` below), so the
-            toggle — which is itself desktop-only — never affects it. */}
-        {contactPanelOpen && (
-          <div className="hidden lg:block">
-            <ContactSidebar contact={activeContact} />
+        {/* Right panel: Contact sidebar — desktop only, and only when a
+            contact/conversation is active and the panel hasn't been
+            collapsed (#258). Avoiding rendering an empty right sidebar
+            alongside the center empty state prevents duplicate
+            "Select a conversation" placeholders. */}
+        {contactPanelOpen && activeContact && (
+          <div className="hidden min-h-0 lg:flex">
+            <ContactSidebar
+              contact={activeContact}
+              conversation={activeConversation}
+              canManage={canManageActiveLead}
+              onClaimLead={
+                canClaimActiveLead ? handleClaimActiveLead : undefined
+              }
+              onUpdated={handleManualRefresh}
+            />
           </div>
         )}
       </div>
+
+      {/* Mobile slide-over Sheet for ContactSidebar */}
+      <Sheet open={mobileContactOpen} onOpenChange={setMobileContactOpen}>
+        <SheetContent
+          side="right"
+          className="flex w-full flex-col overflow-hidden p-0 sm:max-w-md"
+        >
+          <SheetHeader className="border-border shrink-0 border-b p-4">
+            <SheetTitle className="text-left text-base">
+              {t('contactInfo')}
+            </SheetTitle>
+          </SheetHeader>
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <ContactSidebar
+              contact={activeContact}
+              conversation={activeConversation}
+              canManage={canManageActiveLead}
+              onClaimLead={
+                canClaimActiveLead ? handleClaimActiveLead : undefined
+              }
+              onUpdated={handleManualRefresh}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

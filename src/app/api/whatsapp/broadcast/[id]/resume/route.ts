@@ -18,6 +18,8 @@ import { NextResponse } from 'next/server';
 import { after } from 'next/server';
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
+import { requireLiveFeature } from '@/lib/billing/catalog';
+import { isPlatformServiceEnabled } from '@/lib/platform/status';
 import {
   BroadcastError,
   deliverBroadcast,
@@ -48,10 +50,21 @@ export async function POST(
   let claimedId: string | null = null;
 
   try {
-    // Same gate as the batch send endpoint: running a broadcast is a
-    // write, and viewers are read-only. Resuming is no different — it
-    // puts real messages on real phones.
-    const { supabase, accountId, userId } = await requireRole('agent');
+    // Same gate as POST /api/whatsapp/broadcast and canCreateBroadcast:
+    // running or resuming a broadcast is an admin+ operation.
+    const { supabase, accountId, userId, account } = await requireRole('admin');
+    await requireLiveFeature(account, 'broadcasts');
+
+    if (!(await isPlatformServiceEnabled('broadcasts_enabled'))) {
+      return NextResponse.json(
+        {
+          error:
+            'WhatsApp broadcasts are temporarily paused for platform maintenance.',
+          code: 'service_paused_by_operator',
+        },
+        { status: 503 }
+      );
+    }
 
     const limit = checkRateLimit(
       `broadcast-resume:${userId}`,

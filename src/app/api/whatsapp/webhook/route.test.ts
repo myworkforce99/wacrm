@@ -1014,4 +1014,75 @@ describe("status webhook: failed statuses keep Meta's reason (#535)", () => {
     expect(h.state.recipientUpdates[0]).not.toHaveProperty('error_message');
     expect(h.state.recipientUpdates[0]).not.toHaveProperty('error_code');
   });
+
+  it('account_update event returns 200 and creates no messages or contacts', async () => {
+    const body = {
+      entry: [
+        {
+          id: 'waba-123',
+          changes: [
+            {
+              field: 'account_update',
+              value: {
+                event: 'VERIFIED_ACCOUNT',
+                phone_number: '1234567890',
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    const req = {
+      text: async () => JSON.stringify(body),
+      headers: { get: () => 'sha256=stub' },
+    } as unknown as Request;
+
+    const res = (await POST(req)) as unknown as {
+      init?: { status?: number };
+      body?: unknown;
+    };
+    expect(res.init?.status ?? 200).toBe(200);
+    expect(res.body).toEqual({ status: 'received' });
+
+    for (const cb of h.state.afterCallbacks) await cb();
+
+    expect(h.state.upsertCalls).toHaveLength(0);
+    expect(h.state.contactInserts).toHaveLength(0);
+    expect(h.state.messageUpdates).toHaveLength(0);
+  });
+
+  it('unhandled event field returns 200 and creates no messages or contacts', async () => {
+    const body = {
+      entry: [
+        {
+          id: 'waba-123',
+          changes: [
+            {
+              field: 'phone_number_name_update',
+              value: {
+                decision: 'APPROVED',
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    const req = {
+      text: async () => JSON.stringify(body),
+      headers: { get: () => 'sha256=stub' },
+    } as unknown as Request;
+
+    const res = (await POST(req)) as unknown as {
+      init?: { status?: number };
+      body?: unknown;
+    };
+    expect(res.init?.status ?? 200).toBe(200);
+
+    for (const cb of h.state.afterCallbacks) await cb();
+
+    expect(h.state.upsertCalls).toHaveLength(0);
+    expect(h.state.contactInserts).toHaveLength(0);
+  });
 });

@@ -1,5 +1,6 @@
 import { AiError } from './types';
 import { aiRequestTimeoutMs } from './defaults';
+import { getPlatformAiConfig } from '@/lib/platform/config';
 import { providerHttpError, toNetworkError } from './providers/shared';
 
 // ============================================================
@@ -43,7 +44,8 @@ export async function embedTexts(
   inputs: string[]
 ): Promise<number[][]> {
   if (inputs.length === 0) return [];
-  const timeoutMs = aiRequestTimeoutMs();
+  const platformAi = await getPlatformAiConfig();
+  const timeoutMs = platformAi.requestTimeoutMs ?? aiRequestTimeoutMs();
   const out: number[][] = [];
 
   for (let start = 0; start < inputs.length; start += BATCH_SIZE) {

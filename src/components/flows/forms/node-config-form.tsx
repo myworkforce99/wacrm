@@ -151,13 +151,19 @@ export function NodeConfigForm({
               className="bg-muted font-mono text-xs"
             />
             <p className="text-muted-foreground mt-1 text-[10px]">
-              {t('varKeyHelp')}{' '}
-              <code className="bg-muted rounded px-1">
-                {'{{vars.'}
-                {(cfg as { var_key?: string }).var_key || 'name'}
-                {'}}'}
-              </code>
-              .
+              {showAdvanced ? (
+                <>
+                  {t('varKeyHelp')}{' '}
+                  <code className="bg-muted rounded px-1">
+                    {'{{vars.'}
+                    {(cfg as { var_key?: string }).var_key || 'name'}
+                    {'}}'}
+                  </code>
+                  .
+                </>
+              ) : (
+                t('varKeyFriendlyHelp')
+              )}
             </p>
           </div>
           <NextNodeRow
@@ -185,6 +191,28 @@ export function NodeConfigForm({
       return (
         <SetTagForm
           cfg={cfg as SetTagCfg}
+          allNodes={allNodes}
+          currentKey={node.node_key}
+          onUpdateConfig={onUpdateConfig}
+          t={t}
+        />
+      );
+
+    case 'update_contact_field':
+      return (
+        <UpdateContactFieldForm
+          cfg={cfg as UpdateContactFieldCfg}
+          allNodes={allNodes}
+          currentKey={node.node_key}
+          onUpdateConfig={onUpdateConfig}
+          t={t}
+        />
+      );
+
+    case 'assign_conversation':
+      return (
+        <AssignConversationForm
+          cfg={cfg as AssignConversationCfg}
           allNodes={allNodes}
           currentKey={node.node_key}
           onUpdateConfig={onUpdateConfig}
@@ -670,15 +698,15 @@ function ConditionForm({
                 <SelectItem value="company">company</SelectItem>
               </SelectContent>
             </Select>
+          ) : subject === 'tag' ? (
+            <p className="border-border bg-muted/50 text-muted-foreground rounded-md border px-3 py-2 text-xs">
+              {t('noTagsYet')}
+            </p>
           ) : (
             <Input
               value={cfg.subject_key ?? ''}
               onChange={(e) => onUpdateConfig({ subject_key: e.target.value })}
-              placeholder={
-                subject === 'var'
-                  ? t('varKeyPlaceholder')
-                  : t('tagUuidPlaceholder')
-              }
+              placeholder={t('varKeyPlaceholder')}
               className="bg-muted font-mono text-xs"
             />
           )}
@@ -814,12 +842,9 @@ function SetTagForm({
               </SelectContent>
             </Select>
           ) : (
-            <Input
-              value={cfg.tag_id ?? ''}
-              onChange={(e) => onUpdateConfig({ tag_id: e.target.value })}
-              placeholder={t('tagUuidPlaceholder')}
-              className="bg-muted font-mono text-xs"
-            />
+            <p className="border-border bg-muted/50 text-muted-foreground rounded-md border px-3 py-2 text-xs">
+              {t('noTagsYet')}
+            </p>
           )}
         </div>
       </div>
@@ -1058,6 +1083,219 @@ function SendMediaForm({
         currentKey={currentKey}
         onChange={(v) => onUpdateConfig({ next_node_key: v })}
         label={t('advanceAfterSending')}
+      />
+    </>
+  );
+}
+
+// ============================================================
+// update_contact_field
+// ============================================================
+
+interface UpdateContactFieldCfg {
+  field?: string;
+  value?: string;
+  next_node_key?: string;
+}
+
+const LEAD_FIELD_OPTIONS: Array<{ value: string; labelKey: string }> = [
+  { value: 'name', labelKey: 'fieldOptionName' },
+  { value: 'email', labelKey: 'fieldOptionEmail' },
+  { value: 'company', labelKey: 'fieldOptionCompany' },
+  { value: 'custom:lead_details.budget_min', labelKey: 'fieldOptionBudgetMin' },
+  { value: 'custom:lead_details.budget_max', labelKey: 'fieldOptionBudgetMax' },
+  {
+    value: 'custom:lead_details.location_preference',
+    labelKey: 'fieldOptionLocation',
+  },
+  {
+    value: 'custom:lead_details.configuration_preference',
+    labelKey: 'fieldOptionConfiguration',
+  },
+  {
+    value: 'custom:lead_details.property_type',
+    labelKey: 'fieldOptionPropertyType',
+  },
+  {
+    value: 'custom:lead_details.possession_preference',
+    labelKey: 'fieldOptionPossession',
+  },
+  { value: 'custom:lead_details.intent', labelKey: 'fieldOptionIntent' },
+  { value: 'custom:lead_details.source', labelKey: 'fieldOptionSource' },
+];
+
+function UpdateContactFieldForm({
+  cfg,
+  allNodes,
+  currentKey,
+  onUpdateConfig,
+  t,
+}: {
+  cfg: UpdateContactFieldCfg;
+  allNodes: BuilderNode[];
+  currentKey: string;
+  onUpdateConfig: (patch: Record<string, unknown>) => void;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  const currentField = cfg.field ?? '';
+  const hasKnown = LEAD_FIELD_OPTIONS.some((o) => o.value === currentField);
+
+  return (
+    <>
+      <div>
+        <label className="text-muted-foreground mb-1 block text-xs">
+          {t('fieldLabel')}
+        </label>
+        <select
+          value={currentField}
+          onChange={(e) => onUpdateConfig({ field: e.target.value })}
+          className="border-border bg-muted text-foreground focus:border-primary w-full rounded-md border px-2 py-1.5 text-sm focus:outline-none"
+        >
+          <option value="">{t('pickField')}</option>
+          {LEAD_FIELD_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {t(opt.labelKey)}
+            </option>
+          ))}
+          {currentField && !hasKnown && (
+            <option value={currentField}>{currentField}</option>
+          )}
+        </select>
+      </div>
+      <div>
+        <label className="text-muted-foreground mb-1 block text-xs">
+          {t('valueLabel')}
+        </label>
+        <Input
+          value={cfg.value ?? ''}
+          onChange={(e) => onUpdateConfig({ value: e.target.value })}
+          placeholder={t('updateFieldValuePlaceholder')}
+          className="bg-muted"
+        />
+      </div>
+      <NextNodeRow
+        value={cfg.next_node_key ?? ''}
+        allNodes={allNodes}
+        currentKey={currentKey}
+        onChange={(v) => onUpdateConfig({ next_node_key: v })}
+        label={t('thenAdvanceTo')}
+      />
+    </>
+  );
+}
+
+// ============================================================
+// assign_conversation
+// ============================================================
+
+interface AssignConversationCfg {
+  mode?: 'round_robin' | 'specific';
+  agent_id?: string;
+  next_node_key?: string;
+}
+
+interface MemberOption {
+  user_id: string;
+  full_name?: string | null;
+  email?: string | null;
+}
+
+function useAccountMembers(): MemberOption[] {
+  const [members, setMembers] = useState<MemberOption[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/account/members', {
+          cache: 'no-store',
+        }).catch(() => null);
+        if (!res || !res.ok) return;
+        const json = (await res.json()) as { members?: MemberOption[] };
+        if (!cancelled) setMembers(json.members ?? []);
+      } catch {
+        // Ignore
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return members;
+}
+
+function AssignConversationForm({
+  cfg,
+  allNodes,
+  currentKey,
+  onUpdateConfig,
+  t,
+}: {
+  cfg: AssignConversationCfg;
+  allNodes: BuilderNode[];
+  currentKey: string;
+  onUpdateConfig: (patch: Record<string, unknown>) => void;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  const members = useAccountMembers();
+  const mode = cfg.mode ?? 'round_robin';
+
+  return (
+    <>
+      <div>
+        <label className="text-muted-foreground mb-1 block text-xs">
+          {t('assignModeLabel')}
+        </label>
+        <Select
+          value={mode}
+          onValueChange={(v) =>
+            onUpdateConfig({ mode: v as AssignConversationCfg['mode'] })
+          }
+        >
+          <SelectTrigger className="bg-muted">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="round_robin">{t('assignRoundRobin')}</SelectItem>
+            <SelectItem value="specific">{t('assignSpecific')}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {mode === 'specific' && (
+        <div>
+          <label className="text-muted-foreground mb-1 block text-xs">
+            {t('assignAgentLabel')}
+          </label>
+          {members.length > 0 ? (
+            <Select
+              value={cfg.agent_id ?? ''}
+              onValueChange={(v) => onUpdateConfig({ agent_id: v })}
+            >
+              <SelectTrigger className="bg-muted">
+                <SelectValue placeholder={t('pickAgent')} />
+              </SelectTrigger>
+              <SelectContent>
+                {members.map((m) => (
+                  <SelectItem key={m.user_id} value={m.user_id}>
+                    {m.full_name || m.email || m.user_id}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <p className="border-border bg-muted/50 text-muted-foreground rounded-md border px-3 py-2 text-xs">
+              {t('noAgentsYet')}
+            </p>
+          )}
+        </div>
+      )}
+
+      <NextNodeRow
+        value={cfg.next_node_key ?? ''}
+        allNodes={allNodes}
+        currentKey={currentKey}
+        onChange={(v) => onUpdateConfig({ next_node_key: v })}
+        label={t('thenAdvanceTo')}
       />
     </>
   );

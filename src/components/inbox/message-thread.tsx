@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { usePresence } from '@/hooks/use-presence';
@@ -21,16 +22,30 @@ import {
   MessageSquare,
   ChevronDown,
   UserPlus,
+  UserCheck,
   Check,
   Clock,
   ArrowLeft,
+  ArrowRightLeft,
   RefreshCw,
   PanelRightOpen,
   PanelRightClose,
+  User,
+  Lock,
 } from 'lucide-react';
+import {
+  canManageLead,
+  canClaimLead,
+  canManageMembers,
+  canReleaseLead,
+  canSendMessages,
+  canViewOnly,
+} from '@/lib/auth/roles';
 import { format, isToday, isYesterday, differenceInHours } from 'date-fns';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
+import { SlaBadge } from '@/components/ui/sla-badge';
+import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,7 +53,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { ScrollArea } from '@/components/ui/scroll-area';
+
 import { MessageBubble } from './message-bubble';
 import { MessageActions } from './message-actions';
 import { MediaLightbox } from './media-lightbox';
@@ -50,6 +65,7 @@ import {
 } from './message-composer';
 import { deleteAccountMedia } from '@/lib/storage/upload-media';
 import { TemplatePicker } from './template-picker';
+import { InboxPropertyShareSheet } from './property-share-sheet';
 import { AiThreadBanner } from './ai-thread-banner';
 import { buildReplyPreview } from './reply-quote';
 import { renderTemplateBody } from '@/lib/whatsapp/template-body';
@@ -106,6 +122,8 @@ interface MessageThreadProps {
    */
   contactPanelOpen?: boolean;
   onToggleContactPanel?: () => void;
+  onOpenContactSidebar?: () => void;
+  initialDraftText?: string | null;
 }
 
 function formatDateSeparator(
@@ -115,25 +133,12 @@ function formatDateSeparator(
   const date = new Date(dateStr);
   if (isToday(date)) return t('today');
   if (isYesterday(date)) return t('yesterday');
-  return format(date, 'MMMM d, yyyy');
+  return format(date, 'dd MMMM yyyy');
 }
 
-function groupMessagesByDate(messages: Message[]) {
-  const groups: { date: string; messages: Message[] }[] = [];
-  let currentDate = '';
-
-  for (const msg of messages) {
-    const day = format(new Date(msg.created_at), 'yyyy-MM-dd');
-    if (day !== currentDate) {
-      currentDate = day;
-      groups.push({ date: msg.created_at, messages: [msg] });
-    } else {
-      groups[groups.length - 1].messages.push(msg);
-    }
-  }
-
-  return groups;
-}
+type FlatThreadItem =
+  | { type: 'date'; id: string; date: string }
+  | { type: 'message'; id: string; message: Message };
 
 const STATUS_OPTIONS: {
   label: string;
@@ -171,16 +176,39 @@ export function MessageThread({
   onRefresh,
   contactPanelOpen,
   onToggleContactPanel,
+  onOpenContactSidebar,
+  initialDraftText,
 }: MessageThreadProps) {
   const t = useTranslations('Inbox.messageThread');
   const tTimer = useTranslations('Inbox.sessionTimer');
   const tQuote = useTranslations('Inbox.replyQuote');
 
-  const { user } = useAuth();
+  const { user, accountRole } = useAuth();
+  const canManage = accountRole
+    ? canManageLead(accountRole, conversation?.assigned_agent_id, user?.id)
+    : false;
+  const canClaim = accountRole
+    ? canClaimLead(accountRole, conversation?.assigned_agent_id)
+    : false;
+  const canRelease = accountRole
+    ? canReleaseLead(accountRole, conversation?.assigned_agent_id, user?.id)
+    : false;
+  const canSend = accountRole ? canSendMessages(accountRole) : false;
+  const isViewOnly = accountRole ? canViewOnly(accountRole) : false;
+  const isManager = accountRole ? canManageMembers(accountRole) : false;
+  const isUnassigned = !conversation?.assigned_agent_id;
+  const isAssignedToOther =
+    Boolean(conversation?.assigned_agent_id) &&
+    conversation?.assigned_agent_id !== user?.id &&
+    !isManager;
   const { getPresence, getRow, now } = usePresence();
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
+  const [propertyShareOpen, setPropertyShareOpen] = useState(false);
+  const [composerInsertText, setComposerInsertText] = useState<string | null>(
+    null
+  );
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [reactions, setReactions] = useState<MessageReaction[]>([]);
   // Purely visual spin state for the manual-refresh button. The actual
@@ -375,7 +403,9 @@ export function MessageThread({
     const supabase = createClient();
 
     const channel = supabase
-      .channel(`reactions:${conversationId}`)
+      .channel(
+        `reactions:${conversationId}-${Math.random().toString(36).slice(2, 9)}`
+      )
       .on(
         'postgres_changes',
         {
@@ -467,13 +497,35 @@ export function MessageThread({
       });
   }, [conversationId, hasUnread]);
 
-  // Auto-scroll to bottom on new messages
-  useEffect(() => {
-    if (scrollRef.current) {
-      const el = scrollRef.current;
-      el.scrollTop = el.scrollHeight;
+  const flatItems = useMemo<FlatThreadItem[]>(() => {
+    const items: FlatThreadItem[] = [];
+    let currentDate = '';
+
+    for (const msg of messages) {
+      const day = format(new Date(msg.created_at), 'yyyy-MM-dd');
+      if (day !== currentDate) {
+        currentDate = day;
+        items.push({ type: 'date', id: `date-${day}`, date: msg.created_at });
+      }
+      items.push({ type: 'message', id: msg.id, message: msg });
     }
+
+    return items;
   }, [messages]);
+
+  const rowVirtualizer = useVirtualizer({
+    count: flatItems.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: (index) => (flatItems[index]?.type === 'date' ? 36 : 72),
+    overscan: 5,
+  });
+
+  // Auto-scroll to bottom on new messages or conversation switch
+  useEffect(() => {
+    if (flatItems.length > 0) {
+      rowVirtualizer.scrollToIndex(flatItems.length - 1, { align: 'end' });
+    }
+  }, [flatItems.length, rowVirtualizer, conversation?.id]);
 
   const handleSend = useCallback(
     async (text: string, replyToId?: string) => {
@@ -522,6 +574,9 @@ export function MessageThread({
         // with the real DB row. If realtime hasn't arrived yet, at least
         // flip status to 'sent' so the UI stops showing "sending".
         onUpdateMessage(tempId, { status: 'sent' });
+        if (!conversation.assigned_agent_id && user?.id) {
+          onAssignChange(conversation.id, user.id);
+        }
       } catch (err) {
         console.error('Failed to send message:', err);
         const reason = err instanceof Error ? err.message : 'network error';
@@ -529,7 +584,7 @@ export function MessageThread({
         onUpdateMessage(tempId, { status: 'failed' });
       }
     },
-    [conversation, onNewMessage, onUpdateMessage, t]
+    [conversation, onAssignChange, onNewMessage, onUpdateMessage, t, user?.id]
   );
 
   const handleSendMedia = useCallback(
@@ -582,24 +637,31 @@ export function MessageThread({
           onUpdateMessage(tempId, { status: 'failed' });
           // The upload never reached the recipient — GC the orphaned
           // object rather than leaving it in the public bucket forever.
-          void deleteAccountMedia(CHAT_MEDIA_BUCKET, payload.path).catch(
-            () => {}
-          );
+          if (payload.path) {
+            void deleteAccountMedia(CHAT_MEDIA_BUCKET, payload.path).catch(
+              () => {}
+            );
+          }
           return;
         }
 
         onUpdateMessage(tempId, { status: 'sent' });
+        if (!conversation.assigned_agent_id && user?.id) {
+          onAssignChange(conversation.id, user.id);
+        }
       } catch (err) {
         console.error('Failed to send media:', err);
         const reason = err instanceof Error ? err.message : 'network error';
         toast.error(t('sendFailed', { reason }));
         onUpdateMessage(tempId, { status: 'failed' });
-        void deleteAccountMedia(CHAT_MEDIA_BUCKET, payload.path).catch(
-          () => {}
-        );
+        if (payload.path) {
+          void deleteAccountMedia(CHAT_MEDIA_BUCKET, payload.path).catch(
+            () => {}
+          );
+        }
       }
     },
-    [conversation, onNewMessage, onUpdateMessage, t]
+    [conversation, onAssignChange, onNewMessage, onUpdateMessage, t, user?.id]
   );
 
   const handleSendInteractive = useCallback(
@@ -645,6 +707,9 @@ export function MessageThread({
         }
 
         onUpdateMessage(tempId, { status: 'sent' });
+        if (!conversation.assigned_agent_id && user?.id) {
+          onAssignChange(conversation.id, user.id);
+        }
       } catch (err) {
         console.error('Failed to send interactive message:', err);
         const reason = err instanceof Error ? err.message : 'network error';
@@ -652,7 +717,7 @@ export function MessageThread({
         onUpdateMessage(tempId, { status: 'failed' });
       }
     },
-    [conversation, onNewMessage, onUpdateMessage, t]
+    [conversation, onAssignChange, onNewMessage, onUpdateMessage, t, user?.id]
   );
 
   const handleStatusChange = useCallback(
@@ -734,6 +799,9 @@ export function MessageThread({
         }
 
         onUpdateMessage(tempId, { status: 'sent' });
+        if (!conversation.assigned_agent_id && user?.id) {
+          onAssignChange(conversation.id, user.id);
+        }
       } catch (err) {
         console.error('Failed to send template:', err);
         const reason = err instanceof Error ? err.message : 'network error';
@@ -741,7 +809,7 @@ export function MessageThread({
         onUpdateMessage(tempId, { status: 'failed' });
       }
     },
-    [conversation, onNewMessage, onUpdateMessage, t]
+    [conversation, onAssignChange, onNewMessage, onUpdateMessage, t, user?.id]
   );
 
   // Build a quick id → Message map so reply quotes can be rendered without
@@ -788,7 +856,7 @@ export function MessageThread({
         preview: buildReplyPreview(msg, tQuote),
       });
     },
-    [authorLabelFor]
+    [authorLabelFor, tQuote]
   );
 
   // Single reaction-set primitive. emoji === "" removes; otherwise adds/swaps.
@@ -857,13 +925,28 @@ export function MessageThread({
 
   const handleAssignChange = useCallback(
     async (agentId: string | null) => {
-      if (!conversation) return;
+      if (!conversation || !canSend) return;
+
+      // Agents cannot reassign leads to arbitrary teammates
+      if (!isManager && agentId !== null && agentId !== user?.id) {
+        toast.error(t('onlyManagersCanReassign'));
+        return;
+      }
 
       const supabase = createClient();
-      const { error } = await supabase
+      const prevAgentId = conversation.assigned_agent_id;
+
+      let query = supabase
         .from('conversations')
         .update({ assigned_agent_id: agentId })
         .eq('id', conversation.id);
+
+      // If claiming an unassigned lead, atomically ensure it wasn't already claimed by another agent
+      if (!prevAgentId && agentId === user?.id) {
+        query = query.is('assigned_agent_id', null);
+      }
+
+      const { data, error } = await query.select('id, assigned_agent_id');
 
       if (error) {
         console.error('Failed to update assignment:', error);
@@ -871,10 +954,63 @@ export function MessageThread({
         return;
       }
 
+      if (
+        !prevAgentId &&
+        agentId === user?.id &&
+        (!data || data.length === 0)
+      ) {
+        toast.error(t('leadAlreadyClaimed'));
+        onRefresh?.();
+        return;
+      }
+
+      // Enrich assignment_history reason from generic DB trigger value to 'claim', 'release_pool', or 'manual_reassign'
+      if (conversation.contact_id && agentId !== prevAgentId) {
+        const reason =
+          agentId && agentId === user?.id
+            ? 'claim'
+            : !agentId
+              ? 'release_pool'
+              : 'manual_reassign';
+
+        let queryHistory = supabase
+          .from('assignment_history')
+          .select('id')
+          .eq('contact_id', conversation.contact_id);
+
+        if (agentId) {
+          queryHistory = queryHistory.eq('to_agent_id', agentId);
+        } else {
+          queryHistory = queryHistory.is('to_agent_id', null);
+        }
+
+        const { data: recent } = await queryHistory
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (recent) {
+          await supabase
+            .from('assignment_history')
+            .update({ reason })
+            .eq('id', recent.id);
+        }
+      }
+
       onAssignChange(conversation.id, agentId);
+      if (agentId && agentId === user?.id) {
+        toast.success(t('leadClaimed'));
+      } else if (!agentId) {
+        toast.success(t('leadReleased'));
+      }
     },
-    [conversation, onAssignChange, t]
+    [conversation, canSend, isManager, onAssignChange, onRefresh, user?.id, t]
   );
+
+  const handleClaimLead = useCallback(() => {
+    if (!canClaim || !user?.id) return;
+    void handleAssignChange(user.id);
+  }, [canClaim, handleAssignChange, user?.id]);
 
   // Empty state — same WhatsApp-style doodle background as the active
   // thread below, so swapping between empty/selected doesn't change the
@@ -901,7 +1037,6 @@ export function MessageThread({
   }
 
   const displayName = contact.name || contactHandle(contact);
-  const messageGroups = groupMessagesByDate(messages);
   const currentStatus = STATUS_OPTIONS.find(
     (s) => s.value === conversation.status
   );
@@ -920,11 +1055,13 @@ export function MessageThread({
     // clipped and the hover toolbar overlaps the Tags panel. Letting the
     // root shrink lets the bubbles' break-words / max-w caps apply.
     // Issue #257.
-    <div className={cn('flex min-w-0 flex-1 flex-col', DOODLE_BG_CLASSES)}>
+    <div
+      className={cn('flex min-h-0 min-w-0 flex-1 flex-col', DOODLE_BG_CLASSES)}
+    >
       {/* Header — solid card surface sits on top of the doodle so the
           name/avatar/dropdowns stay legible. */}
-      <div className="border-border bg-card flex items-center justify-between gap-2 border-b px-3 py-3 sm:px-4">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+      <div className="border-border bg-card flex items-center justify-between gap-2 border-b px-2.5 py-2.5 sm:px-4 sm:py-3">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2.5">
           {/* Back-to-list button — mobile only. Hidden on lg+ where the
               conversation list is always visible next to the thread. */}
           {onBack && (
@@ -937,37 +1074,93 @@ export function MessageThread({
               <ArrowLeft className="h-5 w-5" />
             </button>
           )}
-          <div className="bg-muted text-foreground flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-sm font-medium">
-            {displayName.charAt(0).toUpperCase()}
+          <div
+            onClick={onOpenContactSidebar}
+            className={cn(
+              'flex min-w-0 items-center gap-2',
+              onOpenContactSidebar &&
+                'cursor-pointer transition-opacity hover:opacity-80'
+            )}
+            title={contact ? 'View contact details' : undefined}
+          >
+            <div className="bg-muted text-foreground flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-sm font-medium">
+              {displayName.charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <h2 className="text-foreground truncate text-sm font-semibold">
+                  {displayName}
+                </h2>
+              </div>
+              <div className="flex min-w-0 items-center gap-1.5">
+                <p className="text-muted-foreground truncate text-[11px] sm:text-xs">
+                  {contactHandle(contact)}
+                </p>
+                {sessionInfo.remaining && (
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      'border-border h-4 shrink-0 gap-0.5 px-1 py-0 text-[9px] font-medium md:hidden',
+                      sessionInfo.expired
+                        ? 'border-red-500/30 bg-red-500/10 text-red-500 dark:text-red-400'
+                        : 'border-primary/30 bg-primary/10 text-primary'
+                    )}
+                  >
+                    <Clock className="h-2.5 w-2.5" />
+                    <span>
+                      {sessionInfo.expired
+                        ? tTimer('expired')
+                        : sessionInfo.remaining.replace(/\s*remaining/i, '')}
+                    </span>
+                  </Badge>
+                )}
+                {conversation.first_unanswered_at && (
+                  <span className="shrink-0 md:hidden">
+                    <SlaBadge
+                      firstUnansweredAt={conversation.first_unanswered_at}
+                      className="h-3.5 px-1 py-0 text-[9px]"
+                    />
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
-          <div className="min-w-0">
-            <h2 className="text-foreground truncate text-sm font-semibold">
-              {displayName}
-            </h2>
-            <p className="text-muted-foreground truncate text-xs">
-              {contactHandle(contact)}
-            </p>
-          </div>
-          {/* Session timer badge — hidden on the narrowest phones so
-              the name + back arrow keep their room. */}
+          {/* Session timer badge — wide desktop only (2xl+ to keep 3-pane header uncrowded) */}
           <Badge
             variant="outline"
             className={cn(
-              'border-border ml-1 hidden gap-1 text-[10px] sm:ml-2 sm:inline-flex',
+              'border-border ml-1 hidden shrink-0 gap-1 text-[10px] 2xl:inline-flex',
               sessionInfo.expired ? 'text-red-400' : 'text-primary'
             )}
           >
             <Clock className="h-3 w-3" />
             {sessionInfo.remaining}
           </Badge>
+          {conversation.first_unanswered_at && (
+            <SlaBadge
+              firstUnansweredAt={conversation.first_unanswered_at}
+              className="ml-1 hidden shrink-0 px-2 py-0.5 text-[10px] 2xl:inline-flex"
+            />
+          )}
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Contact-panel toggle — desktop only. The contact sidebar
-              eats a chunk of horizontal width that crowds the thread on
-              smaller laptops; this lets agents reclaim it when they just
-              want to read and reply. Hidden on mobile, where the sidebar
-              never renders as a permanent panel anyway. Issue #258. */}
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          {/* Contact-sidebar trigger — mobile & tablet only.
+              Opens the slide-over Sheet with full contact details,
+              notes, deals, and real-estate qualification. */}
+          {onOpenContactSidebar && (
+            <button
+              type="button"
+              onClick={onOpenContactSidebar}
+              aria-label="View contact details"
+              title="View contact details"
+              className="hover:bg-muted text-muted-foreground hover:text-foreground flex h-7 w-7 items-center justify-center rounded-md transition-colors sm:h-8 sm:w-8 lg:hidden"
+            >
+              <User className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </button>
+          )}
+
+          {/* Contact-panel toggle — desktop only. */}
           {onToggleContactPanel && (
             <button
               type="button"
@@ -990,11 +1183,7 @@ export function MessageThread({
             </button>
           )}
 
-          {/* Manual refresh — forces a refetch of the messages + the
-              conversation list (the parent bumps its resyncToken). Useful
-              when realtime missed an event or the agent just wants to be
-              sure nothing's stale. Only rendered when the parent wires
-              up `onRefresh`. */}
+          {/* Manual refresh — hidden on mobile to conserve header space */}
           {onRefresh && (
             <button
               type="button"
@@ -1003,7 +1192,7 @@ export function MessageThread({
               aria-label={t('refreshConversation')}
               title={t('refresh')}
               className={cn(
-                'text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors disabled:opacity-60'
+                'text-muted-foreground hover:bg-muted hover:text-foreground hidden h-7 w-7 items-center justify-center rounded-md transition-colors disabled:opacity-60 sm:inline-flex'
               )}
             >
               <RefreshCw
@@ -1013,104 +1202,182 @@ export function MessageThread({
           )}
 
           {/* Status dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger
+          {canManage ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className={cn(
+                  'hover:bg-muted inline-flex h-7 items-center justify-center gap-1 rounded-md px-1.5 text-xs sm:px-2',
+                  currentStatus?.color ?? 'text-muted-foreground'
+                )}
+              >
+                <span>
+                  {currentStatus
+                    ? t(`status${currentStatus.label}`)
+                    : t('status')}
+                </span>
+                <ChevronDown className="h-3 w-3" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="border-border bg-popover"
+              >
+                {STATUS_OPTIONS.map((opt) => (
+                  <DropdownMenuItem
+                    key={opt.value}
+                    onClick={() => handleStatusChange(opt.value)}
+                    className={cn('text-sm', opt.color)}
+                  >
+                    {t(`status${opt.label}`)}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <div
               className={cn(
-                'hover:bg-muted inline-flex h-7 items-center justify-center gap-1 rounded-md px-2 text-xs',
+                'border-border/40 inline-flex h-7 cursor-not-allowed items-center justify-center gap-1.5 rounded-md border px-2 text-xs font-medium opacity-75',
                 currentStatus?.color ?? 'text-muted-foreground'
               )}
+              title={t('unassignedLockedStatusTooltip')}
             >
-              {currentStatus ? t(`status${currentStatus.label}`) : t('status')}
-              <ChevronDown className="h-3 w-3" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="border-border bg-popover"
-            >
-              {STATUS_OPTIONS.map((opt) => (
-                <DropdownMenuItem
-                  key={opt.value}
-                  onClick={() => handleStatusChange(opt.value)}
-                  className={cn('text-sm', opt.color)}
-                >
-                  {t(`status${opt.label}`)}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+              <Lock className="h-3 w-3" />
+              <span>
+                {currentStatus
+                  ? t(`status${currentStatus.label}`)
+                  : t('status')}
+              </span>
+            </div>
+          )}
 
-          {/* Assign dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              className={cn(
-                'hover:bg-muted inline-flex h-7 items-center justify-center gap-1 rounded-md px-2 text-xs',
-                assignedAgentId ? 'text-primary' : 'text-muted-foreground'
-              )}
+          {/* Claim Lead Button (Lead Pond Speed-to-Lead) */}
+          {isUnassigned && canClaim && user?.id && (
+            <Button
+              type="button"
+              size="sm"
+              variant="default"
+              onClick={handleClaimLead}
+              className="h-7 cursor-pointer gap-1 bg-amber-500 px-2 text-xs font-semibold text-white shadow-xs hover:bg-amber-600 sm:px-2.5 dark:bg-amber-600 dark:hover:bg-amber-500"
+              title={t('claimLeadTooltip')}
             >
-              <UserPlus className="h-3 w-3" />
-              <span className="hidden sm:inline">{assignLabel}</span>
-              <ChevronDown className="h-3 w-3" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="border-border bg-popover"
-            >
-              {profiles.length === 0 ? (
-                <DropdownMenuItem
-                  disabled
-                  className="text-muted-foreground text-sm"
-                >
-                  {t('noTeammates')}
-                </DropdownMenuItem>
-              ) : (
-                profiles.map((p) => {
-                  const isSelected = p.user_id === assignedAgentId;
-                  const presence = getPresence(p.user_id);
-                  return (
-                    <DropdownMenuItem
-                      key={p.id}
-                      onClick={() => handleAssignChange(p.user_id)}
-                      className={cn(
-                        'text-sm',
-                        isSelected ? 'text-primary' : 'text-popover-foreground'
-                      )}
-                    >
-                      <PresenceDot
-                        status={presence}
-                        label={presenceLabel(
-                          presence,
-                          getRow(p.user_id)?.last_seen_at ?? null,
-                          now
-                        )}
-                        className="mr-2"
-                      />
-                      <span className="flex-1">
-                        {p.full_name}
-                        {p.user_id === user?.id ? t('me') : ''}
-                      </span>
-                      {isSelected && <Check className="ml-2 h-3 w-3" />}
-                    </DropdownMenuItem>
-                  );
-                })
-              )}
-              {assignedAgentId && (
-                <>
-                  <DropdownMenuSeparator className="bg-border" />
+              <UserCheck className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{t('claimLead')}</span>
+            </Button>
+          )}
+
+          {/* Manager: Full Assign / Reassign dropdown for lead distribution */}
+          {isManager && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className={cn(
+                  'hover:bg-muted inline-flex h-7 items-center justify-center gap-1 rounded-md px-1.5 text-xs sm:px-2',
+                  assignedAgentId ? 'text-primary' : 'text-muted-foreground'
+                )}
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                <span className="hidden 2xl:inline">{assignLabel}</span>
+                <ChevronDown className="h-3 w-3" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="border-border bg-popover"
+              >
+                {profiles.length === 0 ? (
                   <DropdownMenuItem
-                    onClick={() => handleAssignChange(null)}
+                    disabled
                     className="text-muted-foreground text-sm"
                   >
-                    {t('unassign')}
+                    {t('noTeammates')}
                   </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                ) : (
+                  profiles.map((p) => {
+                    const isSelected = p.user_id === assignedAgentId;
+                    const presence = getPresence(p.user_id);
+                    return (
+                      <DropdownMenuItem
+                        key={p.id}
+                        onClick={() => handleAssignChange(p.user_id)}
+                        className={cn(
+                          'text-sm',
+                          isSelected
+                            ? 'text-primary'
+                            : 'text-popover-foreground'
+                        )}
+                      >
+                        <PresenceDot
+                          status={presence}
+                          label={presenceLabel(
+                            presence,
+                            getRow(p.user_id)?.last_seen_at ?? null,
+                            now
+                          )}
+                          className="mr-2"
+                        />
+                        <span className="flex-1">
+                          {p.full_name}
+                          {p.user_id === user?.id ? t('me') : ''}
+                        </span>
+                        {isSelected && <Check className="ml-2 h-3 w-3" />}
+                      </DropdownMenuItem>
+                    );
+                  })
+                )}
+                {assignedAgentId && (
+                  <>
+                    <DropdownMenuSeparator className="bg-border" />
+                    <DropdownMenuItem
+                      onClick={() => handleAssignChange(null)}
+                      className="text-muted-foreground text-sm"
+                    >
+                      {t('unassign')}
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+
+          {/* Agent: Assigned to You with single controlled action to Release to Pool */}
+          {!isManager && canRelease && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className="hover:bg-primary/15 bg-primary/10 text-primary inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors"
+                title={t('assignedToYouTooltip')}
+              >
+                <UserCheck className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{t('assignedToYou')}</span>
+                <span className="sm:hidden">{t('assigned')}</span>
+                <ChevronDown className="h-3 w-3 opacity-60" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="border-border bg-popover"
+              >
+                <DropdownMenuItem
+                  onClick={() => handleAssignChange(null)}
+                  className="text-muted-foreground hover:text-destructive cursor-pointer gap-2 text-xs"
+                >
+                  <ArrowRightLeft className="h-3.5 w-3.5" />
+                  <span>{t('releaseToPool')}</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+
+          {/* Read-only assignee indicator when assigned to another agent */}
+          {!isManager && isAssignedToOther && (
+            <div
+              className="text-muted-foreground bg-muted/40 border-border/40 inline-flex h-7 items-center justify-center gap-1 rounded-md border px-1.5 text-xs sm:px-2"
+              title={t('assignedToOther', { agent: assignLabel })}
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">{assignLabel}</span>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Messages Area */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <div className="border-primary h-5 w-5 animate-spin rounded-full border-2 border-t-transparent" />
@@ -1125,65 +1392,99 @@ export function MessageThread({
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
-            {messageGroups.map((group) => (
-              <div key={group.date}>
-                {/* Date separator */}
-                <div className="mb-4 flex items-center justify-center">
-                  <span className="bg-muted text-muted-foreground rounded-full px-3 py-1 text-[10px] font-medium">
-                    {formatDateSeparator(group.date, t)}
-                  </span>
+          <div
+            style={{
+              height: `${rowVirtualizer.getTotalSize()}px`,
+              width: '100%',
+              position: 'relative',
+            }}
+          >
+            {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+              const item = flatItems[virtualRow.index];
+              if (!item) return null;
+
+              if (item.type === 'date') {
+                return (
+                  <div
+                    key={virtualRow.key}
+                    data-index={virtualRow.index}
+                    ref={rowVirtualizer.measureElement}
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      width: '100%',
+                      transform: `translateY(${virtualRow.start}px)`,
+                    }}
+                    className="py-2"
+                  >
+                    <div className="flex items-center justify-center">
+                      <span className="bg-muted text-muted-foreground rounded-full px-3 py-1 text-[10px] font-medium">
+                        {formatDateSeparator(item.date, t)}
+                      </span>
+                    </div>
+                  </div>
+                );
+              }
+
+              const msg = item.message;
+              const parent = msg.reply_to_message_id
+                ? messagesById.get(msg.reply_to_message_id)
+                : null;
+              const reply = parent
+                ? {
+                    authorLabel:
+                      parent.sender_type === 'agent' ||
+                      parent.sender_type === 'bot'
+                        ? t('me')
+                        : contact?.name || contact?.phone || t('unknown'),
+                    preview: buildReplyPreview(parent, tQuote),
+                  }
+                : null;
+              const msgReactions = reactionsByMessageId.get(msg.id);
+              // Toggle is computed at the call site — `msgReactions`
+              // and `user?.id` are already in scope, no extra hook.
+              const handlePillToggle = (emoji: string) => {
+                const own = msgReactions?.find(
+                  (r) => r.actor_type === 'agent' && r.actor_id === user?.id
+                );
+                const next = own?.emoji === emoji ? '' : emoji;
+                void postReaction(msg.id, next);
+              };
+
+              return (
+                <div
+                  key={virtualRow.key}
+                  data-index={virtualRow.index}
+                  ref={rowVirtualizer.measureElement}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    transform: `translateY(${virtualRow.start}px)`,
+                  }}
+                  className="py-1"
+                >
+                  <MessageActions
+                    message={msg}
+                    onReply={() => handleStartReply(msg)}
+                    onReact={(emoji) => {
+                      if (emoji) void postReaction(msg.id, emoji);
+                    }}
+                  >
+                    <MessageBubble
+                      message={msg}
+                      reply={reply}
+                      reactions={msgReactions}
+                      currentUserId={user?.id}
+                      onToggleReaction={handlePillToggle}
+                      onOpenMedia={handleMediaChange}
+                    />
+                  </MessageActions>
                 </div>
-                {/* Messages */}
-                <div className="space-y-2">
-                  {group.messages.map((msg) => {
-                    const parent = msg.reply_to_message_id
-                      ? messagesById.get(msg.reply_to_message_id)
-                      : null;
-                    const reply = parent
-                      ? {
-                          authorLabel:
-                            parent.sender_type === 'agent' ||
-                            parent.sender_type === 'bot'
-                              ? t('me')
-                              : contact?.name || contact?.phone || t('unknown'),
-                          preview: buildReplyPreview(parent, tQuote),
-                        }
-                      : null;
-                    const msgReactions = reactionsByMessageId.get(msg.id);
-                    // Toggle is computed at the call site — `msgReactions`
-                    // and `user?.id` are already in scope, no extra hook.
-                    const handlePillToggle = (emoji: string) => {
-                      const own = msgReactions?.find(
-                        (r) =>
-                          r.actor_type === 'agent' && r.actor_id === user?.id
-                      );
-                      const next = own?.emoji === emoji ? '' : emoji;
-                      void postReaction(msg.id, next);
-                    };
-                    return (
-                      <MessageActions
-                        key={msg.id}
-                        message={msg}
-                        onReply={() => handleStartReply(msg)}
-                        onReact={(emoji) => {
-                          if (emoji) void postReaction(msg.id, emoji);
-                        }}
-                      >
-                        <MessageBubble
-                          message={msg}
-                          reply={reply}
-                          reactions={msgReactions}
-                          currentUserId={user?.id}
-                          onToggleReaction={handlePillToggle}
-                          onOpenMedia={handleMediaChange}
-                        />
-                      </MessageActions>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -1212,8 +1513,32 @@ export function MessageThread({
         onSendMedia={handleSendMedia}
         onSendInteractive={handleSendInteractive}
         onOpenTemplates={handleOpenTemplates}
+        onOpenPropertyShare={() => {
+          setComposerInsertText(null);
+          setPropertyShareOpen(true);
+        }}
         replyTo={replyTo}
         onClearReply={() => setReplyTo(null)}
+        initialText={composerInsertText ?? initialDraftText}
+        claimRequired={canSend && !canManage && isUnassigned}
+        lockedReason={
+          isViewOnly
+            ? undefined
+            : isAssignedToOther
+              ? t('assignedToOther', { agent: assignLabel })
+              : undefined
+        }
+        onClaimLead={canClaim ? handleClaimLead : undefined}
+      />
+
+      <InboxPropertyShareSheet
+        open={propertyShareOpen}
+        onOpenChange={setPropertyShareOpen}
+        contact={contact}
+        sessionExpired={sessionInfo.expired}
+        onInsertText={(msg) => setComposerInsertText(msg)}
+        onSendText={(msg) => void handleSend(msg)}
+        onSendMedia={(payload) => void handleSendMedia(payload)}
       />
 
       <TemplatePicker

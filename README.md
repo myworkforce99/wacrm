@@ -33,13 +33,23 @@ clone or fork it to run your own CRM.
 - **No-code automations** — triggers on inbound messages, new
   contacts, keywords, or schedule; conditional branches, waits,
   tags, webhooks. Visual builder.
-- **AI reply assistant** — bring your own OpenAI or Anthropic key
+- **AI reply assistant** — bring your own OpenAI, Anthropic, or Gemini key
   (stored encrypted; no per-seat AI fee, your data stays yours).
   One-click AI-drafted replies in the inbox, plus an optional
   auto-reply bot with a per-conversation cap and clean human handoff.
   Add a **knowledge base** (FAQs, policies, product docs) and it
   answers from your own content — hybrid retrieval (Postgres full-text,
   or semantic pgvector when an embeddings key is set).
+- **WhatsApp Embedded Signup v4 & Starter Templates** — 1-click Meta
+  Embedded Signup onboarding with automatic template sync and starter
+  template provisioning for new accounts, plus live webhook status
+  tracking.
+- **Portal & Lead Integrations** — stream leads from Indian real
+  estate portals (`99acres`, `MagicBricks`, `Housing.com`, `NoBroker`,
+  `JustDial`), custom webhooks (`POST`/`GET`), universal capture email
+  (with Gmail forwarding verification capture), and native Meta Lead
+  Ads (`leadgen`), automatically deduplicating and triggering lead
+  routing/automations.
 - **Real-time dashboard** — response times, daily volume, pipeline
   value, cross-module activity feed.
 - **Team accounts** — invite teammates by link, role-based access
@@ -65,10 +75,8 @@ This is a **template**, not a product. Forking means you get:
   modules you don't, redesign anything. The stack is boring on
   purpose (Next.js + Supabase + Tailwind) so the learning curve is
   short.
-- **Zero ops to start** — [Hostinger](https://www.hostinger.com/web-apps-hosting?REFERRALCODE=WACRMHOST)
-  Managed Node.js deploys a fork in a few clicks. No Docker, no
-  Kubernetes, no infra team needed.
-  ([See below ↓](#-deploy-on-hostinger-recommended))
+- **Container-ready out of the box** — Multi-stage `Dockerfile`, `docker-compose.yml`, and GitHub Actions CD (`.github/workflows/deploy.yml`) targeting single-node VPS hosts (such as Oracle Cloud Always Free Ampere A1 in Mumbai/Hyderabad or any Linux Docker VPS).
+  ([See `docs/docker.md` ↓](./docs/docker.md))
 - **Real security primitives** — token encryption (AES-256-GCM), RLS
   on every table, HMAC-verified webhooks, CSP, rate limiting, CI
   typecheck/build on every PR.
@@ -97,51 +105,19 @@ The UI ships in English, Korean, Brazilian Portuguese and Spanish — set
 Prefer containers? See [docs/docker.md](./docs/docker.md) for the
 Dockerfile + Docker Compose setup.
 
-## 🚀 Deploy on Hostinger (recommended)
+## 🚀 Deploy on Docker / VPS (Primary Pilot Target)
 
-<p align="center">
-  <a href="https://www.hostinger.com/web-apps-hosting?REFERRALCODE=WACRMHOST">
-    <img src="./.github/assets/hostinger-deploy.png" alt="Ship your Node.js app in one click — Deploy to Hostinger" width="1000">
-  </a>
-</p>
-<p align="center">
-  <a href="https://wacrm.tech/docs/deployment-hostinger">
-    <img src="https://img.shields.io/badge/Step--by--step_guide-wacrm.tech%2Fdocs-111?style=for-the-badge" alt="Step-by-step guide" height="44">
-  </a>
-</p>
+The primary production deployment target is **Docker (`output: 'standalone'`) on a single Linux VPS** (e.g. Oracle Cloud Always Free Ampere A1 in Mumbai/Hyderabad, or a 2–4 GB KVM VPS) paired with **Managed Supabase**.
 
-**wacrm is built to run on [Hostinger](https://www.hostinger.com/web-apps-hosting?REFERRALCODE=WACRMHOST).**
-It's the path we test, document, and recommend — and the fastest way
-to get a production-grade CRM live without owning a VPS or a
-Kubernetes cluster.
+Why Docker/VPS is the default over serverless:
 
-### Why Hostinger?
+- In-memory per-key rate limiting (`src/lib/rate-limit.ts`) and TTL plan/status caches work across all requests without requiring Redis.
+- Long-running `after()` broadcast and webhook fan-outs (`maxDuration = 300`) run inside a persistent Node server without serverless timeout walls.
+- All 6 sub-daily and daily cron endpoints run cleanly from host `crontab` via `scripts/cron-ping.sh`.
 
-|                                     |                                                                                                                                                                                                                                                    |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **One-click Git deploy**            | Connect your fork, push to `main`, Hostinger builds and ships it. No SSH, no Docker, no CI to wire up — this repo's own `main` deploys this way.                                                                                                   |
-| **Managed Node.js**                 | Next.js 16 (App Router, server actions, ISR) runs out of the box on [Premium, Business, and Cloud](https://www.hostinger.com/web-apps-hosting?REFERRALCODE=WACRMHOST) shared plans. You don't manage Node versions, processes, or reverse proxies. |
-| **Free SSL + free domain**          | Automatic Let's Encrypt on your custom domain (or a free one included with annual plans). HTTPS is on by default — required for the WhatsApp Business webhook.                                                                                     |
-| **Global CDN + LiteSpeed**          | Static assets cached at the edge, dynamic routes served from LiteSpeed. Snappy dashboards out of the box, no Cloudflare setup required.                                                                                                            |
-| **Env vars + logs in hPanel**       | Set `SUPABASE_*`, `WHATSAPP_*`, and `ENCRYPTION_KEY` from the panel — no `.env` on the server. Live application logs in the same UI.                                                                                                               |
-| **DDoS protection + daily backups** | Built-in, no add-ons. The webhook endpoint is a public target — having protection at the edge matters.                                                                                                                                             |
-| **Cheaper than a VPS**              | Plans start at a few dollars a month — order-of-magnitude less than a comparable managed Node.js host, and you don't pay extra for the database (that's Supabase).                                                                                 |
-| **24/7 human support**              | Live chat support in 20+ languages — useful when your CRM is the thing your team relies on to talk to customers.                                                                                                                                   |
+Follow **[docs/docker.md](./docs/docker.md)** for the `docker compose --env-file .env.local up --build -d` setup, multi-arch GHCR CD pipeline (`.github/workflows/deploy.yml`), TLS reverse proxy, and `crontab` entries.
 
-### The 60-second version
-
-1. **Fork** this repo on GitHub.
-2. In **hPanel → Websites → Create**, pick **Node.js** and connect
-   your fork.
-3. Paste your Supabase + Meta env vars into hPanel.
-4. Push to `main`. Hostinger builds and serves it. Done.
-
-Full walkthrough with screenshots:
-**[wacrm.tech/docs/deployment-hostinger](https://wacrm.tech/docs/deployment-hostinger)**.
-
-> _Note: wacrm is MIT-licensed and runs anywhere Node.js does
-> (Vercel, Railway, your own VPS). Hostinger is recommended, not
-> required._
+> _Alternative: Next.js also runs on Vercel Pro (`vercel.json`) if you replace `src/lib/rate-limit.ts` with Upstash Redis for cross-instance rate limiting._
 
 ## Documentation
 
@@ -159,11 +135,19 @@ Key pages:
 - [Deploy on Hostinger](https://wacrm.tech/docs/deployment-hostinger)
 - [Architecture](https://wacrm.tech/docs/architecture)
 - [Troubleshooting](https://wacrm.tech/docs/troubleshooting)
+- [Real Estate Onboarding & WhatsApp Setup Guide](./docs/REAL_ESTATE_ONBOARDING_AND_WHATSAPP_SETUP_GUIDE.md)
+  — complete customer and developer guide for onboarding real estate businesses (zero-Meta vs migration from mobile app/BSP)
+- [Infrastructure Capacity & Commercial Scaling Guide](./docs/SCALING_CAPACITY_AND_COST_MANAGEMENT_GUIDE.md)
+  — free/hobby tier capacity modeling, warning thresholds, and staged roadmap for commercial scale (20 to 100+ teams)
 - [WhatsApp connection troubleshooting](./docs/whatsapp-connection-troubleshooting.md)
   — what each "Save Configuration" error means, and the Meta code /
   trace id to quote to Meta support
 - [Several WABAs on one deployment](./docs/multi-waba.md) — one Meta
   App or several; how `META_APP_SECRET` takes a comma-separated list
+- [Meta Setup Cheatsheet](./docs/wacrm-meta-setup-cheatsheet.md) —
+  app configuration IDs, callback URLs, and Meta App Review checklist
+- [Meta Compliance Legal Templates](./docs/meta-compliance/README.md) —
+  Privacy Policy, Terms of Service, and User Data Deletion docs
 
 ## Stack
 

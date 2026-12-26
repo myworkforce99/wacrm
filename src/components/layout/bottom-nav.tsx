@@ -18,6 +18,8 @@ import {
   Blocks,
   Settings as SettingsIcon,
   Plug,
+  Building,
+  Share2,
 } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -36,23 +38,33 @@ const mainNavItems = [
   { href: '/inbox', labelKey: 'inbox', icon: MessageSquare },
 ];
 
-const moreNavItems = [
-  { href: '/automations', labelKey: 'automations', icon: Zap },
-  { href: '/flows', labelKey: 'flows', icon: Workflow },
-  { href: '/broadcasts', labelKey: 'broadcasts', icon: Radio },
-  { href: '/agents', labelKey: 'aiAgents', icon: Blocks },
-  { href: '/team', labelKey: 'team', icon: Users, adminOnly: true },
+const moreGroups = [
   {
-    href: '/integrations',
-    labelKey: 'integrations',
-    icon: Plug,
-    adminOnly: true,
+    labelKey: 'groupSales',
+    items: [{ href: '/properties', labelKey: 'properties', icon: Building }],
   },
   {
-    href: '/settings',
-    labelKey: 'settings',
-    icon: SettingsIcon,
-    adminOnly: true,
+    labelKey: 'groupGrowth',
+    items: [
+      { href: '/broadcasts', labelKey: 'broadcasts', icon: Radio },
+      { href: '/automations', labelKey: 'automations', icon: Zap },
+      { href: '/flows', labelKey: 'flows', icon: Workflow },
+      { href: '/agents', labelKey: 'aiAgents', icon: Blocks },
+      { href: '/social-media', labelKey: 'socialMedia', icon: Share2 },
+      {
+        href: '/integrations',
+        labelKey: 'integrations',
+        icon: Plug,
+        adminOnly: true,
+      },
+    ],
+  },
+  {
+    labelKey: 'groupAdmin',
+    items: [
+      { href: '/team', labelKey: 'team', icon: Users, adminOnly: true },
+      { href: '/settings', labelKey: 'settings', icon: SettingsIcon },
+    ],
   },
 ];
 
@@ -113,30 +125,40 @@ export function BottomNav() {
             <SheetHeader className="shrink-0 px-4 pb-2 text-left">
               <SheetTitle>{t('more')}</SheetTitle>
             </SheetHeader>
-            <div className="grid flex-1 grid-cols-3 gap-4 overflow-y-auto p-4 pb-8">
-              {moreNavItems.map((item) => {
-                if (
-                  item.adminOnly &&
-                  accountRole !== 'owner' &&
-                  accountRole !== 'admin'
-                ) {
-                  return null;
-                }
+            <div className="flex-1 space-y-5 overflow-y-auto p-4 pb-8">
+              {moreGroups.map((group) => {
+                const visibleItems = group.items.filter(
+                  (item) =>
+                    !item.adminOnly ||
+                    accountRole === 'owner' ||
+                    accountRole === 'admin'
+                );
+                if (visibleItems.length === 0) return null;
                 return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMoreOpen(false)}
-                    className="text-muted-foreground hover:text-primary flex flex-col items-center gap-2"
-                  >
-                    <div className="bg-muted/50 hover:bg-muted/80 flex h-14 w-14 items-center justify-center rounded-2xl">
-                      <item.icon className="size-6" />
-                    </div>
-                    <span className="text-center text-[11px] font-medium">
+                  <div key={group.labelKey} className="space-y-2.5">
+                    <p className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
                       {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                      {t(item.labelKey as any)}
-                    </span>
-                  </Link>
+                      {t(group.labelKey as any)}
+                    </p>
+                    <div className="grid grid-cols-3 gap-4">
+                      {visibleItems.map((item) => (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setMoreOpen(false)}
+                          className="text-muted-foreground hover:text-primary flex flex-col items-center gap-2"
+                        >
+                          <div className="bg-muted/50 hover:bg-muted/80 flex h-14 w-14 items-center justify-center rounded-2xl">
+                            <item.icon className="size-6" />
+                          </div>
+                          <span className="text-center text-[11px] font-medium">
+                            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                            {t(item.labelKey as any)}
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
                 );
               })}
             </div>

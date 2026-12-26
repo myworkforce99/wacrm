@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 
-export async function GET(request: Request) {
+export async function GET() {
   try {
     const ctx = await requireRole('admin');
 
     // Query deals grouped by stage and join pipeline_stages
     const { data: deals, error: dErr } = await ctx.supabase
       .from('deals')
-      .select('stage_id, pipeline_stages(name, position)')
+      .select('stage_id, pipeline_stages!deals_stage_id_fkey(name, position)')
       .eq('account_id', ctx.accountId)
       .eq('status', 'open'); // Assuming we only want the funnel for open deals
 

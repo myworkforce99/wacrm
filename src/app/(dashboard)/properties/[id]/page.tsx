@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { useQuery } from '@tanstack/react-query';
 import type { Property } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -18,12 +19,18 @@ import {
   CheckCircle2,
   Calendar,
   Maximize,
+  FileText,
+  Image as ImageIcon,
+  ExternalLink,
+  Share2,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useAuth } from '@/hooks/use-auth';
+import { useCan } from '@/hooks/use-can';
 import { formatCurrency, formatINR } from '@/lib/currency';
-import Link from 'next/link';
+
 import { EmiCalculator } from '@/components/properties/emi-calculator';
+import { PropertyShareModal } from '@/components/properties/property-share-modal';
 
 export default function PropertyDetailPage() {
   const t = useTranslations('Properties.detail');
@@ -31,31 +38,32 @@ export default function PropertyDetailPage() {
   const router = useRouter();
   const supabase = createClient();
   const { account } = useAuth();
+  const canShare = useCan('send-messages');
   const defaultCurrency = account?.default_currency || 'INR';
+  const [shareOpen, setShareOpen] = useState(false);
 
-  const [property, setProperty] = useState<Property | null>(null);
-  const [loading, setLoading] = useState(true);
+  const propertyId = params?.id as string | undefined;
 
-  const fetchProperty = useCallback(async () => {
-    if (!params.id) return;
-    setLoading(true);
+  const {
+    data: property = null,
+    isLoading: loading,
+    isError: loadError,
+    refetch,
+  } = useQuery({
+    queryKey: ['property', propertyId],
+    queryFn: async () => {
+      if (!propertyId) return null;
+      const { data, error } = await supabase
+        .from('properties')
+        .select('*')
+        .eq('id', propertyId)
+        .maybeSingle();
 
-    const { data, error } = await supabase
-      .from('properties')
-      .select('*')
-      .eq('id', params.id as string)
-      .single();
-
-    if (!error && data) {
-      setProperty(data);
-    }
-    setLoading(false);
-  }, [supabase, params.id]);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchProperty();
-  }, [fetchProperty]);
+      if (error) throw error;
+      return data as Property | null;
+    },
+    enabled: !!propertyId,
+  });
 
   if (loading) {
     return (
@@ -65,12 +73,33 @@ export default function PropertyDetailPage() {
     );
   }
 
+  if (loadError) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
+        <AlertTriangle className="text-destructive size-8" />
+        <p className="text-foreground text-sm font-medium">{t('errorLoad')}</p>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => void refetch()}>
+            {t('retry')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => router.push('/properties')}
+          >
+            {t('backToProperties')}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   if (!property) {
     return (
-      <div className="flex flex-col items-center justify-center py-12">
-        <p className="text-muted-foreground">Property not found.</p>
+      <div className="flex flex-col items-center justify-center gap-2 py-12">
+        <p className="text-muted-foreground">{t('notFound')}</p>
         <Button variant="link" onClick={() => router.push('/properties')}>
-          Back to Properties
+          {t('backToProperties')}
         </Button>
       </div>
     );
@@ -78,49 +107,62 @@ export default function PropertyDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => router.push('/properties')}
-          className="shrink-0"
-        >
-          <ChevronLeft className="size-5" />
-        </Button>
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-foreground text-2xl font-bold">
-              {property.title}
-            </h1>
-            {property.configuration && (
-              <Badge
-                variant="default"
-                className="bg-primary text-primary-foreground px-3 py-1 text-sm font-bold"
-              >
-                {property.configuration}
-              </Badge>
-            )}
-          </div>
-          <div className="mt-2">
-            {property.rera_id ? (
-              <Badge
-                variant="outline"
-                className="border-green-500/30 bg-green-500/10 text-green-700"
-              >
-                <CheckCircle2 className="mr-1 size-3" />
-                RERA: {property.rera_id}
-              </Badge>
-            ) : (
-              <Badge
-                variant="outline"
-                className="border-amber-500/30 bg-amber-500/10 text-amber-700"
-              >
-                <AlertTriangle className="mr-1 size-3" />
-                RERA ID missing — required under RERA Act 2016
-              </Badge>
-            )}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => router.push('/properties')}
+            className="shrink-0"
+          >
+            <ChevronLeft className="size-5" />
+          </Button>
+          <div>
+            <div className="flex items-center gap-3">
+              <h1 className="text-foreground text-2xl font-bold">
+                {property.title}
+              </h1>
+              {property.configuration && (
+                <Badge
+                  variant="default"
+                  className="bg-primary text-primary-foreground px-3 py-1 text-sm font-bold"
+                >
+                  {property.configuration}
+                </Badge>
+              )}
+            </div>
+            <div className="mt-2">
+              {property.rera_id ? (
+                <Badge
+                  variant="outline"
+                  className="border-green-500/30 bg-green-500/10 text-green-700"
+                >
+                  <CheckCircle2 className="mr-1 size-3" />
+                  RERA: {property.rera_id}
+                </Badge>
+              ) : (
+                <Badge
+                  variant="outline"
+                  className="border-amber-500/30 bg-amber-500/10 text-amber-700"
+                >
+                  <AlertTriangle className="mr-1 size-3" />
+                  RERA ID missing — required under RERA Act 2016
+                </Badge>
+              )}
+            </div>
           </div>
         </div>
+        {canShare && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShareOpen(true)}
+            className="gap-1.5"
+          >
+            <Share2 className="size-4" />
+            {t('shareProperty')}
+          </Button>
+        )}
       </div>
 
       <Card>
@@ -238,10 +280,81 @@ export default function PropertyDetailPage() {
         </CardContent>
       </Card>
 
+      {/* Attached Photos & PDF Brochures */}
+      {((property.images && property.images.length > 0) ||
+        (property.documents && property.documents.length > 0)) && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          {property.images && property.images.length > 0 && (
+            <Card>
+              <CardContent className="space-y-3 p-6">
+                <div className="flex items-center gap-2">
+                  <ImageIcon className="text-primary size-4" />
+                  <h2 className="text-sm font-semibold">{t('photosTitle')}</h2>
+                </div>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {property.images.map((img) => (
+                    <a
+                      key={img.path}
+                      href={img.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="border-border bg-muted/40 group relative aspect-video overflow-hidden rounded-lg border"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={img.url}
+                        alt={img.name}
+                        className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                      />
+                    </a>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {property.documents && property.documents.length > 0 && (
+            <Card>
+              <CardContent className="space-y-3 p-6">
+                <div className="flex items-center gap-2">
+                  <FileText className="text-primary size-4" />
+                  <h2 className="text-sm font-semibold">
+                    {t('documentsTitle')}
+                  </h2>
+                </div>
+                <div className="space-y-2">
+                  {property.documents.map((doc) => (
+                    <a
+                      key={doc.path}
+                      href={doc.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="border-border bg-muted/30 hover:bg-muted/60 flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-xs transition-colors"
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <FileText className="text-primary size-4 shrink-0" />
+                        <span className="truncate font-medium">{doc.name}</span>
+                      </div>
+                      <ExternalLink className="text-muted-foreground size-3.5 shrink-0" />
+                    </a>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+
       {/* Section R7: EMI Calculator */}
       <div className="mt-6">
         <EmiCalculator propertyPrice={property.price ?? null} />
       </div>
+
+      <PropertyShareModal
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        property={property}
+      />
     </div>
   );
 }

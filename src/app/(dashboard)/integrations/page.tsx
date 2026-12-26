@@ -1,93 +1,174 @@
 import { redirect } from 'next/navigation';
-import { getCurrentAccount } from '@/lib/auth/account';
+import { getCurrentAccount, UnauthorizedError } from '@/lib/auth/account';
+import { isSuperAdminUser } from '@/lib/auth/super-admin';
 import { createClient } from '@/lib/supabase/server';
-import { Home, Mail, MessageCircle, Copy, Check } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { IntegrationsClient } from './integrations-client';
+import { UnlinkedWorkspaceState } from '@/components/layout/unlinked-workspace-state';
+import { getPlatformInboundEmailConfig } from '@/lib/platform/config';
+
+import { IntegrationsClient, type PortalConfig } from './integrations-client';
 
 export const metadata = {
   title: 'Integrations',
 };
 
 export default async function IntegrationsPage() {
-  const { account, accountId, role } = await getCurrentAccount();
-
-  if (role === 'agent') {
-    return (
-      <div className="flex h-full flex-col items-center justify-center p-4">
-        <h2 className="text-xl font-bold">Access Denied</h2>
-        <p className="text-muted-foreground mt-2 text-center">
-          Contact your admin to manage integrations.
-        </p>
-      </div>
-    );
+  let ctx;
+  try {
+    ctx = await getCurrentAccount();
+  } catch (err) {
+    if (err instanceof UnauthorizedError) {
+      redirect('/login?next=%2Fintegrations');
+    }
+    const db = await createClient();
+    const {
+      data: { user },
+    } = await db.auth.getUser();
+    if (!user) {
+      redirect('/login?next=%2Fintegrations');
+    }
+    const isSuperAdmin = await isSuperAdminUser(user);
+    return <UnlinkedWorkspaceState isSuperAdmin={isSuperAdmin} />;
   }
 
+  const { account, accountId, role } = ctx;
+  const canManage = role === 'owner' || role === 'admin';
+
   const db = await createClient();
-  const { data: whatsappConfig } = await db
-    .from('whatsapp_config')
-    .select('phone_number_id, status')
-    .eq('account_id', accountId)
-    .single();
+  const [{ data: whatsappConfig }, { data: socialAccounts }, inboundCfg] =
+    await Promise.all([
+      db
+        .from('whatsapp_config')
+        .select('phone_number_id, status')
+        .eq('account_id', accountId)
+        .maybeSingle(),
+      db
+        .from('social_accounts')
+        .select('platform, is_active, display_name')
+        .eq('account_id', accountId),
+      getPlatformInboundEmailConfig(),
+    ]);
 
-  const domain = process.env.INBOUND_EMAIL_DOMAIN || 'capture.example.com';
+  const rawDomain = inboundCfg.domain;
+  const inboundDomainConfigured =
+    Boolean(rawDomain) && rawDomain !== 'capture.example.com';
+  const domain = rawDomain || 'capture.example.com';
   const capture_email = `leads+${accountId.slice(0, 8)}@${domain}`;
-  const portalConnections = account.portal_connections || {};
+  const portalConnections = (account.portal_connections || {}) as Record<
+    string,
+    {
+      connected?: boolean;
+      test_lead_received?: boolean;
+      key_prefix?: string;
+      last_lead_at?: string;
+      page_name?: string;
+      gmail_verification?: {
+        confirmation_url?: string | null;
+        confirmation_code?: string | null;
+        received_at?: string;
+      };
+    }
+  >;
 
-  const portals = [
+  const igAccount = (socialAccounts ?? []).find(
+    (s) => s.platform === 'instagram' && s.is_active
+  );
+  const fbAccount = (socialAccounts ?? []).find(
+    (s) => s.platform === 'facebook' && s.is_active
+  );
+
+  const portals: PortalConfig[] = [
     {
       name: '99acres',
       slug: '99acres',
       icon: 'Home',
-      status: (portalConnections['99acres']?.connected
+      status: portalConnections['99acres']?.connected
         ? 'connected'
-        : 'not_connected') as 'connected' | 'not_connected' | 'coming_soon',
+        : 'not_connected',
       test_lead: !!portalConnections['99acres']?.test_lead_received,
+      keyPrefix: portalConnections['99acres']?.key_prefix,
+      lastLeadAt: portalConnections['99acres']?.last_lead_at,
     },
     {
       name: 'MagicBricks',
       slug: 'MagicBricks',
       icon: 'Home',
-      status: (portalConnections['MagicBricks']?.connected
+      status: portalConnections['MagicBricks']?.connected
         ? 'connected'
-        : 'not_connected') as 'connected' | 'not_connected' | 'coming_soon',
+        : 'not_connected',
       test_lead: !!portalConnections['MagicBricks']?.test_lead_received,
+      keyPrefix: portalConnections['MagicBricks']?.key_prefix,
+      lastLeadAt: portalConnections['MagicBricks']?.last_lead_at,
     },
     {
       name: 'Housing.com',
       slug: 'HousingCom',
       icon: 'Home',
-      status: (portalConnections['HousingCom']?.connected
+      status: portalConnections['HousingCom']?.connected
         ? 'connected'
-        : 'not_connected') as 'connected' | 'not_connected' | 'coming_soon',
+        : 'not_connected',
       test_lead: !!portalConnections['HousingCom']?.test_lead_received,
+      keyPrefix: portalConnections['HousingCom']?.key_prefix,
+      lastLeadAt: portalConnections['HousingCom']?.last_lead_at,
+    },
+    {
+      name: 'Meta Lead Ads',
+      slug: 'MetaLeadAds',
+      icon: 'Layers',
+      status:
+        portalConnections['MetaLeadAds']?.connected || Boolean(fbAccount)
+          ? 'connected'
+          : 'not_connected',
+      test_lead: !!portalConnections['MetaLeadAds']?.test_lead_received,
+      keyPrefix: portalConnections['MetaLeadAds']?.key_prefix,
+      lastLeadAt: portalConnections['MetaLeadAds']?.last_lead_at,
+      metaPageName:
+        portalConnections['MetaLeadAds']?.page_name ||
+        fbAccount?.display_name ||
+        undefined,
+    },
+    {
+      name: 'Custom Webhooks',
+      slug: 'CustomWebhooks',
+      icon: 'Webhook',
+      status: portalConnections['CustomWebhooks']?.connected
+        ? 'connected'
+        : 'not_connected',
+      test_lead: !!portalConnections['CustomWebhooks']?.test_lead_received,
+      keyPrefix: portalConnections['CustomWebhooks']?.key_prefix,
+      lastLeadAt: portalConnections['CustomWebhooks']?.last_lead_at,
     },
     {
       name: 'Gmail',
       slug: 'Gmail',
       icon: 'Mail',
-      status: (portalConnections['Gmail']?.connected
+      status: portalConnections['Gmail']?.connected
         ? 'connected'
-        : 'not_connected') as 'connected' | 'not_connected' | 'coming_soon',
+        : 'not_connected',
       test_lead: !!portalConnections['Gmail']?.test_lead_received,
+      gmailVerification: portalConnections['Gmail']?.gmail_verification,
+      lastLeadAt: portalConnections['Gmail']?.last_lead_at,
+      defaultTab: 'email',
     },
     {
       name: 'NoBroker',
       slug: 'NoBroker',
       icon: 'Home',
-      status: (portalConnections['NoBroker']?.connected
+      status: portalConnections['NoBroker']?.connected
         ? 'connected'
-        : 'not_connected') as 'connected' | 'not_connected' | 'coming_soon',
+        : 'not_connected',
       test_lead: !!portalConnections['NoBroker']?.test_lead_received,
+      keyPrefix: portalConnections['NoBroker']?.key_prefix,
+      lastLeadAt: portalConnections['NoBroker']?.last_lead_at,
     },
     {
       name: 'WhatsApp Business',
       slug: 'WhatsApp Business',
       icon: 'MessageCircle',
-      status: (whatsappConfig?.phone_number_id &&
-      whatsappConfig?.status === 'connected'
-        ? 'connected'
-        : 'not_connected') as 'connected' | 'not_connected' | 'coming_soon',
+      status:
+        whatsappConfig?.phone_number_id &&
+        whatsappConfig?.status === 'connected'
+          ? 'connected'
+          : 'not_connected',
       test_lead: false,
       isNative: true,
     },
@@ -95,17 +176,32 @@ export default async function IntegrationsPage() {
       name: 'JustDial',
       slug: 'JustDial',
       icon: 'Home',
-      status: 'coming_soon' as 'connected' | 'not_connected' | 'coming_soon',
-      test_lead: false,
+      status: portalConnections['JustDial']?.connected
+        ? 'connected'
+        : 'not_connected',
+      test_lead: !!portalConnections['JustDial']?.test_lead_received,
+      keyPrefix: portalConnections['JustDial']?.key_prefix,
+      lastLeadAt: portalConnections['JustDial']?.last_lead_at,
     },
     {
       name: 'Instagram',
       slug: 'Instagram',
-      icon: 'MessageCircle',
-      status: 'coming_soon' as 'connected' | 'not_connected' | 'coming_soon',
+      icon: 'Instagram',
+      status: igAccount ? 'connected' : 'not_connected',
       test_lead: false,
+      link: '/social-media',
     },
   ];
 
-  return <IntegrationsClient captureEmail={capture_email} portals={portals} />;
+  return (
+    <IntegrationsClient
+      accountId={accountId}
+      captureEmail={capture_email}
+      inboundDomainConfigured={inboundDomainConfigured}
+      gmailVerification={portalConnections['Gmail']?.gmail_verification}
+      portals={portals}
+      canManage={canManage}
+      role={role}
+    />
+  );
 }

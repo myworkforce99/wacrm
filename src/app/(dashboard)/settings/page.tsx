@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl';
 
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
+import { canEditSettings } from '@/lib/auth/roles';
+import { Loader2 } from 'lucide-react';
 import { SettingsRail } from '@/components/settings/settings-rail';
 import { SettingsOverview } from '@/components/settings/settings-overview';
 import { ProfileForm } from '@/components/settings/profile-form';
@@ -21,6 +23,8 @@ import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
 import { RoutingSettings } from '@/components/settings/routing-settings';
 import { BillingTab } from '@/components/settings/billing-tab';
 import { CostSheetConfig } from '@/components/settings/cost-sheet-config';
+import { WorkspacePanel } from '@/components/settings/workspace-panel';
+import { AuditLogsPanel } from '@/components/settings/audit-logs-panel';
 import {
   resolveSection,
   type SettingsSection,
@@ -45,15 +49,23 @@ export default function SettingsPage() {
 function SettingsPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { defaultCurrency, accountRole, isAgent, isViewer } = useAuth();
+  const { defaultCurrency, accountRole, profileLoading } = useAuth();
   const { mode } = useTheme();
   const t = useTranslations('Settings');
 
+  const rawTab = searchParams.get('tab');
+  const canManageWorkspaceSettings = Boolean(
+    accountRole && canEditSettings(accountRole)
+  );
   // The URL (`?tab=`) is the single source of truth for the active
   // section — deep-linkable, and it keeps the existing links in the
-  // app sidebar/header working. Legacy tab values (tags, custom-fields)
-  // resolve onto their new home; unknown/empty → the Overview landing.
-  const section = resolveSection(searchParams.get('tab'));
+  // app sidebar/header working. Non-admins landing on `/settings` with
+  // no explicit `?tab=` default to their profile section instead of
+  // hitting an Access Restricted screen.
+  const section: SettingsSection =
+    !rawTab && !profileLoading && !canManageWorkspaceSettings
+      ? 'profile'
+      : resolveSection(rawTab);
 
   const go = (next: SettingsSection) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -87,23 +99,32 @@ function SettingsPageInner() {
     routing: <RoutingSettings />,
     billing: <BillingTab />,
     'cost-sheet': <CostSheetConfig />,
+    workspace: <WorkspacePanel />,
+    'audit-logs': <AuditLogsPanel />,
   };
 
-  const restrictedForAgent = !['profile', 'appearance', 'security'].includes(
+  const restrictedForUser = !['profile', 'appearance', 'security'].includes(
     section
   );
-  if ((isAgent || isViewer) && restrictedForAgent) {
+  if (profileLoading && restrictedForUser) {
+    return (
+      <div className="flex h-40 items-center justify-center">
+        <Loader2 className="text-primary size-6 animate-spin" />
+      </div>
+    );
+  }
+  if (!profileLoading && !canManageWorkspaceSettings && restrictedForUser) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
-        <h2 className="mb-2 text-xl font-semibold">Access Restricted</h2>
-        <p className="text-muted-foreground">
-          Contact your admin to manage account settings.
-        </p>
+        <h2 className="mb-2 text-xl font-semibold">
+          {t('accessRestrictedTitle')}
+        </h2>
+        <p className="text-muted-foreground">{t('accessRestrictedDesc')}</p>
         <button
           onClick={() => go('profile')}
           className="text-primary mt-6 hover:underline"
         >
-          Go to Profile Settings
+          {t('goToProfile')}
         </button>
       </div>
     );

@@ -105,7 +105,13 @@ function Donut({
   const segments = data.stages.map((s, i) => {
     const start = offsets[i] * Math.PI * 2 - Math.PI / 2;
     const end = offsets[i + 1] * Math.PI * 2 - Math.PI / 2;
-    return { path: arcPath(cx, cy, r, start, end), color: s.color, id: s.id };
+    const isFullCircle = end - start >= Math.PI * 2 - 0.001;
+    return {
+      path: isFullCircle ? null : arcPath(cx, cy, r, start, end),
+      isFullCircle,
+      color: s.color,
+      id: s.id,
+    };
   });
 
   return (
@@ -125,16 +131,28 @@ function Donut({
           stroke="var(--muted)"
           strokeWidth={ringWidth}
         />
-        {segments.map((seg) => (
-          <path
-            key={seg.id}
-            d={seg.path}
-            fill="none"
-            stroke={seg.color}
-            strokeWidth={ringWidth}
-            strokeLinecap="butt"
-          />
-        ))}
+        {segments.map((seg) =>
+          seg.isFullCircle ? (
+            <circle
+              key={seg.id}
+              cx={cx}
+              cy={cy}
+              r={r}
+              fill="none"
+              stroke={seg.color}
+              strokeWidth={ringWidth}
+            />
+          ) : (
+            <path
+              key={seg.id}
+              d={seg.path ?? undefined}
+              fill="none"
+              stroke={seg.color}
+              strokeWidth={ringWidth}
+              strokeLinecap="butt"
+            />
+          )
+        )}
         {/* center label */}
         <text
           x={cx}

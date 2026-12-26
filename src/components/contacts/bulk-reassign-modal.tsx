@@ -13,6 +13,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { useTranslations } from 'next-intl';
+import { useQueryClient } from '@tanstack/react-query';
 
 export function BulkReassignModal({
   open,
@@ -30,14 +31,14 @@ export function BulkReassignModal({
   const [selectedAgent, setSelectedAgent] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const supabase = createClient();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (open) {
       supabase
         .from('profiles')
         .select('user_id, full_name')
-        .eq('account_role', 'agent') // Maybe we should allow admins too? Just 'agent' and 'admin'
-        .in('account_role', ['admin', 'agent'])
+        .in('account_role', ['owner', 'admin', 'agent'])
         .then(({ data }) => {
           if (data) {
             setAgents(data.map((p) => ({ id: p.user_id, name: p.full_name })));
@@ -62,8 +63,9 @@ export function BulkReassignModal({
       if (!res.ok) throw new Error('Failed to reassign');
       toast.success(t('success', { count: selectedIds.length }));
       onSuccess();
+      void queryClient.invalidateQueries({ queryKey: ['contacts'] });
       onOpenChange(false);
-    } catch (error) {
+    } catch {
       toast.error(t('error'));
     } finally {
       setLoading(false);
@@ -72,7 +74,7 @@ export function BulkReassignModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="w-full max-w-[95vw] p-4 sm:max-w-md sm:p-6">
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>

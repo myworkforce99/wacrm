@@ -44,3 +44,50 @@ export async function getSiteVisitById(
   if (error || !data) return null;
   return serializeSiteVisit(data as Record<string, unknown>);
 }
+
+/**
+ * Verify that any non-null `contact_id` / `property_id` supplied to the
+ * service-role `/api/v1/site-visits` endpoints belongs to `accountId`.
+ * Because `ctx.supabase` bypasses RLS, skipping this check would allow
+ * linking a site visit to another tenant's contact or property UUID.
+ */
+export async function assertSiteVisitReferences(
+  db: SupabaseClient,
+  accountId: string,
+  refs: {
+    contactId?: string | null;
+    propertyId?: string | null;
+  }
+): Promise<void> {
+  if (typeof refs.contactId === 'string') {
+    const { data: contact, error } = await db
+      .from('contacts')
+      .select('id')
+      .eq('id', refs.contactId)
+      .eq('account_id', accountId)
+      .maybeSingle();
+    if (error) {
+      console.error('[api/v1/site-visits] contact lookup error:', error);
+      throw new SiteVisitError('Failed to verify contact_id', 500);
+    }
+    if (!contact) {
+      throw new SiteVisitError('Contact not found', 404);
+    }
+  }
+
+  if (typeof refs.propertyId === 'string') {
+    const { data: property, error } = await db
+      .from('properties')
+      .select('id')
+      .eq('id', refs.propertyId)
+      .eq('account_id', accountId)
+      .maybeSingle();
+    if (error) {
+      console.error('[api/v1/site-visits] property lookup error:', error);
+      throw new SiteVisitError('Failed to verify property_id', 500);
+    }
+    if (!property) {
+      throw new SiteVisitError('Property not found', 404);
+    }
+  }
+}

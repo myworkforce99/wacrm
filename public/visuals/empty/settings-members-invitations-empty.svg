@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" fill="none" aria-hidden="true">
+  <g id="invites-backdrop">
+    <circle cx="100" cy="60" r="46" fill="var(--primary, royalblue)" fill-opacity="0.08" />
+    <path d="M 32 102 H 168" stroke="var(--border, lightgray)" stroke-width="2" stroke-linecap="round" />
+  </g>
+  <g id="invite-envelope" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="46" y="40" width="76" height="54" rx="10" fill="var(--card, white)" stroke="var(--border, lightgray)" />
+    <path d="M 52 46 L 84 68 L 116 46" stroke="var(--primary, royalblue)" stroke-opacity="0.7" />
+  </g>
+  <g id="teammate-badge" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="130" cy="46" r="20" fill="var(--card, white)" />
+    <circle cx="130" cy="46" r="20" fill="var(--primary, royalblue)" fill-opacity="0.14" stroke="var(--primary, royalblue)" />
+    <circle cx="130" cy="40" r="5" stroke="var(--primary, royalblue)" />
+    <path d="M 120 55 C 122 50 138 50 140 55" stroke="var(--primary, royalblue)" />
+  </g>
+  <g id="link-pill" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="114" y="76" width="42" height="18" rx="9" fill="var(--card, white)" stroke="var(--primary, royalblue)" stroke-opacity="0.7" />
+    <path d="M 126 85 H 144" stroke="var(--primary, royalblue)" />
+  </g>
+</svg>
+

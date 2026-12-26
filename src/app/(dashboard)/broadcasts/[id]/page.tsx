@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getBroadcastStatus, getRecipientStatus } from '@/lib/broadcast-status';
+import { formatDate, formatDateTime } from '@/lib/date';
 import { useTranslations } from 'next-intl';
 
 interface StatCardProps {
@@ -381,7 +382,7 @@ export default function BroadcastDetailPage() {
               <span>-</span>
               <span>
                 {t('createdAt', {
-                  date: new Date(broadcast.created_at).toLocaleDateString(),
+                  date: formatDate(broadcast.created_at, 'numeric'),
                 })}
               </span>
             </div>
@@ -393,8 +394,10 @@ export default function BroadcastDetailPage() {
             because orphaning in-flight Meta messages would leave the
             funnel inconsistent. */}
         {confirmDelete ? (
-          <div className="flex items-center gap-2 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-sm">
-            <span className="text-red-300">{t('deletePrompt')}</span>
+          <div className="border-destructive/30 bg-destructive/10 flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm">
+            <span className="text-destructive font-medium">
+              {t('deletePrompt')}
+            </span>
             <Button
               variant="outline"
               size="sm"
@@ -408,7 +411,7 @@ export default function BroadcastDetailPage() {
               size="sm"
               onClick={handleDelete}
               disabled={deleting}
-              className="h-7 bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90 h-7 disabled:opacity-50"
             >
               {deleting ? t('deleting') : t('confirm')}
             </Button>
@@ -424,7 +427,7 @@ export default function BroadcastDetailPage() {
                 ? t('cannotDeleteSending')
                 : t('deleteHover')
             }
-            className="border-red-500/30 bg-transparent text-red-400 hover:bg-red-500/10 disabled:opacity-40"
+            className="border-destructive/30 text-destructive hover:bg-destructive/10 bg-transparent disabled:opacity-40"
           >
             <Trash2 className="h-3.5 w-3.5" />
             {t('delete')}
@@ -653,17 +656,21 @@ export default function BroadcastDetailPage() {
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {recipient.sent_at
-                          ? new Date(recipient.sent_at).toLocaleString()
+                          ? formatDateTime(recipient.sent_at, 'numeric', '-')
                           : '-'}
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {recipient.delivered_at
-                          ? new Date(recipient.delivered_at).toLocaleString()
+                          ? formatDateTime(
+                              recipient.delivered_at,
+                              'numeric',
+                              '-'
+                            )
                           : '-'}
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {recipient.read_at
-                          ? new Date(recipient.read_at).toLocaleString()
+                          ? formatDateTime(recipient.read_at, 'numeric', '-')
                           : '-'}
                       </TableCell>
                       <TableCell className="max-w-xs truncate text-xs text-red-400">
