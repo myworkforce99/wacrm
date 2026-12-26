@@ -57,12 +57,15 @@ export function loadComplianceMarkdown(
     )
     .replaceAll('/api/auth/meta-data-deletion', '/api/meta/data-deletion')
     .replaceAll('/data-deletion/status?id=', '/data-deletion?code=')
-    .replaceAll('(PRIVACY_POLICY.md)', '(/privacy)')
-    .replaceAll('(TERMS_OF_SERVICE.md)', '(/terms)')
-    .replaceAll('(DATA_DELETION_INSTRUCTIONS.md)', '(/data-deletion)')
+    .replaceAll('(PRIVACY_POLICY.md)', `(${brand.privacyPolicyUrl})`)
+    .replaceAll('(TERMS_OF_SERVICE.md)', `(${brand.termsOfServiceUrl})`)
+    .replaceAll('(DATA_DELETION_INSTRUCTIONS.md)', `(${brand.dataDeletionUrl})`)
     .replaceAll(
       '[User Data Deletion Policy](#)',
-      '[User Data Deletion Policy](/data-deletion)'
+      `[User Data Deletion Policy](${brand.dataDeletionUrl})`
     )
-    .replaceAll('[Terms of Service](#)', '[Terms of Service](/terms)');
+    .replaceAll(
+      '[Terms of Service](#)',
+      `[Terms of Service](${brand.termsOfServiceUrl})`
+    );
 }

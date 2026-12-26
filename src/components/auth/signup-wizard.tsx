@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
+import { useBrand } from '@/hooks/use-brand';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -43,6 +44,8 @@ export function SignupWizard({
   nextPath?: string | null;
 }) {
   const t = useTranslations('SignupPage');
+  const tLogin = useTranslations('LoginPage');
+  const brand = useBrand();
   const [step, setStep] = useState(1);
 
   const postAuthDestination = inviteToken
@@ -432,6 +435,35 @@ export function SignupWizard({
                     {t('signIn')}
                   </Link>
                 </p>
+
+                <div className="border-border text-muted-foreground mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t pt-4 text-xs">
+                  <a
+                    href={brand.parentSiteUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-foreground transition-colors"
+                  >
+                    {brand.parentBrandName}
+                  </a>
+                  <span aria-hidden="true">·</span>
+                  <a
+                    href={brand.privacyPolicyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-foreground transition-colors"
+                  >
+                    {tLogin('privacyPolicy')}
+                  </a>
+                  <span aria-hidden="true">·</span>
+                  <a
+                    href={brand.termsOfServiceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-foreground transition-colors"
+                  >
+                    {tLogin('termsOfService')}
+                  </a>
+                </div>
               </CardContent>
             </Card>
             <AuthSidePanel className="min-h-[540px]" />

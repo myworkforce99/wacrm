@@ -32,12 +32,15 @@ describe('brand constants', () => {
     expect(combined.toLowerCase()).not.toContain('demo');
   });
 
-  it('falls back to propflow.app for support email when NEXT_PUBLIC_SITE_URL is an ngrok tunnel', async () => {
+  it('falls back to app.smartshiftnow.com and contact@smartshiftnow.com when NEXT_PUBLIC_SITE_URL is an ngrok tunnel', async () => {
     const orig = process.env.NEXT_PUBLIC_SITE_URL;
     process.env.NEXT_PUBLIC_SITE_URL = 'https://demo-tunnel.ngrok-free.dev';
     vi.resetModules();
     const fresh = await import('./brand');
-    expect(fresh.APP_SUPPORT_EMAIL).toBe('support@propflow.app');
+    expect(fresh.APP_NAME).toBe('SmartShift CRM');
+    expect(fresh.APP_DOMAIN).toBe('app.smartshiftnow.com');
+    expect(fresh.APP_SUPPORT_EMAIL).toBe('contact@smartshiftnow.com');
+    expect(fresh.PARENT_SITE_URL).toBe('https://smartshiftnow.com');
     if (orig === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
     else process.env.NEXT_PUBLIC_SITE_URL = orig;
   });

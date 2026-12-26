@@ -22,7 +22,9 @@
       "genericAuthError": "Não foi possível concluir o login. Tente novamente."
     },
     "continueWithGoogle": "Continuar com Google",
-    "orContinueWithEmail": "ou entre com seu e-mail"
+    "orContinueWithEmail": "ou entre com seu e-mail",
+    "privacyPolicy": "Política de Privacidade",
+    "termsOfService": "Termos de Serviço"
   },
   "Sidebar": {
     "title": "CRM Imobiliário para WhatsApp",
@@ -4287,16 +4289,16 @@
       "universalEmailAlt": "E-mail de entrada roteado para registros de imóveis no CRM"
     },
     "settings": {
-      "whatsappOnboardingAlt": "Telefone do WhatsApp Business conectado ao espaço PropFlow",
+      "whatsappOnboardingAlt": "Telefone do WhatsApp Business conectado ao espaço SmartShift CRM",
       "apiUpgradeAlt": "Escudo de segurança para chaves de API com escopo",
       "pendingInvitesEmptyAlt": "Envelope de convite de equipe pendente",
       "auditLogsEmptyAlt": "Escudo de segurança com linha do tempo de auditoria imutável"
     },
     "landing": {
-      "heroDiagramAlt": "Fluxo PropFlow conectando imóveis, conversas no WhatsApp e visitas agendadas"
+      "heroDiagramAlt": "Fluxo SmartShift CRM conectando imóveis, conversas no WhatsApp e visitas agendadas"
     },
     "auth": {
-      "sidePanelAlt": "Torres residenciais arquitetônicas PropFlow e visual de chat até as chaves"
+      "sidePanelAlt": "Torres residenciais arquitetônicas SmartShift CRM e visual de chat até as chaves"
     },
     "status": {
       "offlineOrExpiredAlt": "Ilustração de status offline ou link expirado"

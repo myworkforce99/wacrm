@@ -22,7 +22,9 @@
       "genericAuthError": "로그인을 완료할 수 없습니다. 다시 시도해 주세요."
     },
     "continueWithGoogle": "Google로 계속하기",
-    "orContinueWithEmail": "또는 이메일로 계속하기"
+    "orContinueWithEmail": "또는 이메일로 계속하기",
+    "privacyPolicy": "개인정보 처리방침",
+    "termsOfService": "서비스 약관"
   },
   "Sidebar": {
     "title": "부동산 WhatsApp CRM",
@@ -4287,16 +4289,16 @@
       "universalEmailAlt": "CRM 매물 기록으로 라우팅되는 수신 이메일"
     },
     "settings": {
-      "whatsappOnboardingAlt": "PropFlow 워크스페이스에 연결된 WhatsApp Business 전화기",
+      "whatsappOnboardingAlt": "SmartShift CRM 워크스페이스에 연결된 WhatsApp Business 전화기",
       "apiUpgradeAlt": "범위가 지정된 API 키 보안 방패",
       "pendingInvitesEmptyAlt": "대기 중인 팀 초대 봉투",
       "auditLogsEmptyAlt": "불변 감사 타임라인이 있는 보안 방패"
     },
     "landing": {
-      "heroDiagramAlt": "매물 목록, WhatsApp 문의, 예약된 현장 방문을 연결하는 PropFlow 워크플로"
+      "heroDiagramAlt": "매물 목록, WhatsApp 문의, 예약된 현장 방문을 연결하는 SmartShift CRM 워크플로"
     },
     "auth": {
-      "sidePanelAlt": "PropFlow 건축 주거 타워 및 WhatsApp-열쇠 비주얼"
+      "sidePanelAlt": "SmartShift CRM 건축 주거 타워 및 WhatsApp-열쇠 비주얼"
     },
     "status": {
       "offlineOrExpiredAlt": "오프라인 또는 만료된 링크 상태 일러스트"

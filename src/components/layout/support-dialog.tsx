@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import {
@@ -111,31 +110,34 @@ export function SupportDialog({
           </div>
 
           <div className="border-border flex flex-wrap items-center gap-4 border-t pt-3 text-xs">
-            <Link
-              href="/privacy"
+            <a
+              href={brand.privacyPolicyUrl}
               target="_blank"
+              rel="noopener noreferrer"
               className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
             >
               <ShieldCheck className="size-3.5" />
               {t('privacyPolicy')}
               <ExternalLink className="size-3" />
-            </Link>
-            <Link
-              href="/terms"
+            </a>
+            <a
+              href={brand.termsOfServiceUrl}
               target="_blank"
+              rel="noopener noreferrer"
               className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
             >
               {t('termsOfService')}
               <ExternalLink className="size-3" />
-            </Link>
-            <Link
-              href="/data-deletion"
+            </a>
+            <a
+              href={brand.dataDeletionUrl}
               target="_blank"
+              rel="noopener noreferrer"
               className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
             >
               {t('dataDeletion')}
               <ExternalLink className="size-3" />
-            </Link>
+            </a>
           </div>
         </div>
       </DialogContent>

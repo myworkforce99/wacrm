@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
+import { useBrand } from '@/hooks/use-brand';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -53,6 +54,7 @@ function LoginPageInner() {
     !inviteToken && safeNext?.startsWith('/super-admin')
   );
   const t = useTranslations('LoginPage');
+  const brand = useBrand();
 
   const urlErrorMessage =
     errorParam === 'auth_callback_failed'
@@ -280,6 +282,35 @@ function LoginPageInner() {
               {t('createAccount')}
             </Link>
           </p>
+
+          <div className="border-border text-muted-foreground mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t pt-4 text-xs">
+            <a
+              href={brand.parentSiteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-foreground transition-colors"
+            >
+              {brand.parentBrandName}
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href={brand.privacyPolicyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-foreground transition-colors"
+            >
+              {t('privacyPolicy')}
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href={brand.termsOfServiceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-foreground transition-colors"
+            >
+              {t('termsOfService')}
+            </a>
+          </div>
         </CardContent>
       </Card>
     </AuthSplitLayout>

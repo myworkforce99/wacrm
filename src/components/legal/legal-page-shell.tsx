@@ -357,18 +357,25 @@ export function LegalPageShell({
     <div className="bg-background text-foreground min-h-screen">
       <header className="border-border bg-card/80 sticky top-0 z-30 border-b backdrop-blur">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5">
+          <a
+            href={brand.parentSiteUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2.5"
+          >
             <div className="bg-primary flex size-8 items-center justify-center rounded-lg text-sm font-bold text-white">
               {brand.appMonogram}
             </div>
             <span className="text-foreground text-base font-semibold">
               {brand.appName}
             </span>
-          </Link>
+          </a>
 
           <nav className="flex items-center gap-4 text-xs font-medium sm:text-sm">
-            <Link
-              href="/privacy"
+            <a
+              href={brand.privacyPolicyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
               className={
                 active === 'privacy'
                   ? 'text-primary font-semibold'
@@ -376,9 +383,11 @@ export function LegalPageShell({
               }
             >
               Privacy
-            </Link>
-            <Link
-              href="/terms"
+            </a>
+            <a
+              href={brand.termsOfServiceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
               className={
                 active === 'terms'
                   ? 'text-primary font-semibold'
@@ -386,7 +395,7 @@ export function LegalPageShell({
               }
             >
               Terms
-            </Link>
+            </a>
             <Link
               href="/data-deletion"
               className={
@@ -403,13 +412,15 @@ export function LegalPageShell({
 
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
         <div className="mb-6 flex items-center justify-between gap-4">
-          <Link
-            href="/"
+          <a
+            href={brand.parentSiteUrl}
+            target="_blank"
+            rel="noopener noreferrer"
             className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs font-medium"
           >
             <ArrowLeft className="size-3.5" />
-            Back to {brand.appName}
-          </Link>
+            Back to {brand.parentBrandName}
+          </a>
           <span className="border-border bg-muted text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs">
             <ShieldCheck className="text-primary size-3.5" />
             Meta Platform Compliant

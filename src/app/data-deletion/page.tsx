@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { permanentRedirect } from 'next/navigation';
 import { CheckCircle2, Clock } from 'lucide-react';
 import { getPlatformBranding } from '@/lib/platform/config';
 import { loadComplianceMarkdown } from '@/lib/legal/compliance-docs';
@@ -14,10 +15,10 @@ export async function generateMetadata(): Promise<Metadata> {
   const brand = await getPlatformBranding();
   return {
     title: 'User Data Deletion',
-    description: `Instructions and status verification for deleting personal and Meta platform data from ${brand.appName}.`,
+    description: `Status verification for deleting personal and Meta platform data from ${brand.appName}.`,
     robots: {
-      index: true,
-      follow: true,
+      index: false,
+      follow: false,
     },
   };
 }
@@ -53,10 +54,15 @@ export default async function DataDeletionPage({
 }) {
   const params = await searchParams;
   const rawCode = (params.code || params.id || '').trim();
-  const [statusRow, brand] = await Promise.all([
-    rawCode ? lookupDeletionStatus(rawCode) : Promise.resolve(null),
-    getPlatformBranding(),
-  ]);
+  const brand = await getPlatformBranding();
+
+  // Bare `/data-deletion` (no callback confirmation code) redirects to the
+  // canonical compliance instructions hosted on the parent brand website.
+  if (!rawCode) {
+    permanentRedirect(brand.dataDeletionUrl);
+  }
+
+  const statusRow = await lookupDeletionStatus(rawCode);
   const markdown = loadComplianceMarkdown('data-deletion', brand);
 
   const banner = rawCode ? (

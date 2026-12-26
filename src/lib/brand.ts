@@ -12,7 +12,8 @@
  * server routes.
  */
 
-export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME?.trim() || 'PropFlow';
+export const APP_NAME =
+  process.env.NEXT_PUBLIC_APP_NAME?.trim() || 'SmartShift CRM';
 
 export const APP_SHORT_NAME =
   process.env.NEXT_PUBLIC_APP_SHORT_NAME?.trim() || APP_NAME;
@@ -28,6 +29,16 @@ export const APP_BRAND_HEX = '#2563eb';
 
 export const APP_BG_HEX = '#020617';
 
+export const PARENT_BRAND_NAME =
+  process.env.NEXT_PUBLIC_PARENT_BRAND_NAME?.trim() || 'SMARTSHIFT';
+
+export const PARENT_DOMAIN =
+  process.env.NEXT_PUBLIC_PARENT_DOMAIN?.trim() || 'smartshiftnow.com';
+
+export const PARENT_SITE_URL =
+  process.env.NEXT_PUBLIC_PARENT_SITE_URL?.trim().replace(/\/+$/, '') ||
+  `https://${PARENT_DOMAIN}`;
+
 const EPHEMERAL_TUNNEL_SUFFIXES = [
   '.ngrok-free.dev',
   '.ngrok-free.app',
@@ -40,7 +51,7 @@ const EPHEMERAL_TUNNEL_SUFFIXES = [
 
 function deriveDomainFromSiteUrl(): string {
   const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (!raw) return 'propflow.app';
+  if (!raw) return 'app.smartshiftnow.com';
   try {
     const host = new URL(raw).hostname.toLowerCase();
     if (
@@ -51,11 +62,11 @@ function deriveDomainFromSiteUrl(): string {
       host === '[::1]' ||
       EPHEMERAL_TUNNEL_SUFFIXES.some((suffix) => host.endsWith(suffix))
     ) {
-      return 'propflow.app';
+      return 'app.smartshiftnow.com';
     }
     return host;
   } catch {
-    return 'propflow.app';
+    return 'app.smartshiftnow.com';
   }
 }
 
@@ -67,27 +78,25 @@ export const APP_SITE_URL =
   `https://${APP_DOMAIN}`;
 
 export const APP_LEGAL_ENTITY =
-  process.env.NEXT_PUBLIC_LEGAL_ENTITY?.trim() || `${APP_NAME} Technologies`;
+  process.env.NEXT_PUBLIC_LEGAL_ENTITY?.trim() || PARENT_BRAND_NAME;
 
 export const APP_SUPPORT_EMAIL =
-  process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || `support@${APP_DOMAIN}`;
+  process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || `contact@${PARENT_DOMAIN}`;
 
 export const APP_PRIVACY_EMAIL =
-  process.env.NEXT_PUBLIC_PRIVACY_EMAIL?.trim() || `privacy@${APP_DOMAIN}`;
+  process.env.NEXT_PUBLIC_PRIVACY_EMAIL?.trim() || APP_SUPPORT_EMAIL;
 
 export const APP_LEGAL_EMAIL =
-  process.env.NEXT_PUBLIC_LEGAL_EMAIL?.trim() || `legal@${APP_DOMAIN}`;
+  process.env.NEXT_PUBLIC_LEGAL_EMAIL?.trim() || APP_SUPPORT_EMAIL;
 
 export const APP_COMPANY_ADDRESS =
-  process.env.NEXT_PUBLIC_COMPANY_ADDRESS?.trim() ||
-  'Bengaluru, Karnataka, India';
+  process.env.NEXT_PUBLIC_COMPANY_ADDRESS?.trim() || 'Wani, Maharashtra, India';
 
 export const APP_SUPPORT_PHONE =
   process.env.NEXT_PUBLIC_SUPPORT_PHONE?.trim() || APP_SUPPORT_EMAIL;
 
 export const APP_JURISDICTION =
-  process.env.NEXT_PUBLIC_LEGAL_JURISDICTION?.trim() ||
-  'Bengaluru, Karnataka, India';
+  process.env.NEXT_PUBLIC_LEGAL_JURISDICTION?.trim() || 'Maharashtra, India';
 
 /**
  * Runtime-overridable branding shape stored in `platform_settings.branding`
@@ -117,6 +126,12 @@ export interface BrandConfig {
   appBgHex: string;
   appDomain: string;
   appSiteUrl: string;
+  parentBrandName: string;
+  parentDomain: string;
+  parentSiteUrl: string;
+  privacyPolicyUrl: string;
+  termsOfServiceUrl: string;
+  dataDeletionUrl: string;
   legalEntity: string;
   supportEmail: string;
   privacyEmail: string;
@@ -140,22 +155,21 @@ export function resolveBranding(
     nonEmpty(overrides?.app_short_name) ??
     (nonEmpty(overrides?.app_name) ? appName : APP_SHORT_NAME);
   const appDomain = nonEmpty(overrides?.app_domain) ?? APP_DOMAIN;
+  const hasCustomDomainOverride =
+    Boolean(nonEmpty(overrides?.app_domain)) &&
+    nonEmpty(overrides?.app_domain) !== APP_DOMAIN;
   const supportEmail =
     nonEmpty(overrides?.support_email) ??
-    (nonEmpty(overrides?.app_domain)
-      ? `support@${appDomain}`
-      : APP_SUPPORT_EMAIL);
+    (hasCustomDomainOverride ? `support@${appDomain}` : APP_SUPPORT_EMAIL);
   const privacyEmail =
     nonEmpty(overrides?.privacy_email) ??
-    (nonEmpty(overrides?.app_domain)
-      ? `privacy@${appDomain}`
-      : APP_PRIVACY_EMAIL);
+    (hasCustomDomainOverride ? `privacy@${appDomain}` : APP_PRIVACY_EMAIL);
   const legalEmail =
     nonEmpty(overrides?.legal_email) ??
-    (nonEmpty(overrides?.app_domain) ? `legal@${appDomain}` : APP_LEGAL_EMAIL);
+    (hasCustomDomainOverride ? `legal@${appDomain}` : APP_LEGAL_EMAIL);
   const legalEntity =
     nonEmpty(overrides?.legal_entity) ??
-    (nonEmpty(overrides?.app_name)
+    (nonEmpty(overrides?.app_name) && nonEmpty(overrides?.app_name) !== APP_NAME
       ? `${appName} Technologies`
       : APP_LEGAL_ENTITY);
 
@@ -171,6 +185,12 @@ export function resolveBranding(
     appSiteUrl:
       process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, '') ||
       `https://${appDomain}`,
+    parentBrandName: PARENT_BRAND_NAME,
+    parentDomain: PARENT_DOMAIN,
+    parentSiteUrl: PARENT_SITE_URL,
+    privacyPolicyUrl: `${PARENT_SITE_URL}/privacy`,
+    termsOfServiceUrl: `${PARENT_SITE_URL}/terms`,
+    dataDeletionUrl: `${PARENT_SITE_URL}/data-deletion`,
     legalEntity,
     supportEmail,
     privacyEmail,

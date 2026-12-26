@@ -4,7 +4,7 @@
     "titleWelcome": "वापस स्वागत है",
     "titleSuperAdmin": "Super Admin Console",
     "descAccept": "Sign in and we'll take you to the invitation.",
-    "descWelcome": "अपने PropFlow CRM में साइन इन करें",
+    "descWelcome": "अपने SmartShift CRM में साइन इन करें",
     "descSuperAdmin": "Sign in with a platform administrator account",
     "emailLabel": "ईमेल पता",
     "emailPlaceholder": "you@example.com",
@@ -22,7 +22,9 @@
       "genericAuthError": "Unable to complete sign-in. Please try again."
     },
     "continueWithGoogle": "Google से जारी रखें",
-    "orContinueWithEmail": "या ईमेल से साइन इन करें"
+    "orContinueWithEmail": "या ईमेल से साइन इन करें",
+    "privacyPolicy": "गोपनीयता नीति",
+    "termsOfService": "सेवा की शर्तें"
   },
   "Sidebar": {
     "title": "रियल एस्टेट WhatsApp CRM",
@@ -2684,7 +2686,7 @@
     "checkEmailDesc": "We've sent a confirmation link to <strong>{email}</strong>. Please check your inbox and click the link to verify your account.",
     "backToSignIn": "Back to sign in",
     "titleJoin": "Create account & join",
-    "title": "अपना PropFlow अकाउंट बनाएं",
+    "title": "अपना SmartShift CRM अकाउंट बनाएं",
     "descJoin": "Verify your email, then accept the invitation to join your team.",
     "desc": "मिनटों में WhatsApp लीड्स और प्रॉपर्टी सेल्स मैनेज करना शुरू करें",
     "fullNameLabel": "Full name",
@@ -4287,16 +4289,16 @@
       "universalEmailAlt": "Inbound email routing into CRM property records"
     },
     "settings": {
-      "whatsappOnboardingAlt": "WhatsApp Business phone connected to PropFlow workspace",
+      "whatsappOnboardingAlt": "WhatsApp Business phone connected to SmartShift CRM workspace",
       "apiUpgradeAlt": "Scoped API key security shield",
       "pendingInvitesEmptyAlt": "Pending team invitation envelope",
       "auditLogsEmptyAlt": "Security shield with immutable audit timeline"
     },
     "landing": {
-      "heroDiagramAlt": "PropFlow workflow connecting property listings, WhatsApp inquiries, and booked site visits"
+      "heroDiagramAlt": "SmartShift CRM workflow connecting property listings, WhatsApp inquiries, and booked site visits"
     },
     "auth": {
-      "sidePanelAlt": "PropFlow architectural residential towers and WhatsApp-to-keys visual"
+      "sidePanelAlt": "SmartShift CRM architectural residential towers and WhatsApp-to-keys visual"
     },
     "status": {
       "offlineOrExpiredAlt": "Status illustration for offline or expired link"

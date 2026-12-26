@@ -127,7 +127,9 @@ export default async function RootLayout({
               <VisualSetProvider>
                 <PwaRegistry />
                 {children}
-                <VisualSetFloatingToggle />
+                {process.env.NODE_ENV === 'development' && (
+                  <VisualSetFloatingToggle />
+                )}
                 <ThemedToaster />
               </VisualSetProvider>
             </ThemeProvider>

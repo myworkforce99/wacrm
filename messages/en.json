@@ -22,7 +22,9 @@
       "genericAuthError": "Unable to complete sign-in. Please try again."
     },
     "continueWithGoogle": "Continue with Google",
-    "orContinueWithEmail": "or continue with email"
+    "orContinueWithEmail": "or continue with email",
+    "privacyPolicy": "Privacy Policy",
+    "termsOfService": "Terms of Service"
   },
   "Sidebar": {
     "title": "Real Estate WhatsApp CRM",
@@ -4287,16 +4289,16 @@
       "universalEmailAlt": "Inbound email routing into CRM property records"
     },
     "settings": {
-      "whatsappOnboardingAlt": "WhatsApp Business phone connected to PropFlow workspace",
+      "whatsappOnboardingAlt": "WhatsApp Business phone connected to SmartShift CRM workspace",
       "apiUpgradeAlt": "Scoped API key security shield",
       "pendingInvitesEmptyAlt": "Pending team invitation envelope",
       "auditLogsEmptyAlt": "Security shield with immutable audit timeline"
     },
     "landing": {
-      "heroDiagramAlt": "PropFlow workflow connecting property listings, WhatsApp inquiries, and booked site visits"
+      "heroDiagramAlt": "SmartShift CRM workflow connecting property listings, WhatsApp inquiries, and booked site visits"
     },
     "auth": {
-      "sidePanelAlt": "PropFlow architectural residential towers and WhatsApp-to-keys visual"
+      "sidePanelAlt": "SmartShift CRM architectural residential towers and WhatsApp-to-keys visual"
     },
     "status": {
       "offlineOrExpiredAlt": "Status illustration for offline or expired link"
