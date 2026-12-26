@@ -70,6 +70,7 @@ interface PipelineBoardProps {
   onAddDeal: (stageId: string) => void;
   onEditDeal: (deal: Deal) => void;
   onScheduleVisit?: (deal: Deal) => void;
+  readOnly?: boolean;
 }
 
 export function PipelineBoard({
@@ -79,6 +80,7 @@ export function PipelineBoard({
   onAddDeal,
   onEditDeal,
   onScheduleVisit,
+  readOnly = false,
 }: PipelineBoardProps) {
   const { accountId, defaultCurrency } = useAuth();
   const t = useTranslations('Pipelines.board');
@@ -340,6 +342,7 @@ export function PipelineBoard({
                 onEditDeal={handleEditDealSafe}
                 onMoveDeal={(d) => setMoveDealId(d.id)}
                 onScheduleVisit={onScheduleVisit}
+                readOnly={readOnly}
               />
             );
           })}
@@ -660,25 +663,27 @@ export function PipelineBoard({
                     deal={deal}
                     stage={activeStage}
                     onEdit={onEditDeal}
-                    onMove={() => setMoveDealId(deal.id)}
-                    onScheduleVisit={onScheduleVisit}
+                    onMove={readOnly ? undefined : () => setMoveDealId(deal.id)}
+                    onScheduleVisit={readOnly ? undefined : onScheduleVisit}
                     brokeragePct={brokeragePct}
                   />
                 ))}
               </div>
             )}
 
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onAddDeal(activeStage.id)}
-              className="border-border text-foreground hover:bg-muted h-9 w-full cursor-pointer justify-center text-xs font-medium shadow-2xs"
-            >
-              <Plus className="text-primary mr-1.5 size-3.5" />
-              <span>
-                {t('addDeal')} to {activeStage?.name}
-              </span>
-            </Button>
+            {!readOnly && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onAddDeal(activeStage.id)}
+                className="border-border text-foreground hover:bg-muted h-9 w-full cursor-pointer justify-center text-xs font-medium shadow-2xs"
+              >
+                <Plus className="text-primary mr-1.5 size-3.5" />
+                <span>
+                  {t('addDeal')} to {activeStage?.name}
+                </span>
+              </Button>
+            )}
           </div>
         </div>
 
@@ -856,6 +861,7 @@ function StageColumn({
   onEditDeal,
   onMoveDeal,
   onScheduleVisit,
+  readOnly = false,
 }: {
   stage: PipelineStage;
   deals: Deal[];
@@ -866,6 +872,7 @@ function StageColumn({
   onEditDeal: (deal: Deal) => void;
   onMoveDeal: (deal: Deal) => void;
   onScheduleVisit?: (deal: Deal) => void;
+  readOnly?: boolean;
 }) {
   const t = useTranslations('Pipelines.board');
   const { setNodeRef, isOver } = useDroppable({ id: stage.id });
@@ -923,22 +930,25 @@ function StageColumn({
               stage={stage}
               brokeragePct={brokeragePct}
               onEdit={onEditDeal}
-              onMove={onMoveDeal}
-              onScheduleVisit={onScheduleVisit}
+              onMove={readOnly ? undefined : onMoveDeal}
+              onScheduleVisit={readOnly ? undefined : onScheduleVisit}
+              readOnly={readOnly}
             />
           ))
         )}
       </div>
 
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => onAddDeal(stage.id)}
-        className="border-border text-muted-foreground hover:border-border hover:bg-muted hover:text-foreground mt-3 w-full justify-start border border-dashed bg-transparent"
-      >
-        <Plus className="mr-1 h-3 w-3" />
-        {t('addDeal')}
-      </Button>
+      {!readOnly && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => onAddDeal(stage.id)}
+          className="border-border text-muted-foreground hover:border-border hover:bg-muted hover:text-foreground mt-3 w-full justify-start border border-dashed bg-transparent"
+        >
+          <Plus className="mr-1 h-3 w-3" />
+          {t('addDeal')}
+        </Button>
+      )}
     </div>
   );
 }
@@ -950,24 +960,31 @@ function DraggableDealCard({
   onEdit,
   onMove,
   onScheduleVisit,
+  readOnly = false,
 }: {
   deal: Deal;
   stage: PipelineStage;
   brokeragePct?: number | null;
   onEdit: (deal: Deal) => void;
-  onMove: (deal: Deal) => void;
+  onMove?: (deal: Deal) => void;
   onScheduleVisit?: (deal: Deal) => void;
+  readOnly?: boolean;
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: deal.id,
+    disabled: readOnly,
   });
 
   return (
     <div
       ref={setNodeRef}
-      {...listeners}
-      {...attributes}
-      className="cursor-grab select-none active:cursor-grabbing"
+      {...(readOnly ? {} : listeners)}
+      {...(readOnly ? {} : attributes)}
+      className={
+        readOnly
+          ? 'cursor-pointer select-none'
+          : 'cursor-grab select-none active:cursor-grabbing'
+      }
       style={{ opacity: isDragging ? 0.3 : 1, touchAction: 'none' }}
     >
       <DealCard

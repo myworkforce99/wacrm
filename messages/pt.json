@@ -538,7 +538,8 @@
       "cancel": "Cancelar",
       "saveRequirements": "Salvar requisitos",
       "shareProperty": "Compartilhar imóvel",
-      "claimToShareProperty": "Assuma o lead para compartilhar imóveis"
+      "claimToShareProperty": "Assuma o lead para compartilhar imóveis",
+      "readOnlyAccess": "Somente leitura — visualizadores não podem executar ações"
     },
     "aiBanner": {
       "pausedTitle": "O assistente de IA está pausado aqui",
@@ -1038,6 +1039,9 @@
     },
     "form": {
       "editDeal": "Editar negócio",
+      "viewDeal": "Ver negociação",
+      "close": "Fechar",
+      "readOnlyBanner": "Modo somente leitura — visualizadores não podem criar, editar ou mover negociações.",
       "newDeal": "Novo negócio",
       "title": "Título",
       "titlePlaceholder": "Título do negócio",

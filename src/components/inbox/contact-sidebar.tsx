@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
+import { useCan } from '@/hooks/use-can';
 import { useQueryClient } from '@tanstack/react-query';
 
 import type {
@@ -90,6 +91,7 @@ export function ContactSidebar({
   const tThread = useTranslations('Inbox.messageThread');
 
   const { accountId } = useAuth();
+  const isViewOnly = useCan('view-only');
   const queryClient = useQueryClient();
   const [copied, setCopied] = useState(false);
   const [deals, setDeals] = useState<Deal[]>([]);
@@ -368,7 +370,7 @@ export function ContactSidebar({
               <p className="mt-1 text-[11px] leading-relaxed text-amber-700/90 dark:text-amber-400/90">
                 {tSidebar('unassignedNoticeBody')}
               </p>
-              {onClaimLead && (
+              {!isViewOnly && onClaimLead && (
                 <Button
                   size="sm"
                   type="button"
@@ -413,7 +415,13 @@ export function ContactSidebar({
                   variant="outline"
                   size="sm"
                   disabled={!canManage}
-                  title={!canManage ? tSidebar('claimToSchedule') : undefined}
+                  title={
+                    !canManage
+                      ? tSidebar(
+                          isViewOnly ? 'readOnlyAccess' : 'claimToSchedule'
+                        )
+                      : undefined
+                  }
                   onClick={() => setScheduleVisitOpen(true)}
                   className="border-border hover:bg-muted flex h-8 items-center justify-center gap-1.5 px-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -425,7 +433,11 @@ export function ContactSidebar({
                   size="sm"
                   disabled={!canManage}
                   title={
-                    !canManage ? tSidebar('claimToSendCostSheet') : undefined
+                    !canManage
+                      ? tSidebar(
+                          isViewOnly ? 'readOnlyAccess' : 'claimToSendCostSheet'
+                        )
+                      : undefined
                   }
                   onClick={() => setCostSheetOpen(true)}
                   className="border-border hover:bg-muted flex h-8 items-center justify-center gap-1.5 px-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50"
@@ -439,7 +451,11 @@ export function ContactSidebar({
                 size="sm"
                 disabled={!canManage}
                 title={
-                  !canManage ? tSidebar('claimToShareProperty') : undefined
+                  !canManage
+                    ? tSidebar(
+                        isViewOnly ? 'readOnlyAccess' : 'claimToShareProperty'
+                      )
+                    : undefined
                 }
                 onClick={() => setSharePropertyOpen(true)}
                 className="border-border hover:bg-muted flex h-8 w-full items-center justify-center gap-1.5 px-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50"

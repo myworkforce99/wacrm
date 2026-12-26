@@ -117,8 +117,10 @@ export default function PipelinesPage() {
   const supabase = createClient();
   const canEditSettings = useCan('edit-settings');
   const canCreateDeals = useCan('send-messages');
+  const isViewOnly = useCan('view-only');
   const { accountId, accountRole, profile, defaultCurrency } = useAuth();
   const isManager = accountRole ? canManageMembers(accountRole) : false;
+  const isAgentScoped = accountRole === 'agent';
 
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
   const [selectedPipelineId, setSelectedPipelineId] = useState<string>('');
@@ -354,6 +356,7 @@ export default function PipelinesPage() {
 
   const handleDealMoved = useCallback(
     async (dealId: string, newStageId: string) => {
+      if (!canCreateDeals) return;
       // Optimistic update
       setDeals((prev) =>
         prev.map((d) => (d.id === dealId ? { ...d, stage_id: newStageId } : d))
@@ -383,16 +386,17 @@ export default function PipelinesPage() {
         refreshDeals();
       }
     },
-    [refreshDeals, t]
+    [canCreateDeals, refreshDeals, t]
   );
 
   const handleAddDeal = useCallback(
     (stageId?: string) => {
+      if (!canCreateDeals) return;
       setEditingDeal(null);
       setDefaultStageId(stageId ?? stages[0]?.id ?? '');
       setDealFormOpen(true);
     },
-    [stages]
+    [canCreateDeals, stages]
   );
 
   const handleEditDeal = useCallback((deal: Deal) => {
@@ -466,13 +470,14 @@ export default function PipelinesPage() {
   const selectedPipeline = pipelines.find((p) => p.id === selectedPipelineId);
 
   // Role-based scoping for individual sales agents:
-  // Non-manager agents only view their own assigned deals.
+  // Non-manager agents only view their own assigned deals, while Viewers
+  // keep full read-only workspace visibility across all deals.
   const scopedDeals = useMemo(() => {
-    if (!isManager && profile?.id) {
+    if (isAgentScoped && profile?.id) {
       return deals.filter((d) => d.assigned_to === profile.id);
     }
     return deals;
-  }, [deals, isManager, profile]);
+  }, [deals, isAgentScoped, profile]);
 
   // Status counts for tabs
   const openDeals = useMemo(
@@ -535,8 +540,8 @@ export default function PipelinesPage() {
         if (src.toLowerCase() !== selectedSource.toLowerCase()) return false;
       }
 
-      // 4. Assignee Filter (for managers)
-      if (isManager && selectedAssignee !== 'all') {
+      // 4. Assignee Filter (for managers and read-only auditors)
+      if (!isAgentScoped && selectedAssignee !== 'all') {
         if (selectedAssignee === 'unassigned') {
           if (deal.assigned_to) return false;
         } else {
@@ -565,7 +570,7 @@ export default function PipelinesPage() {
     });
   }, [
     scopedDeals,
-    isManager,
+    isAgentScoped,
     statusFilter,
     search,
     selectedSource,
@@ -576,13 +581,13 @@ export default function PipelinesPage() {
   const hasActiveFilters =
     search.trim() !== '' ||
     selectedSource !== 'all' ||
-    (isManager && selectedAssignee !== 'all') ||
+    (!isAgentScoped && selectedAssignee !== 'all') ||
     selectedValueRange !== 'all';
 
   const activeFiltersCount =
     (search.trim() ? 1 : 0) +
     (selectedSource !== 'all' ? 1 : 0) +
-    (isManager && selectedAssignee !== 'all' ? 1 : 0) +
+    (!isAgentScoped && selectedAssignee !== 'all' ? 1 : 0) +
     (selectedValueRange !== 'all' ? 1 : 0);
 
   function clearAllFilters() {
@@ -669,7 +674,7 @@ export default function PipelinesPage() {
                     </DropdownMenuItem>
                   ))}
                   <DropdownMenuSeparator className="bg-border" />
-                  {selectedPipeline && (
+                  {selectedPipeline && canEditSettings && (
                     <DropdownMenuItem
                       onClick={() => setSettingsOpen(true)}
                       className="text-popover-foreground"
@@ -784,8 +789,8 @@ export default function PipelinesPage() {
                   </SelectContent>
                 </Select>
 
-                {/* Assignee / Agent Filter (for managers) */}
-                {isManager && profiles.length > 0 && (
+                {/* Assignee / Agent Filter (for managers & read-only viewers) */}
+                {(isManager || isViewOnly) && profiles.length > 0 && (
                   <Select
                     value={selectedAssignee}
                     onValueChange={(val) => setSelectedAssignee(val || 'all')}
@@ -815,7 +820,7 @@ export default function PipelinesPage() {
                 )}
 
                 {/* Agent Scoped Indicator (for individual sales agents) */}
-                {!isManager && (
+                {isAgentScoped && (
                   <div
                     className="bg-primary/10 border-primary/20 text-primary flex h-9 items-center gap-1.5 rounded-md border px-3 text-xs font-medium shadow-2xs"
                     title={t('filterMyDeals')}
@@ -993,7 +998,10 @@ export default function PipelinesPage() {
             onDealMoved={handleDealMoved}
             onAddDeal={handleAddDeal}
             onEditDeal={handleEditDeal}
-            onScheduleVisit={handleScheduleVisitFromDeal}
+            onScheduleVisit={
+              canCreateDeals ? handleScheduleVisitFromDeal : undefined
+            }
+            readOnly={!canCreateDeals}
           />
         ) : (
           <DealTable
@@ -1004,6 +1012,7 @@ export default function PipelinesPage() {
             onEditDeal={handleEditDeal}
             onMoveDeal={(d) => setMoveDealId(d.id)}
             onScheduleVisit={handleScheduleVisitFromDeal}
+            readOnly={!canCreateDeals}
           />
         )}
 
@@ -1076,7 +1085,10 @@ export default function PipelinesPage() {
           stages={stages}
           defaultStageId={defaultStageId}
           onSaved={refreshDeals}
-          onScheduleVisit={handleScheduleVisitFromContactId}
+          onScheduleVisit={
+            canCreateDeals ? handleScheduleVisitFromContactId : undefined
+          }
+          readOnly={!canCreateDeals}
         />
 
         {/* Cross-Module Schedule Visit Sheet */}

@@ -59,6 +59,7 @@ interface DealTableProps {
   onEditDeal: (deal: Deal) => void;
   onMoveDeal: (deal: Deal) => void;
   onScheduleVisit: (deal: Deal) => void;
+  readOnly?: boolean;
 }
 
 export function DealTable({
@@ -69,6 +70,7 @@ export function DealTable({
   onEditDeal,
   onMoveDeal,
   onScheduleVisit,
+  readOnly = false,
 }: DealTableProps) {
   const t = useTranslations('Pipelines.table');
   const tCard = useTranslations('Pipelines.card');
@@ -328,7 +330,7 @@ export function DealTable({
                       )}
 
                       {/* Schedule Visit */}
-                      {deal.contact_id && (
+                      {!readOnly && deal.contact_id && (
                         <button
                           type="button"
                           onClick={() => onScheduleVisit(deal)}
@@ -340,7 +342,7 @@ export function DealTable({
                       )}
 
                       {/* Move Stage (for open deals) */}
-                      {deal.status === 'open' && (
+                      {!readOnly && deal.status === 'open' && (
                         <button
                           type="button"
                           onClick={() => onMoveDeal(deal)}
@@ -351,15 +353,17 @@ export function DealTable({
                         </button>
                       )}
 
-                      {/* Edit */}
-                      <button
-                        type="button"
-                        onClick={() => onEditDeal(deal)}
-                        title={tForm('editDeal')}
-                        className="text-muted-foreground hover:text-foreground hover:bg-muted rounded-md p-1.5 transition-colors"
-                      >
-                        <Pencil className="size-3.5" />
-                      </button>
+                      {/* Edit (hidden in read-only mode; row click opens View Deal sheet) */}
+                      {!readOnly && (
+                        <button
+                          type="button"
+                          onClick={() => onEditDeal(deal)}
+                          title={tForm('editDeal')}
+                          className="text-muted-foreground hover:text-foreground hover:bg-muted rounded-md p-1.5 transition-colors"
+                        >
+                          <Pencil className="size-3.5" />
+                        </button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>

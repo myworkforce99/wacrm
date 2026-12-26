@@ -19,7 +19,7 @@ import type {
 } from '@/types';
 import { useRealtime } from '@/hooks/use-realtime';
 import { useAuth } from '@/hooks/use-auth';
-import { canManageLead } from '@/lib/auth/roles';
+import { canManageLead, canClaimLead } from '@/lib/auth/roles';
 import { useMobileNav } from '@/app/(dashboard)/dashboard-shell';
 import { ConversationList } from '@/components/inbox/conversation-list';
 import { MessageThread } from '@/components/inbox/message-thread';
@@ -96,6 +96,9 @@ function InboxPageInner() {
         activeConversation?.assigned_agent_id,
         effectiveUserId
       )
+    : false;
+  const canClaimActiveLead = accountRole
+    ? canClaimLead(accountRole, activeConversation?.assigned_agent_id)
     : false;
   /**
    * Bumped whenever we want children (ConversationList, MessageThread)
@@ -725,7 +728,7 @@ function InboxPageInner() {
   );
 
   const handleClaimActiveLead = useCallback(async () => {
-    if (!activeConversation || !effectiveUserId) return;
+    if (!canClaimActiveLead || !activeConversation || !effectiveUserId) return;
     const supabase = createClient();
     const prevAgentId = activeConversation.assigned_agent_id;
     let query = supabase
@@ -769,7 +772,13 @@ function InboxPageInner() {
     }
 
     handleAssignChange(activeConversation.id, effectiveUserId);
-  }, [activeConversation, effectiveUserId, handleAssignChange]);
+  }, [
+    canClaimActiveLead,
+    activeConversation,
+    effectiveUserId,
+    handleAssignChange,
+    t,
+  ]);
 
   // On mobile (<lg) we show a SINGLE pane — either the list or the
   // thread — rather than cramming both side-by-side. Selecting a
@@ -900,7 +909,9 @@ function InboxPageInner() {
               contact={activeContact}
               conversation={activeConversation}
               canManage={canManageActiveLead}
-              onClaimLead={handleClaimActiveLead}
+              onClaimLead={
+                canClaimActiveLead ? handleClaimActiveLead : undefined
+              }
               onUpdated={handleManualRefresh}
             />
           </div>
@@ -923,7 +934,9 @@ function InboxPageInner() {
               contact={activeContact}
               conversation={activeConversation}
               canManage={canManageActiveLead}
-              onClaimLead={handleClaimActiveLead}
+              onClaimLead={
+                canClaimActiveLead ? handleClaimActiveLead : undefined
+              }
               onUpdated={handleManualRefresh}
             />
           </div>

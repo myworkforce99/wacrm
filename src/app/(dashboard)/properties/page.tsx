@@ -914,29 +914,33 @@ function PropertiesPageInner() {
                         {/* Column 7: Actions */}
                         <TableCell className="py-3 text-right align-top">
                           <div className="flex items-center justify-end gap-1">
-                            {/* Schedule Site Visit */}
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() =>
-                                handleOpenScheduleVisit(property.id)
-                              }
-                              title={t('actionScheduleVisit')}
-                              className="text-muted-foreground hover:text-primary size-8"
-                            >
-                              <Calendar className="size-3.5" />
-                            </Button>
+                            {!isViewOnly && (
+                              <>
+                                {/* Schedule Site Visit */}
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() =>
+                                    handleOpenScheduleVisit(property.id)
+                                  }
+                                  title={t('actionScheduleVisit')}
+                                  className="text-muted-foreground hover:text-primary size-8"
+                                >
+                                  <Calendar className="size-3.5" />
+                                </Button>
 
-                            {/* Share on WhatsApp */}
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleOpenShare(property)}
-                              title={t('actionShare')}
-                              className="text-muted-foreground size-8 hover:text-emerald-600 dark:hover:text-emerald-400"
-                            >
-                              <MessageCircle className="size-3.5" />
-                            </Button>
+                                {/* Share on WhatsApp */}
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => handleOpenShare(property)}
+                                  title={t('actionShare')}
+                                  className="text-muted-foreground size-8 hover:text-emerald-600 dark:hover:text-emerald-400"
+                                >
+                                  <MessageCircle className="size-3.5" />
+                                </Button>
+                              </>
+                            )}
 
                             {/* More Actions Dropdown */}
                             <DropdownMenu>
@@ -1129,25 +1133,41 @@ function PropertiesPageInner() {
 
                   {/* 1-Tap Mobile Action Bar */}
                   <div className="border-border/60 bg-muted/20 flex items-center justify-between gap-1 border-t px-3 py-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleOpenScheduleVisit(property.id)}
-                      className="h-8 flex-1 gap-1.5 text-xs font-medium"
-                    >
-                      <Calendar className="text-primary size-3.5" />
-                      {t('actionScheduleVisit')}
-                    </Button>
+                    {!isViewOnly ? (
+                      <>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleOpenScheduleVisit(property.id)}
+                          className="h-8 flex-1 gap-1.5 text-xs font-medium"
+                        >
+                          <Calendar className="text-primary size-3.5" />
+                          {t('actionScheduleVisit')}
+                        </Button>
 
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleOpenShare(property)}
-                      className="h-8 gap-1.5 px-3 text-xs font-medium text-emerald-600 dark:text-emerald-400"
-                    >
-                      <MessageCircle className="size-3.5" />
-                      {t('actionShare')}
-                    </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleOpenShare(property)}
+                          className="h-8 gap-1.5 px-3 text-xs font-medium text-emerald-600 dark:text-emerald-400"
+                        >
+                          <MessageCircle className="size-3.5" />
+                          {t('actionShare')}
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          router.push(`/properties/${property.id}`)
+                        }
+                        className="h-8 flex-1 gap-1.5 text-xs font-medium"
+                      >
+                        <ExternalLink className="size-3.5" />
+                        {t('actionViewDetails')}
+                      </Button>
+                    )}
 
                     <DropdownMenu>
                       <DropdownMenuTrigger className="border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground inline-flex size-8 shrink-0 items-center justify-center rounded-md border transition-colors">

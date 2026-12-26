@@ -76,6 +76,7 @@ interface DealFormProps {
   defaultStageId?: string;
   onSaved: () => void;
   onScheduleVisit?: (contactId: string) => void;
+  readOnly?: boolean;
 }
 
 export function DealForm({
@@ -87,11 +88,13 @@ export function DealForm({
   defaultStageId,
   onSaved,
   onScheduleVisit,
+  readOnly = false,
 }: DealFormProps) {
   const t = useTranslations('Pipelines.form');
   const supabase = createClient();
   const { accountId, accountRole, profile, user, defaultCurrency } = useAuth();
   const isManager = accountRole ? canManageMembers(accountRole) : false;
+  const isReadOnly = readOnly || accountRole === 'viewer';
   const queryClient = useQueryClient();
 
   const [brokeragePct, setBrokeragePct] = useState<number | null>(null);
@@ -208,7 +211,7 @@ export function DealForm({
     const timer = setTimeout(() => {
       void (async () => {
         let contactsPromise;
-        if (!isManager && user?.id) {
+        if (accountRole === 'agent' && user?.id) {
           const assignedContactIds = await getAgentAssignedContactIds(
             supabase,
             user.id,
@@ -250,7 +253,7 @@ export function DealForm({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [open, supabase, isManager, user, profile, deal?.contact_id]);
+  }, [open, supabase, accountRole, user, profile, deal?.contact_id]);
 
   // Fetch linked conversation for the selected contact
   useEffect(() => {
@@ -304,8 +307,12 @@ export function DealForm({
   }
 
   async function onFormSubmit(data: DealFormValues) {
+    if (isReadOnly) return;
     // Anti-poaching guard: agents can only create/update deals for their assigned leads
-    if (!isManager && !contacts.some((c) => c.id === data.contact_id)) {
+    if (
+      accountRole === 'agent' &&
+      !contacts.some((c) => c.id === data.contact_id)
+    ) {
       toast.error(t('toastFailedSave'));
       return;
     }
@@ -513,376 +520,410 @@ export function DealForm({
           >
             <SheetHeader className="border-border/50 border-b p-4">
               <SheetTitle className="text-popover-foreground">
-                {deal ? t('editDeal') : t('newDeal')}
+                {isReadOnly
+                  ? t('viewDeal')
+                  : deal
+                    ? t('editDeal')
+                    : t('newDeal')}
               </SheetTitle>
             </SheetHeader>
 
             <div className="flex-1 space-y-4 overflow-y-auto p-4">
-              {/* Status banner for closed deals */}
-              {isClosed && (
-                <div
-                  className={`rounded-lg border px-3 py-2 text-sm font-medium ${
-                    deal?.status === 'won'
-                      ? 'border-primary/30 bg-primary/10 text-primary'
-                      : 'border-red-500/30 bg-red-500/10 text-red-400'
-                  }`}
-                >
-                  {deal?.status === 'won' ? (
-                    <span className="flex items-center gap-1.5">
-                      <Check className="h-4 w-4" />
-                      {t('bannerWon')}
-                    </span>
-                  ) : (
-                    <span className="flex flex-col gap-0.5">
+              {isReadOnly && (
+                <div className="border-border bg-muted/60 text-muted-foreground flex items-center gap-2 rounded-lg border px-3 py-2 text-xs">
+                  <Lock className="size-3.5 shrink-0" />
+                  <span>{t('readOnlyBanner')}</span>
+                </div>
+              )}
+              <fieldset
+                disabled={isReadOnly}
+                className="space-y-4 disabled:opacity-90"
+              >
+                {/* Status banner for closed deals */}
+                {isClosed && (
+                  <div
+                    className={`rounded-lg border px-3 py-2 text-sm font-medium ${
+                      deal?.status === 'won'
+                        ? 'border-primary/30 bg-primary/10 text-primary'
+                        : 'border-red-500/30 bg-red-500/10 text-red-400'
+                    }`}
+                  >
+                    {deal?.status === 'won' ? (
                       <span className="flex items-center gap-1.5">
-                        <X className="h-4 w-4" />
-                        {t('bannerLost')}
+                        <Check className="h-4 w-4" />
+                        {t('bannerWon')}
                       </span>
-                      {deal?.lost_reason?.label && (
-                        <span className="text-xs opacity-80">
-                          {t('bannerLostReason', {
-                            reason: deal.lost_reason.label,
+                    ) : (
+                      <span className="flex flex-col gap-0.5">
+                        <span className="flex items-center gap-1.5">
+                          <X className="h-4 w-4" />
+                          {t('bannerLost')}
+                        </span>
+                        {deal?.lost_reason?.label && (
+                          <span className="text-xs opacity-80">
+                            {t('bannerLostReason', {
+                              reason: deal.lost_reason.label,
+                            })}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {/* Title */}
+                <div className="grid gap-2">
+                  <Label className="text-muted-foreground">{t('title')}</Label>
+                  <Input
+                    {...register('title')}
+                    placeholder={t('titlePlaceholder')}
+                    className="border-border bg-muted text-foreground"
+                  />
+                  {errors.title && (
+                    <p className="text-destructive text-[11px]">
+                      {errors.title.message}
+                    </p>
+                  )}
+                </div>
+
+                {/* Contact */}
+                <div className="grid gap-2">
+                  <Label className="text-muted-foreground">
+                    {t('contact')}
+                  </Label>
+                  <select
+                    {...register('contact_id')}
+                    className="border-border bg-muted text-foreground focus:border-primary focus:ring-primary h-9 w-full rounded-lg border px-2.5 text-sm outline-none focus:ring-1"
+                  >
+                    <option value="">{t('selectContact')}</option>
+                    {contacts.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name || c.phone}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.contact_id && (
+                    <p className="text-destructive text-[11px]">
+                      {errors.contact_id.message}
+                    </p>
+                  )}
+
+                  {/* Selected Contact Card with 1-click actions */}
+                  {selectedContact && (
+                    <div className="bg-muted/40 border-border/70 mt-1 flex flex-col gap-1.5 rounded-lg border p-2.5 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="text-foreground font-semibold">
+                          {selectedContact.name || selectedContact.phone}
+                        </span>
+                        {selectedContact.phone && (
+                          <a
+                            href={`tel:${selectedContact.phone}`}
+                            className="text-primary inline-flex items-center gap-1 font-mono text-[11px] hover:underline"
+                          >
+                            <Phone className="size-3" />
+                            {selectedContact.phone}
+                          </a>
+                        )}
+                      </div>
+                      {selectedContact.lead_details?.location_preference && (
+                        <span className="text-muted-foreground text-[11px]">
+                          📍 {t('buyerLocation')}:{' '}
+                          {selectedContact.lead_details.location_preference}
+                        </span>
+                      )}
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        {linkedConversation && (
+                          <Link
+                            href={`/inbox?contactId=${contactId}`}
+                            className="bg-primary/10 text-primary hover:bg-primary/20 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium"
+                          >
+                            <MessageCircle className="size-3" />
+                            {t('linkToConversation')}
+                          </Link>
+                        )}
+                        {onScheduleVisit && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onScheduleVisit(contactId)}
+                            className="border-border h-7 gap-1 text-xs"
+                          >
+                            <CalendarPlus className="text-primary size-3" />
+                            {t('scheduleVisitForBuyer')}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Value with Live INR and Brokerage Preview */}
+                <div className="space-y-1.5">
+                  <div className="grid grid-cols-[1fr_110px] gap-3">
+                    <div className="grid gap-2">
+                      <Label className="text-muted-foreground">
+                        {t('value')}
+                      </Label>
+                      <div className="relative">
+                        <IndianRupee className="text-muted-foreground absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2" />
+                        <Input
+                          type="text"
+                          {...register('value')}
+                          placeholder="e.g. 1.5 Cr or 8500000"
+                          className="border-border bg-muted text-foreground pl-8 text-sm"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid gap-2">
+                      <Label className="text-muted-foreground">
+                        {t('currency')}
+                      </Label>
+                      <select
+                        {...register('currency')}
+                        className="border-border bg-muted text-foreground focus:border-primary h-9 w-full rounded-lg border px-2.5 text-sm outline-none"
+                      >
+                        {CURRENCIES.map((c) => (
+                          <option key={c.code} value={c.code}>
+                            {c.code}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Live Preview Chips */}
+                  {parsedNumericVal > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold">
+                        <Sparkles className="size-3" />
+                        {t('livePreview')}:{' '}
+                        {currency === 'INR'
+                          ? formatINR(parsedNumericVal)
+                          : formatCurrency(parsedNumericVal, currency)}
+                      </span>
+                      {estimatedBrokerage !== null && (
+                        <span className="rounded-md bg-purple-500/10 px-2 py-0.5 text-xs font-medium text-purple-600 dark:text-purple-400">
+                          {t('estBrokerage', {
+                            pct: brokeragePct ?? 2,
+                            amount:
+                              currency === 'INR'
+                                ? formatINR(estimatedBrokerage)
+                                : formatCurrency(estimatedBrokerage, currency),
                           })}
                         </span>
                       )}
-                    </span>
+                    </div>
                   )}
                 </div>
-              )}
 
-              {/* Title */}
-              <div className="grid gap-2">
-                <Label className="text-muted-foreground">{t('title')}</Label>
-                <Input
-                  {...register('title')}
-                  placeholder={t('titlePlaceholder')}
-                  className="border-border bg-muted text-foreground"
-                />
-                {errors.title && (
-                  <p className="text-destructive text-[11px]">
-                    {errors.title.message}
-                  </p>
-                )}
-              </div>
-
-              {/* Contact */}
-              <div className="grid gap-2">
-                <Label className="text-muted-foreground">{t('contact')}</Label>
-                <select
-                  {...register('contact_id')}
-                  className="border-border bg-muted text-foreground focus:border-primary focus:ring-primary h-9 w-full rounded-lg border px-2.5 text-sm outline-none focus:ring-1"
-                >
-                  <option value="">{t('selectContact')}</option>
-                  {contacts.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name || c.phone}
-                    </option>
-                  ))}
-                </select>
-                {errors.contact_id && (
-                  <p className="text-destructive text-[11px]">
-                    {errors.contact_id.message}
-                  </p>
-                )}
-
-                {/* Selected Contact Card with 1-click actions */}
-                {selectedContact && (
-                  <div className="bg-muted/40 border-border/70 mt-1 flex flex-col gap-1.5 rounded-lg border p-2.5 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="text-foreground font-semibold">
-                        {selectedContact.name || selectedContact.phone}
-                      </span>
-                      {selectedContact.phone && (
-                        <a
-                          href={`tel:${selectedContact.phone}`}
-                          className="text-primary inline-flex items-center gap-1 font-mono text-[11px] hover:underline"
-                        >
-                          <Phone className="size-3" />
-                          {selectedContact.phone}
-                        </a>
-                      )}
-                    </div>
-                    {selectedContact.lead_details?.location_preference && (
-                      <span className="text-muted-foreground text-[11px]">
-                        📍 {t('buyerLocation')}:{' '}
-                        {selectedContact.lead_details.location_preference}
-                      </span>
-                    )}
-                    <div className="mt-1 flex flex-wrap items-center gap-2">
-                      {linkedConversation && (
-                        <Link
-                          href={`/inbox?contactId=${contactId}`}
-                          className="bg-primary/10 text-primary hover:bg-primary/20 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium"
-                        >
-                          <MessageCircle className="size-3" />
-                          {t('linkToConversation')}
-                        </Link>
-                      )}
-                      {onScheduleVisit && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => onScheduleVisit(contactId)}
-                          className="border-border h-7 gap-1 text-xs"
-                        >
-                          <CalendarPlus className="text-primary size-3" />
-                          {t('scheduleVisitForBuyer')}
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Value with Live INR and Brokerage Preview */}
-              <div className="space-y-1.5">
-                <div className="grid grid-cols-[1fr_110px] gap-3">
-                  <div className="grid gap-2">
-                    <Label className="text-muted-foreground">
-                      {t('value')}
-                    </Label>
-                    <div className="relative">
-                      <IndianRupee className="text-muted-foreground absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2" />
-                      <Input
-                        type="text"
-                        {...register('value')}
-                        placeholder="e.g. 1.5 Cr or 8500000"
-                        className="border-border bg-muted text-foreground pl-8 text-sm"
-                      />
-                    </div>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label className="text-muted-foreground">
-                      {t('currency')}
-                    </Label>
-                    <select
-                      {...register('currency')}
-                      className="border-border bg-muted text-foreground focus:border-primary h-9 w-full rounded-lg border px-2.5 text-sm outline-none"
-                    >
-                      {CURRENCIES.map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.code}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* Live Preview Chips */}
-                {parsedNumericVal > 0 && (
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold">
-                      <Sparkles className="size-3" />
-                      {t('livePreview')}:{' '}
-                      {currency === 'INR'
-                        ? formatINR(parsedNumericVal)
-                        : formatCurrency(parsedNumericVal, currency)}
-                    </span>
-                    {estimatedBrokerage !== null && (
-                      <span className="rounded-md bg-purple-500/10 px-2 py-0.5 text-xs font-medium text-purple-600 dark:text-purple-400">
-                        {t('estBrokerage', {
-                          pct: brokeragePct ?? 2,
-                          amount:
-                            currency === 'INR'
-                              ? formatINR(estimatedBrokerage)
-                              : formatCurrency(estimatedBrokerage, currency),
-                        })}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Expected Close Date */}
-              <div className="grid gap-2">
-                <Label className="text-muted-foreground">
-                  {t('expectedCloseDate')}
-                </Label>
-                <DatePicker
-                  value={expectedCloseDate || ''}
-                  onChange={(next) =>
-                    setValue('expected_close_date', next, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    })
-                  }
-                  inputClassName="border-border bg-muted text-foreground"
-                />
-              </div>
-
-              {/* Stage */}
-              <div className="grid gap-2">
-                <Label className="text-muted-foreground">{t('stage')}</Label>
-                <select
-                  {...register('stage_id')}
-                  className="border-border bg-muted text-foreground focus:border-primary h-9 w-full rounded-lg border px-2.5 text-sm outline-none"
-                >
-                  {stages.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-                {errors.stage_id && (
-                  <p className="text-destructive text-[11px]">
-                    {errors.stage_id.message}
-                  </p>
-                )}
-              </div>
-
-              {/* Assigned To */}
-              <div className="grid gap-2">
-                <div className="flex items-center justify-between">
+                {/* Expected Close Date */}
+                <div className="grid gap-2">
                   <Label className="text-muted-foreground">
-                    {t('assignedTo')}
+                    {t('expectedCloseDate')}
                   </Label>
-                  {!isManager && (
-                    <span className="text-muted-foreground/80 flex items-center gap-1 text-[11px] font-medium">
-                      <Lock className="size-3" />
-                      {t('reassignManagerOnly')}
-                    </span>
+                  <DatePicker
+                    value={expectedCloseDate || ''}
+                    onChange={(next) =>
+                      setValue('expected_close_date', next, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }
+                    inputClassName="border-border bg-muted text-foreground"
+                  />
+                </div>
+
+                {/* Stage */}
+                <div className="grid gap-2">
+                  <Label className="text-muted-foreground">{t('stage')}</Label>
+                  <select
+                    {...register('stage_id')}
+                    className="border-border bg-muted text-foreground focus:border-primary h-9 w-full rounded-lg border px-2.5 text-sm outline-none"
+                  >
+                    {stages.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.stage_id && (
+                    <p className="text-destructive text-[11px]">
+                      {errors.stage_id.message}
+                    </p>
                   )}
                 </div>
-                <select
-                  disabled={!isManager}
-                  {...register('assigned_to')}
-                  className="border-border bg-muted text-foreground focus:border-primary h-9 w-full rounded-lg border px-2.5 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-75"
-                >
-                  <option value="">{t('unassigned')}</option>
-                  {profiles.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.full_name || p.email}
-                    </option>
-                  ))}
-                </select>
-              </div>
 
-              {/* Notes */}
-              <div className="grid gap-2">
-                <Label className="text-muted-foreground">{t('notes')}</Label>
-                <Textarea
-                  {...register('notes')}
-                  placeholder={t('notesPlaceholder')}
-                  className="border-border bg-muted text-foreground min-h-[90px]"
-                />
-              </div>
+                {/* Assigned To */}
+                <div className="grid gap-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-muted-foreground">
+                      {t('assignedTo')}
+                    </Label>
+                    {!isManager && (
+                      <span className="text-muted-foreground/80 flex items-center gap-1 text-[11px] font-medium">
+                        <Lock className="size-3" />
+                        {t('reassignManagerOnly')}
+                      </span>
+                    )}
+                  </div>
+                  <select
+                    disabled={!isManager}
+                    {...register('assigned_to')}
+                    className="border-border bg-muted text-foreground focus:border-primary h-9 w-full rounded-lg border px-2.5 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-75"
+                  >
+                    <option value="">{t('unassigned')}</option>
+                    {profiles.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.full_name || p.email}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              {/* Status actions — only for existing open deals */}
-              {deal && deal.status === 'open' && (
-                <div className="border-border bg-muted/50 space-y-2 rounded-lg border p-3">
-                  <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-                    {t('status')}
-                  </p>
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      onClick={handleMarkWon}
-                      disabled={!!statusAction}
-                      className="bg-primary text-primary-foreground hover:bg-primary/90 flex-1 disabled:opacity-50"
-                    >
-                      {statusAction === 'won' ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
+                {/* Notes */}
+                <div className="grid gap-2">
+                  <Label className="text-muted-foreground">{t('notes')}</Label>
+                  <Textarea
+                    {...register('notes')}
+                    placeholder={t('notesPlaceholder')}
+                    className="border-border bg-muted text-foreground min-h-[90px]"
+                  />
+                </div>
+
+                {/* Status actions — only for existing open deals */}
+                {!isReadOnly && deal && deal.status === 'open' && (
+                  <div className="border-border bg-muted/50 space-y-2 rounded-lg border p-3">
+                    <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+                      {t('status')}
+                    </p>
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        onClick={handleMarkWon}
+                        disabled={!!statusAction}
+                        className="bg-primary text-primary-foreground hover:bg-primary/90 flex-1 disabled:opacity-50"
+                      >
+                        {statusAction === 'won' ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <>
+                            <Check className="mr-1 h-4 w-4" />
+                            {t('markAsWon')}
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        type="button"
+                        onClick={handleMarkLostClick}
+                        disabled={!!statusAction}
+                        className="flex-1 bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
+                      >
                         <>
-                          <Check className="mr-1 h-4 w-4" />
-                          {t('markAsWon')}
+                          <X className="mr-1 h-4 w-4" />
+                          {t('markAsLost')}
                         </>
-                      )}
-                    </Button>
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Reopen button — only for closed deals */}
+                {!isReadOnly && deal && isClosed && (
+                  <div className="border-border bg-muted/50 rounded-lg border p-3">
                     <Button
                       type="button"
-                      onClick={handleMarkLostClick}
+                      variant="ghost"
+                      onClick={() => handleReopen()}
                       disabled={!!statusAction}
-                      className="flex-1 bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
+                      className="text-muted-foreground hover:text-foreground w-full"
                     >
-                      <>
-                        <X className="mr-1 h-4 w-4" />
-                        {t('markAsLost')}
-                      </>
+                      {statusAction === 'open' ? (
+                        <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                      ) : (
+                        <RotateCcw className="mr-1 h-4 w-4" />
+                      )}
+                      {t('reopenDeal')}
                     </Button>
                   </div>
-                </div>
-              )}
-
-              {/* Reopen button — only for closed deals */}
-              {deal && isClosed && (
-                <div className="border-border bg-muted/50 rounded-lg border p-3">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => handleReopen()}
-                    disabled={!!statusAction}
-                    className="text-muted-foreground hover:text-foreground w-full"
-                  >
-                    {statusAction === 'open' ? (
-                      <Loader2 className="mr-1 h-4 w-4 animate-spin" />
-                    ) : (
-                      <RotateCcw className="mr-1 h-4 w-4" />
-                    )}
-                    {t('reopenDeal')}
-                  </Button>
-                </div>
-              )}
+                )}
+              </fieldset>
             </div>
 
             {/* Sheet Footer */}
             <div className="border-border/50 bg-popover/80 border-t p-4">
-              <div className="flex gap-2">
+              {isReadOnly ? (
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => onOpenChange(false)}
-                  className="border-border text-muted-foreground hover:bg-muted flex-1 bg-transparent"
+                  className="border-border text-foreground hover:bg-muted w-full bg-transparent"
                 >
-                  {t('cancel')}
+                  {t('close')}
                 </Button>
-                <Button
-                  type="submit"
-                  disabled={saving || !title?.trim() || !contactId || !stageId}
-                  className="bg-primary text-primary-foreground hover:bg-primary/90 flex-1"
-                >
-                  {saving
-                    ? t('saving')
-                    : deal
-                      ? t('saveChanges')
-                      : t('createDeal')}
-                </Button>
-              </div>
-
-              {deal &&
-                (confirmDelete ? (
-                  <div className="mt-3 flex items-center justify-between gap-2 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs">
-                    <span className="text-red-300">{t('deletePrompt')}</span>
-                    <div className="flex gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDelete(false)}
-                        disabled={deleting}
-                        className="text-muted-foreground hover:bg-muted rounded px-2 py-1"
-                      >
-                        {t('cancel')}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleDelete}
-                        disabled={deleting}
-                        className="rounded bg-red-600 px-2 py-1 font-medium text-white hover:bg-red-700 disabled:opacity-50"
-                      >
-                        {deleting ? t('deleting') : t('confirm')}
-                      </button>
-                    </div>
+              ) : (
+                <>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => onOpenChange(false)}
+                      className="border-border text-muted-foreground hover:bg-muted flex-1 bg-transparent"
+                    >
+                      {t('cancel')}
+                    </Button>
+                    <Button
+                      type="submit"
+                      disabled={
+                        saving || !title?.trim() || !contactId || !stageId
+                      }
+                      className="bg-primary text-primary-foreground hover:bg-primary/90 flex-1"
+                    >
+                      {saving
+                        ? t('saving')
+                        : deal
+                          ? t('saveChanges')
+                          : t('createDeal')}
+                    </Button>
                   </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete(true)}
-                    className="mt-3 flex w-full items-center justify-center gap-1 text-xs text-red-400 hover:text-red-300"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                    {t('deleteDeal')}
-                  </button>
-                ))}
+
+                  {deal &&
+                    (confirmDelete ? (
+                      <div className="mt-3 flex items-center justify-between gap-2 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs">
+                        <span className="text-red-300">
+                          {t('deletePrompt')}
+                        </span>
+                        <div className="flex gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDelete(false)}
+                            disabled={deleting}
+                            className="text-muted-foreground hover:bg-muted rounded px-2 py-1"
+                          >
+                            {t('cancel')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleDelete}
+                            disabled={deleting}
+                            className="rounded bg-red-600 px-2 py-1 font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                          >
+                            {deleting ? t('deleting') : t('confirm')}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDelete(true)}
+                        className="mt-3 flex w-full items-center justify-center gap-1 text-xs text-red-400 hover:text-red-300"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        {t('deleteDeal')}
+                      </button>
+                    ))}
+                </>
+              )}
             </div>
           </form>
         </SheetContent>

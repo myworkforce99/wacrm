@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useAuth } from '@/hooks/use-auth';
+import { useCan } from '@/hooks/use-can';
 import { formatCurrency, formatINR } from '@/lib/currency';
 
 import { EmiCalculator } from '@/components/properties/emi-calculator';
@@ -37,6 +38,7 @@ export default function PropertyDetailPage() {
   const router = useRouter();
   const supabase = createClient();
   const { account } = useAuth();
+  const canShare = useCan('send-messages');
   const defaultCurrency = account?.default_currency || 'INR';
   const [shareOpen, setShareOpen] = useState(false);
 
@@ -150,15 +152,17 @@ export default function PropertyDetailPage() {
             </div>
           </div>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setShareOpen(true)}
-          className="gap-1.5"
-        >
-          <Share2 className="size-4" />
-          {t('shareProperty')}
-        </Button>
+        {canShare && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShareOpen(true)}
+            className="gap-1.5"
+          >
+            <Share2 className="size-4" />
+            {t('shareProperty')}
+          </Button>
+        )}
       </div>
 
       <Card>

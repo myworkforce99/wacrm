@@ -538,7 +538,8 @@
       "cancel": "Cancel",
       "saveRequirements": "Save Requirements",
       "shareProperty": "Share Property",
-      "claimToShareProperty": "Claim lead to share properties"
+      "claimToShareProperty": "Claim lead to share properties",
+      "readOnlyAccess": "केवल पढ़ने के लिए — व्यूअर बदलाव नहीं कर सकते"
     },
     "aiBanner": {
       "pausedTitle": "AI assistant is paused here",
@@ -1038,6 +1039,9 @@
     },
     "form": {
       "editDeal": "Edit Deal",
+      "viewDeal": "डील देखें",
+      "close": "बंद करें",
+      "readOnlyBanner": "केवल पढ़ने का मोड — व्यूअर डील बना, बदल या आगे नहीं बढ़ा सकते।",
       "newDeal": "New Deal",
       "title": "Title",
       "titlePlaceholder": "Deal title",

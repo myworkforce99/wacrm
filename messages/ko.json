@@ -538,7 +538,8 @@
       "cancel": "취소",
       "saveRequirements": "조건 저장",
       "shareProperty": "매물 공유",
-      "claimToShareProperty": "매물을 공유하려면 리드를 배정받으세요"
+      "claimToShareProperty": "매물을 공유하려면 리드를 배정받으세요",
+      "readOnlyAccess": "읽기 전용 — 뷰어는 작업을 수행할 수 없습니다"
     },
     "aiBanner": {
       "pausedTitle": "이 대화에서 AI 어시스턴트가 일시 중지됨",
@@ -1038,6 +1039,9 @@
     },
     "form": {
       "editDeal": "딜 수정",
+      "viewDeal": "거래 보기",
+      "close": "닫기",
+      "readOnlyBanner": "읽기 전용 보기 — 뷰어는 거래를 생성, 수정 또는 이동할 수 없습니다.",
       "newDeal": "새 딜",
       "title": "제목",
       "titlePlaceholder": "딜 제목",

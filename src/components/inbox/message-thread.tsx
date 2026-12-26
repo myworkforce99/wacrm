@@ -38,6 +38,8 @@ import {
   canClaimLead,
   canManageMembers,
   canReleaseLead,
+  canSendMessages,
+  canViewOnly,
 } from '@/lib/auth/roles';
 import { format, isToday, isYesterday, differenceInHours } from 'date-fns';
 import { useTranslations } from 'next-intl';
@@ -191,6 +193,8 @@ export function MessageThread({
   const canRelease = accountRole
     ? canReleaseLead(accountRole, conversation?.assigned_agent_id, user?.id)
     : false;
+  const canSend = accountRole ? canSendMessages(accountRole) : false;
+  const isViewOnly = accountRole ? canViewOnly(accountRole) : false;
   const isManager = accountRole ? canManageMembers(accountRole) : false;
   const isUnassigned = !conversation?.assigned_agent_id;
   const isAssignedToOther =
@@ -921,7 +925,7 @@ export function MessageThread({
 
   const handleAssignChange = useCallback(
     async (agentId: string | null) => {
-      if (!conversation) return;
+      if (!conversation || !canSend) return;
 
       // Agents cannot reassign leads to arbitrary teammates
       if (!isManager && agentId !== null && agentId !== user?.id) {
@@ -1000,13 +1004,13 @@ export function MessageThread({
         toast.success(t('leadReleased'));
       }
     },
-    [conversation, isManager, onAssignChange, onRefresh, user?.id, t]
+    [conversation, canSend, isManager, onAssignChange, onRefresh, user?.id, t]
   );
 
   const handleClaimLead = useCallback(() => {
-    if (!user?.id) return;
+    if (!canClaim || !user?.id) return;
     void handleAssignChange(user.id);
-  }, [handleAssignChange, user?.id]);
+  }, [canClaim, handleAssignChange, user?.id]);
 
   // Empty state — same WhatsApp-style doodle background as the active
   // thread below, so swapping between empty/selected doesn't change the
@@ -1516,13 +1520,15 @@ export function MessageThread({
         replyTo={replyTo}
         onClearReply={() => setReplyTo(null)}
         initialText={composerInsertText ?? initialDraftText}
-        claimRequired={!canManage && isUnassigned}
+        claimRequired={canSend && !canManage && isUnassigned}
         lockedReason={
-          isAssignedToOther
-            ? t('assignedToOther', { agent: assignLabel })
-            : undefined
+          isViewOnly
+            ? undefined
+            : isAssignedToOther
+              ? t('assignedToOther', { agent: assignLabel })
+              : undefined
         }
-        onClaimLead={handleClaimLead}
+        onClaimLead={canClaim ? handleClaimLead : undefined}
       />
 
       <InboxPropertyShareSheet

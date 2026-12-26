@@ -538,7 +538,8 @@
       "cancel": "Cancel",
       "saveRequirements": "Save Requirements",
       "shareProperty": "Share Property",
-      "claimToShareProperty": "Claim lead to share properties"
+      "claimToShareProperty": "Claim lead to share properties",
+      "readOnlyAccess": "Read-only — viewers cannot perform actions"
     },
     "aiBanner": {
       "pausedTitle": "AI assistant is paused here",
@@ -1038,6 +1039,9 @@
     },
     "form": {
       "editDeal": "Edit Deal",
+      "viewDeal": "View Deal",
+      "close": "Close",
+      "readOnlyBanner": "Read-only view — Viewers cannot create, edit, or move deals.",
       "newDeal": "New Deal",
       "title": "Title",
       "titlePlaceholder": "Deal title",
