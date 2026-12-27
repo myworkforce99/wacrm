@@ -115,21 +115,28 @@ jobs:
     name: Deploy to ${{ github.ref_name == 'main' && 'production' || 'staging' }}
     runs-on: ubuntu-latest
     needs: build-and-push
+    permissions:
+      contents: read
+      packages: read
     environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
 
     steps:
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           host: ${{ secrets.DEPLOY_SSH_HOST }}
           username: ${{ secrets.DEPLOY_SSH_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
+          envs: GHCR_USER,GHCR_TOKEN
           script: |
-            # Pull the new image and restart the app container.
-            # Assumes docker-compose.yml at ~/wacrm/ on the server;
-            # adjust the path and service name to match your layout.
+            # Log in to GHCR so pulls work even when the package is private,
+            # pull the freshly built multi-arch image, and restart app.
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             cd ~/wacrm
-            docker compose pull app
-            docker compose up -d --no-deps app
+            docker compose --env-file .env.local pull app
+            docker compose --env-file .env.local up -d --no-deps app
             # Prune images older than 24h to prevent disk bloat
             docker image prune -f --filter "until=24h"
