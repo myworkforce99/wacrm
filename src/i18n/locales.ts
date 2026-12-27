@@ -1,4 +1,4 @@
-export const SUPPORTED_LOCALES = ['en', 'es', 'ko', 'pt', 'hi'] as const;
+export const SUPPORTED_LOCALES = ['en', 'hi'] as const;
 
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
@@ -6,9 +6,6 @@ export const LOCALE_COOKIE_NAME = 'NEXT_LOCALE';
 
 export const LOCALE_LABELS: Record<SupportedLocale, string> = {
   en: 'English',
-  es: 'Español',
-  ko: '한국어',
-  pt: 'Português',
   hi: 'हिन्दी',
 };
 

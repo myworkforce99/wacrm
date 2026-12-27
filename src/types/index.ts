@@ -47,7 +47,7 @@ export interface Profile {
   account_role?: AccountRole;
   is_available: boolean;
   unavailable_reason?: string | null;
-  preferred_locale?: 'en' | 'es' | 'ko' | 'pt' | null;
+  preferred_locale?: 'en' | 'hi' | null;
   created_at: string;
   updated_at?: string;
 }

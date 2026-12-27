@@ -105,7 +105,7 @@ export function NotificationPopover() {
         toast.error(t('markAllFailed'));
         loadRecent();
       } else {
-        toast.success('All notifications marked as read');
+        toast.success(t('markedAllRead'));
       }
     } catch {
       toast.error(t('markAllFailed'));
@@ -234,7 +234,7 @@ export function NotificationPopover() {
             onClick={() => setOpen(false)}
             className="text-primary inline-flex items-center gap-1 py-1 text-xs font-medium hover:underline"
           >
-            <span>View all notifications</span>
+            <span>{t('viewAll')}</span>
             <ArrowRight className="size-3" />
           </Link>
         </div>
