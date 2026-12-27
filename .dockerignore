@@ -2,11 +2,13 @@
 .github
 .next
 node_modules
-docs
+docs/*
+!docs/meta-compliance
 mcp-server
 supabase
 *.md
 !README.md
+!docs/meta-compliance/*.md
 .env*
 !.env.local.example
 Dockerfile
