@@ -38,7 +38,7 @@ const badgeVariants = cva(
         'visit-no_show':
           'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20',
         'visit-rescheduled':
-          'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20',
+          'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
         'sla-warning':
           'bg-sla-warning/10 text-sla-warning border-sla-warning/20',
         'sla-critical':

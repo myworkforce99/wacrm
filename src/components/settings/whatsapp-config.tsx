@@ -29,7 +29,7 @@ export function WhatsAppConfig() {
       {/* Payment Method & Templates Checklist Items */}
       {status.connected && (
         <div className="space-y-3">
-          <Card className="border-amber-600/30 bg-amber-950/10">
+          <Card className="border-amber-500/30 bg-amber-500/10">
             <CardContent className="flex flex-col items-start justify-between gap-3 p-4 sm:flex-row sm:items-center">
               <div className="flex items-start gap-3">
                 <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-500" />
@@ -48,7 +48,7 @@ export function WhatsAppConfig() {
                 rel="noopener noreferrer"
                 className={cn(
                   buttonVariants({ variant: 'outline', size: 'sm' }),
-                  'flex min-h-[44px] shrink-0 items-center gap-1.5 border-amber-600/40 text-amber-500 hover:bg-amber-500/10 sm:min-h-0'
+                  'flex min-h-[44px] shrink-0 items-center gap-1.5 border-amber-500/40 text-amber-700 hover:bg-amber-500/15 sm:min-h-0 dark:text-amber-400'
                 )}
               >
                 <span>{t('goToWhatsAppManager')}</span>

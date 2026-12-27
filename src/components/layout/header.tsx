@@ -30,32 +30,7 @@ import { ModeToggle } from '@/components/layout/mode-toggle';
 import { CommandPalette } from '@/components/layout/command-palette';
 import { NotificationPopover } from '@/components/layout/notification-popover';
 import { SupportDialog } from '@/components/layout/support-dialog';
-
-const pageTitles: Record<string, string> = {
-  '/dashboard': 'dashboard',
-  '/inbox': 'inbox',
-  '/notifications': 'notifications',
-  '/contacts': 'contacts',
-  '/pipelines': 'pipelines',
-  '/broadcasts': 'broadcasts',
-  '/automations': 'automations',
-  '/settings': 'settings',
-  '/site-visits': 'visits',
-  '/flows': 'flows',
-  '/agents': 'aiAgents',
-  '/properties': 'properties',
-  '/team': 'team',
-  '/integrations': 'integrations',
-  '/social-media': 'socialMedia',
-};
-
-function getPageTitleKey(pathname: string): string {
-  if (pageTitles[pathname]) return pageTitles[pathname];
-  const match = Object.entries(pageTitles).find(([path]) =>
-    pathname.startsWith(path)
-  );
-  return match ? match[1] : 'dashboard';
-}
+import { getPageTitleKey } from '@/lib/navigation/page-titles';
 
 interface HeaderProps {
   /** Wired to the shell's drawer state. Used only on mobile — the
@@ -166,7 +141,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                   alt={profile.full_name ?? t('defaultAvatar')}
                 />
               ) : null}
-              <AvatarFallback className="bg-primary text-xs text-white">
+              <AvatarFallback className="bg-primary text-primary-foreground text-xs">
                 {initial}
               </AvatarFallback>
             </Avatar>

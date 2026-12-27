@@ -65,8 +65,8 @@ const ACTIONS: Action[] = [
     labelKey: 'newAutomation',
     href: '/automations/new',
     icon: Zap,
-    tint: 'text-purple-500 dark:text-purple-400',
-    bgTint: 'bg-purple-500/10',
+    tint: 'text-teal-600 dark:text-teal-400',
+    bgTint: 'bg-teal-500/10',
   },
 ];
 

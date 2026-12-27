@@ -23,8 +23,8 @@ const SOURCE_CONFIG: Record<
     label: 'MagicBricks',
   },
   'Housing.com': {
-    bg: 'bg-green-100 dark:bg-emerald-950/60',
-    text: 'text-green-700 dark:text-emerald-400',
+    bg: 'bg-emerald-100 dark:bg-emerald-950/60',
+    text: 'text-emerald-700 dark:text-emerald-400',
     label: 'Housing.com',
   },
   NoBroker: {
@@ -33,18 +33,18 @@ const SOURCE_CONFIG: Record<
     label: 'NoBroker',
   },
   Referral: {
-    bg: 'bg-purple-100 dark:bg-purple-950/60',
-    text: 'text-purple-600 dark:text-purple-400',
+    bg: 'bg-teal-100 dark:bg-teal-950/60',
+    text: 'text-teal-700 dark:text-teal-300',
     label: 'Referral',
   },
   'Walk-in': {
     bg: 'bg-amber-100 dark:bg-amber-950/60',
-    text: 'text-amber-600 dark:text-amber-400',
+    text: 'text-amber-700 dark:text-amber-400',
     label: 'Walk-in',
   },
   'Meta Ads': {
-    bg: 'bg-indigo-100 dark:bg-indigo-950/60',
-    text: 'text-indigo-600 dark:text-indigo-400',
+    bg: 'bg-sky-100 dark:bg-sky-950/60',
+    text: 'text-sky-700 dark:text-sky-400',
     label: 'Meta Ads',
   },
   'Google Ads': {
@@ -70,8 +70,8 @@ const SOURCE_CONFIG: Record<
     label: 'MagicBricks',
   },
   HousingCom: {
-    bg: 'bg-green-100 dark:bg-emerald-950/60',
-    text: 'text-green-700 dark:text-emerald-400',
+    bg: 'bg-emerald-100 dark:bg-emerald-950/60',
+    text: 'text-emerald-700 dark:text-emerald-400',
     label: 'Housing.com',
   },
   no_broker: {
@@ -81,17 +81,17 @@ const SOURCE_CONFIG: Record<
   },
   walk_in: {
     bg: 'bg-amber-100 dark:bg-amber-950/60',
-    text: 'text-amber-600 dark:text-amber-400',
+    text: 'text-amber-700 dark:text-amber-400',
     label: 'Walk-in',
   },
   referral: {
-    bg: 'bg-purple-100 dark:bg-purple-950/60',
-    text: 'text-purple-600 dark:text-purple-400',
+    bg: 'bg-teal-100 dark:bg-teal-950/60',
+    text: 'text-teal-700 dark:text-teal-300',
     label: 'Referral',
   },
   whatsapp_inbound: {
-    bg: 'bg-green-100 dark:bg-emerald-950/60',
-    text: 'text-green-600 dark:text-emerald-400',
+    bg: 'bg-emerald-100 dark:bg-emerald-950/60',
+    text: 'text-emerald-700 dark:text-emerald-400',
     label: 'WhatsApp',
   },
   manual: {

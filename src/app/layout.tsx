@@ -15,8 +15,6 @@ import {
   DEFAULT_THEME,
   MODE_STORAGE_KEY,
   MODES,
-  STORAGE_KEY,
-  THEME_IDS,
 } from '@/lib/themes';
 
 const inter = localFont({
@@ -69,11 +67,7 @@ const THEME_BOOT_SCRIPT = `
 (function(){
   var d = document.documentElement;
   try {
-    var THEME_KEY = ${JSON.stringify(STORAGE_KEY)};
-    var THEME_DEFAULT = ${JSON.stringify(DEFAULT_THEME)};
-    var THEMES = ${JSON.stringify(THEME_IDS)};
-    var savedTheme = localStorage.getItem(THEME_KEY);
-    d.dataset.theme = THEMES.indexOf(savedTheme) !== -1 ? savedTheme : THEME_DEFAULT;
+    d.dataset.theme = ${JSON.stringify(DEFAULT_THEME)};
 
     var MODE_KEY = ${JSON.stringify(MODE_STORAGE_KEY)};
     var MODE_DEFAULT = ${JSON.stringify(DEFAULT_MODE)};
