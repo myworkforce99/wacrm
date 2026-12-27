@@ -42,32 +42,7 @@ import { Menu, Search, ShieldCheck } from 'lucide-react';
 import { ModeToggle } from '@/components/layout/mode-toggle';
 import { CommandPalette } from '@/components/layout/command-palette';
 import { NotificationPopover } from '@/components/layout/notification-popover';
-
-const pageTitles: Record<string, string> = {
-  '/dashboard': 'dashboard',
-  '/inbox': 'inbox',
-  '/notifications': 'notifications',
-  '/contacts': 'contacts',
-  '/pipelines': 'pipelines',
-  '/broadcasts': 'broadcasts',
-  '/automations': 'automations',
-  '/settings': 'settings',
-  '/site-visits': 'visits',
-  '/flows': 'flows',
-  '/agents': 'aiAgents',
-  '/properties': 'properties',
-  '/team': 'team',
-  '/integrations': 'integrations',
-  '/social-media': 'socialMedia',
-};
-
-function getPageTitleKey(pathname: string): string {
-  if (pageTitles[pathname]) return pageTitles[pathname];
-  const match = Object.entries(pageTitles).find(([path]) =>
-    pathname.startsWith(path)
-  );
-  return match ? match[1] : 'dashboard';
-}
+import { getPageTitleKey } from '@/lib/navigation/page-titles';
 
 function MobileHeader({ onOpenSidebar }: { onOpenSidebar: () => void }) {
   const t = useTranslations('Header');

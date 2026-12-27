@@ -11,6 +11,11 @@ import { Button } from '@/components/ui/button';
 import { GatedButton } from '@/components/ui/gated-button';
 import { Input } from '@/components/ui/input';
 import { PullToRefresh } from '@/components/layout/pull-to-refresh';
+import {
+  CardBackdrop,
+  EmptyIllustration,
+  PageBanner,
+} from '@/components/visuals';
 import { SocialAccountTile } from '@/components/social/social-account-tile';
 import { PostHistoryTable } from '@/components/social/post-history-table';
 import { PostGridView } from '@/components/social/post-grid-view';
@@ -34,7 +39,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
-  Share2,
   Plus,
   Link as LinkIcon,
   CheckCircle2,
@@ -316,62 +320,61 @@ export function SocialMediaClient({
       }}
     >
       <div className="space-y-6 pb-20 md:pb-8">
-        {/* Header Strip */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+        <PageBanner
+          variant="social-hub"
+          title={
             <h1 className="text-foreground text-2xl font-bold tracking-tight">
               {t('page.title')}
             </h1>
-            <p className="text-muted-foreground mt-1 text-sm">
-              {t('page.subtitle')}
-            </p>
-          </div>
+          }
+          description={t('page.subtitle')}
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              {canConnectSocial && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button variant="outline" className="text-xs sm:text-sm">
+                        <LinkIcon className="mr-1.5 size-4" />
+                        {t('page.connectAccount')}
+                      </Button>
+                    }
+                  />
+                  <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuItem
+                      onClick={() => handleConnectOAuth('instagram')}
+                      className="cursor-pointer"
+                    >
+                      <Instagram className="mr-2 size-4 text-pink-600 dark:text-pink-400" />
+                      <span>{t('accounts.connectInstagram')}</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => handleConnectOAuth('facebook')}
+                      className="cursor-pointer"
+                    >
+                      <Facebook className="mr-2 size-4 text-blue-600 dark:text-blue-400" />
+                      <span>{t('accounts.connectFacebook')}</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
 
-          <div className="flex flex-wrap items-center gap-2">
-            {canConnectSocial && (
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button variant="outline" className="text-xs sm:text-sm">
-                      <LinkIcon className="mr-1.5 size-4" />
-                      {t('page.connectAccount')}
-                    </Button>
-                  }
-                />
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuItem
-                    onClick={() => handleConnectOAuth('instagram')}
-                    className="cursor-pointer"
-                  >
-                    <Instagram className="mr-2 size-4 text-pink-600 dark:text-pink-400" />
-                    <span>{t('accounts.connectInstagram')}</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => handleConnectOAuth('facebook')}
-                    className="cursor-pointer"
-                  >
-                    <Facebook className="mr-2 size-4 text-blue-600 dark:text-blue-400" />
-                    <span>{t('accounts.connectFacebook')}</span>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-
-            <GatedButton
-              canAct={canManagePosts && accounts.length > 0}
-              gateReason={
-                accounts.length === 0
-                  ? t('page.gateConnectFirst')
-                  : t('page.gateCreatePosts')
-              }
-              onClick={() => handleOpenNewPost()}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm"
-            >
-              <Plus className="mr-1.5 size-4" />
-              {t('page.newPost')}
-            </GatedButton>
-          </div>
-        </div>
+              <GatedButton
+                canAct={canManagePosts && accounts.length > 0}
+                gateReason={
+                  accounts.length === 0
+                    ? t('page.gateConnectFirst')
+                    : t('page.gateCreatePosts')
+                }
+                onClick={() => handleOpenNewPost()}
+                className="bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm"
+              >
+                <Plus className="mr-1.5 size-4" />
+                {t('page.newPost')}
+              </GatedButton>
+            </div>
+          }
+        />
 
         {/* Connected Accounts Strip */}
         <div className="space-y-2">
@@ -398,9 +401,10 @@ export function SocialMediaClient({
           ) : (
             <div className="border-border bg-card flex flex-col items-center justify-between gap-4 rounded-xl border p-5 shadow-xs sm:flex-row">
               <div className="flex items-center gap-3">
-                <div className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
-                  <Share2 className="size-5" />
-                </div>
+                <EmptyIllustration
+                  variant="social-accounts-empty"
+                  className="h-14 shrink-0 md:h-16"
+                />
                 <div>
                   <h3 className="text-foreground text-sm font-medium">
                     {t('page.noAccountsTitle')}
@@ -468,24 +472,29 @@ export function SocialMediaClient({
 
         {/* Situational Awareness KPI Strip (Interactive click-to-filter) */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <div
+          <button
+            type="button"
             onClick={() => setStatusFilter('all')}
-            className={`border-border bg-card hover:border-primary/40 cursor-pointer rounded-xl border p-4 shadow-xs transition-all ${
+            aria-pressed={statusFilter === 'all'}
+            className={`border-border bg-card hover:border-primary/40 relative cursor-pointer overflow-hidden rounded-xl border p-4 text-left shadow-xs transition-all ${
               statusFilter === 'all' ? 'ring-primary/40 ring-2' : ''
             }`}
           >
-            <div className="text-muted-foreground flex items-center justify-between text-xs">
+            <CardBackdrop motif="scheduled-posts" />
+            <div className="text-muted-foreground relative z-10 flex items-center justify-between text-xs">
               <span>{t('page.kpiTotalPosts')}</span>
               <Layers className="size-4" />
             </div>
-            <p className="text-foreground mt-2 text-2xl font-bold">
+            <p className="text-foreground relative z-10 mt-2 text-2xl font-bold">
               {stats.total}
             </p>
-          </div>
+          </button>
 
-          <div
+          <button
+            type="button"
             onClick={() => setStatusFilter('published')}
-            className={`border-border bg-card cursor-pointer rounded-xl border p-4 shadow-xs transition-all hover:border-emerald-500/40 ${
+            aria-pressed={statusFilter === 'published'}
+            className={`border-border bg-card cursor-pointer rounded-xl border p-4 text-left shadow-xs transition-all hover:border-emerald-500/40 ${
               statusFilter === 'published' ? 'ring-2 ring-emerald-500/40' : ''
             }`}
           >
@@ -496,11 +505,13 @@ export function SocialMediaClient({
             <p className="text-foreground mt-2 text-2xl font-bold">
               {stats.published}
             </p>
-          </div>
+          </button>
 
-          <div
+          <button
+            type="button"
             onClick={() => setStatusFilter('scheduled')}
-            className={`border-border bg-card cursor-pointer rounded-xl border p-4 shadow-xs transition-all hover:border-blue-500/40 ${
+            aria-pressed={statusFilter === 'scheduled'}
+            className={`border-border bg-card cursor-pointer rounded-xl border p-4 text-left shadow-xs transition-all hover:border-blue-500/40 ${
               statusFilter === 'scheduled' ? 'ring-2 ring-blue-500/40' : ''
             }`}
           >
@@ -511,11 +522,13 @@ export function SocialMediaClient({
             <p className="text-foreground mt-2 text-2xl font-bold">
               {stats.scheduled}
             </p>
-          </div>
+          </button>
 
-          <div
+          <button
+            type="button"
             onClick={() => setStatusFilter('needs_review')}
-            className={`border-border bg-card cursor-pointer rounded-xl border p-4 shadow-xs transition-all hover:border-amber-500/40 ${
+            aria-pressed={statusFilter === 'needs_review'}
+            className={`border-border bg-card cursor-pointer rounded-xl border p-4 text-left shadow-xs transition-all hover:border-amber-500/40 ${
               statusFilter === 'needs_review' ? 'ring-2 ring-amber-500/40' : ''
             }`}
           >
@@ -526,11 +539,13 @@ export function SocialMediaClient({
             <p className="text-foreground mt-2 text-2xl font-bold">
               {stats.drafts}
             </p>
-          </div>
+          </button>
 
-          <div
+          <button
+            type="button"
             onClick={() => setStatusFilter('failed')}
-            className={`border-border bg-card hover:border-destructive/40 col-span-2 cursor-pointer rounded-xl border p-4 shadow-xs transition-all sm:col-span-1 ${
+            aria-pressed={statusFilter === 'failed'}
+            className={`border-border bg-card hover:border-destructive/40 col-span-2 cursor-pointer rounded-xl border p-4 text-left shadow-xs transition-all sm:col-span-1 ${
               statusFilter === 'failed' ? 'ring-destructive/40 ring-2' : ''
             }`}
           >
@@ -541,7 +556,7 @@ export function SocialMediaClient({
             <p className="text-foreground mt-2 text-2xl font-bold">
               {stats.failed}
             </p>
-          </div>
+          </button>
         </div>
 
         {/* Omni-Search & Filters Bar */}

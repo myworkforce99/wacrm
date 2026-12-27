@@ -20,7 +20,6 @@ import {
   CheckCircle,
   UsersRound,
   ArrowRight,
-  Sparkles,
   Plus,
   Eye,
   EyeOff,
@@ -32,7 +31,7 @@ import { toast } from 'sonner';
 import { EmbeddedWhatsAppConnect } from '@/components/settings/embedded-whatsapp-connect';
 import { InviteMemberDialog } from '@/components/settings/invite-member-dialog';
 import type { PlanTier } from '@/lib/billing/entitlements';
-import { AuthSidePanel } from '@/components/visuals';
+import { AuthSidePanel, SpotIllustration } from '@/components/visuals';
 
 export function SignupWizard({
   inviteToken,
@@ -315,7 +314,7 @@ export function SignupWizard({
 
                 <form onSubmit={handleSignup} className="flex flex-col gap-4">
                   {error && (
-                    <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+                    <div className="border-destructive/30 bg-destructive/10 text-destructive rounded-lg border px-4 py-3 text-sm">
                       {error}
                     </div>
                   )}
@@ -585,8 +584,11 @@ export function SignupWizard({
 
         {step === 4 && (
           <div className="mx-auto flex max-w-2xl flex-col gap-6 pt-8 text-center">
-            <div className="bg-primary/10 mx-auto mb-2 flex h-20 w-20 items-center justify-center rounded-full">
-              <Sparkles className="text-primary h-10 w-10" />
+            <div className="mx-auto mb-2 flex justify-center">
+              <SpotIllustration
+                variant="onboarding-complete"
+                className="h-16 w-16 md:h-20 md:w-20"
+              />
             </div>
             <div>
               <h2 className="text-3xl font-semibold tracking-tight">

@@ -55,9 +55,13 @@ import type {
   SourceRoiRow,
 } from '@/lib/dashboard/types';
 
-import { PageBanner, IllustratedEmptyState } from '@/components/visuals';
+import {
+  PageBanner,
+  IllustratedEmptyState,
+  EmptyIllustration,
+} from '@/components/visuals';
 import { useCan } from '@/hooks/use-can';
-import { SkeletonCard } from '@/components/dashboard/skeleton';
+import { Skeleton, SkeletonCard } from '@/components/dashboard/skeleton';
 import { MetricCard } from '@/components/dashboard/metric-card';
 import { TasksWidget } from '@/components/dashboard/tasks-widget';
 import { QuickActions } from '@/components/dashboard/quick-actions';
@@ -611,7 +615,7 @@ function DashboardPageInner() {
                     )
               }
               icon={Coins}
-              iconBgClassName="bg-purple-500/10 text-purple-600 dark:text-purple-400"
+              iconBgClassName="bg-teal-500/10 text-teal-600 dark:text-teal-400"
               backdropMotif="open-deals"
               href="/pipelines"
               subtitle={t('openDeals', { count: metrics?.openDealsCount ?? 0 })}
@@ -703,9 +707,14 @@ function DashboardPageInner() {
                   ))}
                 </div>
               ) : recentLeads.length === 0 ? (
-                <div className="text-muted-foreground flex flex-col items-center justify-center py-10 text-center">
-                  <Users className="text-muted-foreground/40 mb-2 h-8 w-8" />
-                  <p className="text-sm font-medium">{t('noRecentLeads')}</p>
+                <div className="text-muted-foreground flex flex-col items-center justify-center py-8 text-center">
+                  <EmptyIllustration
+                    variant="recent-leads-empty"
+                    className="mb-2 h-20 md:h-24"
+                  />
+                  <p className="text-foreground text-sm font-medium">
+                    {t('noRecentLeads')}
+                  </p>
                   <p className="text-muted-foreground/80 mt-1 max-w-sm text-xs">
                     {t('noRecentLeadsHint')}
                   </p>
@@ -844,8 +853,9 @@ function DashboardPageInner() {
 
             <div className="flex flex-col space-y-3">
               {todayVisitsLoading ? (
-                <div className="text-muted-foreground py-6 text-center text-xs">
-                  Loading visits...
+                <div className="space-y-2.5 py-2">
+                  <Skeleton className="h-14 w-full rounded-lg" />
+                  <Skeleton className="h-14 w-full rounded-lg" />
                 </div>
               ) : todayVisits.length === 0 ? (
                 <IllustratedEmptyState
@@ -923,7 +933,7 @@ function DashboardPageInner() {
                             onClick={() =>
                               handleVisitStatusChange(v.id, 'completed')
                             }
-                            className="cursor-pointer rounded border border-green-500/30 bg-green-500/10 px-2 py-0.5 text-[11px] font-semibold text-green-700 transition-colors hover:bg-green-500/20 dark:text-green-300"
+                            className="cursor-pointer rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300"
                           >
                             {t('completeVisit')}
                           </button>

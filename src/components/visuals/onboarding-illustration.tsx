@@ -53,221 +53,180 @@ export function OnboardingIllustration({
       fill="none"
       aria-hidden="true"
       className={cn(
-        'h-24 w-auto select-none motion-reduce:transition-none md:h-32',
+        'mx-auto h-24 w-auto select-none motion-reduce:transition-none md:h-32',
         className
       )}
     >
       {variant === 'contacts-import' && (
         <>
-          <g id="import-backdrop">
-            <circle
-              cx="120"
-              cy="92"
-              r="64"
-              fill="var(--primary)"
-              fillOpacity="0.08"
-            />
-            <path
-              d="M 38 148 H 202"
-              stroke="var(--border)"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </g>
-          <g
-            id="csv-sheet"
+          <circle cx="120" cy="92" r="68" fill="var(--primary-soft)" />
+          <path
+            d="M32 150h176"
+            stroke="var(--border)"
             strokeWidth="2"
             strokeLinecap="round"
-            strokeLinejoin="round"
-          >
+          />
+          <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <rect
-              x="46"
-              y="42"
-              width="76"
-              height="96"
+              x="28"
+              y="36"
+              width="74"
+              height="98"
+              rx="10"
+              fill="var(--card)"
+              stroke="var(--primary)"
+            />
+            <path
+              d="M28 46a10 10 0 0 1 10-10h54a10 10 0 0 1 10 10v14H28V46Z"
+              fill="var(--primary-soft)"
+            />
+            <path
+              d="M28 60h74M56 60v74M28 84h74M28 108h74"
+              stroke="var(--border)"
+            />
+            <path
+              d="M40 48h28M64 72h26M64 96h22M64 120h20"
+              stroke="var(--primary)"
+              strokeOpacity="0.65"
+            />
+            <path
+              d="M108 82c10-8 18-8 26 0"
+              stroke="var(--supporting)"
+              strokeDasharray="4 4"
+            />
+            <path d="M128 76l6 6-6 6" stroke="var(--supporting)" />
+            <rect
+              x="140"
+              y="32"
+              width="74"
+              height="44"
+              rx="10"
+              fill="var(--card)"
+              stroke="var(--primary)"
+            />
+            <circle
+              cx="158"
+              cy="54"
+              r="8.5"
+              fill="var(--primary-soft-2)"
+              stroke="var(--primary)"
+            />
+            <path
+              d="M174 48h28M174 59h20"
+              stroke="var(--primary)"
+              strokeOpacity="0.7"
+            />
+            <rect
+              x="140"
+              y="88"
+              width="74"
+              height="44"
               rx="10"
               fill="var(--card)"
               stroke="var(--border)"
             />
-            <path
-              d="M 60 64 H 108 M 60 82 H 108 M 60 100 H 108 M 60 118 H 92"
-              stroke="currentColor"
-              strokeOpacity="0.3"
-            />
-            <path d="M 80 64 V 118" stroke="var(--border)" />
-          </g>
-          <g
-            id="flow-arrow"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path
-              d="M 118 90 H 146"
-              stroke="var(--primary)"
-              strokeDasharray="4 4"
-            />
-            <path d="M 140 84 L 146 90 L 140 96" stroke="var(--primary)" />
-          </g>
-          <g
-            id="lead-cards"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <rect
-              x="138"
-              y="48"
-              width="60"
-              height="42"
-              rx="8"
-              fill="var(--card)"
-              stroke="var(--primary)"
-              strokeOpacity="0.65"
-            />
             <circle
-              cx="154"
-              cy="64"
-              r="6"
-              fill="var(--primary)"
-              fillOpacity="0.16"
-              stroke="var(--primary)"
+              cx="158"
+              cy="110"
+              r="8.5"
+              fill="var(--supporting-soft)"
+              stroke="var(--supporting)"
             />
             <path
-              d="M 166 64 H 188 M 150 78 H 182"
-              stroke="var(--primary)"
-              strokeOpacity="0.65"
-            />
-            <rect
-              x="138"
-              y="98"
-              width="60"
-              height="42"
-              rx="8"
-              fill="var(--card)"
-              stroke="var(--border)"
-            />
-            <circle
-              cx="154"
-              cy="114"
-              r="6"
-              fill="var(--muted)"
-              stroke="var(--border)"
+              d="M174 104h28M174 115h22"
+              stroke="var(--muted-foreground)"
+              strokeOpacity="0.45"
             />
             <path
-              d="M 166 114 H 188 M 150 128 H 182"
-              stroke="currentColor"
-              strokeOpacity="0.3"
+              d="M120 114l16 7v14c0 10-7 17-16 21-9-4-16-11-16-21v-14l16-7Z"
+              fill="var(--supporting-soft-2)"
+              stroke="var(--supporting)"
             />
-            <circle
-              cx="192"
-              cy="48"
-              r="10"
-              fill="var(--card)"
-              stroke="var(--primary)"
-            />
-            <path d="M 188 48 L 191 51 L 197 45" stroke="var(--primary)" />
+            <path d="M113 135l5 5 10-10" stroke="var(--supporting)" />
           </g>
         </>
       )}
 
       {variant === 'whatsapp-connect' && (
         <>
-          <g id="onboarding-backdrop">
-            <circle
-              cx="110"
-              cy="66"
-              r="52"
-              fill="var(--primary)"
-              fillOpacity="0.08"
+          <circle cx="110" cy="66" r="56" fill="var(--primary-soft)" />
+          <path
+            d="M20 114h180"
+            stroke="var(--border)"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect
+              x="24"
+              y="18"
+              width="48"
+              height="94"
+              rx="10"
+              fill="var(--card)"
+              stroke="var(--primary)"
             />
-            <path
-              d="M 24 114 H 196"
+            <path d="M40 26h16M44 104h8" stroke="var(--border)" />
+            <rect
+              x="32"
+              y="42"
+              width="32"
+              height="16"
+              rx="5"
+              fill="var(--supporting-soft-2)"
+              stroke="var(--supporting)"
+            />
+            <rect
+              x="32"
+              y="66"
+              width="24"
+              height="14"
+              rx="5"
+              fill="var(--muted)"
               stroke="var(--border)"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </g>
-          <g
-            id="phone-device"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <rect
-              x="34"
-              y="24"
-              width="46"
-              height="82"
-              rx="10"
-              fill="var(--card)"
-              stroke="var(--border)"
-            />
-            <path d="M 50 32 H 64" stroke="currentColor" strokeOpacity="0.3" />
-            <circle
-              cx="57"
-              cy="62"
-              r="12"
-              fill="var(--sla-good)"
-              fillOpacity="0.16"
-              stroke="var(--sla-good)"
-            />
-            <path d="M 52 62 L 56 66 L 63 58" stroke="var(--sla-good)" />
-          </g>
-          <g
-            id="webhook-signal"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path
-              d="M 86 62 H 126"
-              stroke="var(--primary)"
-              strokeDasharray="4 4"
             />
             <circle
-              cx="106"
-              cy="62"
-              r="8"
+              cx="68"
+              cy="24"
+              r="11"
               fill="var(--card)"
-              stroke="var(--primary)"
+              stroke="var(--supporting)"
             />
-            <path d="M 103 62 H 109" stroke="var(--primary)" />
-          </g>
-          <g
-            id="crm-desk-card"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <rect
-              x="130"
-              y="28"
-              width="56"
-              height="72"
-              rx="10"
-              fill="var(--card)"
-              stroke="var(--primary)"
-              strokeOpacity="0.65"
-            />
-            <rect
-              x="130"
-              y="28"
-              width="56"
-              height="72"
-              rx="10"
-              fill="var(--primary)"
-              fillOpacity="0.08"
-            />
+            <circle cx="68" cy="24" r="7.5" fill="var(--supporting-soft-2)" />
+            <path d="M64 24l3 3 5.5-5.5" stroke="var(--supporting)" />
             <path
-              d="M 144 52 L 158 40 L 172 52 V 68 H 144 V 52 Z"
+              d="M78 64h14M132 64h14"
+              stroke="var(--primary)"
+              strokeDasharray="3 4"
+            />
+            <circle
+              cx="112"
+              cy="64"
+              r="14"
+              fill="var(--card)"
+              stroke="var(--accent-amber)"
+            />
+            <circle cx="112" cy="64" r="9" fill="var(--accent-amber-soft-2)" />
+            <path d="M107 64h10M112 59v10" stroke="var(--accent-amber)" />
+            <rect
+              x="146"
+              y="22"
+              width="54"
+              height="86"
+              rx="10"
               fill="var(--card)"
               stroke="var(--primary)"
             />
             <path
-              d="M 142 82 H 174"
+              d="M156 38h34a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4h-22l-8 6v-6h-4a4 4 0 0 1-4-4V42a4 4 0 0 1 4-4Z"
+              fill="var(--primary-soft-2)"
               stroke="var(--primary)"
-              strokeOpacity="0.6"
+            />
+            <path d="M162 46h22M162 52h14" stroke="var(--primary)" />
+            <path
+              d="M160 96V82l13-9 13 9v14h-26Z"
+              fill="var(--supporting-soft)"
+              stroke="var(--supporting)"
             />
           </g>
         </>

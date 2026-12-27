@@ -6,7 +6,14 @@ import { useVisualSet } from '@/hooks/use-visual-set';
 import { ExternalSvg } from './external-svgs';
 
 export type PageBannerVariant =
-  'dashboard-welcome' | 'universal-email' | 'landing-hero';
+  | 'dashboard-welcome'
+  | 'universal-email'
+  | 'landing-hero'
+  | 'agents-hub'
+  | 'broadcasts-hub'
+  | 'automations-hub'
+  | 'flows-hub'
+  | 'social-hub';
 
 interface PageBannerIllustrationProps {
   variant: PageBannerVariant;
@@ -19,9 +26,14 @@ const VIEWBOX_BY_VARIANT: Record<PageBannerVariant, string> = {
   'dashboard-welcome': '0 0 1200 240',
   'universal-email': '0 0 180 84',
   'landing-hero': '0 0 960 320',
+  'agents-hub': '0 0 1200 200',
+  'broadcasts-hub': '0 0 1200 200',
+  'automations-hub': '0 0 1200 200',
+  'flows-hub': '0 0 1200 200',
+  'social-hub': '0 0 1200 200',
 };
 
-const EXTERNAL_KEY_BY_VARIANT: Record<PageBannerVariant, string> = {
+const EXTERNAL_KEY_BY_VARIANT: Partial<Record<PageBannerVariant, string>> = {
   'dashboard-welcome': 'dashboard-welcome-banner',
   'universal-email': 'integrations-universal-email-banner',
   'landing-hero': 'landing-hero-visual',
@@ -38,11 +50,12 @@ export function PageBannerIllustration({
   decorative = variant !== 'landing-hero',
 }: PageBannerIllustrationProps) {
   const { visualSet } = useVisualSet();
+  const externalKey = EXTERNAL_KEY_BY_VARIANT[variant];
 
-  if (visualSet === 'external') {
+  if (visualSet === 'external' && externalKey) {
     return (
       <ExternalSvg
-        slotKey={EXTERNAL_KEY_BY_VARIANT[variant]}
+        slotKey={externalKey}
         decorative={decorative}
         title={title}
         className={cn(
@@ -72,554 +85,599 @@ export function PageBannerIllustration({
       {variant === 'dashboard-welcome' && (
         <>
           <g id="skyline-backdrop">
-            <circle
-              id="ambient-halo"
-              cx="980"
-              cy="126"
-              r="88"
-              fill="var(--primary)"
-              fillOpacity="0.08"
+            <ellipse
+              cx="972"
+              cy="220"
+              rx="212"
+              ry="14"
+              fill="var(--primary-soft)"
+            />
+            <circle cx="972" cy="126" r="88" fill="var(--supporting-soft)" />
+            <path
+              d="M724 220h460"
+              stroke="var(--border)"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </g>
+          <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect
+              x="772"
+              y="122"
+              width="66"
+              height="98"
+              rx="10"
+              fill="var(--card)"
+              stroke="var(--border)"
+            />
+            <path
+              d="M790 144h30M790 162h30M790 180h30M790 198h30"
+              stroke="var(--border)"
             />
             <rect
-              id="distant-block-left"
-              x="748"
-              y="142"
-              width="54"
-              height="80"
-              rx="8"
-              fill="var(--muted)"
-              fillOpacity="0.65"
-              stroke="var(--border)"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <rect
-              id="distant-block-right"
-              x="1096"
-              y="130"
-              width="60"
-              height="92"
-              rx="8"
-              fill="var(--muted)"
-              fillOpacity="0.65"
-              stroke="var(--border)"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              id="horizon-ground"
-              d="M 716 222 H 1184"
-              stroke="var(--border)"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </g>
-          <g
-            id="apartment-towers"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <g id="tower-west">
-              <rect
-                x="814"
-                y="108"
-                width="68"
-                height="114"
-                rx="10"
-                fill="var(--card)"
-                stroke="var(--border)"
-              />
-              <path
-                d="M 830 130 H 844 M 852 130 H 866 M 830 148 H 844 M 852 148 H 866 M 830 166 H 844 M 852 166 H 866 M 830 184 H 844 M 852 184 H 866"
-                stroke="currentColor"
-                strokeOpacity="0.22"
-              />
-              <rect
-                x="838"
-                y="200"
-                width="20"
-                height="22"
-                rx="4"
-                fill="var(--muted)"
-                stroke="var(--border)"
-              />
-            </g>
-            <g id="tower-central-hero">
-              <rect
-                x="920"
-                y="34"
-                width="52"
-                height="16"
-                rx="6"
-                fill="var(--primary)"
-                fillOpacity="0.14"
-                stroke="var(--primary)"
-                strokeOpacity="0.5"
-              />
-              <rect
-                x="896"
-                y="50"
-                width="100"
-                height="172"
-                rx="12"
-                fill="var(--card)"
-                stroke="var(--primary)"
-                strokeOpacity="0.55"
-              />
-              <rect
-                x="896"
-                y="50"
-                width="100"
-                height="172"
-                rx="12"
-                fill="var(--primary)"
-                fillOpacity="0.08"
-              />
-              <path
-                d="M 914 76 H 938 M 954 76 H 978 M 914 96 H 938 M 954 96 H 978 M 914 116 H 938 M 954 116 H 978 M 914 136 H 938 M 954 136 H 978 M 914 156 H 938 M 954 156 H 978 M 914 176 H 938 M 954 176 H 978"
-                stroke="var(--primary)"
-                strokeOpacity="0.45"
-              />
-              <rect
-                x="932"
-                y="194"
-                width="28"
-                height="28"
-                rx="6"
-                fill="var(--primary)"
-                fillOpacity="0.16"
-                stroke="var(--primary)"
-                strokeOpacity="0.5"
-              />
-            </g>
-            <g id="tower-east">
-              <rect
-                x="1010"
-                y="84"
-                width="76"
-                height="138"
-                rx="10"
-                fill="var(--card)"
-                stroke="var(--border)"
-              />
-              <path
-                d="M 1026 108 H 1070 M 1026 128 H 1070 M 1026 148 H 1070 M 1026 168 H 1070 M 1026 188 H 1070"
-                stroke="currentColor"
-                strokeOpacity="0.22"
-              />
-              <rect
-                x="1038"
-                y="202"
-                width="20"
-                height="20"
-                rx="4"
-                fill="var(--muted)"
-                stroke="var(--border)"
-              />
-            </g>
-            <g id="landscape-foliage">
-              <circle
-                cx="792"
-                cy="204"
-                r="14"
-                fill="var(--primary)"
-                fillOpacity="0.12"
-                stroke="var(--border)"
-              />
-              <path d="M 792 208 V 222" stroke="var(--border)" />
-              <circle
-                cx="1096"
-                cy="206"
-                r="12"
-                fill="var(--primary)"
-                fillOpacity="0.12"
-                stroke="var(--border)"
-              />
-              <path d="M 1096 210 V 222" stroke="var(--border)" />
-            </g>
-          </g>
-          <g
-            id="whatsapp-bubble"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path
-              d="M 792 40 H 856 A 14 14 0 0 1 870 54 V 80 A 14 14 0 0 1 856 94 H 804 L 784 106 L 789 94 A 14 14 0 0 1 778 80 V 54 A 14 14 0 0 1 792 40 Z"
-              fill="var(--card)"
-            />
-            <path
-              d="M 792 40 H 856 A 14 14 0 0 1 870 54 V 80 A 14 14 0 0 1 856 94 H 804 L 784 106 L 789 94 A 14 14 0 0 1 778 80 V 54 A 14 14 0 0 1 792 40 Z"
-              fill="var(--primary)"
-              fillOpacity="0.12"
-              stroke="var(--primary)"
-              strokeOpacity="0.7"
-            />
-            <path
-              d="M 800 62 H 848 M 800 74 H 832"
-              stroke="var(--primary)"
-              strokeOpacity="0.7"
-            />
-          </g>
-          <g
-            id="property-key"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="1126" cy="88" r="14" fill="var(--card)" />
-            <circle
-              cx="1126"
-              cy="88"
-              r="14"
-              fill="var(--primary)"
-              fillOpacity="0.14"
-              stroke="var(--primary)"
-              strokeOpacity="0.75"
-            />
-            <circle
-              cx="1126"
-              cy="88"
-              r="5"
-              fill="var(--card)"
+              x="852"
+              y="74"
+              width="94"
+              height="146"
+              rx="10"
+              fill="var(--primary-soft)"
               stroke="var(--primary)"
               strokeOpacity="0.65"
             />
             <path
-              d="M 1136 98 L 1166 128 M 1152 114 L 1144 122 M 1161 123 L 1153 131"
+              d="M876 74V60a6 6 0 0 1 6-6h34a6 6 0 0 1 6 6v14"
               stroke="var(--primary)"
-              strokeOpacity="0.75"
+              strokeOpacity="0.65"
+            />
+            <path
+              d="M870 98h58M870 118h58M870 138h58M870 158h58M870 178h58"
+              stroke="var(--primary)"
+              strokeOpacity="0.4"
+            />
+            <rect
+              x="889"
+              y="194"
+              width="20"
+              height="26"
+              rx="4"
+              fill="var(--primary-soft-2)"
+              stroke="var(--primary)"
+            />
+            <rect
+              x="958"
+              y="46"
+              width="96"
+              height="174"
+              rx="10"
+              fill="var(--card)"
+              stroke="var(--primary)"
+            />
+            <path
+              d="M982 46V32a6 6 0 0 1 6-6h36a6 6 0 0 1 6 6v14"
+              stroke="var(--primary)"
+            />
+            <path
+              d="M976 74h22M1014 74h22M976 98h22M1014 98h22M976 122h22M1014 122h22M976 146h22M1014 146h22M976 170h22M1014 170h22"
+              stroke="var(--primary)"
+              strokeOpacity="0.45"
+            />
+            <rect
+              x="996"
+              y="194"
+              width="20"
+              height="26"
+              rx="4"
+              fill="var(--supporting-soft)"
+              stroke="var(--supporting)"
+            />
+            <rect
+              x="1066"
+              y="102"
+              width="76"
+              height="118"
+              rx="10"
+              fill="var(--card)"
+              stroke="var(--border)"
+            />
+            <path
+              d="M1082 124h44M1082 146h44M1082 168h44M1082 190h44"
+              stroke="var(--border)"
+            />
+            {/* Supporting WhatsApp / CRM chat bubble */}
+            <path
+              d="M768 40h74a12 12 0 0 1 12 12v32a12 12 0 0 1-12 12h-50l-18 12V96h-6a12 12 0 0 1-12-12V52a12 12 0 0 1 12-12Z"
+              fill="var(--supporting-soft-2)"
+              stroke="var(--supporting)"
+            />
+            <path
+              d="M776 62h56M776 76h38M824 76l4 4 8-8"
+              stroke="var(--supporting)"
+            />
+            {/* Warm Amber property handover key */}
+            <circle
+              cx="1104"
+              cy="54"
+              r="14"
+              fill="var(--accent-amber-soft-2)"
+              stroke="var(--accent-amber)"
+            />
+            <circle
+              cx="1104"
+              cy="54"
+              r="5"
+              fill="var(--card)"
+              stroke="var(--accent-amber)"
+            />
+            <path
+              d="M1118 54h46M1148 54v10M1158 54v7"
+              stroke="var(--accent-amber)"
             />
           </g>
         </>
       )}
 
       {variant === 'universal-email' && (
-        <>
-          <g id="email-routing-backdrop">
-            <circle
-              cx="136"
-              cy="42"
-              r="34"
-              fill="var(--primary)"
-              fillOpacity="0.08"
-            />
-          </g>
-          <g
-            id="inbound-envelope"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <rect
-              x="16"
-              y="22"
-              width="56"
-              height="40"
-              rx="8"
-              fill="var(--card)"
-              stroke="var(--border)"
-            />
-            <path
-              d="M 20 27 L 44 45 L 68 27"
-              stroke="var(--primary)"
-              strokeOpacity="0.8"
-            />
-            <circle
-              cx="66"
-              cy="24"
-              r="6"
-              fill="var(--primary)"
-              fillOpacity="0.18"
-              stroke="var(--primary)"
-            />
-          </g>
-          <g
-            id="routing-paths"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path
-              d="M 76 42 H 106"
-              stroke="var(--primary)"
-              strokeDasharray="4 4"
-            />
-            <path d="M 101 37 L 107 42 L 101 47" stroke="var(--primary)" />
-          </g>
-          <g
-            id="crm-property-node"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <rect
-              x="112"
-              y="16"
-              width="52"
-              height="52"
-              rx="10"
-              fill="var(--card)"
-              stroke="var(--primary)"
-              strokeOpacity="0.6"
-            />
-            <rect
-              x="112"
-              y="16"
-              width="52"
-              height="52"
-              rx="10"
-              fill="var(--primary)"
-              fillOpacity="0.1"
-            />
-            <path
-              d="M 126 39 L 138 28 L 150 39 V 54 H 126 V 39 Z"
-              fill="var(--card)"
-              stroke="var(--primary)"
-            />
-            <path d="M 134 54 V 45 H 142 V 54" stroke="var(--primary)" />
-          </g>
-        </>
+        <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect
+            x="12"
+            y="22"
+            width="50"
+            height="38"
+            rx="7"
+            fill="var(--primary-soft)"
+            stroke="var(--primary)"
+          />
+          <path d="M14 26l23 18 23-18" stroke="var(--primary)" />
+          <path
+            d="M68 35c14 0 16-9 32-9m-5-5 5 5-5 5"
+            stroke="var(--supporting)"
+          />
+          <path
+            d="M68 47c14 0 16 9 32 9m-5-5 5 5-5 5"
+            stroke="var(--supporting)"
+            strokeOpacity="0.55"
+          />
+          <rect
+            x="108"
+            y="12"
+            width="60"
+            height="60"
+            rx="10"
+            fill="var(--card)"
+            stroke="var(--primary)"
+          />
+          <path
+            d="M138 22a13 13 0 0 0-13 13c0 10 13 21 13 21s13-11 13-21a13 13 0 0 0-13-13Z"
+            fill="var(--primary-soft-2)"
+            stroke="var(--primary)"
+          />
+          <path
+            d="M133 36l5-5 5 5v5h-10v-5Z"
+            fill="var(--card)"
+            stroke="var(--primary)"
+          />
+          <path d="M122 62h32" stroke="var(--border)" />
+          <circle cx="162" cy="18" r="5" fill="var(--supporting)" />
+        </g>
       )}
 
       {variant === 'landing-hero' && (
-        <>
-          <g id="backdrop-grid">
-            <rect
-              x="24"
-              y="16"
-              width="912"
-              height="288"
-              rx="20"
-              fill="var(--muted)"
-              fillOpacity="0.45"
-              stroke="var(--border)"
-              strokeWidth="2"
-            />
-            <circle
-              cx="196"
-              cy="160"
-              r="96"
-              fill="var(--primary)"
-              fillOpacity="0.06"
-            />
-            <circle
-              cx="480"
-              cy="160"
-              r="96"
-              fill="var(--primary)"
-              fillOpacity="0.08"
-            />
-            <circle
-              cx="764"
-              cy="160"
-              r="96"
-              fill="var(--primary)"
-              fillOpacity="0.06"
-            />
-          </g>
-          <g
-            id="connector-paths"
+        <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path
+            d="M300 160h60"
+            stroke="var(--supporting)"
+            strokeDasharray="6 6"
+          />
+          <path d="M352 153l8 7-8 7" stroke="var(--supporting)" />
+          <circle
+            cx="330"
+            cy="160"
+            r="5"
+            fill="var(--supporting-soft-2)"
+            stroke="var(--supporting)"
+          />
+          <path
+            d="M600 160h60"
+            stroke="var(--supporting)"
+            strokeDasharray="6 6"
+          />
+          <path d="M652 153l8 7-8 7" stroke="var(--supporting)" />
+          <circle
+            cx="630"
+            cy="160"
+            r="5"
+            fill="var(--supporting-soft-2)"
+            stroke="var(--supporting)"
+          />
+          {/* Left card: Property Listings */}
+          <rect
+            x="36"
+            y="34"
+            width="264"
+            height="252"
+            rx="14"
+            fill="var(--card)"
+            stroke="var(--border)"
+          />
+          <path d="M60 184h216" stroke="var(--border)" />
+          <rect
+            x="74"
+            y="106"
+            width="44"
+            height="78"
+            rx="6"
+            fill="var(--primary-soft)"
+            stroke="var(--border)"
+          />
+          <rect
+            x="118"
+            y="58"
+            width="88"
+            height="126"
+            rx="8"
+            fill="var(--primary-soft)"
+            stroke="var(--primary)"
+          />
+          <path
+            d="M136 80h52M136 100h52M136 120h52M136 140h52"
+            stroke="var(--primary)"
+            strokeOpacity="0.65"
+          />
+          <rect
+            x="206"
+            y="94"
+            width="52"
+            height="90"
+            rx="6"
+            fill="var(--supporting-soft)"
+            stroke="var(--supporting)"
+          />
+          <rect
+            x="60"
+            y="200"
+            width="216"
+            height="62"
+            rx="10"
+            fill="var(--card-2)"
+            stroke="var(--border)"
+          />
+          <path
+            d="M244 214l14 6v12c0 8-6 14-14 17-8-3-14-9-14-17v-12l14-6Z"
+            fill="var(--supporting-soft-2)"
+            stroke="var(--supporting)"
+          />
+          <path d="M239 232l3.5 3.5 6.5-6.5" stroke="var(--supporting)" />
+          {/* Middle card: WhatsApp Inquiry */}
+          <rect
+            x="360"
+            y="22"
+            width="240"
+            height="276"
+            rx="14"
+            fill="var(--card)"
+            stroke="var(--primary)"
+            strokeOpacity="0.65"
+          />
+          <path
+            d="M392 48h112a10 10 0 0 1 10 10v26a10 10 0 0 1-10 10h-92l-18 10V94h-2a10 10 0 0 1-10-10V58a10 10 0 0 1 10-10Z"
+            fill="var(--primary-soft)"
+            stroke="var(--primary)"
+          />
+          <path d="M402 66h86M402 78h60" stroke="var(--primary)" />
+          <path
+            d="M454 114h114a10 10 0 0 1 10 10v28a10 10 0 0 1-10 10h-4v12l-18-12h-92a10 10 0 0 1-10-10v-28a10 10 0 0 1 10-10Z"
+            fill="var(--supporting-soft-2)"
+            stroke="var(--supporting)"
+          />
+          <path
+            d="M464 134h90M464 146h62M542 146l4 4 8-8"
+            stroke="var(--supporting)"
+          />
+          <rect
+            x="394"
+            y="198"
+            width="172"
+            height="70"
+            rx="12"
+            fill="var(--card-2)"
+            stroke="var(--supporting)"
+          />
+          <circle
+            cx="428"
+            cy="233"
+            r="18"
+            fill="var(--supporting-soft-2)"
+            stroke="var(--supporting)"
+          />
+          <path
+            d="M422 225h12M422 230h12M424 225h3.5c4 0 4 9-3.5 9l8.5 8"
+            stroke="var(--supporting)"
+          />
+          <path
+            d="M458 224h86M458 238h60"
+            stroke="var(--muted-foreground)"
+            strokeOpacity="0.55"
+          />
+          {/* Right card: Site Visit Booked */}
+          <rect
+            x="660"
+            y="34"
+            width="264"
+            height="252"
+            rx="14"
+            fill="var(--card)"
+            stroke="var(--border)"
+          />
+          <rect
+            x="684"
+            y="62"
+            width="146"
+            height="122"
+            rx="12"
+            fill="var(--card-2)"
+            stroke="var(--primary)"
+          />
+          <path
+            d="M684 74a12 12 0 0 1 12-12h122a12 12 0 0 1 12 12v18H684V74Z"
+            fill="var(--accent-amber-soft-2)"
+          />
+          <path d="M684 92h146M714 52v16M800 52v16" stroke="var(--primary)" />
+          <rect
+            x="786"
+            y="106"
+            width="22"
+            height="18"
+            rx="4"
+            fill="var(--accent-amber-soft-2)"
+            stroke="var(--accent-amber)"
+          />
+          <path
+            d="M858 58a32 32 0 0 0-32 32c0 24 32 54 32 54s32-30 32-54a32 32 0 0 0-32-32Z"
+            fill="var(--accent-amber-soft-2)"
+            stroke="var(--accent-amber)"
+          />
+          <path
+            d="M846 92l12-11 12 11v12h-24V92Z"
+            fill="var(--card)"
+            stroke="var(--accent-amber)"
+          />
+          <rect
+            x="684"
+            y="202"
+            width="216"
+            height="60"
+            rx="10"
+            fill="var(--supporting-soft)"
+            stroke="var(--supporting)"
+          />
+          <circle
+            cx="716"
+            cy="232"
+            r="16"
+            fill="var(--supporting-soft-2)"
+            stroke="var(--supporting)"
+          />
+          <path d="M708 232l6 6 11-12" stroke="var(--supporting)" />
+          <path d="M746 224h110M746 239h78" stroke="var(--supporting)" />
+        </g>
+      )}
+
+      {variant === 'agents-hub' && (
+        <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="1010" cy="100" r="82" fill="var(--primary-soft)" />
+          <rect
+            x="840"
+            y="42"
+            width="92"
+            height="116"
+            rx="10"
+            fill="var(--card)"
+            stroke="var(--primary)"
+          />
+          <rect
+            x="856"
+            y="58"
+            width="60"
+            height="46"
+            rx="6"
+            fill="var(--primary-soft)"
+            stroke="var(--primary)"
+          />
+          <path d="M856 122h56M856 136h38" stroke="var(--border)" />
+          <path
+            d="M936 96h42"
+            stroke="var(--supporting)"
+            strokeDasharray="4 4"
+          />
+          <path
+            d="M986 38h140a12 12 0 0 1 12 12v62a12 12 0 0 1-12 12h-92l-26 16v-16h-22a12 12 0 0 1-12-12V50a12 12 0 0 1 12-12Z"
+            fill="var(--supporting-soft-2)"
+            stroke="var(--supporting)"
+          />
+          <path
+            d="M1018 58l4 12 12 4-12 4-4 12-4-12-12-4 12-4 4-12Z"
+            fill="var(--card)"
+            stroke="var(--supporting)"
+          />
+          <path d="M1048 70h64M1048 86h46" stroke="var(--supporting)" />
+          <circle
+            cx="1136"
+            cy="144"
+            r="14"
+            fill="var(--accent-amber-soft-2)"
+            stroke="var(--accent-amber)"
+          />
+        </g>
+      )}
+
+      {variant === 'broadcasts-hub' && (
+        <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="1010" cy="100" r="82" fill="var(--supporting-soft)" />
+          <path
+            d="M838 92h34l48-28v76l-48-28h-34a8 8 0 0 1-8-8v-4a8 8 0 0 1 8-8Z"
+            fill="var(--primary-soft-2)"
+            stroke="var(--primary)"
+          />
+          <path
+            d="M936 78c12 10 12 34 0 44M952 64c20 18 20 54 0 72"
+            stroke="var(--supporting)"
+          />
+          <rect
+            x="994"
+            y="36"
+            width="146"
+            height="54"
+            rx="10"
+            fill="var(--card)"
+            stroke="var(--supporting)"
+          />
+          <path d="M1012 58h86M1012 72h58" stroke="var(--supporting)" />
+          <rect
+            x="994"
+            y="108"
+            width="146"
+            height="54"
+            rx="10"
+            fill="var(--card)"
+            stroke="var(--primary)"
+          />
+          <path d="M1012 130h96M1012 144h66" stroke="var(--primary)" />
+        </g>
+      )}
+
+      {variant === 'automations-hub' && (
+        <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="1010" cy="100" r="82" fill="var(--primary-soft)" />
+          <rect
+            x="832"
+            y="46"
+            width="92"
+            height="108"
+            rx="12"
+            fill="var(--card)"
+            stroke="var(--primary)"
+          />
+          <path
+            d="M880 68l-16 28h16l-6 28 20-34h-16l2-22Z"
+            fill="var(--accent-amber-soft-2)"
+            stroke="var(--accent-amber)"
+          />
+          <path
+            d="M928 100h56"
+            stroke="var(--supporting)"
+            strokeDasharray="4 4"
+          />
+          <rect
+            x="988"
+            y="50"
+            width="146"
+            height="100"
+            rx="12"
+            fill="var(--supporting-soft)"
+            stroke="var(--supporting)"
+          />
+          <path
+            d="M1018 86l12 12 24-24M1018 118h84"
+            stroke="var(--supporting)"
+          />
+        </g>
+      )}
+
+      {variant === 'flows-hub' && (
+        <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="1010" cy="100" r="82" fill="var(--primary-soft)" />
+          <path
+            d="M884 74h48c10 0 14 8 14 20v12c0 12 4 20 14 20h44"
+            stroke="var(--primary)"
+            strokeDasharray="5 5"
+          />
+          <rect
+            x="808"
+            y="46"
+            width="76"
+            height="54"
+            rx="10"
+            fill="var(--card)"
+            stroke="var(--primary)"
+          />
+          <path d="M826 73h40" stroke="var(--primary)" />
+          <rect
+            x="914"
+            y="74"
+            width="86"
+            height="54"
+            rx="10"
+            fill="var(--supporting-soft-2)"
+            stroke="var(--supporting)"
+          />
+          <path d="M934 101h46" stroke="var(--supporting)" />
+          <rect
+            x="1028"
+            y="98"
+            width="92"
+            height="56"
+            rx="10"
+            fill="var(--card)"
+            stroke="var(--accent-amber)"
+          />
+          <circle
+            cx="1074"
+            cy="126"
+            r="10"
+            fill="var(--accent-amber-soft-2)"
+            stroke="var(--accent-amber)"
+          />
+        </g>
+      )}
+
+      {variant === 'social-hub' && (
+        <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="1010" cy="100" r="82" fill="var(--supporting-soft)" />
+          <rect
+            x="840"
+            y="38"
+            width="136"
+            height="124"
+            rx="12"
+            fill="var(--card)"
+            stroke="var(--primary)"
+          />
+          <rect
+            x="858"
+            y="56"
+            width="100"
+            height="62"
+            rx="8"
+            fill="var(--supporting-soft)"
+            stroke="var(--supporting)"
+          />
+          <path
+            d="M874 104l22-24 18 18 12-12 16 18"
+            stroke="var(--supporting)"
+          />
+          <path d="M858 136h68" stroke="var(--primary)" strokeOpacity="0.6" />
+          <rect
+            x="998"
+            y="52"
+            width="132"
+            height="96"
+            rx="12"
+            fill="var(--card)"
+            stroke="var(--border)"
+          />
+          <circle
+            cx="1032"
+            cy="86"
+            r="14"
+            fill="var(--accent-amber-soft-2)"
+            stroke="var(--accent-amber)"
+          />
+          <path
+            d="M1058 82h50M1058 96h36M1020 122h86"
             stroke="var(--primary)"
             strokeOpacity="0.55"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeDasharray="6 6"
-          >
-            <path d="M 310 160 H 362" />
-            <path d="M 598 160 H 650" />
-          </g>
-          <g
-            id="panel-inventory"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <rect
-              x="64"
-              y="56"
-              width="244"
-              height="208"
-              rx="14"
-              fill="var(--card)"
-              stroke="var(--border)"
-            />
-            <rect
-              x="88"
-              y="80"
-              width="196"
-              height="96"
-              rx="10"
-              fill="var(--primary)"
-              fillOpacity="0.08"
-              stroke="var(--border)"
-            />
-            <rect
-              x="132"
-              y="96"
-              width="44"
-              height="80"
-              rx="6"
-              fill="var(--card)"
-              stroke="var(--primary)"
-            />
-            <rect
-              x="184"
-              y="114"
-              width="38"
-              height="62"
-              rx="6"
-              fill="var(--card)"
-              stroke="var(--border)"
-            />
-            <path
-              d="M 144 114 H 164 M 144 130 H 164 M 144 146 H 164"
-              stroke="var(--primary)"
-              strokeOpacity="0.7"
-            />
-            <path
-              d="M 88 198 H 188 M 88 218 H 242 M 88 238 H 154"
-              stroke="currentColor"
-              strokeOpacity="0.28"
-            />
-            <rect
-              x="220"
-              y="192"
-              width="64"
-              height="22"
-              rx="11"
-              fill="var(--primary)"
-              fillOpacity="0.16"
-              stroke="var(--primary)"
-              strokeOpacity="0.5"
-            />
-          </g>
-          <g
-            id="panel-whatsapp-inbox"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <rect
-              x="358"
-              y="44"
-              width="244"
-              height="232"
-              rx="16"
-              fill="var(--card)"
-              stroke="var(--primary)"
-              strokeOpacity="0.6"
-            />
-            <rect
-              x="358"
-              y="44"
-              width="244"
-              height="232"
-              rx="16"
-              fill="var(--primary)"
-              fillOpacity="0.04"
-            />
-            <path
-              d="M 402 82 H 530 A 14 14 0 0 1 544 96 V 120 A 14 14 0 0 1 530 134 H 416 L 392 146 L 397 134 A 14 14 0 0 1 388 120 V 96 A 14 14 0 0 1 402 82 Z"
-              fill="var(--muted)"
-              stroke="var(--border)"
-            />
-            <path
-              d="M 412 104 H 512 M 412 118 H 474"
-              stroke="currentColor"
-              strokeOpacity="0.35"
-            />
-            <path
-              d="M 432 162 H 558 A 14 14 0 0 1 572 176 V 202 A 14 14 0 0 1 558 216 H 552 L 560 228 L 538 216 H 432 A 14 14 0 0 1 418 202 V 176 A 14 14 0 0 1 432 162 Z"
-              fill="var(--primary)"
-              fillOpacity="0.14"
-              stroke="var(--primary)"
-            />
-            <path d="M 442 184 H 542 M 442 198 H 504" stroke="var(--primary)" />
-            <circle
-              cx="404"
-              cy="244"
-              r="10"
-              fill="var(--primary)"
-              fillOpacity="0.16"
-              stroke="var(--primary)"
-            />
-            <path d="M 424 244 H 556" stroke="var(--border)" />
-          </g>
-          <g
-            id="panel-site-visit"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <rect
-              x="652"
-              y="56"
-              width="244"
-              height="208"
-              rx="14"
-              fill="var(--card)"
-              stroke="var(--border)"
-            />
-            <rect
-              x="684"
-              y="84"
-              width="124"
-              height="114"
-              rx="10"
-              fill="var(--muted)"
-              fillOpacity="0.6"
-              stroke="var(--border)"
-            />
-            <path
-              d="M 684 114 H 808 M 714 76 V 92 M 778 76 V 92"
-              stroke="currentColor"
-              strokeOpacity="0.4"
-            />
-            <circle cx="716" cy="142" r="6" fill="var(--border)" />
-            <circle
-              cx="746"
-              cy="142"
-              r="6"
-              fill="var(--primary)"
-              fillOpacity="0.3"
-              stroke="var(--primary)"
-            />
-            <circle cx="776" cy="142" r="6" fill="var(--border)" />
-            <circle cx="716" cy="170" r="6" fill="var(--border)" />
-            <circle cx="746" cy="170" r="6" fill="var(--border)" />
-            <path
-              d="M 842 104 C 826 104 814 116 814 132 C 814 154 842 180 842 180 C 842 180 870 154 870 132 C 870 116 858 104 842 104 Z"
-              fill="var(--primary)"
-              fillOpacity="0.16"
-              stroke="var(--primary)"
-            />
-            <circle
-              cx="842"
-              cy="132"
-              r="9"
-              fill="var(--card)"
-              stroke="var(--primary)"
-            />
-            <circle
-              cx="826"
-              cy="230"
-              r="14"
-              fill="var(--primary)"
-              fillOpacity="0.16"
-              stroke="var(--primary)"
-            />
-            <path d="M 820 230 L 824 234 L 833 225" stroke="var(--primary)" />
-            <path
-              d="M 684 224 H 790 M 684 240 H 756"
-              stroke="currentColor"
-              strokeOpacity="0.28"
-            />
-          </g>
-        </>
+          />
+        </g>
       )}
     </svg>
   );

@@ -17,6 +17,7 @@ import { useState, useCallback, useMemo } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { EmptyIllustration } from '@/components/visuals';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -1571,9 +1572,12 @@ export default function SiteVisitsPage() {
             </Button>
           </div>
         ) : visits.length === 0 ? (
-          <div className="border-border flex flex-col items-center justify-center rounded-2xl border border-dashed py-20">
-            <Calendar className="text-muted-foreground size-12 opacity-40" />
-            <p className="text-foreground mt-4 text-base font-semibold">
+          <div className="border-border flex flex-col items-center justify-center rounded-2xl border border-dashed py-14">
+            <EmptyIllustration
+              variant="site-visits-empty"
+              className="h-24 md:h-28"
+            />
+            <p className="text-foreground mt-3 text-base font-semibold">
               {t('noVisitsTitle')}
             </p>
             <p className="text-muted-foreground mt-1 max-w-sm text-center text-xs">
@@ -1593,8 +1597,11 @@ export default function SiteVisitsPage() {
             </GatedButton>
           </div>
         ) : filteredVisits.length === 0 ? (
-          <div className="border-border flex flex-col items-center justify-center rounded-2xl border border-dashed py-16">
-            <Search className="text-muted-foreground size-10 opacity-40" />
+          <div className="border-border flex flex-col items-center justify-center rounded-2xl border border-dashed py-12">
+            <EmptyIllustration
+              variant="site-visits-empty"
+              className="h-20 md:h-24"
+            />
             <p className="text-foreground mt-3 text-sm font-semibold">
               {t('noResultsTitle')}
             </p>

@@ -6,6 +6,7 @@ import { PostStatusBadge } from './post-status-badge';
 import { Instagram, Facebook } from '@/components/social/icons';
 import { formatDate } from '@/lib/date';
 import { Image as ImageIcon, Eye, Clock, User } from 'lucide-react';
+import { EmptyIllustration } from '@/components/visuals';
 
 interface PostGridViewProps {
   posts: SocialPost[];
@@ -17,8 +18,11 @@ export function PostGridView({ posts, onSelectPost }: PostGridViewProps) {
 
   if (posts.length === 0) {
     return (
-      <div className="border-border bg-card flex h-64 flex-col items-center justify-center rounded-xl border p-6 text-center">
-        <ImageIcon className="text-muted-foreground mb-2 size-10 opacity-50" />
+      <div className="border-border bg-card flex flex-col items-center justify-center rounded-xl border px-6 py-10 text-center">
+        <EmptyIllustration
+          variant="social-posts-empty"
+          className="mb-2 h-20 md:h-24"
+        />
         <p className="text-foreground text-sm font-medium">
           {t('page.noPostsYet')}
         </p>

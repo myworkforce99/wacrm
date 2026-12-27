@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useBrandActions } from '@/hooks/use-brand';
+import { ModeToggle } from '@/components/layout/mode-toggle';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { dateToIsoDateString, parseDateValue } from '@/lib/date';
@@ -1400,6 +1401,8 @@ export function SuperAdminClient({
           </div>
 
           <div className="flex items-center gap-2">
+            <ModeToggle />
+
             <Button
               variant="outline"
               size="sm"

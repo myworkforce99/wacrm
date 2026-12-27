@@ -3,8 +3,10 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Bot, Sparkles, Settings2, BookOpen } from 'lucide-react';
+import { Sparkles, Settings2, BookOpen } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { PageBanner } from '@/components/visuals';
+import { Skeleton } from '@/components/dashboard/skeleton';
 import { AiPlayground } from '@/components/agents/ai-playground';
 import { AiConfig } from '@/components/settings/ai-config';
 import { AiKnowledgeCard } from '@/components/settings/ai-knowledge';
@@ -47,15 +49,15 @@ export default function AgentsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <div>
-        <div className="flex items-center gap-2">
-          <Bot className="text-primary h-6 w-6" />
+      <PageBanner
+        variant="agents-hub"
+        title={
           <h1 className="text-foreground text-2xl font-bold tracking-tight">
             {t('title')}
           </h1>
-        </div>
-        <p className="text-muted-foreground mt-1 text-sm">{t('description')}</p>
-      </div>
+        }
+        description={t('description')}
+      />
 
       <div className="border-border bg-muted/40 text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-3.5 py-2.5 text-xs">
         <span className="text-foreground font-semibold">{t('guideLabel')}</span>
@@ -75,7 +77,12 @@ export default function AgentsPage() {
         </Link>
       </div>
 
-      {decided && (
+      {!decided ? (
+        <div className="space-y-4">
+          <Skeleton className="h-10 w-72 rounded-lg" />
+          <Skeleton className="h-80 w-full rounded-xl" />
+        </div>
+      ) : (
         <Tabs
           value={tab}
           onValueChange={(v) => setTab(v as Tab)}

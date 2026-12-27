@@ -42,10 +42,32 @@ export function ContactAvatarFallback({
         className
       )}
     >
-      <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="18" cy="13" r="5" stroke="currentColor" />
-        <path d="M 9 27 C 10.5 21.5 25.5 21.5 27 27" stroke="currentColor" />
+      <circle
+        cx="18"
+        cy="18"
+        r="16"
+        fill="var(--primary-soft)"
+        stroke="var(--primary)"
+        strokeOpacity="0.25"
+        strokeWidth="1.5"
+      />
+      <g
+        stroke="var(--primary)"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="17.5" cy="13.5" r="4.2" fill="var(--card)" />
+        <path d="M10.5 26.5c1-4.6 13-4.6 14 0" />
       </g>
+      <circle
+        cx="27.5"
+        cy="27"
+        r="4.5"
+        fill="var(--supporting)"
+        stroke="var(--card)"
+        strokeWidth="1.5"
+      />
     </svg>
   );
 }

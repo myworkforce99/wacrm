@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
+import { EmptyIllustration } from '@/components/visuals';
 import type { Tag } from '@/types';
 
 const PRESET_COLORS = [
@@ -196,7 +197,13 @@ export function TagManager() {
                 ))}
               </div>
             ) : (
-              <p className="text-muted-foreground text-sm">{t('noTags')}</p>
+              <div className="flex flex-col items-center py-4 text-center">
+                <EmptyIllustration
+                  variant="tags-empty"
+                  className="mb-2 h-16 md:h-20"
+                />
+                <p className="text-muted-foreground text-sm">{t('noTags')}</p>
+              </div>
             )}
 
             {/* Inline create row */}

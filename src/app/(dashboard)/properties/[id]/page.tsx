@@ -25,6 +25,7 @@ import {
   Share2,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { ErrorIllustration } from '@/components/visuals';
 import { useAuth } from '@/hooks/use-auth';
 import { useCan } from '@/hooks/use-can';
 import { formatCurrency, formatINR } from '@/lib/currency';
@@ -96,7 +97,8 @@ export default function PropertyDetailPage() {
 
   if (!property) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 py-12">
+      <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
+        <ErrorIllustration variant="not-found" className="h-24 md:h-28" />
         <p className="text-muted-foreground">{t('notFound')}</p>
         <Button variant="link" onClick={() => router.push('/properties')}>
           {t('backToProperties')}
@@ -135,7 +137,7 @@ export default function PropertyDetailPage() {
               {property.rera_id ? (
                 <Badge
                   variant="outline"
-                  className="border-green-500/30 bg-green-500/10 text-green-700"
+                  className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                 >
                   <CheckCircle2 className="mr-1 size-3" />
                   RERA: {property.rera_id}
@@ -143,7 +145,7 @@ export default function PropertyDetailPage() {
               ) : (
                 <Badge
                   variant="outline"
-                  className="border-amber-500/30 bg-amber-500/10 text-amber-700"
+                  className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
                 >
                   <AlertTriangle className="mr-1 size-3" />
                   RERA ID missing — required under RERA Act 2016

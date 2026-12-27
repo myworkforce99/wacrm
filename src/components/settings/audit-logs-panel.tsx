@@ -14,6 +14,13 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { SettingsPanelHead } from './settings-panel-head';
 
 interface AuditLogRow {
@@ -71,30 +78,46 @@ export function AuditLogsPanel() {
         description={t('description')}
         action={
           <div className="flex items-center gap-2">
-            <select
-              aria-label={t('filterLabel')}
-              value={actionFilter}
-              onChange={(e) => setActionFilter(e.target.value)}
-              className="border-border bg-muted text-foreground h-9 rounded-lg border px-2.5 text-xs outline-none"
+            <Select
+              value={actionFilter || '__all__'}
+              onValueChange={(v) =>
+                setActionFilter(!v || v === '__all__' ? '' : v)
+              }
             >
-              <option value="">{t('allActions')}</option>
-              <option value="whatsapp.disconnected">
-                whatsapp.disconnected
-              </option>
-              <option value="social_account.disconnected">
-                social_account.disconnected
-              </option>
-              <option value="member.role_changed">member.role_changed</option>
-              <option value="member.removed">member.removed</option>
-              <option value="ownership.transferred">
-                ownership.transferred
-              </option>
-              <option value="api_key.created">api_key.created</option>
-              <option value="api_key.revoked">api_key.revoked</option>
-              <option value="property.deleted">property.deleted</option>
-              <option value="workspace.exported">workspace.exported</option>
-              <option value="workspace.updated">workspace.updated</option>
-            </select>
+              <SelectTrigger
+                aria-label={t('filterLabel')}
+                className="border-border bg-muted h-9 min-w-[180px] text-xs"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__all__">{t('allActions')}</SelectItem>
+                <SelectItem value="whatsapp.disconnected">
+                  whatsapp.disconnected
+                </SelectItem>
+                <SelectItem value="social_account.disconnected">
+                  social_account.disconnected
+                </SelectItem>
+                <SelectItem value="member.role_changed">
+                  member.role_changed
+                </SelectItem>
+                <SelectItem value="member.removed">member.removed</SelectItem>
+                <SelectItem value="ownership.transferred">
+                  ownership.transferred
+                </SelectItem>
+                <SelectItem value="api_key.created">api_key.created</SelectItem>
+                <SelectItem value="api_key.revoked">api_key.revoked</SelectItem>
+                <SelectItem value="property.deleted">
+                  property.deleted
+                </SelectItem>
+                <SelectItem value="workspace.exported">
+                  workspace.exported
+                </SelectItem>
+                <SelectItem value="workspace.updated">
+                  workspace.updated
+                </SelectItem>
+              </SelectContent>
+            </Select>
             <Button
               type="button"
               variant="outline"

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { ArrowRight, CheckCircle2, Loader2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { EmptyIllustration } from '@/components/visuals';
 import type { HealthResponse } from './types';
 
 interface HealthTabProps {
@@ -174,7 +175,13 @@ export function HealthTab({ health, loading, onOpenQueues }: HealthTabProps) {
           </CardHeader>
           <CardContent className="space-y-2 text-xs">
             {health.failed_social_posts.length === 0 ? (
-              <p className="text-muted-foreground">{t('healthNone')}</p>
+              <div className="flex flex-col items-center py-6 text-center">
+                <EmptyIllustration
+                  variant="super-admin-empty"
+                  className="mb-2 h-16 md:h-20"
+                />
+                <p className="text-muted-foreground">{t('healthNone')}</p>
+              </div>
             ) : (
               health.failed_social_posts.map((p) => (
                 <div
@@ -201,7 +208,13 @@ export function HealthTab({ health, loading, onOpenQueues }: HealthTabProps) {
           </CardHeader>
           <CardContent className="space-y-2 text-xs">
             {health.failed_automation_logs.length === 0 ? (
-              <p className="text-muted-foreground">{t('healthNone')}</p>
+              <div className="flex flex-col items-center py-6 text-center">
+                <EmptyIllustration
+                  variant="super-admin-empty"
+                  className="mb-2 h-16 md:h-20"
+                />
+                <p className="text-muted-foreground">{t('healthNone')}</p>
+              </div>
             ) : (
               health.failed_automation_logs.map((l) => (
                 <div

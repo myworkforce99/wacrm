@@ -1,5 +1,5 @@
 import { BarChart3 } from 'lucide-react';
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 import { useTranslations } from 'next-intl';
@@ -14,11 +14,13 @@ export function EmptyState({
   title,
   hint,
   icon: Icon = BarChart3,
+  illustration,
   className,
 }: {
   title?: string;
   hint?: string;
   icon?: ComponentType<{ className?: string }>;
+  illustration?: ReactNode;
   className?: string;
 }) {
   const t = useTranslations('Dashboard.emptyState');
@@ -31,9 +33,13 @@ export function EmptyState({
         className
       )}
     >
-      <div className="bg-muted text-muted-foreground flex h-10 w-10 items-center justify-center rounded-full">
-        <Icon className="h-5 w-5" />
-      </div>
+      {illustration ? (
+        <div className="shrink-0">{illustration}</div>
+      ) : (
+        <div className="bg-muted text-muted-foreground flex h-10 w-10 items-center justify-center rounded-full">
+          <Icon className="h-5 w-5" />
+        </div>
+      )}
       <p className="text-muted-foreground text-sm font-medium">
         {title || defaultTitle}
       </p>

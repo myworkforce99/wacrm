@@ -14,6 +14,7 @@ import {
 } from '@/lib/billing/entitlements';
 import { formatPlanPrice, isPlanTier } from '@/lib/billing/plans';
 import { usePlanCatalog } from '@/hooks/use-plan-catalog';
+import { SpotIllustration } from '@/components/visuals';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -219,6 +220,10 @@ export function BillingTab() {
   if (!isOwner) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
+        <SpotIllustration
+          variant="access-restricted"
+          className="mb-4 h-12 w-12 md:h-14 md:w-14"
+        />
         <h2 className="mb-2 text-xl font-semibold">
           {t('accessRestrictedTitle')}
         </h2>

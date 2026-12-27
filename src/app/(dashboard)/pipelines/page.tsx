@@ -29,6 +29,7 @@ import { PipelineAnalytics } from '@/components/pipelines/pipeline-analytics';
 import { DealTable } from '@/components/pipelines/deal-table';
 import { ScheduleVisitSheet } from '@/components/site-visits/schedule-visit-sheet';
 import { PageHeader } from '@/components/layout/page-header';
+import { EmptyIllustration } from '@/components/visuals';
 import { PullToRefresh } from '@/components/layout/pull-to-refresh';
 import { Button } from '@/components/ui/button';
 import {
@@ -971,9 +972,12 @@ export default function PipelinesPage() {
 
         {/* Board or Table based on selected filter and view mode */}
         {pipelines.length === 0 ? (
-          <div className="border-border flex flex-col items-center justify-center rounded-xl border border-dashed py-20">
-            <GitBranch className="text-muted-foreground size-12" />
-            <h3 className="text-foreground mt-4 text-lg font-medium">
+          <div className="border-border flex flex-col items-center justify-center rounded-xl border border-dashed py-14">
+            <EmptyIllustration
+              variant="pipelines-empty"
+              className="h-24 md:h-28"
+            />
+            <h3 className="text-foreground mt-3 text-lg font-medium">
               {t('noPipelinesYet')}
             </h3>
             <p className="text-muted-foreground mt-2 max-w-sm text-center text-sm">

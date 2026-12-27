@@ -31,6 +31,7 @@ import {
 import { useAuth } from '@/hooks/use-auth';
 import { formatCurrency, formatINR } from '@/lib/currency';
 import { useTranslations } from 'next-intl';
+import { CardBackdrop, type CardBackdropMotif } from '@/components/visuals';
 
 interface PipelineAnalyticsProps {
   stages: PipelineStage[];
@@ -145,6 +146,7 @@ export function PipelineAnalytics({
           isActive={activeFilter === 'open'}
           onClick={() => onFilterChange?.('open')}
           accent="hover:border-primary/50"
+          backdropMotif="open-deals"
         />
 
         {/* Average Deal Size */}
@@ -163,7 +165,9 @@ export function PipelineAnalytics({
 
         {/* Weighted Pipeline Value */}
         <MetricCard
-          icon={<TrendingUp className="size-4 text-purple-500" />}
+          icon={
+            <TrendingUp className="size-4 text-teal-600 dark:text-teal-400" />
+          }
           label={t('weightedValue')}
           value={
             defaultCurrency === 'INR'
@@ -172,7 +176,7 @@ export function PipelineAnalytics({
           }
           tooltip={t('weightedValueTooltip')}
           t={t}
-          accent="hover:border-purple-500/50"
+          accent="hover:border-teal-500/50"
         />
 
         {/* Won Closures */}
@@ -199,6 +203,7 @@ export function PipelineAnalytics({
           isActive={activeFilter === 'lost'}
           onClick={() => onFilterChange?.('lost')}
           accent="hover:border-amber-500/50"
+          backdropMotif="win-rate"
         />
       </div>
     </TooltipProvider>
@@ -215,6 +220,7 @@ function MetricCard({
   isActive,
   onClick,
   accent = '',
+  backdropMotif,
 }: {
   icon: React.ReactNode;
   label: string;
@@ -226,15 +232,19 @@ function MetricCard({
   isActive?: boolean;
   onClick?: () => void;
   accent?: string;
+  backdropMotif?: CardBackdropMotif;
 }) {
   return (
     <div
       onClick={onClick}
-      className={`border-border/80 bg-card/80 flex flex-col justify-between rounded-xl border p-3.5 shadow-xs transition-all ${
+      className={`border-border/80 bg-card/80 relative flex flex-col justify-between overflow-hidden rounded-xl border p-3.5 shadow-xs transition-all ${
         onClick ? 'cursor-pointer ' + accent : ''
       } ${isActive ? 'ring-primary/40 border-primary ring-2' : ''}`}
     >
-      <div className="text-muted-foreground flex items-center justify-between gap-1 text-[11px] font-medium tracking-wide uppercase">
+      {backdropMotif ? (
+        <CardBackdrop motif={backdropMotif} className="opacity-45" />
+      ) : null}
+      <div className="text-muted-foreground relative z-10 flex items-center justify-between gap-1 text-[11px] font-medium tracking-wide uppercase">
         <div className="flex items-center gap-1.5 truncate">
           {icon}
           <span className="truncate">{label}</span>

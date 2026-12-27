@@ -52,7 +52,7 @@ export function TemplatePicker({
   const getCategoryBadgeColor = (category: SocialPostTemplateCategory) => {
     switch (category) {
       case 'property_launch':
-        return 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20';
+        return 'bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-500/20';
       case 'site_visit':
         return 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20';
       case 'testimonial':

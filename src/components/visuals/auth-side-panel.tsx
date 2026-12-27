@@ -55,7 +55,7 @@ export function AuthSidePanel({
         aria-hidden={decorative ? true : undefined}
         width={640}
         height={900}
-        loading="lazy"
+        loading="eager"
         className="h-full w-full object-cover object-bottom [[data-mode='dark']_&]:hidden"
       />
       <Image
@@ -64,7 +64,7 @@ export function AuthSidePanel({
         aria-hidden={decorative ? true : undefined}
         width={640}
         height={900}
-        loading="lazy"
+        loading="eager"
         className="hidden h-full w-full object-cover object-bottom [[data-mode='dark']_&]:block"
       />
     </div>

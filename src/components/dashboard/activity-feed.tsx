@@ -2,18 +2,12 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import {
-  MessageSquare,
-  UserPlus,
-  Briefcase,
-  Radio,
-  Zap,
-  Inbox,
-} from 'lucide-react';
+import { MessageSquare, UserPlus, Briefcase, Radio, Zap } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { ActivityItem, ActivityKind } from '@/lib/dashboard/types';
 import { formatDate } from '@/lib/date';
 import { cn } from '@/lib/utils';
+import { EmptyIllustration } from '@/components/visuals';
 import { EmptyState } from './empty-state';
 import { Skeleton } from './skeleton';
 
@@ -78,7 +72,12 @@ export function ActivityFeed({ items, loading }: ActivityFeedProps) {
       ) : items.length === 0 ? (
         <div className="p-5">
           <EmptyState
-            icon={Inbox}
+            illustration={
+              <EmptyIllustration
+                variant="activity-empty"
+                className="h-20 md:h-24"
+              />
+            }
             title={t('noActivity')}
             hint={t('noActivityHint')}
           />

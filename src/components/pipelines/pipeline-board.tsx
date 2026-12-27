@@ -45,6 +45,7 @@ import {
   ChevronDown,
   Kanban,
 } from 'lucide-react';
+import { EmptyIllustration } from '@/components/visuals';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -646,8 +647,11 @@ export function PipelineBoard({
             </div>
 
             {activeStageDeals.length === 0 ? (
-              <div className="border-border text-muted-foreground flex flex-col items-center justify-center rounded-xl border-2 border-dashed py-12 text-center">
-                <Kanban className="text-muted-foreground/40 mb-2 size-8" />
+              <div className="border-border text-muted-foreground flex flex-col items-center justify-center rounded-xl border-2 border-dashed py-10 text-center">
+                <EmptyIllustration
+                  variant="kanban-stage-empty"
+                  className="mb-2 h-16 md:h-20"
+                />
                 <p className="text-foreground text-xs font-medium">
                   {t('dropDealHere')}
                 </p>

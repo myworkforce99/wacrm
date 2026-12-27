@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { EmptyIllustration } from '@/components/visuals';
 import { SocialPost } from '@/types';
 import { createClient } from '@/lib/supabase/client';
 import { PostStatusBadge } from './post-status-badge';
@@ -135,8 +136,11 @@ export function PostHistoryTable({
 
   if (posts.length === 0) {
     return (
-      <div className="border-border bg-card flex h-48 flex-col items-center justify-center rounded-xl border p-6 text-center">
-        <ImageIcon className="text-muted-foreground mb-2 size-8 opacity-40" />
+      <div className="border-border bg-card flex flex-col items-center justify-center rounded-xl border px-6 py-10 text-center">
+        <EmptyIllustration
+          variant="social-posts-empty"
+          className="mb-2 h-20 md:h-24"
+        />
         <p className="text-foreground text-sm font-medium">
           {t('page.noPostsYet')}
         </p>

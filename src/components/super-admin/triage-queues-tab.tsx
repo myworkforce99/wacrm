@@ -41,6 +41,7 @@ import {
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatDateTime } from '@/lib/date';
+import { EmptyIllustration } from '@/components/visuals';
 import type {
   CronJobName,
   CronRunResponse,
@@ -230,9 +231,15 @@ export function TriageQueuesTab({
 
               <TabsContent value="social_posts" className="mt-4 space-y-2">
                 {queues.social_posts.length === 0 ? (
-                  <p className="text-muted-foreground py-4 text-sm">
-                    {t('queueEmpty')}
-                  </p>
+                  <div className="flex flex-col items-center py-6 text-center">
+                    <EmptyIllustration
+                      variant="super-admin-empty"
+                      className="mb-2 h-16 md:h-20"
+                    />
+                    <p className="text-muted-foreground text-sm">
+                      {t('queueEmpty')}
+                    </p>
+                  </div>
                 ) : (
                   queues.social_posts.map((post) => (
                     <div

@@ -4,8 +4,9 @@ import * as Sentry from '@sentry/nextjs';
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { AlertTriangle, RotateCcw, Home } from 'lucide-react';
+import { RotateCcw, Home } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ErrorIllustration } from '@/components/visuals';
 
 export default function DashboardError({
   error,
@@ -23,8 +24,8 @@ export default function DashboardError({
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4 py-12">
       <div className="border-border bg-card w-full max-w-md rounded-2xl border p-6 text-center shadow-sm">
-        <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-red-500/10 text-red-600 dark:text-red-400">
-          <AlertTriangle className="size-6" />
+        <div className="mb-3 flex justify-center">
+          <ErrorIllustration variant="generic-error" className="h-24 md:h-28" />
         </div>
         <h2 className="text-foreground text-lg font-semibold">
           {t('boundaryTitle')}
