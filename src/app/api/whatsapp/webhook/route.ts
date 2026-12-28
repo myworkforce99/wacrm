@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { NextResponse, after } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption';
@@ -146,6 +147,13 @@ interface WhatsAppWebhookEntry {
   }>;
 }
 
+function safeTokenEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
+}
+
 // GET - Webhook verification
 export async function GET(request: Request) {
   try {
@@ -161,7 +169,27 @@ export async function GET(request: Request) {
       );
     }
 
-    // Fetch all whatsapp configs to check verify tokens
+    // Check platform/app-level verify tokens first so Multi-WABA Embedded
+    // Signup apps have one stable global token independent of tenant rows.
+    const { leadsVerifyToken } = await getPlatformMetaConfig();
+    const platformCandidates = [
+      process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN?.trim(),
+      process.env.META_WEBHOOK_VERIFY_TOKEN?.trim(),
+      leadsVerifyToken?.trim(),
+    ].filter((token): token is string => Boolean(token));
+
+    if (
+      platformCandidates.some((expected) =>
+        safeTokenEqual(verifyToken, expected)
+      )
+    ) {
+      return new Response(challenge, {
+        status: 200,
+        headers: { 'Content-Type': 'text/plain' },
+      });
+    }
+
+    // Fallback: fetch per-account whatsapp configs to check verify tokens
     const { data: configs, error: configError } = await supabaseAdmin()
       .from('whatsapp_config')
       .select('id, verify_token');
@@ -182,7 +210,7 @@ export async function GET(request: Request) {
     for (const config of configs) {
       if (!config.verify_token) continue;
       try {
-        if (decrypt(config.verify_token) === verifyToken) {
+        if (safeTokenEqual(decrypt(config.verify_token), verifyToken)) {
           matchedConfig = config;
           break;
         }
