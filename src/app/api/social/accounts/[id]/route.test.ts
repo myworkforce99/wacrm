@@ -45,7 +45,14 @@ describe('DELETE /api/social/accounts/[id]', () => {
 
     const updateMock = vi.fn().mockReturnValue({
       eq: vi.fn().mockReturnValue({
-        eq: vi.fn().mockResolvedValue({ error: null }),
+        eq: vi.fn().mockReturnValue({
+          select: vi.fn().mockReturnValue({
+            maybeSingle: vi.fn().mockResolvedValue({
+              data: { id: 'acc-123', platform: 'instagram' },
+              error: null,
+            }),
+          }),
+        }),
       }),
     });
 
@@ -61,5 +68,74 @@ describe('DELETE /api/social/accounts/[id]', () => {
     const json = await res.json();
     expect(json.success).toBe(true);
     expect(updateMock).toHaveBeenCalledWith({ is_active: false });
+  });
+
+  it('clears MetaLeadAds connected flag when disconnecting a Facebook page', async () => {
+    mocks.getCurrentAccount.mockResolvedValue({
+      role: 'admin',
+      accountId: 'acc-1',
+    });
+
+    const socialUpdateMock = vi.fn().mockReturnValue({
+      eq: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          select: vi.fn().mockReturnValue({
+            maybeSingle: vi.fn().mockResolvedValue({
+              data: { id: 'fb-1', platform: 'facebook' },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    });
+
+    const accountsUpdateEqMock = vi.fn().mockResolvedValue({ error: null });
+    const accountsUpdateMock = vi.fn().mockReturnValue({
+      eq: accountsUpdateEqMock,
+    });
+
+    mocks.supabase.from.mockImplementation((table: string) => {
+      if (table === 'social_accounts') {
+        return { update: socialUpdateMock };
+      }
+      if (table === 'accounts') {
+        return {
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              maybeSingle: vi.fn().mockResolvedValue({
+                data: {
+                  portal_connections: {
+                    MetaLeadAds: {
+                      connected: true,
+                      page_id: 'page-1',
+                      page_name: 'Business Onboard',
+                    },
+                  },
+                },
+                error: null,
+              }),
+            }),
+          }),
+          update: accountsUpdateMock,
+        };
+      }
+      return {};
+    });
+
+    const req = new NextRequest('http://localhost/api/social/accounts/fb-1');
+    const res = await DELETE(req, {
+      params: Promise.resolve({ id: 'fb-1' }),
+    });
+    expect(res.status).toBe(200);
+    expect(accountsUpdateMock).toHaveBeenCalledWith({
+      portal_connections: {
+        MetaLeadAds: {
+          connected: false,
+          page_id: 'page-1',
+          page_name: 'Business Onboard',
+        },
+      },
+    });
+    expect(accountsUpdateEqMock).toHaveBeenCalledWith('id', 'acc-1');
   });
 });

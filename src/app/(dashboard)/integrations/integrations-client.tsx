@@ -96,7 +96,21 @@ export function IntegrationsClient({
       );
       router.replace('/integrations');
     } else if (error) {
-      toast.error(t('ui.oauthFailed', { error }));
+      const knownOAuthErrors = new Set([
+        'no_page_found',
+        'token_exchange_failed',
+        'oauth_cancelled',
+        'invalid_state',
+        'leadgen_subscribe_failed',
+        'db_save_failed',
+        'forbidden',
+        'unexpected_error',
+      ]);
+      toast.error(
+        knownOAuthErrors.has(error)
+          ? t(`ui.oauthErrors.${error}`)
+          : t('ui.oauthFailed', { error })
+      );
       router.replace('/integrations');
     }
   }, [searchParams, router, t]);

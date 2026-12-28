@@ -289,6 +289,25 @@ describe('meta-api', () => {
       expect(res.error).toBe('Permissions error');
     });
 
+    it('tags Meta OAuth #190 errors with isAuthError=true', async () => {
+      global.fetch = vi.fn().mockResolvedValueOnce({
+        ok: false,
+        json: async () => ({
+          error: { code: 190, message: 'Invalid OAuth access token data.' },
+        }),
+      });
+
+      const res = await publishFacebookPost({
+        pageId: 'page_123',
+        accessToken: 'expired_token',
+        imageUrl: 'https://example.com/property.jpg',
+      });
+
+      expect(res.success).toBe(false);
+      expect(res.errorCode).toBe(190);
+      expect(res.isAuthError).toBe(true);
+    });
+
     it('handles network exceptions gracefully', async () => {
       global.fetch = vi
         .fn()

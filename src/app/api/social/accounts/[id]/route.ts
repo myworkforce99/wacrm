@@ -20,14 +20,42 @@ export async function DELETE(
     }
 
     const db = await createClient();
-    const { error } = await db
+    const { data: disconnected, error } = await db
       .from('social_accounts')
       .update({ is_active: false })
       .eq('id', id)
-      .eq('account_id', accountId);
+      .eq('account_id', accountId)
+      .select('id, platform')
+      .maybeSingle();
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    if (disconnected?.platform === 'facebook') {
+      const { data: acc } = await db
+        .from('accounts')
+        .select('portal_connections')
+        .eq('id', accountId)
+        .maybeSingle();
+      const portalConnections = (acc?.portal_connections ?? null) as Record<
+        string,
+        Record<string, unknown>
+      > | null;
+      if (portalConnections?.MetaLeadAds?.connected) {
+        await db
+          .from('accounts')
+          .update({
+            portal_connections: {
+              ...portalConnections,
+              MetaLeadAds: {
+                ...portalConnections.MetaLeadAds,
+                connected: false,
+              },
+            },
+          })
+          .eq('id', accountId);
+      }
     }
 
     await recordAuditLog({

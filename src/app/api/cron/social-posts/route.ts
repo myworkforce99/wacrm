@@ -186,11 +186,17 @@ export async function GET(request: Request) {
         .eq('id', row.id);
       published++;
     } else {
+      const isPermanentAuthFailure = result.isAuthError === true;
       await admin
         .from('social_posts')
         .update({
-          status: nextRetry >= MAX_ATTEMPTS ? 'failed' : 'scheduled',
-          failure_reason: result.error ?? 'Scheduled publish failed',
+          status:
+            isPermanentAuthFailure || nextRetry >= MAX_ATTEMPTS
+              ? 'failed'
+              : 'scheduled',
+          failure_reason: isPermanentAuthFailure
+            ? `Authorization expired or missing permissions — reconnect this account in Social Media (${result.error ?? 'Meta OAuth error'})`
+            : (result.error ?? 'Scheduled publish failed'),
         })
         .eq('id', row.id);
       failed++;

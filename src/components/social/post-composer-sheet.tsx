@@ -596,7 +596,9 @@ export function PostComposerSheet({
         }
         const supabase = createClient();
 
-        // Step 1: Create social_post row
+        // Step 1: Create social_post row as draft so pre-flight publish gates
+        // (paused platform, plan upgrade, network timeout) never leave it
+        // stranded in 'publishing'. /api/social/publish transitions it.
         const { data: newPost, error: insertErr } = await supabase
           .from('social_posts')
           .insert({
@@ -605,7 +607,7 @@ export function PostComposerSheet({
             caption: caption.trim() || null,
             media_url: uploaded.mediaUrl,
             media_storage_path: uploaded.mediaStoragePath,
-            status: 'publishing',
+            status: 'draft',
           })
           .select('id')
           .single();

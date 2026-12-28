@@ -23,6 +23,16 @@ export interface PublishImageResult {
   success: boolean;
   platform_post_id?: string;
   error?: string;
+  errorCode?: number;
+  isAuthError?: boolean;
+}
+
+function isMetaAuthErrorCode(code: number | undefined): boolean {
+  return (
+    code === 190 ||
+    code === 10 ||
+    (code !== undefined && code >= 200 && code <= 299)
+  );
 }
 
 const IG_POLL_INTERVAL_MS = 1500;
@@ -141,15 +151,18 @@ export async function publishInstagramPost(params: {
     });
     const containerData = (await containerRes.json()) as {
       id?: string;
-      error?: { message?: string; error_user_msg?: string };
+      error?: { code?: number; message?: string; error_user_msg?: string };
     };
     if (!containerRes.ok || !containerData.id) {
+      const errorCode = containerData.error?.code;
       return {
         success: false,
         error: formatMetaError(
           containerData.error,
           'Container creation failed'
         ),
+        errorCode,
+        isAuthError: isMetaAuthErrorCode(errorCode),
       };
     }
 
@@ -168,6 +181,7 @@ export async function publishInstagramPost(params: {
 
     // Step 3: Publish container (retrying brief Meta CDN propagation races)
     let lastError: string | undefined;
+    let lastErrorCode: number | undefined;
     for (let attempt = 0; attempt < IG_PUBLISH_MAX_ATTEMPTS; attempt++) {
       const publishRes = await fetch(
         `${GRAPH_BASE}/${params.igUserId}/media_publish`,
@@ -189,6 +203,7 @@ export async function publishInstagramPost(params: {
       }
 
       lastError = formatMetaError(publishData.error, 'Publish failed');
+      lastErrorCode = publishData.error?.code;
       if (
         attempt < IG_PUBLISH_MAX_ATTEMPTS - 1 &&
         isTransientIgPublishError(publishData.error)
@@ -212,6 +227,8 @@ export async function publishInstagramPost(params: {
     return {
       success: false,
       error: errorMessage,
+      errorCode: lastErrorCode,
+      isAuthError: isMetaAuthErrorCode(lastErrorCode),
     };
   } catch (err) {
     return {
@@ -251,13 +268,16 @@ export async function publishFacebookPost(params: {
     const data = (await res.json()) as {
       post_id?: string;
       id?: string;
-      error?: { message?: string; error_user_msg?: string };
+      error?: { code?: number; message?: string; error_user_msg?: string };
     };
     const postId = data.post_id ?? data.id;
     if (!res.ok || !postId) {
+      const errorCode = data.error?.code;
       return {
         success: false,
         error: formatMetaError(data.error, 'Publish failed'),
+        errorCode,
+        isAuthError: isMetaAuthErrorCode(errorCode),
       };
     }
     return { success: true, platform_post_id: postId };

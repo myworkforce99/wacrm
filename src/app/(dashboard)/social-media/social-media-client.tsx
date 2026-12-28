@@ -141,7 +141,22 @@ export function SocialMediaClient({
       );
       router.replace('/social-media');
     } else if (error) {
-      toast.error(t('accounts.oauthFailed', { error }));
+      const knownOAuthErrors = new Set([
+        'no_page_found',
+        'no_ig_account',
+        'token_exchange_failed',
+        'oauth_cancelled',
+        'invalid_state',
+        'leadgen_subscribe_failed',
+        'db_save_failed',
+        'forbidden',
+        'unexpected_error',
+      ]);
+      toast.error(
+        knownOAuthErrors.has(error)
+          ? t(`accounts.oauthErrors.${error}`)
+          : t('accounts.oauthFailed', { error })
+      );
       router.replace('/social-media');
     }
   }, [searchParams, router, t]);
