@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { PullToRefresh } from '@/components/layout/pull-to-refresh';
+import { EmptyIllustration, PageBanner } from '@/components/visuals';
 import { Skeleton } from '@/components/dashboard/skeleton';
 import { vibrate } from '@/lib/utils/vibrate';
 import {
@@ -181,7 +182,7 @@ export default function AutomationsPage() {
   if (error) {
     return (
       <div className="flex h-64 flex-col items-center justify-center gap-2">
-        <p className="text-sm text-red-400">{error}</p>
+        <p className="text-destructive text-sm">{error}</p>
         <Button variant="outline" onClick={() => void load()}>
           {t('retry')}
         </Button>
@@ -218,23 +219,24 @@ export default function AutomationsPage() {
   return (
     <PullToRefresh>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
+        <PageBanner
+          variant="automations-hub"
+          title={
             <h1 className="text-foreground text-2xl font-bold">{t('title')}</h1>
-            <p className="text-muted-foreground mt-1 text-sm">
-              {t('subtitle')}
-            </p>
-          </div>
-          <GatedButton
-            canAct={canCreate}
-            gateReason={t('gateCreate')}
-            onClick={() => router.push('/automations/new')}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1.5"
-          >
-            <Plus className="h-4 w-4" />
-            <span>{t('create')}</span>
-          </GatedButton>
-        </div>
+          }
+          description={t('subtitle')}
+          action={
+            <GatedButton
+              canAct={canCreate}
+              gateReason={t('gateCreate')}
+              onClick={() => router.push('/automations/new')}
+              className="bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1.5"
+            >
+              <Plus className="h-4 w-4" />
+              <span>{t('create')}</span>
+            </GatedButton>
+          }
+        />
 
         <div className="border-border bg-muted/40 text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-3.5 py-2.5 text-xs">
           <span className="text-foreground font-semibold">
@@ -290,10 +292,11 @@ export default function AutomationsPage() {
         )}
 
         {automations.length === 0 ? (
-          <div className="border-border bg-card/40 flex h-52 flex-col items-center justify-center rounded-xl border border-dashed p-6 text-center">
-            <div className="bg-primary/10 flex h-12 w-12 items-center justify-center rounded-xl">
-              <Zap className="text-primary h-6 w-6" />
-            </div>
+          <div className="border-border bg-card/40 flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-10 text-center">
+            <EmptyIllustration
+              variant="automations-empty"
+              className="h-24 md:h-28"
+            />
             <p className="text-foreground mt-3 text-sm font-medium">
               {t('emptyTitle')}
             </p>

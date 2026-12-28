@@ -486,10 +486,10 @@ export function EmbeddedWhatsAppConnect({
           <CardContent className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div className="min-w-0 flex-1 space-y-4">
               {connectError && (
-                <Alert className="border-red-700/50 bg-red-950/30">
+                <Alert className="border-destructive/30 bg-destructive/10">
                   <div className="flex items-start gap-2.5">
-                    <XCircle className="mt-0.5 size-4 shrink-0 text-red-400" />
-                    <div className="flex-1 text-xs text-red-200">
+                    <XCircle className="text-destructive mt-0.5 size-4 shrink-0" />
+                    <div className="text-destructive flex-1 text-xs">
                       {connectError}
                     </div>
                   </div>

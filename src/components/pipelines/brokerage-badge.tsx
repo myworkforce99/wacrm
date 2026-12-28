@@ -22,7 +22,7 @@ export function BrokerageBadge({
 
   return (
     <span
-      className={`inline-flex items-center rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-700 dark:bg-violet-900/30 dark:text-violet-300 ${className ?? ''}`}
+      className={`inline-flex items-center rounded-full bg-teal-100 px-2 py-0.5 text-xs font-medium text-teal-700 dark:bg-teal-900/30 dark:text-teal-300 ${className ?? ''}`}
       title={`Brokerage @ ${brokeragePct}%`}
     >
       {formatINR(brokerage)} brokerage

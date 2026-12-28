@@ -13,7 +13,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Radio, Plus, Loader2 } from 'lucide-react';
+import { Plus, Loader2 } from 'lucide-react';
+import { EmptyIllustration, PageBanner } from '@/components/visuals';
 import { useCan } from '@/hooks/use-can';
 import { GatedButton } from '@/components/ui/gated-button';
 import { getBroadcastStatus } from '@/lib/broadcast-status';
@@ -144,7 +145,7 @@ export default function BroadcastsPage() {
   if (error) {
     return (
       <div className="flex h-64 flex-col items-center justify-center gap-2">
-        <p className="text-sm text-red-400">{error}</p>
+        <p className="text-destructive text-sm">{error}</p>
         <Button variant="outline" onClick={() => window.location.reload()}>
           {t('retry')}
         </Button>
@@ -183,27 +184,31 @@ export default function BroadcastsPage() {
           </div>
         )}
 
-        <div className="flex items-center justify-between">
-          <div>
+        <PageBanner
+          variant="broadcasts-hub"
+          title={
             <h1 className="text-foreground text-2xl font-bold">{t('title')}</h1>
-            <p className="text-muted-foreground mt-1 text-sm">
-              {t('subtitle')}
-            </p>
-          </div>
-          <GatedButton
-            canAct={canCreate}
-            gateReason={t('gateCreateBroadcasts')}
-            onClick={() => router.push('/broadcasts/new')}
-            className="bg-primary text-primary-foreground hover:bg-primary/90"
-          >
-            <Plus className="h-4 w-4" />
-            {t('newBroadcast')}
-          </GatedButton>
-        </div>
+          }
+          description={t('subtitle')}
+          action={
+            <GatedButton
+              canAct={canCreate}
+              gateReason={t('gateCreateBroadcasts')}
+              onClick={() => router.push('/broadcasts/new')}
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
+            >
+              <Plus className="h-4 w-4" />
+              {t('newBroadcast')}
+            </GatedButton>
+          }
+        />
 
         {broadcasts.length === 0 ? (
-          <div className="border-border bg-card flex h-64 flex-col items-center justify-center rounded-xl border">
-            <Radio className="text-muted-foreground mb-3 h-10 w-10" />
+          <div className="border-border bg-card flex flex-col items-center justify-center rounded-xl border px-6 py-12 text-center">
+            <EmptyIllustration
+              variant="broadcasts-empty"
+              className="mb-2 h-24 md:h-28"
+            />
             <p className="text-foreground text-sm font-medium">
               {t('noBroadcastsYet')}
             </p>

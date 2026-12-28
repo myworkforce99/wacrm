@@ -9,7 +9,6 @@ import {
   Pencil,
   RefreshCw,
   BookOpen,
-  FileText,
   UploadCloud,
   CheckCircle2,
 } from 'lucide-react';
@@ -25,6 +24,7 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { useTranslations } from 'next-intl';
+import { EmptyIllustration } from '@/components/visuals';
 import { formatDate } from '@/lib/date';
 
 interface DocSummary {
@@ -351,7 +351,10 @@ export function AiKnowledgeCard({
             {/* Empty State */}
             {docs.length === 0 && editing === null && (
               <div className="text-muted-foreground border-border bg-muted/20 flex flex-col items-center justify-center rounded-xl border p-8 text-center text-sm">
-                <FileText className="text-muted-foreground/60 mb-2 size-8" />
+                <EmptyIllustration
+                  variant="ai-knowledge-empty"
+                  className="mb-2 h-20 md:h-24"
+                />
                 <p className="text-foreground font-medium">{t('noDocs')}</p>
                 <p className="text-muted-foreground mt-1 max-w-sm text-xs">
                   {t('emptyHint')}

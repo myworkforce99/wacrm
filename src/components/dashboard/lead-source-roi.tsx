@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { BarChart3, ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { SourceRoiRow } from '@/lib/dashboard/types';
 import { formatCurrencyShort, formatINR } from '@/lib/currency';
 import { SourceBadge } from '@/components/ui/source-badge';
+import { EmptyIllustration } from '@/components/visuals';
 import { Skeleton } from './skeleton';
 import { Button } from '@/components/ui/button';
 
@@ -52,9 +53,10 @@ export function LeadSourceRoi({
           <Skeleton className="h-56 w-full" />
         ) : rows.length === 0 ? (
           <div className="border-border bg-card/40 flex h-full min-h-40 flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-6 text-center">
-            <div className="bg-muted text-muted-foreground flex h-10 w-10 items-center justify-center rounded-full">
-              <BarChart3 className="h-5 w-5" />
-            </div>
+            <EmptyIllustration
+              variant="lead-source-empty"
+              className="h-20 md:h-24"
+            />
             <p className="text-muted-foreground text-sm font-medium">
               {t('emptyTitle')}
             </p>

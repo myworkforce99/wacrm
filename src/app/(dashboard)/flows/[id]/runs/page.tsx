@@ -20,6 +20,7 @@ import { format, formatDistanceToNow } from 'date-fns';
 import { useTranslations } from 'next-intl';
 
 import { Badge } from '@/components/ui/badge';
+import { EmptyIllustration } from '@/components/visuals';
 import { cn } from '@/lib/utils';
 
 /**
@@ -64,7 +65,8 @@ const STATUS_META: Record<
   { classes: string; icon: typeof Clock }
 > = {
   active: {
-    classes: 'border-emerald-600/40 bg-emerald-500/10 text-emerald-300',
+    classes:
+      'border-emerald-600/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
     icon: PlayCircle,
   },
   completed: {
@@ -72,7 +74,8 @@ const STATUS_META: Record<
     icon: CircleCheck,
   },
   handed_off: {
-    classes: 'border-amber-600/40 bg-amber-500/10 text-amber-300',
+    classes:
+      'border-amber-600/40 bg-amber-500/10 text-amber-700 dark:text-amber-300',
     icon: UserPlus,
   },
   timed_out: {
@@ -84,7 +87,7 @@ const STATUS_META: Record<
     icon: PauseCircle,
   },
   failed: {
-    classes: 'border-red-600/40 bg-red-500/10 text-red-300',
+    classes: 'border-red-600/40 bg-red-500/10 text-red-700 dark:text-red-300',
     icon: CircleAlert,
   },
 };
@@ -182,8 +185,12 @@ export default function FlowRunsPage() {
       <p className="text-muted-foreground mt-1 text-sm">{t('description')}</p>
 
       {runs.length === 0 ? (
-        <div className="border-border bg-card/50 text-muted-foreground mt-6 rounded-lg border border-dashed px-6 py-12 text-center text-sm">
-          {t('emptyState')}
+        <div className="border-border bg-card/50 text-muted-foreground mt-6 flex flex-col items-center justify-center rounded-lg border border-dashed px-6 py-10 text-center text-sm">
+          <EmptyIllustration
+            variant="runs-empty"
+            className="mb-2 h-20 md:h-24"
+          />
+          <p>{t('emptyState')}</p>
         </div>
       ) : (
         <div className="mt-6 flex flex-col gap-2">
@@ -315,15 +322,15 @@ function RunCard({
 }
 
 const EVENT_COLOR: Record<string, string> = {
-  started: 'text-emerald-300',
+  started: 'text-emerald-700 dark:text-emerald-300',
   node_entered: 'text-muted-foreground',
-  message_sent: 'text-sky-300',
+  message_sent: 'text-sky-700 dark:text-sky-300',
   reply_received: 'text-primary',
-  fallback_fired: 'text-amber-300',
-  handoff: 'text-amber-300',
+  fallback_fired: 'text-amber-700 dark:text-amber-300',
+  handoff: 'text-amber-700 dark:text-amber-300',
   timeout: 'text-muted-foreground',
-  error: 'text-red-300',
-  completed: 'text-emerald-300',
+  error: 'text-red-700 dark:text-red-300',
+  completed: 'text-emerald-700 dark:text-emerald-300',
 };
 
 const EVENT_LABEL_KEY: Record<string, string> = {

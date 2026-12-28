@@ -26,6 +26,7 @@ import {
   type MediaHeaderKind,
 } from '@/lib/whatsapp/media-header-types';
 import { useAuth } from '@/hooks/use-auth';
+import { EmptyIllustration } from '@/components/visuals';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -71,9 +72,11 @@ const HEADER_FORMATS: HeaderFormat[] = [
 ];
 
 const categoryColors: Record<string, string> = {
-  Marketing: 'bg-purple-600/20 text-purple-400 border-purple-600/30',
-  Utility: 'bg-blue-600/20 text-blue-400 border-blue-600/30',
-  Authentication: 'bg-amber-600/20 text-amber-400 border-amber-600/30',
+  Marketing:
+    'bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30',
+  Utility: 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30',
+  Authentication:
+    'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
 };
 
 interface TemplateFormData {
@@ -617,7 +620,11 @@ export function TemplateManager() {
 
       {templates.length === 0 ? (
         <Card>
-          <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">
+          <CardContent className="flex flex-col items-center justify-center gap-3 py-10 text-center">
+            <EmptyIllustration
+              variant="templates-empty"
+              className="h-20 md:h-24"
+            />
             <div>
               <p className="text-muted-foreground text-sm">
                 {t('noTemplates')}
@@ -685,10 +692,10 @@ export function TemplateManager() {
                         <span
                           className={`text-[10px] font-medium uppercase ${
                             template.quality_score === 'GREEN'
-                              ? 'text-emerald-400'
+                              ? 'text-emerald-600 dark:text-emerald-400'
                               : template.quality_score === 'YELLOW'
-                                ? 'text-yellow-400'
-                                : 'text-red-400'
+                                ? 'text-amber-600 dark:text-yellow-400'
+                                : 'text-red-600 dark:text-red-400'
                           }`}
                           title={t('qualityScoreTitle')}
                         >
@@ -706,7 +713,7 @@ export function TemplateManager() {
                     )}
                     {(template.rejection_reason ||
                       template.submission_error) && (
-                      <div className="flex items-start gap-1.5 rounded border border-red-900/40 bg-red-950/20 px-2 py-1.5 text-xs text-red-400">
+                      <div className="border-destructive/30 bg-destructive/10 text-destructive flex items-start gap-1.5 rounded border px-2 py-1.5 text-xs">
                         <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
                         <span>
                           {template.rejection_reason ||

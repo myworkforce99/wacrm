@@ -1,8 +1,8 @@
 'use client';
 
-import { GitBranch } from 'lucide-react';
 import type { PipelineDonutData } from '@/lib/dashboard/types';
 import { formatCurrencyShort, formatINR } from '@/lib/currency';
+import { EmptyIllustration } from '@/components/visuals';
 import { EmptyState } from './empty-state';
 import { Skeleton } from './skeleton';
 
@@ -31,7 +31,12 @@ export function PipelineDonut({ data, loading, currency }: PipelineDonutProps) {
           <Skeleton className="h-56 w-full" />
         ) : data.stages.length === 0 ? (
           <EmptyState
-            icon={GitBranch}
+            illustration={
+              <EmptyIllustration
+                variant="pipelines-empty"
+                className="h-20 md:h-24"
+              />
+            }
             title={t('noOpenDeals')}
             hint={t('noOpenDealsHint')}
           />

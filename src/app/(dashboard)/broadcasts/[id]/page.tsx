@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Broadcast, BroadcastRecipient, RecipientStatus } from '@/types';
+import { EmptyIllustration } from '@/components/visuals';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -313,7 +314,7 @@ export default function BroadcastDetailPage() {
   if (error || !broadcast) {
     return (
       <div className="flex h-64 flex-col items-center justify-center gap-2">
-        <p className="text-sm text-red-400">{error ?? t('notFound')}</p>
+        <p className="text-destructive text-sm">{error ?? t('notFound')}</p>
         <Button variant="outline" onClick={() => router.push('/broadcasts')}>
           {t('backToBroadcasts')}
         </Button>
@@ -344,12 +345,12 @@ export default function BroadcastDetailPage() {
     {
       label: t('stats.read'),
       value: broadcast.read_count,
-      color: 'bg-blue-500',
+      color: 'bg-sky-500',
     },
     {
       label: t('stats.replied'),
       value: broadcast.replied_count,
-      color: 'bg-indigo-500',
+      color: 'bg-emerald-500',
     },
   ];
 
@@ -505,28 +506,28 @@ export default function BroadcastDetailPage() {
           value={broadcast.delivered_count}
           total={broadcast.total_recipients}
           icon={<CheckCheck className="h-4 w-4" />}
-          color="bg-teal-500/10 text-teal-400"
+          color="bg-teal-500/10 text-teal-600 dark:text-teal-400"
         />
         <StatCard
           label={t('stats.read')}
           value={broadcast.read_count}
           total={broadcast.total_recipients}
           icon={<Eye className="h-4 w-4" />}
-          color="bg-blue-500/10 text-blue-400"
+          color="bg-sky-500/10 text-sky-600 dark:text-sky-400"
         />
         <StatCard
           label={t('stats.replied')}
           value={broadcast.replied_count}
           total={broadcast.total_recipients}
           icon={<MessageCircle className="h-4 w-4" />}
-          color="bg-indigo-500/10 text-indigo-400"
+          color="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
         />
         <StatCard
           label={t('stats.failed')}
           value={broadcast.failed_count}
           total={broadcast.total_recipients}
           icon={<AlertCircle className="h-4 w-4" />}
-          color="bg-red-500/10 text-red-400"
+          color="bg-red-500/10 text-red-600 dark:text-red-400"
         />
       </div>
 
@@ -601,7 +602,11 @@ export default function BroadcastDetailPage() {
         </div>
 
         {filteredRecipients.length === 0 ? (
-          <div className="flex h-32 items-center justify-center">
+          <div className="flex flex-col items-center justify-center py-8 text-center">
+            <EmptyIllustration
+              variant="recipients-empty"
+              className="mb-2 h-20 md:h-24"
+            />
             <p className="text-muted-foreground text-sm">
               {recipients.length === 0
                 ? t('noRecipients')
@@ -673,7 +678,7 @@ export default function BroadcastDetailPage() {
                           ? formatDateTime(recipient.read_at, 'numeric', '-')
                           : '-'}
                       </TableCell>
-                      <TableCell className="max-w-xs truncate text-xs text-red-400">
+                      <TableCell className="text-destructive max-w-xs truncate text-xs">
                         {recipient.error_message ?? '-'}
                       </TableCell>
                     </TableRow>

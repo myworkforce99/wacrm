@@ -8,6 +8,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
 import { canEditSettings } from '@/lib/auth/roles';
 import { Loader2 } from 'lucide-react';
+import { SpotIllustration } from '@/components/visuals';
 import { SettingsRail } from '@/components/settings/settings-rail';
 import { SettingsOverview } from '@/components/settings/settings-overview';
 import { ProfileForm } from '@/components/settings/profile-form';
@@ -116,6 +117,10 @@ function SettingsPageInner() {
   if (!profileLoading && !canManageWorkspaceSettings && restrictedForUser) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
+        <SpotIllustration
+          variant="access-restricted"
+          className="mb-4 h-12 w-12 md:h-14 md:w-14"
+        />
         <h2 className="mb-2 text-xl font-semibold">
           {t('accessRestrictedTitle')}
         </h2>

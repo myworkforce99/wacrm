@@ -58,253 +58,237 @@ export function PropertyPlaceholder({
     >
       <g
         id="blueprint-grid"
-        stroke="var(--border)"
-        strokeOpacity="0.45"
+        stroke="var(--primary)"
+        strokeOpacity="0.12"
         strokeWidth="1"
       >
-        <path d="M 30 0 V 170 M 90 0 V 170 M 150 0 V 170 M 210 0 V 170 M 270 0 V 170 M 330 0 V 170" />
-        <path d="M 0 34 H 360 M 0 85 H 360 M 0 136 H 360" />
+        <path d="M56 36h248M56 74h248M56 112h248M100 32v116M180 32v116M260 32v116" />
       </g>
 
       {kind === 'apartment' && (
         <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <circle
-            cx="180"
-            cy="96"
-            r="56"
-            fill="var(--primary)"
-            fillOpacity="0.08"
-          />
-          <path d="M 74 148 H 286" stroke="var(--border)" />
+          <circle cx="180" cy="96" r="58" fill="var(--primary-soft)" />
+          <path d="M52 148h256" stroke="var(--border)" />
           <rect
-            x="108"
-            y="64"
-            width="48"
-            height="84"
+            x="98"
+            y="72"
+            width="46"
+            height="76"
             rx="8"
             fill="var(--card)"
             stroke="var(--border)"
           />
           <path
-            d="M 120 82 H 144 M 120 98 H 144 M 120 114 H 144"
-            stroke="currentColor"
-            strokeOpacity="0.25"
+            d="M110 90h22M110 106h22M110 122h22"
+            stroke="var(--supporting)"
+            strokeOpacity="0.65"
           />
           <rect
-            x="148"
+            x="144"
             y="34"
-            width="66"
+            width="72"
             height="114"
             rx="10"
             fill="var(--card)"
+            stroke="var(--primary)"
+          />
+          <rect
+            x="144"
+            y="34"
+            width="72"
+            height="114"
+            rx="10"
+            fill="var(--primary-soft)"
+          />
+          <path d="M158 34V24h44v10" stroke="var(--primary)" />
+          <path
+            d="M160 56h40M160 74h40M160 92h40M160 110h40"
             stroke="var(--primary)"
             strokeOpacity="0.7"
           />
           <rect
-            x="148"
-            y="34"
-            width="66"
-            height="114"
-            rx="10"
-            fill="var(--primary)"
-            fillOpacity="0.08"
-          />
-          <path
-            d="M 164 56 H 198 M 164 74 H 198 M 164 92 H 198 M 164 110 H 198"
-            stroke="var(--primary)"
-            strokeOpacity="0.6"
-          />
-          <rect
-            x="171"
+            x="168"
             y="124"
-            width="20"
+            width="24"
             height="24"
             rx="4"
-            fill="var(--primary)"
-            fillOpacity="0.16"
+            fill="var(--primary-soft-2)"
             stroke="var(--primary)"
           />
           <rect
-            x="208"
-            y="78"
-            width="44"
-            height="70"
+            x="216"
+            y="84"
+            width="46"
+            height="64"
             rx="8"
             fill="var(--card)"
             stroke="var(--border)"
           />
           <path
-            d="M 220 96 H 240 M 220 112 H 240"
-            stroke="currentColor"
-            strokeOpacity="0.25"
+            d="M228 102h22M228 118h22"
+            stroke="var(--supporting)"
+            strokeOpacity="0.65"
+          />
+          <circle
+            cx="248"
+            cy="52"
+            r="10"
+            fill="var(--accent-amber-soft-2)"
+            stroke="var(--accent-amber)"
           />
         </g>
       )}
 
       {kind === 'penthouse' && (
         <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <circle
-            cx="180"
-            cy="96"
-            r="56"
-            fill="var(--primary)"
-            fillOpacity="0.08"
-          />
-          <path d="M 74 148 H 286" stroke="var(--border)" />
+          <circle cx="180" cy="96" r="58" fill="var(--primary-soft)" />
+          <path d="M52 148h256" stroke="var(--border)" />
           <rect
-            x="108"
-            y="68"
-            width="144"
-            height="80"
+            x="96"
+            y="80"
+            width="168"
+            height="68"
             rx="10"
             fill="var(--card)"
-            stroke="var(--border)"
+            stroke="var(--primary)"
           />
           <rect
-            x="132"
-            y="32"
-            width="96"
+            x="124"
+            y="44"
+            width="112"
             height="36"
             rx="8"
-            fill="var(--card)"
-            stroke="var(--primary)"
-            strokeOpacity="0.75"
+            fill="var(--supporting-soft)"
+            stroke="var(--supporting)"
           />
-          <rect
-            x="132"
-            y="32"
-            width="96"
-            height="36"
-            rx="8"
-            fill="var(--primary)"
-            fillOpacity="0.1"
-          />
-          <path d="M 102 68 H 258 M 126 32 H 234" stroke="var(--primary)" />
-          <rect
-            x="148"
-            y="42"
-            width="64"
-            height="18"
-            rx="4"
-            fill="var(--card)"
-            stroke="var(--primary)"
-            strokeOpacity="0.55"
-          />
+          <path d="M110 44h140" stroke="var(--supporting)" />
           <path
-            d="M 126 92 H 168 M 192 92 H 234 M 126 112 H 168 M 192 112 H 234"
-            stroke="currentColor"
-            strokeOpacity="0.25"
+            d="M150 44v36M180 44v36M210 44v36"
+            stroke="var(--supporting)"
+            strokeOpacity="0.6"
+          />
+          <rect
+            x="118"
+            y="98"
+            width="50"
+            height="24"
+            rx="4"
+            fill="var(--primary-soft)"
+            stroke="var(--primary)"
+          />
+          <rect
+            x="192"
+            y="98"
+            width="50"
+            height="24"
+            rx="4"
+            fill="var(--primary-soft)"
+            stroke="var(--primary)"
           />
           <circle
-            cx="242"
-            cy="48"
-            r="8"
-            fill="var(--primary)"
-            fillOpacity="0.18"
-            stroke="var(--primary)"
-            strokeOpacity="0.6"
+            cx="108"
+            cy="68"
+            r="7"
+            fill="var(--supporting-soft-2)"
+            stroke="var(--supporting)"
+          />
+          <circle
+            cx="252"
+            cy="68"
+            r="7"
+            fill="var(--supporting-soft-2)"
+            stroke="var(--supporting)"
           />
         </g>
       )}
 
       {kind === 'villa' && (
         <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <circle
-            cx="180"
-            cy="96"
-            r="56"
-            fill="var(--primary)"
-            fillOpacity="0.08"
-          />
-          <path d="M 68 148 H 292" stroke="var(--border)" />
+          <circle cx="180" cy="96" r="58" fill="var(--supporting-soft)" />
+          <path d="M52 148h256" stroke="var(--border)" />
           <rect
-            x="106"
-            y="76"
-            width="148"
-            height="72"
+            x="104"
+            y="82"
+            width="152"
+            height="66"
             rx="10"
             fill="var(--card)"
-            stroke="var(--border)"
-          />
-          <path
-            d="M 96 78 L 154 42 L 212 78"
-            fill="var(--card)"
             stroke="var(--primary)"
           />
           <path
-            d="M 96 78 L 154 42 L 212 78 Z"
-            fill="var(--primary)"
-            fillOpacity="0.12"
+            d="M92 84l88-46 88 46H92Z"
+            fill="var(--primary-soft-2)"
+            stroke="var(--primary)"
+          />
+          <path
+            d="M162 148v-32a18 18 0 0 1 36 0v32h-36Z"
+            fill="var(--supporting-soft-2)"
+            stroke="var(--supporting)"
           />
           <rect
-            x="136"
+            x="120"
             y="102"
-            width="36"
-            height="46"
-            rx="6"
-            fill="var(--primary)"
-            fillOpacity="0.14"
+            width="28"
+            height="24"
+            rx="4"
+            fill="var(--primary-soft)"
             stroke="var(--primary)"
           />
           <rect
-            x="196"
-            y="96"
-            width="38"
-            height="28"
-            rx="6"
-            fill="var(--muted)"
-            stroke="var(--border)"
+            x="212"
+            y="102"
+            width="28"
+            height="24"
+            rx="4"
+            fill="var(--primary-soft)"
+            stroke="var(--primary)"
           />
           <circle
-            cx="268"
+            cx="78"
             cy="120"
-            r="14"
-            fill="var(--primary)"
-            fillOpacity="0.14"
-            stroke="var(--border)"
+            r="13"
+            fill="var(--supporting-soft-2)"
+            stroke="var(--supporting)"
           />
-          <path d="M 268 124 V 148" stroke="var(--border)" />
+          <path d="M78 133v15" stroke="var(--supporting)" />
+          <circle
+            cx="282"
+            cy="124"
+            r="10"
+            fill="var(--supporting-soft-2)"
+            stroke="var(--supporting)"
+          />
+          <path d="M282 134v14" stroke="var(--supporting)" />
         </g>
       )}
 
       {kind === 'plot' && (
         <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <circle
-            cx="180"
-            cy="96"
-            r="56"
-            fill="var(--primary)"
-            fillOpacity="0.08"
+          <circle cx="180" cy="96" r="58" fill="var(--supporting-soft)" />
+          <path
+            d="M84 142l42-48h108l42 48H84Z"
+            fill="var(--supporting-soft)"
+            stroke="var(--supporting)"
           />
           <path
-            d="M 92 136 L 136 86 H 244 L 268 136 H 92 Z"
-            fill="var(--card)"
-            stroke="var(--border)"
-          />
-          <path
-            d="M 92 136 L 136 86 H 244 L 268 136 H 92 Z"
-            fill="var(--primary)"
-            fillOpacity="0.08"
-          />
-          <path
-            d="M 114 111 H 256 M 180 86 V 136"
-            stroke="var(--border)"
+            d="M105 118h150M156 94l-12 48M204 94l12 48"
+            stroke="var(--supporting)"
+            strokeOpacity="0.45"
             strokeDasharray="4 4"
           />
+          <circle cx="126" cy="94" r="4" fill="var(--supporting)" />
+          <circle cx="234" cy="94" r="4" fill="var(--supporting)" />
+          <circle cx="84" cy="142" r="4" fill="var(--supporting)" />
+          <circle cx="276" cy="142" r="4" fill="var(--supporting)" />
           <path
-            d="M 180 40 C 165 40 153 52 153 67 C 153 88 180 112 180 112 C 180 112 207 88 207 67 C 207 52 195 40 180 40 Z"
-            fill="var(--card)"
-          />
-          <path
-            d="M 180 40 C 165 40 153 52 153 67 C 153 88 180 112 180 112 C 180 112 207 88 207 67 C 207 52 195 40 180 40 Z"
-            fill="var(--primary)"
-            fillOpacity="0.16"
+            d="M180 34c-15.5 0-28 12.5-28 28 0 21 28 48 28 48s28-27 28-48c0-15.5-12.5-28-28-28Z"
+            fill="var(--primary-soft-2)"
             stroke="var(--primary)"
           />
           <circle
             cx="180"
-            cy="67"
-            r="8"
+            cy="62"
+            r="9"
             fill="var(--card)"
             stroke="var(--primary)"
           />

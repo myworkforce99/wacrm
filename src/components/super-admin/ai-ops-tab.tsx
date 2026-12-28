@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { BarChart } from '@/components/tremor/bar-chart';
+import { EmptyIllustration } from '@/components/visuals';
 import type {
   AiUsageResponse,
   PlatformConfigView,
@@ -164,9 +165,15 @@ export function AiOpsTab({
           </CardHeader>
           <CardContent>
             {aiUsage.by_model.length === 0 ? (
-              <p className="text-muted-foreground py-8 text-center text-sm">
-                {t('noAiUsage')}
-              </p>
+              <div className="flex flex-col items-center py-6 text-center">
+                <EmptyIllustration
+                  variant="super-admin-empty"
+                  className="mb-2 h-16 md:h-20"
+                />
+                <p className="text-muted-foreground text-sm">
+                  {t('noAiUsage')}
+                </p>
+              </div>
             ) : (
               <div className="space-y-4">
                 <BarChart
@@ -208,9 +215,15 @@ export function AiOpsTab({
           </CardHeader>
           <CardContent>
             {aiUsage.by_mode.length === 0 ? (
-              <p className="text-muted-foreground py-8 text-center text-sm">
-                {t('noAiUsage')}
-              </p>
+              <div className="flex flex-col items-center py-6 text-center">
+                <EmptyIllustration
+                  variant="super-admin-empty"
+                  className="mb-2 h-16 md:h-20"
+                />
+                <p className="text-muted-foreground text-sm">
+                  {t('noAiUsage')}
+                </p>
+              </div>
             ) : (
               <div className="space-y-4">
                 <BarChart

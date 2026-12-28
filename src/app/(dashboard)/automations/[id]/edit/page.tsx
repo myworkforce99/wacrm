@@ -53,7 +53,7 @@ export default function EditAutomationPage({
   if (error) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3">
-        <p className="text-sm text-red-400">{error}</p>
+        <p className="text-destructive text-sm">{error}</p>
         <button
           onClick={() => router.push('/automations')}
           className="text-primary hover:text-primary/80 text-sm"

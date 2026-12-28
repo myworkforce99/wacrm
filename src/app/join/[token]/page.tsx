@@ -27,14 +27,8 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
-import {
-  AlertTriangle,
-  CheckCircle,
-  Loader2,
-  MailX,
-  ShieldCheck,
-  UsersRound,
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle, Loader2, ShieldCheck } from 'lucide-react';
+import { EmptyIllustration, ErrorIllustration } from '@/components/visuals';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -227,9 +221,10 @@ export default function JoinPage() {
     return (
       <Card className="border-border bg-card w-full max-w-md">
         <CardHeader className="items-center text-center">
-          <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-red-500/10">
-            <MailX className="h-6 w-6 text-red-400" />
-          </div>
+          <ErrorIllustration
+            variant="invite-invalid"
+            className="mb-2 h-24 md:h-28"
+          />
           <CardTitle className="text-foreground text-xl">
             {t(`fail.${failKey}Title`)}
           </CardTitle>
@@ -287,9 +282,10 @@ export default function JoinPage() {
   // ----- Peek OK -----
   const inviteHeader = (
     <CardHeader className="items-center text-center">
-      <div className="bg-primary/10 mb-2 flex h-12 w-12 items-center justify-center rounded-xl">
-        <UsersRound className="text-primary h-6 w-6" />
-      </div>
+      <EmptyIllustration
+        variant="invite-pending"
+        className="mb-2 h-24 md:h-28"
+      />
       <CardTitle className="text-foreground text-xl">
         {t.rich('invitedTo', {
           name: peek.account_name,

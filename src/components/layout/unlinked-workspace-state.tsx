@@ -4,7 +4,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { AlertTriangle, LogOut, ShieldCheck } from 'lucide-react';
+import { LogOut, ShieldCheck } from 'lucide-react';
+import { SpotIllustration } from '@/components/visuals';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import {
@@ -41,9 +42,10 @@ export function UnlinkedWorkspaceState({
     <div className="flex min-h-[60vh] items-center justify-center px-4 py-12">
       <Card className="border-border bg-card w-full max-w-md">
         <CardHeader className="items-center text-center">
-          <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500">
-            <AlertTriangle className="h-6 w-6" />
-          </div>
+          <SpotIllustration
+            variant="workspace-unlinked"
+            className="mb-2 h-12 w-12 md:h-14 md:w-14"
+          />
           <CardTitle className="text-foreground text-xl">
             {t('title')}
           </CardTitle>
@@ -53,19 +55,24 @@ export function UnlinkedWorkspaceState({
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {isSuperAdmin ? (
-            <Link href="/super-admin" className="w-full">
-              <Button className="w-full gap-2">
-                <ShieldCheck className="h-4 w-4" />
-                {t('openSuperAdmin')}
-              </Button>
-            </Link>
+            <Button
+              nativeButton={false}
+              render={<Link href="/super-admin" />}
+              className="w-full gap-2"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              {t('openSuperAdmin')}
+            </Button>
           ) : null}
           {showDashboardLink ? (
-            <Link href="/dashboard" className="w-full">
-              <Button variant="outline" className="w-full">
-                {t('backToDashboard')}
-              </Button>
-            </Link>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href="/dashboard" />}
+              className="w-full"
+            >
+              {t('backToDashboard')}
+            </Button>
           ) : null}
           <Button
             type="button"

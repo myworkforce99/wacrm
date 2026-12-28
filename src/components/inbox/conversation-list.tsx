@@ -27,6 +27,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import { EmptyIllustration } from '@/components/visuals';
 import { SlaBadge } from '@/components/ui/sla-badge';
 
 interface ConversationListProps {
@@ -786,7 +787,11 @@ export function ConversationList({
             <div className="border-primary h-5 w-5 animate-spin rounded-full border-2 border-t-transparent" />
           </div>
         ) : filtered.length === 0 ? (
-          <div className="px-4 py-12 text-center">
+          <div className="flex flex-col items-center justify-center px-4 py-10 text-center">
+            <EmptyIllustration
+              variant="inbox-empty"
+              className="mb-2 h-16 md:h-20"
+            />
             <p className="text-muted-foreground text-sm">
               {t('noConversations')}
             </p>

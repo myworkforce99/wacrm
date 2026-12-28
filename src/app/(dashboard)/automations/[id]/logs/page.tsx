@@ -19,6 +19,7 @@ import type {
   AutomationLogStepResult,
 } from '@/types';
 import { Button } from '@/components/ui/button';
+import { EmptyIllustration } from '@/components/visuals';
 import { cn } from '@/lib/utils';
 import { formatRelative } from '@/lib/automations/trigger-meta';
 
@@ -64,7 +65,7 @@ export default function AutomationLogsPage({
   if (error) {
     return (
       <div className="flex h-64 flex-col items-center justify-center gap-3">
-        <p className="text-sm text-red-400">{error}</p>
+        <p className="text-destructive text-sm">{error}</p>
         <Button variant="outline" onClick={() => router.push('/automations')}>
           {t('back')}
         </Button>
@@ -100,7 +101,11 @@ export default function AutomationLogsPage({
       </div>
 
       {logs.length === 0 ? (
-        <div className="border-border bg-card/40 flex h-48 flex-col items-center justify-center rounded-xl border border-dashed">
+        <div className="border-border bg-card/40 flex flex-col items-center justify-center rounded-xl border border-dashed py-10 text-center">
+          <EmptyIllustration
+            variant="logs-empty"
+            className="mb-2 h-20 md:h-24"
+          />
           <p className="text-foreground text-sm">{t('emptyTitle')}</p>
           <p className="text-muted-foreground mt-1 text-xs">{t('emptyDesc')}</p>
         </div>
@@ -146,7 +151,7 @@ export default function AutomationLogsPage({
                 {isOpen && (
                   <div className="border-border border-t px-4 py-3">
                     {log.error_message && (
-                      <p className="mb-3 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+                      <p className="border-destructive/30 bg-destructive/10 text-destructive mb-3 rounded-md border px-3 py-2 text-xs">
                         {log.error_message}
                       </p>
                     )}
@@ -182,8 +187,8 @@ function StatusBadge({
     status === 'success'
       ? 'border-primary/30 bg-primary/10 text-primary'
       : status === 'partial'
-        ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
-        : 'border-red-500/30 bg-red-500/10 text-red-300';
+        ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+        : 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300';
   return (
     <span
       className={cn(
@@ -203,7 +208,9 @@ function StepRow({ result }: { result: AutomationLogStepResult }) {
       <span
         className={cn(
           'mt-0.5 flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full',
-          ok ? 'bg-primary/20 text-primary' : 'bg-red-500/20 text-red-400'
+          ok
+            ? 'bg-primary/20 text-primary'
+            : 'bg-red-500/20 text-red-600 dark:text-red-400'
         )}
         aria-hidden
       >

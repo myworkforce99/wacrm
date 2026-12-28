@@ -6,8 +6,8 @@ const STATUS_CONFIG: Record<string, { bg: string; text: string }> = {
     text: 'text-blue-700 dark:text-blue-300',
   },
   Contacted: {
-    bg: 'bg-purple-100 dark:bg-purple-950/60',
-    text: 'text-purple-700 dark:text-purple-300',
+    bg: 'bg-sky-100 dark:bg-sky-950/60',
+    text: 'text-sky-700 dark:text-sky-300',
   },
   'Site Visit': {
     bg: 'bg-teal-100 dark:bg-teal-950/60',

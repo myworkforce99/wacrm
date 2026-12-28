@@ -19,7 +19,7 @@ import { parsePropertiesSearchParam } from '@/lib/navigation/deep-links';
 import { createClient } from '@/lib/supabase/client';
 import { useTranslations } from 'next-intl';
 import { useCan } from '@/hooks/use-can';
-import { PropertyPlaceholder } from '@/components/visuals';
+import { EmptyIllustration, PropertyPlaceholder } from '@/components/visuals';
 import { useAuth } from '@/hooks/use-auth';
 import { canManageMembers } from '@/lib/auth/roles';
 import { formatINR } from '@/lib/currency';
@@ -714,10 +714,11 @@ function PropertiesPageInner() {
             </Button>
           </div>
         ) : filteredProperties.length === 0 ? (
-          <div className="border-border flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed px-4 py-16 text-center">
-            <div className="bg-muted flex size-12 items-center justify-center rounded-full">
-              <Building className="text-muted-foreground size-6" />
-            </div>
+          <div className="border-border flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed px-4 py-12 text-center">
+            <EmptyIllustration
+              variant="properties-empty"
+              className="h-24 md:h-28"
+            />
             <div>
               <p className="text-foreground font-semibold">
                 {t('noProperties')}

@@ -4,14 +4,17 @@ import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { MessageTemplate } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Loader2, FileText, ArrowRight, Search } from 'lucide-react';
+import { Loader2, ArrowRight, Search } from 'lucide-react';
+import { EmptyIllustration } from '@/components/visuals';
 import { Input } from '@/components/ui/input';
 import { useTranslations } from 'next-intl';
 
 const categoryColors: Record<string, string> = {
-  Marketing: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
-  Utility: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-  Authentication: 'bg-orange-500/10 text-orange-400 border-orange-500/20',
+  Marketing:
+    'bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-500/20',
+  Utility: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20',
+  Authentication:
+    'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
 };
 
 interface Step1Props {
@@ -98,7 +101,7 @@ export function Step1ChooseTemplate({
   if (error) {
     return (
       <div className="flex h-64 flex-col items-center justify-center gap-2">
-        <p className="text-sm text-red-400">{error}</p>
+        <p className="text-destructive text-sm">{error}</p>
       </div>
     );
   }
@@ -143,8 +146,11 @@ export function Step1ChooseTemplate({
       </div>
 
       {templates.length === 0 ? (
-        <div className="border-border bg-card/50 flex h-48 flex-col items-center justify-center rounded-xl border">
-          <FileText className="text-muted-foreground mb-2 h-8 w-8" />
+        <div className="border-border bg-card/50 flex flex-col items-center justify-center rounded-xl border py-8 text-center">
+          <EmptyIllustration
+            variant="templates-empty"
+            className="mb-2 h-20 md:h-24"
+          />
           <p className="text-muted-foreground text-sm">
             {t('chooseTemplate.noTemplates')}
           </p>

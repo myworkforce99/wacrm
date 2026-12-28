@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
+import { EmptyIllustration } from '@/components/visuals';
 
 function getNotificationIcon(n: Notification) {
   const type = (n.type as string) || '';
@@ -286,14 +287,15 @@ export default function NotificationsPage() {
       </div>
 
       {filteredNotifications.length === 0 ? (
-        <div className="border-border bg-muted/30 flex h-52 flex-col items-center justify-center rounded-xl border border-dashed px-4 text-center">
-          <div className="bg-primary/10 flex h-12 w-12 items-center justify-center rounded-xl">
-            {filterTab === 'unread' ? (
-              <CheckCheck className="h-6 w-6 text-emerald-500" />
-            ) : (
-              <Bell className="text-primary h-6 w-6" />
-            )}
-          </div>
+        <div className="border-border bg-muted/30 flex flex-col items-center justify-center rounded-xl border border-dashed px-4 py-10 text-center">
+          <EmptyIllustration
+            variant={
+              filterTab === 'unread'
+                ? 'notifications-unread-empty'
+                : 'notifications-empty'
+            }
+            className="h-20 md:h-24"
+          />
           <p className="text-foreground mt-3 text-sm font-semibold">
             {filterTab === 'unread' ? t('emptyUnreadTitle') : t('emptyTitle')}
           </p>

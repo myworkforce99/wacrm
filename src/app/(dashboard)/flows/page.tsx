@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/dashboard/skeleton';
+import { EmptyIllustration, PageBanner } from '@/components/visuals';
 import { PullToRefresh } from '@/components/layout/pull-to-refresh';
 import { vibrate } from '@/lib/utils/vibrate';
 import {
@@ -71,7 +72,8 @@ const STATUS_LABELS = (
 
 const STATUS_COLORS: Record<FlowRow['status'], string> = {
   draft: 'border-border bg-muted text-muted-foreground',
-  active: 'border-emerald-600/40 bg-emerald-500/10 text-emerald-300',
+  active:
+    'border-emerald-600/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
   archived: 'border-border bg-muted/50 text-muted-foreground',
 };
 
@@ -273,25 +275,26 @@ export default function FlowsPage() {
   return (
     <PullToRefresh onRefresh={fetchFlows}>
       <div className="space-y-6">
-        <header className="flex flex-wrap items-end justify-between gap-3">
-          <div>
+        <PageBanner
+          variant="flows-hub"
+          title={
             <h1 className="text-foreground text-2xl font-semibold">
               {t('title')}
             </h1>
-            <p className="text-muted-foreground mt-1 text-sm">
-              {t('description')}
-            </p>
-          </div>
-          <GatedButton
-            canAct={canCreate}
-            gateReason={t('gateCreate')}
-            onClick={() => setCreateOpen(true)}
-            className="inline-flex"
-          >
-            <Plus className="h-4 w-4" />
-            {t('newFlow')}
-          </GatedButton>
-        </header>
+          }
+          description={t('description')}
+          action={
+            <GatedButton
+              canAct={canCreate}
+              gateReason={t('gateCreate')}
+              onClick={() => setCreateOpen(true)}
+              className="inline-flex"
+            >
+              <Plus className="h-4 w-4" />
+              {t('newFlow')}
+            </GatedButton>
+          }
+        />
 
         <div className="border-border bg-muted/40 text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-3.5 py-2.5 text-xs">
           <span className="text-foreground font-semibold">
@@ -480,11 +483,9 @@ function EmptyState({
   t: ReturnType<typeof useTranslations>;
 }) {
   return (
-    <div className="border-border bg-card/50 flex flex-col items-center justify-center rounded-lg border border-dashed px-6 py-16 text-center">
-      <div className="bg-muted flex h-14 w-14 items-center justify-center rounded-full">
-        <Workflow className="text-muted-foreground h-6 w-6" />
-      </div>
-      <h2 className="text-foreground mt-4 text-base font-medium">
+    <div className="border-border bg-card/50 flex flex-col items-center justify-center rounded-lg border border-dashed px-6 py-12 text-center">
+      <EmptyIllustration variant="flows-empty" className="h-24 md:h-28" />
+      <h2 className="text-foreground mt-3 text-base font-medium">
         {t('emptyTitle')}
       </h2>
       <p className="text-muted-foreground mt-1 max-w-md text-sm">

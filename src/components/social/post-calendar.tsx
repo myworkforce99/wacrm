@@ -18,12 +18,12 @@ import {
   CalendarCheck,
   Ban,
   Loader2,
-  Image as ImageIcon,
   Plus,
   Eye,
 } from 'lucide-react';
 import { Instagram, Facebook } from '@/components/social/icons';
 import { formatDate, formatTime } from '@/lib/date';
+import { EmptyIllustration } from '@/components/visuals';
 import { toast } from 'sonner';
 
 interface PostCalendarProps {
@@ -627,8 +627,11 @@ export function PostCalendar({
             );
           })
         ) : (
-          <div className="border-border bg-card flex h-48 flex-col items-center justify-center rounded-xl border p-6 text-center shadow-xs">
-            <ImageIcon className="text-muted-foreground mb-2 size-8" />
+          <div className="border-border bg-card flex flex-col items-center justify-center rounded-xl border px-6 py-10 text-center shadow-xs">
+            <EmptyIllustration
+              variant="social-posts-empty"
+              className="mb-2 h-20 md:h-24"
+            />
             <p className="text-foreground text-sm font-medium">
               {t('page.noScheduledPosts')}
             </p>

@@ -41,6 +41,7 @@ import {
   X,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { EmptyIllustration } from '@/components/visuals';
 
 type ExtendedContact = Contact & {
   lead_details?: {
@@ -84,7 +85,11 @@ export function DealTable({
 
   if (deals.length === 0) {
     return (
-      <div className="border-border text-muted-foreground flex flex-col items-center justify-center rounded-xl border border-dashed py-16 text-center">
+      <div className="border-border text-muted-foreground flex flex-col items-center justify-center rounded-xl border border-dashed py-12 text-center">
+        <EmptyIllustration
+          variant="pipelines-empty"
+          className="mb-2 h-20 md:h-24"
+        />
         <p className="text-foreground text-sm font-medium">
           {t('noDealsMatch')}
         </p>

@@ -19,7 +19,6 @@ import type {
   InteractiveMessagePayload,
 } from '@/types';
 import {
-  MessageSquare,
   ChevronDown,
   UserPlus,
   UserCheck,
@@ -43,6 +42,7 @@ import {
 } from '@/lib/auth/roles';
 import { format, isToday, isYesterday, differenceInHours } from 'date-fns';
 import { useTranslations } from 'next-intl';
+import { EmptyIllustration } from '@/components/visuals';
 import { Badge } from '@/components/ui/badge';
 import { SlaBadge } from '@/components/ui/sla-badge';
 import { Button } from '@/components/ui/button';
@@ -1023,10 +1023,8 @@ export function MessageThread({
           DOODLE_BG_CLASSES
         )}
       >
-        <div className="bg-muted flex h-16 w-16 items-center justify-center rounded-full">
-          <MessageSquare className="text-muted-foreground h-8 w-8" />
-        </div>
-        <h3 className="text-muted-foreground mt-4 text-sm font-medium">
+        <EmptyIllustration variant="inbox-empty" className="h-24 md:h-28" />
+        <h3 className="text-muted-foreground mt-3 text-sm font-medium">
           {t('selectConversation')}
         </h3>
         <p className="text-muted-foreground mt-1 text-xs">

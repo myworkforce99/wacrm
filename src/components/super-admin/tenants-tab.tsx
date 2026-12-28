@@ -22,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { EmptyIllustration } from '@/components/visuals';
 import type { TenantItem } from './types';
 
 interface TenantsTabProps {
@@ -122,8 +123,12 @@ export function TenantsTab({
         </div>
       ) : tenants.length === 0 ? (
         <Card>
-          <CardContent className="text-muted-foreground py-12 text-center text-sm">
-            {t('noTenants')}
+          <CardContent className="text-muted-foreground flex flex-col items-center py-10 text-center text-sm">
+            <EmptyIllustration
+              variant="super-admin-empty"
+              className="mb-2 h-20 md:h-24"
+            />
+            <p>{t('noTenants')}</p>
           </CardContent>
         </Card>
       ) : (

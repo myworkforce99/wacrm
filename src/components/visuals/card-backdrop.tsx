@@ -11,9 +11,13 @@ export type CardBackdropMotif =
   | 'action-items'
   | 'new-contacts'
   | 'open-deals'
-  | 'messages-sent';
+  | 'messages-sent'
+  | 'win-rate'
+  | 'response-sla'
+  | 'scheduled-posts'
+  | 'team-capacity';
 
-const EXTERNAL_KEY_BY_MOTIF: Record<CardBackdropMotif, string> = {
+const EXTERNAL_KEY_BY_MOTIF: Partial<Record<CardBackdropMotif, string>> = {
   'active-leads': 'dashboard-kpi-backdrops:active-leads',
   'site-visits': 'dashboard-kpi-backdrops:site-visits-today',
   'action-items': 'dashboard-kpi-backdrops:action-items',
@@ -55,10 +59,11 @@ export function CardBackdrop({
 
   if (!motif) return null;
 
-  if (visualSet === 'external') {
+  const externalKey = EXTERNAL_KEY_BY_MOTIF[motif];
+  if (visualSet === 'external' && externalKey) {
     return (
       <ExternalSvg
-        slotKey={EXTERNAL_KEY_BY_MOTIF[motif]}
+        slotKey={externalKey}
         decorative
         className={cn(
           'pointer-events-none absolute right-2 bottom-1 hidden h-16 w-20 opacity-45 select-none motion-reduce:transition-none md:block',
@@ -75,23 +80,28 @@ export function CardBackdrop({
       fill="none"
       aria-hidden="true"
       className={cn(
-        'pointer-events-none absolute right-2 bottom-1 hidden h-16 w-20 select-none motion-reduce:transition-none md:block',
+        'pointer-events-none absolute right-2 bottom-1 hidden h-16 w-20 opacity-75 select-none motion-reduce:transition-none md:block',
         className
       )}
     >
       {motif === 'active-leads' && (
         <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path
-            d="M 30 22 H 84 A 12 12 0 0 1 96 34 V 58 A 12 12 0 0 1 84 70 H 46 L 26 82 L 31 70 A 12 12 0 0 1 18 58 V 34 A 12 12 0 0 1 30 22 Z"
-            fill="var(--primary)"
-            fillOpacity="0.1"
+            d="M36 22h52a10 10 0 0 1 10 10v24a10 10 0 0 1-10 10H56L40 76V66h-4a10 10 0 0 1-10-10V32a10 10 0 0 1 10-10Z"
+            fill="var(--primary-soft)"
             stroke="var(--primary)"
-            strokeOpacity="0.28"
+            strokeOpacity="0.35"
           />
           <path
-            d="M 38 42 H 76 M 38 54 H 62"
-            stroke="var(--primary)"
-            strokeOpacity="0.32"
+            d="M62 40h42a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8h-6v9l-12-9H62a8 8 0 0 1-8-8V48a8 8 0 0 1 8-8Z"
+            fill="var(--supporting-soft)"
+            stroke="var(--supporting)"
+            strokeOpacity="0.45"
+          />
+          <path
+            d="M68 55h28M68 65h18"
+            stroke="var(--supporting)"
+            strokeOpacity="0.5"
           />
         </g>
       )}
@@ -99,34 +109,33 @@ export function CardBackdrop({
       {motif === 'site-visits' && (
         <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <rect
-            x="26"
+            x="32"
             y="24"
-            width="68"
+            width="64"
             height="58"
             rx="10"
-            fill="var(--primary)"
-            fillOpacity="0.08"
+            fill="var(--primary-soft)"
             stroke="var(--primary)"
-            strokeOpacity="0.26"
+            strokeOpacity="0.35"
           />
           <path
-            d="M 26 42 H 94 M 44 16 V 28 M 76 16 V 28"
+            d="M32 42h64M48 18v10M80 18v10"
             stroke="var(--primary)"
-            strokeOpacity="0.28"
+            strokeOpacity="0.35"
           />
           <path
-            d="M 60 48 C 52 48 46 54 46 61 C 46 70 60 80 60 80 C 60 80 74 70 74 61 C 74 54 68 48 60 48 Z"
-            fill="var(--primary)"
-            fillOpacity="0.14"
-            stroke="var(--primary)"
-            strokeOpacity="0.32"
+            d="M86 44c-8 0-14 6-14 13.5 0 10 14 22.5 14 22.5s14-12.5 14-22.5C100 50 94 44 86 44Z"
+            fill="var(--accent-amber-soft-2)"
+            stroke="var(--accent-amber)"
+            strokeOpacity="0.55"
           />
           <circle
-            cx="60"
-            cy="61"
+            cx="86"
+            cy="57"
             r="4"
-            fill="var(--primary)"
-            fillOpacity="0.35"
+            fill="var(--card)"
+            stroke="var(--accent-amber)"
+            strokeOpacity="0.65"
           />
         </g>
       )}
@@ -134,27 +143,30 @@ export function CardBackdrop({
       {motif === 'action-items' && (
         <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <circle
-            cx="62"
-            cy="52"
-            r="32"
-            fill="var(--primary)"
-            fillOpacity="0.08"
+            cx="72"
+            cy="54"
+            r="28"
+            fill="var(--primary-soft)"
             stroke="var(--primary)"
-            strokeOpacity="0.26"
+            strokeOpacity="0.32"
           />
           <path
-            d="M 62 34 V 52 L 76 60"
+            d="M72 54V32a22 22 0 0 1 22 22H72Z"
+            fill="var(--accent-amber-soft-2)"
+          />
+          <path
+            d="M72 37v17l13 7"
             stroke="var(--primary)"
-            strokeOpacity="0.34"
+            strokeOpacity="0.45"
           />
           <circle
-            cx="88"
+            cx="98"
             cy="28"
-            r="7"
-            fill="var(--sla-warning)"
-            fillOpacity="0.22"
-            stroke="var(--sla-warning)"
-            strokeOpacity="0.4"
+            r="8"
+            fill="var(--sla-critical)"
+            fillOpacity="0.2"
+            stroke="var(--sla-critical)"
+            strokeOpacity="0.5"
           />
         </g>
       )}
@@ -162,32 +174,32 @@ export function CardBackdrop({
       {motif === 'new-contacts' && (
         <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <rect
-            x="24"
-            y="22"
-            width="72"
-            height="58"
+            x="30"
+            y="24"
+            width="74"
+            height="56"
             rx="10"
-            fill="var(--primary)"
-            fillOpacity="0.08"
+            fill="var(--primary-soft)"
             stroke="var(--primary)"
-            strokeOpacity="0.26"
+            strokeOpacity="0.35"
           />
           <circle
-            cx="54"
-            cy="44"
-            r="9"
-            stroke="var(--primary)"
-            strokeOpacity="0.32"
+            cx="56"
+            cy="46"
+            r="8.5"
+            fill="var(--supporting-soft)"
+            stroke="var(--supporting)"
+            strokeOpacity="0.45"
           />
           <path
-            d="M 40 68 C 42 59 66 59 68 68"
-            stroke="var(--primary)"
-            strokeOpacity="0.32"
+            d="M42 68c2-8 26-8 28 0"
+            stroke="var(--supporting)"
+            strokeOpacity="0.45"
           />
           <path
-            d="M 78 36 V 50 M 71 43 H 85"
+            d="M78 44h16M78 55h14M78 66h10"
             stroke="var(--primary)"
-            strokeOpacity="0.36"
+            strokeOpacity="0.35"
           />
         </g>
       )}
@@ -195,34 +207,32 @@ export function CardBackdrop({
       {motif === 'open-deals' && (
         <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <rect
-            x="28"
-            y="20"
+            x="34"
+            y="22"
             width="38"
             height="62"
             rx="8"
-            fill="var(--primary)"
-            fillOpacity="0.08"
-            stroke="var(--primary)"
-            strokeOpacity="0.26"
-          />
-          <path
-            d="M 38 36 H 56 M 38 48 H 56 M 38 60 H 56"
-            stroke="var(--primary)"
-            strokeOpacity="0.28"
-          />
-          <circle
-            cx="76"
-            cy="58"
-            r="20"
-            fill="var(--primary)"
-            fillOpacity="0.12"
+            fill="var(--primary-soft)"
             stroke="var(--primary)"
             strokeOpacity="0.32"
           />
           <path
-            d="M 69 49 H 83 M 69 55 H 83 M 72 49 C 78 49 79 58 72 58 L 82 68"
+            d="M44 36h18M44 48h18M44 60h18"
             stroke="var(--primary)"
-            strokeOpacity="0.4"
+            strokeOpacity="0.35"
+          />
+          <circle
+            cx="84"
+            cy="58"
+            r="20"
+            fill="var(--supporting-soft-2)"
+            stroke="var(--supporting)"
+            strokeOpacity="0.45"
+          />
+          <path
+            d="M77 50h14M77 55.5h14M80 50c5.5 0 6.5 9 0 9l9.5 9"
+            stroke="var(--supporting)"
+            strokeOpacity="0.55"
           />
         </g>
       )}
@@ -230,16 +240,126 @@ export function CardBackdrop({
       {motif === 'messages-sent' && (
         <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path
-            d="M 24 52 L 94 24 L 74 78 L 58 60 L 24 52 Z"
-            fill="var(--primary)"
-            fillOpacity="0.1"
+            d="M28 72c8-18 24-30 44-34"
+            stroke="var(--primary)"
+            strokeOpacity="0.3"
+            strokeDasharray="4 5"
+          />
+          <path
+            d="M48 48l54-22-14 48-18-16-22-10Z"
+            fill="var(--supporting-soft-2)"
+            stroke="var(--supporting)"
+            strokeOpacity="0.48"
+          />
+          <path
+            d="M102 26L70 58v12l9-9"
+            stroke="var(--primary)"
+            strokeOpacity="0.4"
+          />
+        </g>
+      )}
+
+      {motif === 'win-rate' && (
+        <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path
+            d="M44 26h44v16a22 22 0 0 1-44 0V26Z"
+            fill="var(--supporting-soft)"
+            stroke="var(--supporting)"
+            strokeOpacity="0.45"
+          />
+          <path
+            d="M66 64v14M52 78h28"
+            stroke="var(--supporting)"
+            strokeOpacity="0.45"
+          />
+          <path
+            d="M44 32H34a6 6 0 0 0 0 12h10M88 32h10a6 6 0 0 1 0 12H88"
+            stroke="var(--accent-amber)"
+            strokeOpacity="0.5"
+          />
+        </g>
+      )}
+
+      {motif === 'response-sla' && (
+        <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle
+            cx="72"
+            cy="52"
+            r="26"
+            fill="var(--primary-soft)"
+            stroke="var(--primary)"
+            strokeOpacity="0.35"
+          />
+          <path
+            d="M72 36v16l12 8"
+            stroke="var(--supporting)"
+            strokeOpacity="0.55"
+          />
+          <path
+            d="M34 52h10M28 64h14"
             stroke="var(--primary)"
             strokeOpacity="0.3"
           />
-          <path
-            d="M 94 24 L 58 60"
+        </g>
+      )}
+
+      {motif === 'scheduled-posts' && (
+        <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect
+            x="34"
+            y="24"
+            width="64"
+            height="56"
+            rx="10"
+            fill="var(--primary-soft)"
             stroke="var(--primary)"
-            strokeOpacity="0.3"
+            strokeOpacity="0.35"
+          />
+          <rect
+            x="44"
+            y="36"
+            width="20"
+            height="18"
+            rx="4"
+            fill="var(--supporting-soft-2)"
+            stroke="var(--supporting)"
+            strokeOpacity="0.45"
+          />
+          <path
+            d="M70 40h18M70 50h14M44 64h44"
+            stroke="var(--primary)"
+            strokeOpacity="0.35"
+          />
+        </g>
+      )}
+
+      {motif === 'team-capacity' && (
+        <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle
+            cx="54"
+            cy="44"
+            r="10"
+            fill="var(--primary-soft)"
+            stroke="var(--primary)"
+            strokeOpacity="0.38"
+          />
+          <path
+            d="M38 72c2-10 30-10 32 0"
+            stroke="var(--primary)"
+            strokeOpacity="0.38"
+          />
+          <circle
+            cx="84"
+            cy="48"
+            r="8"
+            fill="var(--supporting-soft-2)"
+            stroke="var(--supporting)"
+            strokeOpacity="0.45"
+          />
+          <path
+            d="M72 72c2-8 22-8 24 0"
+            stroke="var(--supporting)"
+            strokeOpacity="0.45"
           />
         </g>
       )}

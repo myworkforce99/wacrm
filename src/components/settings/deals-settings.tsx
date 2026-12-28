@@ -8,7 +8,15 @@ import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { CURRENCIES } from '@/lib/currency';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   Card,
   CardContent,
@@ -126,18 +134,22 @@ export function DealsSettings() {
             <Label className="text-muted-foreground">
               {t('currencyLabel')}
             </Label>
-            <select
+            <Select
               value={selected}
-              onChange={(e) => setSelected(e.target.value)}
+              onValueChange={(v) => v && setSelected(v)}
               disabled={!canEditSettings || profileLoading}
-              className="border-border bg-muted text-foreground focus:border-primary focus:ring-primary h-9 w-full rounded-lg border px-2.5 text-sm outline-none focus:ring-1 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {CURRENCIES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.code} — {c.label}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CURRENCIES.map((c) => (
+                  <SelectItem key={c.code} value={c.code}>
+                    {c.code} — {c.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             {!canEditSettings && (
               <p className="text-muted-foreground text-xs">
                 {t('adminOnlyHint')}
@@ -147,9 +159,9 @@ export function DealsSettings() {
 
           <div className="grid gap-2 sm:max-w-xs">
             <Label className="text-muted-foreground">
-              Default Brokerage (%)
+              {t('defaultBrokerage')}
             </Label>
-            <input
+            <Input
               type="number"
               min={0}
               max={100}
@@ -161,8 +173,7 @@ export function DealsSettings() {
                 )
               }
               disabled={!canEditSettings || profileLoading}
-              placeholder="e.g. 2"
-              className="border-border bg-muted text-foreground focus:border-primary focus:ring-primary h-9 w-full rounded-lg border px-2.5 text-sm outline-none focus:ring-1 disabled:cursor-not-allowed disabled:opacity-60"
+              placeholder={t('brokeragePlaceholder')}
             />
             <p className="text-muted-foreground text-xs">
               Used to estimate brokerage earnings on the pipeline board.

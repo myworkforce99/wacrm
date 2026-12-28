@@ -12,6 +12,7 @@ import { Task } from '@/types';
 import Link from 'next/link';
 import { formatDistanceToNow, isToday, format } from 'date-fns';
 import { useTranslations } from 'next-intl';
+import { EmptyIllustration } from '@/components/visuals';
 import { CheckSquare2, Plus } from 'lucide-react';
 
 interface TasksWidgetProps {
@@ -204,7 +205,11 @@ export function TasksWidget({
           );
         })}
         {tasks.length === 0 && (
-          <div className="text-muted-foreground flex flex-col items-center justify-center py-8 text-center text-xs">
+          <div className="text-muted-foreground flex flex-col items-center justify-center py-6 text-center text-xs">
+            <EmptyIllustration
+              variant="tasks-empty"
+              className="mb-2 h-20 md:h-24"
+            />
             <p>{t('noTasks')}</p>
           </div>
         )}

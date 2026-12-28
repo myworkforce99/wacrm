@@ -34,14 +34,14 @@ describe('POST /api/account/locale', () => {
     const res = await POST(
       new Request('https://example.com/api/account/locale', {
         method: 'POST',
-        body: JSON.stringify({ locale: 'es' }),
+        body: JSON.stringify({ locale: 'hi' }),
       })
     );
     expect(res.status).toBe(200);
     const json = (await res.json()) as { ok: boolean; locale: string };
-    expect(json).toEqual({ ok: true, locale: 'es' });
-    expect(res.cookies.get('NEXT_LOCALE')?.value).toBe('es');
-    expect(updateMock).toHaveBeenCalledWith({ preferred_locale: 'es' });
+    expect(json).toEqual({ ok: true, locale: 'hi' });
+    expect(res.cookies.get('NEXT_LOCALE')?.value).toBe('hi');
+    expect(updateMock).toHaveBeenCalledWith({ preferred_locale: 'hi' });
     expect(eqMock).toHaveBeenCalledWith('user_id', 'u-1');
   });
 });

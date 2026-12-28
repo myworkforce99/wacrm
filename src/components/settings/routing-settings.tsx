@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Loader2, Plus, Route, Trash2 } from 'lucide-react';
+import { Loader2, Plus, Trash2 } from 'lucide-react';
+import { EmptyIllustration } from '@/components/visuals';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -124,7 +125,10 @@ export function RoutingSettings() {
       {rules.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-10 text-center">
-            <Route className="text-muted-foreground size-6" />
+            <EmptyIllustration
+              variant="routing-rules-empty"
+              className="mb-2 h-20 md:h-24"
+            />
             <p className="text-muted-foreground mt-2 text-sm">
               No routing rules
             </p>
@@ -169,7 +173,7 @@ export function RoutingSettings() {
                         size="sm"
                         onClick={() => handleDelete(r)}
                         disabled={deleting === r.id}
-                        className="self-start border-red-500/40 bg-red-500/10 text-red-300 hover:border-red-500/60 hover:bg-red-500/20 hover:text-red-200 sm:self-auto"
+                        className="self-start border-red-500/40 bg-red-500/10 text-red-600 hover:border-red-500/60 hover:bg-red-500/20 hover:text-red-700 sm:self-auto dark:text-red-300 dark:hover:text-red-200"
                       >
                         {deleting === r.id ? (
                           <Loader2 className="size-4 animate-spin" />

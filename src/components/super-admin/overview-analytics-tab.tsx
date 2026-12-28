@@ -26,6 +26,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { BarChart } from '@/components/tremor/bar-chart';
+import { ErrorIllustration } from '@/components/visuals';
 import { formatPlanPrice } from '@/lib/billing/plans';
 import { formatDate } from '@/lib/date';
 import type { AnalyticsResponse } from './types';
@@ -66,6 +67,7 @@ export function OverviewAnalyticsTab({
     return (
       <Card>
         <CardContent className="text-muted-foreground flex flex-col items-center gap-3 py-12 text-center text-sm">
+          <ErrorIllustration variant="generic-error" className="h-20 md:h-24" />
           <p>{t('loadFailed')}</p>
           <Button variant="outline" size="sm" onClick={onRefresh}>
             <RefreshCw className="mr-1.5 size-3.5" />
@@ -259,8 +261,8 @@ export function OverviewAnalyticsTab({
               }
               colors={
                 aiStackMode === 'provider'
-                  ? ['blue', 'emerald', 'violet']
-                  : ['blue', 'emerald', 'amber', 'pink', 'cyan']
+                  ? ['blue', 'emerald', 'amber']
+                  : ['blue', 'emerald', 'amber', 'gray', 'cyan']
               }
               valueFormatter={(v) => v.toLocaleString()}
               yAxisWidth={52}

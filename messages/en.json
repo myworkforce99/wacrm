@@ -1947,7 +1947,7 @@
       "tagsAndFields": "Tags and custom fields",
       "tagsCount": "{count} {count, plural, =1 {tag} other {tags}}",
       "fieldsCount": "{count} custom {count, plural, =1 {field} other {fields}}",
-      "appearance": "{mode} mode · {theme} accent",
+      "appearance": "{mode} mode",
       "yourAccount": "Your account",
       "loading": "Loading…"
     },
@@ -2391,7 +2391,7 @@
     },
     "appearance": {
       "title": "Appearance",
-      "description": "Set the mode and accent colour used across the app. Saved to this device — try it, it changes live.",
+      "description": "Switch between light and dark mode and choose your interface language. Saved to this device — try it, it changes live.",
       "mode": "Mode",
       "colorMode": "Color mode",
       "useMode": "Use {mode} mode",
@@ -2483,7 +2483,9 @@
       "save": "Save",
       "saving": "Saving...",
       "saveFailed": "Failed to save default currency",
-      "saveSuccess": "Default currency updated"
+      "saveSuccess": "Default currency updated",
+      "defaultBrokerage": "Default Brokerage (%)",
+      "brokeragePlaceholder": "e.g. 2"
     },
     "aiConfig": {
       "title": "Agent setup",
@@ -2822,7 +2824,9 @@
     "unread": "Unread",
     "all": "All",
     "emptyUnreadTitle": "All caught up",
-    "emptyUnreadDesc": "You have no unread notifications."
+    "emptyUnreadDesc": "You have no unread notifications.",
+    "markedAllRead": "All notifications marked as read",
+    "viewAll": "View all notifications"
   },
   "Agents": {
     "title": "AI Agents",
@@ -4311,7 +4315,8 @@
     "backToDashboard": "Back to Dashboard",
     "notFoundTitle": "Page not found",
     "notFoundDesc": "The page or record you requested does not exist or may have been removed.",
-    "errorCode": "Reference: {digest}"
+    "errorCode": "Reference: {digest}",
+    "leadsLink": "Leads"
   },
   "Onboarding": {
     "checklist": {

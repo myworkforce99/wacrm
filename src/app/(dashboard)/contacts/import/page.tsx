@@ -3,6 +3,13 @@
 import { useState, useRef } from 'react';
 import * as xlsx from 'xlsx';
 import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { toast } from 'sonner';
 import { parseBudget } from '@/lib/contacts/parse-budget';
 import {
@@ -327,22 +334,27 @@ export default function ImportLeadsPage() {
                       {header}
                     </td>
                     <td className="p-3">
-                      <select
-                        className="bg-background border-border text-foreground focus:ring-primary/30 rounded-lg border px-3 py-1.5 text-xs focus:ring-2 focus:outline-none"
+                      <Select
                         value={mapping[idx]}
-                        onChange={(e) =>
+                        onValueChange={(v) =>
+                          v &&
                           setMapping((prev) => ({
                             ...prev,
-                            [idx]: e.target.value,
+                            [idx]: v,
                           }))
                         }
                       >
-                        {CRM_FIELDS.map((f) => (
-                          <option key={f.id} value={f.id}>
-                            {f.label}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger className="h-8 min-w-[150px] text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {CRM_FIELDS.map((f) => (
+                            <SelectItem key={f.id} value={f.id}>
+                              {f.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </td>
                     <td className="text-muted-foreground max-w-[200px] truncate p-3 text-xs">
                       {data[0] ? String(data[0][idx] || '') : ''}

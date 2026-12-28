@@ -22,6 +22,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { SettingsPanelHead } from './settings-panel-head';
+import { EmptyIllustration } from '@/components/visuals';
 import {
   InteractiveBuilder,
   blankButtonsPayload,
@@ -162,9 +163,15 @@ export function QuickRepliesManager() {
           <Loader2 className="text-muted-foreground h-5 w-5 animate-spin" />
         </div>
       ) : items.length === 0 ? (
-        <p className="border-border text-muted-foreground rounded-lg border border-dashed py-10 text-center text-sm">
-          No quick replies yet. Create one to reuse it across conversations.
-        </p>
+        <div className="border-border bg-card/40 flex flex-col items-center justify-center rounded-lg border border-dashed px-4 py-8 text-center">
+          <EmptyIllustration
+            variant="quick-replies-empty"
+            className="mb-2 h-20 md:h-24"
+          />
+          <p className="text-muted-foreground text-sm">
+            No quick replies yet. Create one to reuse it across conversations.
+          </p>
+        </div>
       ) : (
         <ul className="flex flex-col gap-2">
           {items.map((qr) => (
@@ -203,7 +210,7 @@ export function QuickRepliesManager() {
                   onClick={() => setPendingDeleteId(qr.id)}
                   aria-label={`Delete ${qr.title}`}
                   title={`Delete ${qr.title}`}
-                  className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                  className="text-red-600 hover:bg-red-500/10 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>

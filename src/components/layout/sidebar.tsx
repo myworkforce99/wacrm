@@ -48,7 +48,8 @@ const ROLE_CHIP: Record<
     icon: Crown,
     labelKey: 'roleOwner',
     // Amber: scarce, immutable, "the boss" — gets visual emphasis.
-    className: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
+    className:
+      'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300',
   },
   admin: {
     icon: Shield,
@@ -271,7 +272,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
       >
         <div className="border-border flex shrink-0 items-center justify-between gap-2 border-b px-4 py-5">
           <Link href="/dashboard" className="flex items-center gap-2">
-            <div className="bg-primary flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold text-white">
+            <div className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold">
               {brand.appMonogram}
             </div>
             <span className="text-foreground text-base font-semibold">
@@ -326,7 +327,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                             <item.icon className="h-4 w-4 shrink-0" />
                             <span>{t(item.labelKey as string)}</span>
                             {item.href === '/inbox' && totalUnread > 0 && (
-                              <span className="bg-primary ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white">
+                              <span className="bg-primary text-primary-foreground ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold">
                                 {totalUnread > 99 ? '99+' : totalUnread}
                               </span>
                             )}

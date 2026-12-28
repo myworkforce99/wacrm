@@ -7,6 +7,7 @@ import { isSubscriptionBlocked } from '@/lib/billing/entitlements';
 import { loadPlanCatalog, toPublicPlanCatalog } from '@/lib/billing/catalog';
 import { createClient } from '@/lib/supabase/server';
 import { UnlinkedWorkspaceState } from '@/components/layout/unlinked-workspace-state';
+import { EmptyIllustration } from '@/components/visuals';
 import BillingActions from './billing-actions';
 import {
   Card,
@@ -15,7 +16,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { CreditCard } from 'lucide-react';
 
 export default async function BillingPage() {
   let ctx;
@@ -89,9 +89,10 @@ export default async function BillingPage() {
     <div className="bg-background flex min-h-screen items-center justify-center px-4 py-8">
       <Card className="border-border bg-card w-full max-w-lg">
         <CardHeader className="items-center text-center">
-          <div className="bg-primary/10 mb-2 flex h-12 w-12 items-center justify-center rounded-xl">
-            <CreditCard className="text-primary h-6 w-6" />
-          </div>
+          <EmptyIllustration
+            variant="billing-gate"
+            className="mb-2 h-24 md:h-28"
+          />
           <CardTitle className="text-foreground text-xl">{title}</CardTitle>
           <CardDescription className="text-muted-foreground">
             {description}

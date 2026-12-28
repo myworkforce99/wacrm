@@ -1947,7 +1947,7 @@
       "tagsAndFields": "Tags and custom fields",
       "tagsCount": "{count} {count, plural, =1 {tag} other {tags}}",
       "fieldsCount": "{count} custom {count, plural, =1 {field} other {fields}}",
-      "appearance": "{mode} mode · {theme} accent",
+      "appearance": "{mode} mode",
       "yourAccount": "Your account",
       "loading": "Loading…"
     },
@@ -2391,7 +2391,7 @@
     },
     "appearance": {
       "title": "दिखावट और भाषा",
-      "description": "थीम, एक्सेंट कलर और ऐप की भाषा चुनें।",
+      "description": "लाइट या डार्क मोड चुनें और ऐप की भाषा बदलें।",
       "mode": "कलर मोड",
       "colorMode": "Color mode",
       "useMode": "Use {mode} mode",
@@ -2483,7 +2483,9 @@
       "save": "Save",
       "saving": "Saving...",
       "saveFailed": "Failed to save default currency",
-      "saveSuccess": "Default currency updated"
+      "saveSuccess": "Default currency updated",
+      "defaultBrokerage": "डिफ़ॉल्ट ब्रोकरेज (%)",
+      "brokeragePlaceholder": "जैसे 2"
     },
     "aiConfig": {
       "title": "Agent setup",
@@ -2822,7 +2824,9 @@
     "unread": "Unread",
     "all": "All",
     "emptyUnreadTitle": "All caught up",
-    "emptyUnreadDesc": "You have no unread notifications."
+    "emptyUnreadDesc": "You have no unread notifications.",
+    "markedAllRead": "सभी सूचनाएं पढ़ी हुई चिह्नित की गईं",
+    "viewAll": "सभी सूचनाएं देखें"
   },
   "Agents": {
     "title": "AI एजेंट्स",
@@ -4311,7 +4315,8 @@
     "backToDashboard": "डैशबोर्ड पर जाएं",
     "notFoundTitle": "पेज नहीं मिला",
     "notFoundDesc": "आप जिस पेज या रिकॉर्ड को खोलना चाहते हैं वह मौजूद नहीं है या हटाया जा चुका है।",
-    "errorCode": "रेफरेंस: {digest}"
+    "errorCode": "रेफरेंस: {digest}",
+    "leadsLink": "लीड्स"
   },
   "Onboarding": {
     "checklist": {

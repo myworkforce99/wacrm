@@ -26,6 +26,7 @@ import { PullToRefresh } from '@/components/layout/pull-to-refresh';
 import { vibrate } from '@/lib/utils/vibrate';
 import type { Contact, Tag, Profile } from '@/types';
 import { Skeleton } from '@/components/dashboard/skeleton';
+import { EmptyIllustration } from '@/components/visuals';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -1255,8 +1256,11 @@ function ContactsPageInner() {
               ))}
             </div>
           ) : filteredContacts.length === 0 ? (
-            <div className="bg-card border-border flex flex-col items-center gap-2 rounded-xl border px-4 py-12 text-center">
-              <Users className="text-muted-foreground size-8" />
+            <div className="bg-card border-border flex flex-col items-center gap-2 rounded-xl border px-4 py-10 text-center">
+              <EmptyIllustration
+                variant="contacts-empty"
+                className="h-20 md:h-24"
+              />
               <p className="text-muted-foreground text-sm">
                 {hasActiveFilters ? t('noContactsMatch') : t('noContactsYet')}
               </p>
@@ -1582,9 +1586,12 @@ function ContactsPageInner() {
                 ))
               ) : filteredContacts.length === 0 ? (
                 <TableRow className="border-border">
-                  <TableCell colSpan={9} className="py-12 text-center">
+                  <TableCell colSpan={9} className="py-10 text-center">
                     <div className="flex flex-col items-center gap-2">
-                      <Users className="text-muted-foreground size-8" />
+                      <EmptyIllustration
+                        variant="contacts-empty"
+                        className="h-20 md:h-24"
+                      />
                       <p className="text-muted-foreground text-sm">
                         {hasActiveFilters
                           ? t('noContactsMatch')

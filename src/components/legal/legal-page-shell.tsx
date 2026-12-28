@@ -363,7 +363,7 @@ export function LegalPageShell({
             rel="noopener noreferrer"
             className="flex items-center gap-2.5"
           >
-            <div className="bg-primary flex size-8 items-center justify-center rounded-lg text-sm font-bold text-white">
+            <div className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-lg text-sm font-bold">
               {brand.appMonogram}
             </div>
             <span className="text-foreground text-base font-semibold">
