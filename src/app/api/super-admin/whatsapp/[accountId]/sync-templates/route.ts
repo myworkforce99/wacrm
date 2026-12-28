@@ -134,6 +134,7 @@ export async function POST(request: Request, { params }: Params) {
         total: sync.total,
         inserted: sync.inserted,
         updated: sync.updated,
+        deleted: sync.deleted,
       },
       request,
     });
@@ -144,6 +145,7 @@ export async function POST(request: Request, { params }: Params) {
         total: sync.total,
         inserted: sync.inserted,
         updated: sync.updated,
+        deleted: sync.deleted,
         truncated: sync.truncated,
         errors: sync.errors,
       },
@@ -151,7 +153,13 @@ export async function POST(request: Request, { params }: Params) {
     });
   } catch (err) {
     if (err instanceof MetaTemplateSyncError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return NextResponse.json(
+        {
+          error: err.message,
+          ...(err.meta ? { meta: err.meta } : {}),
+        },
+        { status: err.status }
+      );
     }
     return toErrorResponse(err);
   }

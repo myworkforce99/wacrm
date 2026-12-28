@@ -86,7 +86,7 @@ export class MetaApiError extends Error {
  * Read a failed Graph response into a MetaApiError without throwing.
  * Consumes the body — call at most once per response.
  */
-async function readMetaError(
+export async function readMetaError(
   response: Response,
   fallback: string
 ): Promise<MetaApiError> {
@@ -863,11 +863,22 @@ export async function deleteMessageTemplate(
     method: 'DELETE',
     headers: { Authorization: `Bearer ${accessToken}` },
   });
-  // Treat a 404 as a no-op — the template is already gone on Meta's
-  // side, and we still want the local row removed.
+  // Treat a 404 or Meta's "Message template not found" (subcode 2593002)
+  // as a no-op — the template is already gone on Meta's side, and we
+  // still want the local row removed.
   if (response.status === 404) return;
   if (!response.ok) {
-    await throwMetaError(response, `Meta API error: ${response.status}`);
+    const err = await readMetaError(
+      response,
+      `Meta API error: ${response.status}`
+    );
+    if (
+      err.subcode === 2593002 ||
+      /message template not found/i.test(err.message)
+    ) {
+      return;
+    }
+    throw err;
   }
 }
 

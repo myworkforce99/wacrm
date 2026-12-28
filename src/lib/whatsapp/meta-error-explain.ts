@@ -21,7 +21,8 @@ export type MetaConnectStep =
   | 'register'
   | 'subscribe_waba'
   | 'subscribed_apps'
-  | 'exchange_code';
+  | 'exchange_code'
+  | 'sync_templates';
 
 /** The settings-form field (or external place) the user should look at. */
 export type MetaErrorField =
@@ -76,6 +77,7 @@ const STEP_LABEL: Record<MetaConnectStep, string> = {
   subscribe_waba: 'subscribing the WhatsApp Business Account to the app',
   subscribed_apps: 'reading the WhatsApp Business Account subscriptions',
   exchange_code: 'exchanging the Embedded Signup authorization code',
+  sync_templates: 'syncing message templates from Meta',
 };
 
 const TOKEN_HINT =
@@ -224,6 +226,15 @@ export function explainMetaError(
         err.message
       ));
   if (looksLikeMissingObject) {
+    if (step === 'sync_templates') {
+      return build(
+        `Meta cannot find ${withId(target.noun, target.id)}, or the stored access token lacks ` +
+          'whatsapp_business_management permission for it. The messaging account may have been ' +
+          'deleted or disconnected in Meta Business Manager — check Settings → WhatsApp and reconnect your account.',
+        target.field,
+        'user'
+      );
+    }
     return build(
       `Meta cannot find ${withId(target.noun, target.id)}, or the business that owns the access token ` +
         `does not own it. Copy the ${target.noun} exactly from Meta → WhatsApp → API Setup and check the ` +

@@ -2150,6 +2150,7 @@
       "toastSubmitNewSuccess": "Submitted to Meta — typical review time is 24 hours. Status updates automatically.",
       "toastSyncCount": "Synced {total} {total, plural, =1 {template} other {templates}} from Meta",
       "toastSyncDetails": " ({inserted} new, {updated} updated)",
+      "toastSyncRemoved": " ({removed} removed)",
       "toastSyncFailed": "Failed to sync: {preview}",
       "toastSyncTruncated": "Synced the first 2000 templates only — your account has more. Sync again to continue, or contact support if this persists.",
       "toastSyncError": "Failed to sync templates",
@@ -2304,6 +2305,7 @@
       "wabaIdNotNumeric": "WhatsApp Business Account ID must contain only digits. Copy it from Meta → WhatsApp → API Setup.",
       "wabaSubscribed": "The WhatsApp Business Account is subscribed to this app — inbound webhooks can be delivered.",
       "wabaNotSubscribed": "The WhatsApp Business Account is not subscribed to this app, so Meta will not deliver inbound webhooks. Re-enter the access token and save again to subscribe it.",
+      "wabaSubscriptionWarningTitle": "WhatsApp Business Account needs attention",
       "embeddedSignupUnavailable": "WhatsApp connection is temporarily unavailable. Please contact support.",
       "finishOnlyWabaError": "Your WhatsApp Business Account was linked, but no phone number was selected. Please try again and select or add a phone number.",
       "reconnectRequiredDesc": "Your WhatsApp connection needs to be refreshed. Click Reconnect WhatsApp below.",
@@ -3294,6 +3296,16 @@
       "adminRequired": "Admin permissions required",
       "metaLeadAdsConnected": "Meta Lead Ads connected successfully!",
       "oauthFailed": "Meta connection failed: {error}",
+      "oauthErrors": {
+        "no_page_found": "No Facebook Page was found for this Meta account. Make sure you selected at least one Page and granted Pages permissions.",
+        "token_exchange_failed": "Meta rejected the authorization code exchange. Please try connecting again.",
+        "oauth_cancelled": "Meta authorization was cancelled before completing.",
+        "invalid_state": "OAuth session expired or did not match. Please try connecting again.",
+        "leadgen_subscribe_failed": "Could not subscribe the selected Facebook Page to Lead Ads webhooks. Ensure you have Manage Page permissions and try again.",
+        "db_save_failed": "Meta authorized the Page, but saving the connection failed. Please try again.",
+        "forbidden": "Only workspace admins or owners can connect Meta Lead Ads.",
+        "unexpected_error": "Something unexpected went wrong while finishing Meta Lead Ads setup. Please try again."
+      },
       "socialErrors": {
         "social_account_limit_reached": "Your current plan has reached its connected social account limit. Upgrade your plan to connect another account.",
         "plan_upgrade_required": "Social media & Lead Ads require the Growth plan or higher.",
@@ -3686,6 +3698,17 @@
       "connectedInstagramSuccess": "Instagram connected successfully!",
       "connectedFacebookSuccess": "Facebook Page connected successfully!",
       "oauthFailed": "Connection failed: {error}",
+      "oauthErrors": {
+        "no_page_found": "No Facebook Page was found for this Meta account. Make sure you selected at least one Page and granted Pages permissions.",
+        "no_ig_account": "No Instagram Business or Creator account is linked to the selected Facebook Page. Link your Instagram Professional account to your Facebook Page in Meta Business Suite first.",
+        "token_exchange_failed": "Meta rejected the authorization code exchange. Please try connecting again.",
+        "oauth_cancelled": "Meta authorization was cancelled before completing.",
+        "invalid_state": "OAuth session expired or did not match. Please try connecting again.",
+        "leadgen_subscribe_failed": "Connected your Facebook Page, but subscribing it to Lead Ads webhooks failed. Ensure you have Manage Page permissions and try again.",
+        "db_save_failed": "Meta authorized the account, but saving the connection failed. Please try again.",
+        "forbidden": "Only workspace admins or owners can connect social accounts.",
+        "unexpected_error": "Something unexpected went wrong while finishing the Meta connection. Please try again."
+      },
       "socialErrors": {
         "social_account_limit_reached": "Your current plan has reached its connected social account limit. Upgrade your plan to connect another account.",
         "plan_upgrade_required": "Social media publishing requires the Growth plan or higher.",

@@ -1,5 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { META_API_BASE, submitMessageTemplate } from '@/lib/whatsapp/meta-api';
+import {
+  META_API_BASE,
+  MetaApiError,
+  readMetaError,
+  submitMessageTemplate,
+} from '@/lib/whatsapp/meta-api';
+import {
+  explainMetaError,
+  metaErrorPayload,
+} from '@/lib/whatsapp/meta-error-explain';
 import { buildMetaTemplatePayload } from '@/lib/whatsapp/template-components';
 import { normalizeStatus } from '@/lib/whatsapp/template-status-normalize';
 import {
@@ -163,10 +172,16 @@ function extractSampleValues(
 
 export class MetaTemplateSyncError extends Error {
   readonly status: number;
-  constructor(message: string, status = 502) {
+  readonly meta?: ReturnType<typeof metaErrorPayload>;
+  constructor(
+    message: string,
+    status = 502,
+    meta?: ReturnType<typeof metaErrorPayload>
+  ) {
     super(message);
     this.name = 'MetaTemplateSyncError';
     this.status = status;
+    this.meta = meta;
   }
 }
 
@@ -175,6 +190,7 @@ export interface SyncTemplatesResult {
   total: number;
   inserted: number;
   updated: number;
+  deleted: number;
   errors: { name: string; language: string; message: string }[];
   truncated: boolean;
   syncedTemplates: Array<{ name: string; language: string; status: string }>;
@@ -206,14 +222,16 @@ export async function syncMetaTemplatesToAccount(args: {
     });
 
     if (!metaRes.ok) {
-      let metaErr = `Meta API error: ${metaRes.status}`;
-      try {
-        const body = await metaRes.json();
-        if (body?.error?.message) metaErr = body.error.message;
-      } catch {
-        // non-JSON response
-      }
-      throw new MetaTemplateSyncError(metaErr, 502);
+      const metaErr = await readMetaError(
+        metaRes,
+        `Meta API error: ${metaRes.status}`
+      );
+      const explained = explainMetaError(metaErr, 'sync_templates', { wabaId });
+      throw new MetaTemplateSyncError(
+        explained.summary,
+        explained.httpStatus,
+        metaErrorPayload(explained)
+      );
     }
 
     const metaBody: {
@@ -324,13 +342,62 @@ export async function syncMetaTemplatesToAccount(args: {
     }
   }
 
+  const truncated = pageCount >= PAGE_CAP && nextUrl !== null;
+  let deleted = 0;
+
+  // Prune Meta-backed rows (meta_template_id != null) that no longer exist on
+  // Meta — e.g. deleted in Meta WhatsApp Manager or left over from a
+  // previously connected WABA. Locally-created drafts (meta_template_id IS
+  // NULL) are preserved, and pruning is skipped if the Meta listing was
+  // truncated so we never drop templates beyond the page cap.
+  if (!truncated && errors.length === 0) {
+    const syncedKeys = new Set(
+      syncedTemplates.map((t) => `${t.name}::${t.language}`)
+    );
+    const { data: localRows, error: listErr } = await supabase
+      .from('message_templates')
+      .select('id, name, language, meta_template_id')
+      .eq('account_id', accountId);
+
+    if (!listErr && Array.isArray(localRows)) {
+      const staleIds = (
+        localRows as Array<{
+          id: string;
+          name: string;
+          language: string;
+          meta_template_id: string | null;
+        }>
+      )
+        .filter(
+          (r) =>
+            r.meta_template_id != null &&
+            !syncedKeys.has(`${r.name}::${r.language}`)
+        )
+        .map((r) => r.id);
+
+      if (staleIds.length > 0) {
+        for (let i = 0; i < staleIds.length; i += 100) {
+          const chunk = staleIds.slice(i, i + 100);
+          const { error: delErr } = await supabase
+            .from('message_templates')
+            .delete()
+            .eq('account_id', accountId)
+            .in('id', chunk);
+          if (delErr) break;
+          deleted += chunk.length;
+        }
+      }
+    }
+  }
+
   return {
     success: errors.length === 0,
     total: metaTemplates.length,
     inserted,
     updated,
+    deleted,
     errors,
-    truncated: pageCount >= PAGE_CAP && nextUrl !== null,
+    truncated,
     syncedTemplates,
   };
 }
@@ -437,7 +504,12 @@ export async function seedStarterTemplatesForAccount(args: {
         existingKeys.add(key);
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to submit';
+      const msg =
+        err instanceof MetaApiError && err.details
+          ? `${err.message} (${err.details})`
+          : err instanceof Error
+            ? err.message
+            : 'Failed to submit';
       // If Meta reports the template already exists, treat it as skipped
       // so repeated runs remain idempotent.
       if (/already exists/i.test(msg)) {

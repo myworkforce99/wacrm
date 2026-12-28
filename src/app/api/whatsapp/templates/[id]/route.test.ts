@@ -18,10 +18,15 @@ vi.mock('@/lib/auth/account', async (importOriginal) => {
   };
 });
 
-vi.mock('@/lib/whatsapp/meta-api', () => ({
-  editMessageTemplate: mocks.editMessageTemplate,
-  deleteMessageTemplate: mocks.deleteMessageTemplate,
-}));
+vi.mock('@/lib/whatsapp/meta-api', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@/lib/whatsapp/meta-api')>();
+  return {
+    ...actual,
+    editMessageTemplate: mocks.editMessageTemplate,
+    deleteMessageTemplate: mocks.deleteMessageTemplate,
+  };
+});
 
 vi.mock('@/lib/whatsapp/template-header-handle', () => ({
   ensureMediaHeaderHandle: mocks.ensureMediaHeaderHandle,
@@ -203,6 +208,8 @@ describe('PATCH / DELETE /api/whatsapp/templates/[id]', () => {
     );
 
     expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json).toEqual({ success: true, dry_run: true });
     expect(deleteAccountEq).toHaveBeenCalledWith('account_id', 'acc-1');
   });
 });

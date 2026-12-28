@@ -67,6 +67,7 @@ export async function POST() {
       total: result.total,
       inserted: result.inserted,
       updated: result.updated,
+      deleted: result.deleted,
       errors: result.errors,
       truncated: result.truncated,
     });
@@ -76,7 +77,10 @@ export async function POST() {
     }
     if (error instanceof MetaTemplateSyncError) {
       return NextResponse.json(
-        { error: error.message },
+        {
+          error: error.message,
+          ...(error.meta ? { meta: error.meta } : {}),
+        },
         { status: error.status }
       );
     }

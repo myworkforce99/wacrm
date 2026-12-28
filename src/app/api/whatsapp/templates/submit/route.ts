@@ -7,7 +7,7 @@ import {
   toErrorResponse,
 } from '@/lib/auth/account';
 import { decrypt } from '@/lib/whatsapp/encryption';
-import { submitMessageTemplate } from '@/lib/whatsapp/meta-api';
+import { MetaApiError, submitMessageTemplate } from '@/lib/whatsapp/meta-api';
 import {
   validateTemplatePayload,
   type TemplatePayload,
@@ -188,7 +188,12 @@ export async function POST(request: Request) {
         metaTemplateId = meta.id;
         metaStatus = meta.status;
       } catch (e) {
-        const message = e instanceof Error ? e.message : 'Meta submit failed.';
+        const message =
+          e instanceof MetaApiError && e.details
+            ? `${e.message} (${e.details})`
+            : e instanceof Error
+              ? e.message
+              : 'Meta submit failed.';
         // Persist the failure so the user can retry; row stays DRAFT
         // until they fix and re-submit.
         await upsertTemplateRow(
@@ -199,7 +204,9 @@ export async function POST(request: Request) {
             submissionError: message,
           })
         );
-        const isRateLimit = /\b429\b/.test(message);
+        const isRateLimit =
+          (e instanceof MetaApiError && e.httpStatus === 429) ||
+          /\b429\b/.test(message);
         return NextResponse.json(
           {
             error: isRateLimit

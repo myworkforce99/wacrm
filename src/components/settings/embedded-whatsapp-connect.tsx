@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
+  AlertTriangle,
   CheckCircle2,
   Loader2,
   RotateCcw,
@@ -75,6 +76,7 @@ export function EmbeddedWhatsAppConnect({
     useState<ConnectionStatus>('unknown');
   const [phoneInfo, setPhoneInfo] = useState<ConnectedPhoneInfo | null>(null);
   const [statusMessage, setStatusMessage] = useState('');
+  const [wabaWarning, setWabaWarning] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [connectStep, setConnectStep] = useState<string | null>(null);
   const [connectError, setConnectError] = useState<string | null>(null);
@@ -106,6 +108,7 @@ export function EmbeddedWhatsAppConnect({
           setConnectionStatus('disconnected');
           setPhoneInfo(null);
           setStatusMessage('');
+          setWabaWarning(null);
           onStatusChangeRef.current?.({
             configured: false,
             connected: false,
@@ -123,6 +126,17 @@ export function EmbeddedWhatsAppConnect({
           setConnectionStatus('connected');
           setPhoneInfo(nextInfo);
           setStatusMessage('');
+          if (payload.waba_subscription?.checked) {
+            if (payload.waba_subscription.error) {
+              setWabaWarning(payload.waba_subscription.error);
+            } else if (payload.waba_subscription.subscribed === false) {
+              setWabaWarning(t('wabaNotSubscribed'));
+            } else {
+              setWabaWarning(null);
+            }
+          } else {
+            setWabaWarning(null);
+          }
           onStatusChangeRef.current?.({
             configured: true,
             connected: true,
@@ -132,6 +146,7 @@ export function EmbeddedWhatsAppConnect({
         } else {
           setConnectionStatus('disconnected');
           setPhoneInfo(null);
+          setWabaWarning(null);
           const isAuthTokenError =
             payload.needs_reset ||
             payload.reason === 'token_corrupted' ||
@@ -402,6 +417,7 @@ export function EmbeddedWhatsAppConnect({
       setConnectionStatus('disconnected');
       setPhoneInfo(null);
       setStatusMessage('');
+      setWabaWarning(null);
       onStatusChangeRef.current?.({
         configured: false,
         connected: false,
@@ -464,6 +480,22 @@ export function EmbeddedWhatsAppConnect({
             : statusMessage || t('embeddedNotConnectedDesc')}
         </AlertDescription>
       </Alert>
+
+      {isConnected && wabaWarning && (
+        <Alert className="border-amber-500/30 bg-amber-500/10">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-500" />
+            <div className="space-y-1">
+              <AlertTitle className="text-foreground mb-0 text-sm">
+                {t('wabaSubscriptionWarningTitle')}
+              </AlertTitle>
+              <AlertDescription className="text-muted-foreground text-xs">
+                {wabaWarning}
+              </AlertDescription>
+            </div>
+          </div>
+        </Alert>
+      )}
 
       {/* Meta Embedded Signup CTA */}
       {canEditSettings && (

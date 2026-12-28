@@ -214,6 +214,26 @@ describe('deleteMessageTemplate', () => {
     ).resolves.toBeUndefined();
   });
 
+  it('treats Meta 400 subcode 2593002 (Message template not found) as a no-op', async () => {
+    fetchMock.mockResolvedValueOnce(
+      errorResponse(400, {
+        error: {
+          code: 100,
+          error_subcode: 2593002,
+          message: 'Message template not found',
+        },
+      })
+    );
+    await expect(
+      deleteMessageTemplate({
+        wabaId: 'W',
+        accessToken: 't',
+        name: 'x',
+        metaTemplateId: 'y',
+      })
+    ).resolves.toBeUndefined();
+  });
+
   it('throws on non-404 errors', async () => {
     fetchMock.mockResolvedValueOnce(
       errorResponse(500, { error: { message: 'boom' } })

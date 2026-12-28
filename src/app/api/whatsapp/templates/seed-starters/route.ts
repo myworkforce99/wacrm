@@ -12,6 +12,7 @@ import {
   RATE_LIMITS,
 } from '@/lib/rate-limit';
 import {
+  MetaTemplateSyncError,
   seedStarterTemplatesForAccount,
   syncMetaTemplatesToAccount,
 } from '@/lib/whatsapp/templates-provision';
@@ -69,21 +70,17 @@ export async function POST() {
       accessToken = decrypt(config.access_token);
 
       // Sync existing Meta templates first so we never re-submit a starter
-      // template that already exists on Meta under this WABA.
-      try {
-        await syncMetaTemplatesToAccount({
-          supabase,
-          accountId,
-          userId,
-          wabaId,
-          accessToken,
-        });
-      } catch (syncErr) {
-        console.warn(
-          '[seed-starters] Pre-sync warning (continuing to seed):',
-          syncErr
-        );
-      }
+      // template that already exists on Meta under this WABA, and so any
+      // templates deleted on Meta are pruned locally before checking what
+      // needs to be installed. Do not swallow sync failures: if Meta
+      // rejects the WABA or token, starter submissions will fail too.
+      await syncMetaTemplatesToAccount({
+        supabase,
+        accountId,
+        userId,
+        wabaId,
+        accessToken,
+      });
     }
 
     const result = await seedStarterTemplatesForAccount({
@@ -105,6 +102,15 @@ export async function POST() {
   } catch (error) {
     if (error instanceof UnauthorizedError || error instanceof ForbiddenError) {
       return toErrorResponse(error);
+    }
+    if (error instanceof MetaTemplateSyncError) {
+      return NextResponse.json(
+        {
+          error: error.message,
+          ...(error.meta ? { meta: error.meta } : {}),
+        },
+        { status: error.status }
+      );
     }
     console.error('[seed-starters] Error:', error);
     return NextResponse.json(

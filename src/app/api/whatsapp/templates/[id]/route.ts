@@ -7,6 +7,7 @@ import {
 } from '@/lib/auth/account';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import {
+  MetaApiError,
   deleteMessageTemplate,
   editMessageTemplate,
 } from '@/lib/whatsapp/meta-api';
@@ -162,7 +163,12 @@ export async function PATCH(
           components: metaPayload.components,
         });
       } catch (e) {
-        const message = e instanceof Error ? e.message : 'Meta edit failed.';
+        const message =
+          e instanceof MetaApiError && e.details
+            ? `${e.message} (${e.details})`
+            : e instanceof Error
+              ? e.message
+              : 'Meta edit failed.';
         await supabase
           .from('message_templates')
           .update({
@@ -253,7 +259,12 @@ export async function DELETE(
       );
     }
 
-    if (existing.meta_template_id && !(await isDryRun())) {
+    const dryRun = await isDryRun();
+    if (
+      existing.meta_template_id &&
+      !existing.meta_template_id.startsWith('dry-run-') &&
+      !dryRun
+    ) {
       const { data: config, error: configError } = await supabase
         .from('whatsapp_config')
         .select('*')
@@ -274,7 +285,12 @@ export async function DELETE(
           metaTemplateId: existing.meta_template_id,
         });
       } catch (e) {
-        const message = e instanceof Error ? e.message : 'Meta delete failed.';
+        const message =
+          e instanceof MetaApiError && e.details
+            ? `${e.message} (${e.details})`
+            : e instanceof Error
+              ? e.message
+              : 'Meta delete failed.';
         return NextResponse.json({ error: message }, { status: 502 });
       }
     }
@@ -293,7 +309,7 @@ export async function DELETE(
       );
     }
 
-    return NextResponse.json({ success: true, dry_run: isDryRun() });
+    return NextResponse.json({ success: true, dry_run: dryRun });
   } catch (error) {
     if (error instanceof UnauthorizedError || error instanceof ForbiddenError) {
       return toErrorResponse(error);

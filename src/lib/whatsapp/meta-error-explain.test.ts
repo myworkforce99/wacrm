@@ -111,6 +111,18 @@ describe('explainMetaError — wrong object ids', () => {
     }
   });
 
+  it('points sync_templates Unsupported get request errors at Settings -> WhatsApp', () => {
+    const x = explainMetaError(
+      metaErr({ code: 100, subcode: 33, message: unsupported }),
+      'sync_templates',
+      { wabaId: '2200385204168928' }
+    );
+    expect(x.field).toBe('waba_id');
+    expect(x.httpStatus).toBe(400);
+    expect(x.summary).toMatch(/2200385204168928/);
+    expect(x.summary).toMatch(/Settings → WhatsApp/);
+  });
+
   it('recognises the message pattern even without subcode 33', () => {
     const x = explainMetaError(
       metaErr({

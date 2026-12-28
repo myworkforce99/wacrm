@@ -338,7 +338,8 @@ export function TemplateManager() {
                 inserted: data.inserted,
                 updated: data.updated,
               })
-            : '')
+            : '') +
+          (data.deleted ? t('toastSyncRemoved', { removed: data.deleted }) : '')
       );
       if (Array.isArray(data.errors) && data.errors.length > 0) {
         const preview = data.errors
@@ -383,7 +384,7 @@ export function TemplateManager() {
       }
       if ((data.submitted ?? 0) > 0) {
         toast.success(t('toastStartersSubmitted', { count: data.submitted }));
-      } else {
+      } else if (!Array.isArray(data.failed) || data.failed.length === 0) {
         toast.info(t('toastStartersAlreadyInstalled'));
       }
       if (Array.isArray(data.failed) && data.failed.length > 0) {
