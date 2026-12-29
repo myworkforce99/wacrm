@@ -27,7 +27,7 @@ export default function OfflinePage() {
         <CardHeader className="items-center pb-2">
           <ErrorIllustration variant="offline" className="mb-2 h-24 md:h-28" />
           <CardTitle className="text-foreground text-xl">
-            {t('title')}
+            <h1>{t('title')}</h1>
           </CardTitle>
           <CardDescription className="text-muted-foreground mt-1 text-sm">
             {t('desc')}

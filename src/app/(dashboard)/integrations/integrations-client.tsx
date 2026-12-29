@@ -23,6 +23,7 @@ import {
 import { PageSelectDialog } from '@/components/social/page-select-dialog';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/layout/page-header';
 import { PageBannerIllustration } from '@/components/visuals';
 
 export interface PortalConfig extends PortalItem {
@@ -147,13 +148,8 @@ export function IntegrationsClient({
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      {/* Page Title & Intro */}
-      <div>
-        <h1 className="text-foreground text-2xl font-bold tracking-tight">
-          {t('ui.title')}
-        </h1>
-        <p className="text-muted-foreground mt-1 text-sm">{t('ui.subtitle')}</p>
-      </div>
+      {/* Intro & Actions */}
+      <PageHeader subtitle={t('ui.subtitle')} />
 
       {/* Read-Only Notice for Non-Admins */}
       {!canManage && (

@@ -243,7 +243,7 @@ export default function ImportLeadsPage() {
           </Button>
         </Link>
         <div>
-          <h1 className="text-2xl font-bold">{tImport('title')}</h1>
+          <h2 className="text-xl font-bold">{tImport('title')}</h2>
           <p className="text-muted-foreground text-sm">{tImport('subtitle')}</p>
         </div>
       </div>

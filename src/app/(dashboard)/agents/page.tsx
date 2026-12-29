@@ -49,15 +49,7 @@ export default function AgentsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <PageBanner
-        variant="agents-hub"
-        title={
-          <h1 className="text-foreground text-2xl font-bold tracking-tight">
-            {t('title')}
-          </h1>
-        }
-        description={t('description')}
-      />
+      <PageBanner variant="agents-hub" description={t('description')} />
 
       <div className="border-border bg-muted/40 text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-3.5 py-2.5 text-xs">
         <span className="text-foreground font-semibold">{t('guideLabel')}</span>

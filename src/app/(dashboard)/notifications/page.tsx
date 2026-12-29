@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { EmptyIllustration } from '@/components/visuals';
+import { PageHeader } from '@/components/layout/page-header';
 
 function getNotificationIcon(n: Notification) {
   const type = (n.type as string) || '';
@@ -229,16 +230,9 @@ export default function NotificationsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-foreground text-2xl font-bold tracking-tight">
-            {t('title')}
-          </h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            {t('description')}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
+      <PageHeader
+        subtitle={t('description')}
+        action={
           <Button
             variant="outline"
             size="sm"
@@ -253,8 +247,8 @@ export default function NotificationsPage() {
             )}
             {t('markAllRead')}
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Filter Tabs Strip: All vs Unread */}
       <div className="border-border bg-card flex items-center justify-between rounded-xl border p-2 shadow-xs">

@@ -181,7 +181,7 @@ export default function FlowRunsPage() {
         <ArrowLeft className="h-3 w-3" />
         {flow.name}
       </button>
-      <h1 className="text-foreground text-xl font-semibold">{t('title')}</h1>
+      <h2 className="text-foreground text-xl font-semibold">{t('title')}</h2>
       <p className="text-muted-foreground mt-1 text-sm">{t('description')}</p>
 
       {runs.length === 0 ? (

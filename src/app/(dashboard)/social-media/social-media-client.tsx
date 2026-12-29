@@ -337,11 +337,6 @@ export function SocialMediaClient({
       <div className="space-y-6 pb-20 md:pb-8">
         <PageBanner
           variant="social-hub"
-          title={
-            <h1 className="text-foreground text-2xl font-bold tracking-tight">
-              {t('page.title')}
-            </h1>
-          }
           description={t('page.subtitle')}
           action={
             <div className="flex flex-wrap items-center gap-2">

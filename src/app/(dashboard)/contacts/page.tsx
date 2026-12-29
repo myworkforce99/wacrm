@@ -764,7 +764,6 @@ function ContactsPageInner() {
       <div className="space-y-6">
         {/* Header */}
         <PageHeader
-          title="Leads"
           subtitle={
             t('subtitle', { count: stats.total }) ||
             `${stats.total} total leads in your pipeline`

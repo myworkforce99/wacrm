@@ -267,7 +267,6 @@ export function TeamDashboardClient() {
       <div className="space-y-6 pb-8">
         {/* Page Header */}
         <PageHeader
-          title={t('title')}
           subtitle={t('subtitle')}
           action={
             isAdmin && (

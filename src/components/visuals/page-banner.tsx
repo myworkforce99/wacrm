@@ -686,7 +686,7 @@ export function PageBannerIllustration({
 interface PageBannerProps {
   illustration?: React.ReactNode;
   variant?: PageBannerVariant;
-  title: React.ReactNode;
+  title?: React.ReactNode;
   description?: React.ReactNode;
   badge?: React.ReactNode;
   action?: React.ReactNode;
@@ -697,7 +697,8 @@ interface PageBannerProps {
 
 /**
  * Responsive page/section banner hosting an optional right-aligned vector
- * backdrop hidden below `md` (768px) so header copy stays unobstructed on mobile.
+ * backdrop hidden below `lg` (1024px) and offset away from action controls
+ * so header copy and buttons never collide with artwork.
  */
 export function PageBanner({
   illustration,
@@ -729,19 +730,29 @@ export function PageBanner({
       {art ? (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 hidden w-full items-center justify-end opacity-90 md:flex"
+          className={cn(
+            'pointer-events-none absolute inset-y-0 right-0 hidden w-full items-center justify-end opacity-80 lg:flex',
+            action && 'lg:right-48 xl:right-56'
+          )}
         >
           {art}
         </div>
       ) : null}
-      <div className="relative z-10 flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-        <div className="max-w-2xl min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            {title}
-            {badge}
-          </div>
+      <div className="relative z-10 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className={cn('min-w-0 flex-1', art && 'lg:max-w-lg')}>
+          {(title || badge) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {title}
+              {badge}
+            </div>
+          )}
           {description ? (
-            <div className="text-muted-foreground mt-1 text-sm">
+            <div
+              className={cn(
+                'text-muted-foreground text-sm',
+                title || badge ? 'mt-1' : ''
+              )}
+            >
               {description}
             </div>
           ) : null}

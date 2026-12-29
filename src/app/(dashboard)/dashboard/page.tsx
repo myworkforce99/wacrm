@@ -463,7 +463,7 @@ function DashboardPageInner() {
       <PageBanner
         variant="dashboard-welcome"
         title={
-          <h1 className="text-foreground text-2xl font-semibold">
+          <h2 className="text-foreground text-2xl font-semibold">
             <span className="flex flex-wrap items-center gap-2.5">
               <span>
                 {greetingText + (firstName ? `, ${firstName}` : '')} 👋
@@ -479,7 +479,7 @@ function DashboardPageInner() {
                 {isManager ? t('teamView') : t('agentView')}
               </span>
             </span>
-          </h1>
+          </h2>
         }
         description={
           <span className="inline-flex flex-wrap items-center gap-1.5">

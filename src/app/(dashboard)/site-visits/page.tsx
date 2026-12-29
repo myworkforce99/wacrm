@@ -1230,7 +1230,6 @@ export default function SiteVisitsPage() {
       <div className="space-y-6 pb-20">
         {/* Header */}
         <PageHeader
-          title={t('title')}
           subtitle={t('subtitle')}
           action={
             <GatedButton

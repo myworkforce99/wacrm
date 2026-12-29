@@ -9,6 +9,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { canEditSettings } from '@/lib/auth/roles';
 import { Loader2 } from 'lucide-react';
 import { SpotIllustration } from '@/components/visuals';
+import { PageHeader } from '@/components/layout/page-header';
 import { SettingsRail } from '@/components/settings/settings-rail';
 import { SettingsOverview } from '@/components/settings/settings-overview';
 import { ProfileForm } from '@/components/settings/profile-form';
@@ -137,14 +138,9 @@ function SettingsPageInner() {
 
   return (
     <div>
-      <div>
-        <h1 className="text-foreground text-2xl font-bold tracking-tight">
-          {t('pageTitle')}
-        </h1>
-        <p className="text-muted-foreground mt-1 text-sm">{t('pageDesc')}</p>
-      </div>
+      <PageHeader subtitle={t('pageDesc')} />
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start">
+      <div className="mt-2 grid gap-6 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start">
         <SettingsRail active={section} onSelect={go} hints={hints} />
         <div className="min-w-0">{panel[section]}</div>
       </div>

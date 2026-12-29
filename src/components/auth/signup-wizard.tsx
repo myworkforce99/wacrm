@@ -254,7 +254,7 @@ export function SignupWizard({
                   )}
                 </div>
                 <CardTitle className="text-foreground text-xl">
-                  {inviteToken ? t('titleJoin') : t('title')}
+                  <h1>{inviteToken ? t('titleJoin') : t('title')}</h1>
                 </CardTitle>
                 <CardDescription className="text-muted-foreground">
                   {inviteToken ? t('descJoin') : t('desc')}

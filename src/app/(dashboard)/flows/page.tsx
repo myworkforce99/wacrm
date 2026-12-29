@@ -277,11 +277,6 @@ export default function FlowsPage() {
       <div className="space-y-6">
         <PageBanner
           variant="flows-hub"
-          title={
-            <h1 className="text-foreground text-2xl font-semibold">
-              {t('title')}
-            </h1>
-          }
           description={t('description')}
           action={
             <GatedButton

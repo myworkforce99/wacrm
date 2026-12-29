@@ -121,9 +121,9 @@ export default function PropertyDetailPage() {
           </Button>
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-foreground text-2xl font-bold">
+              <h2 className="text-foreground text-2xl font-bold">
                 {property.title}
-              </h1>
+              </h2>
               {property.configuration && (
                 <Badge
                   variant="default"
