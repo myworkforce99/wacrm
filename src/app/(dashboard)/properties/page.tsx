@@ -446,12 +446,12 @@ function PropertiesPageInner() {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {/* Card 1: Total Units */}
           <Card className="border-border/60 bg-card/60 shadow-xs">
-            <CardContent className="p-4">
+            <CardContent className="p-3.5 sm:p-4">
               <div className="flex items-start justify-between gap-2">
-                <span className="text-muted-foreground min-w-0 text-xs leading-tight font-medium tracking-wider uppercase">
+                <span className="text-muted-foreground min-w-0 text-[11px] leading-tight font-medium tracking-wide uppercase sm:text-xs">
                   {t('statTotal')}
                 </span>
-                <div className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg">
+                <div className="bg-primary/10 text-primary flex size-7 shrink-0 items-center justify-center rounded-lg sm:size-8">
                   <Building className="size-4" />
                 </div>
               </div>
@@ -466,12 +466,12 @@ function PropertiesPageInner() {
 
           {/* Card 2: Ready to Move */}
           <Card className="border-border/60 bg-card/60 shadow-xs">
-            <CardContent className="p-4">
+            <CardContent className="p-3.5 sm:p-4">
               <div className="flex items-start justify-between gap-2">
-                <span className="text-muted-foreground min-w-0 text-xs leading-tight font-medium tracking-wider uppercase">
+                <span className="text-muted-foreground min-w-0 text-[11px] leading-tight font-medium tracking-wide uppercase sm:text-xs">
                   {t('statReady')}
                 </span>
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 sm:size-8 dark:text-emerald-400">
                   <Key className="size-4" />
                 </div>
               </div>
@@ -486,12 +486,12 @@ function PropertiesPageInner() {
 
           {/* Card 3: Under Construction */}
           <Card className="border-border/60 bg-card/60 shadow-xs">
-            <CardContent className="p-4">
+            <CardContent className="p-3.5 sm:p-4">
               <div className="flex items-start justify-between gap-2">
-                <span className="text-muted-foreground min-w-0 text-xs leading-tight font-medium tracking-wider uppercase">
+                <span className="text-muted-foreground min-w-0 text-[11px] leading-tight font-medium tracking-wide uppercase sm:text-xs">
                   {t('statUnderConst')}
                 </span>
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 sm:size-8 dark:text-amber-400">
                   <Clock className="size-4" />
                 </div>
               </div>
@@ -506,12 +506,12 @@ function PropertiesPageInner() {
 
           {/* Card 4: Portfolio Value */}
           <Card className="border-border/60 bg-card/60 shadow-xs">
-            <CardContent className="p-4">
+            <CardContent className="p-3.5 sm:p-4">
               <div className="flex items-start justify-between gap-2">
-                <span className="text-muted-foreground min-w-0 text-xs leading-tight font-medium tracking-wider uppercase">
+                <span className="text-muted-foreground min-w-0 text-[11px] leading-tight font-medium tracking-wide uppercase sm:text-xs">
                   {t('statPortfolio')}
                 </span>
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 sm:size-8 dark:text-blue-400">
                   <IndianRupee className="size-4" />
                 </div>
               </div>

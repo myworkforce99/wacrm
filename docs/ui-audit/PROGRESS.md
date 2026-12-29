@@ -7,4 +7,4 @@
 - [x] Batch 3: Unified KPI cards & empty/filtered states
 - [x] Batch 4: Dashboard KPI-first order, `WhatsApp Live` status, delta copy & INR currency formatting
 - [x] Batch 5: Module tables, mobile layout & domain fixes
-- [ ] Final verification & walkthrough
+- [x] Final verification & walkthrough
