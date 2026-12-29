@@ -655,7 +655,10 @@
       "lastContact": "Last Contact",
       "gateAddImportContacts": "add or import contacts",
       "gateDeleteContacts": "delete contacts",
-      "gateReassignContacts": "reassign contacts"
+      "gateReassignContacts": "reassign contacts",
+      "moreActions": "More actions",
+      "previousPage": "Previous page",
+      "nextPage": "Next page"
     },
     "form": {
       "addTitle": "Add Contact",
@@ -3107,7 +3110,8 @@
       "errorLoad": "Could not load properties. Please try again.",
       "retry": "Retry",
       "askAdminAdd": "Ask a workspace Admin or Owner to add properties to your inventory.",
-      "costSheetSetup": "Cost Sheet"
+      "costSheetSetup": "Cost Sheet",
+      "moreActions": "More actions"
     },
     "form": {
       "createTitle": "Add Property",

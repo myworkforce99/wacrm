@@ -233,8 +233,12 @@ export default function ImportLeadsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex items-center gap-4">
-        <Link href="/contacts">
-          <Button variant="ghost" size="icon">
+        <Link href="/contacts" aria-label={tImport('backToLeads')}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={tImport('backToLeads')}
+          >
             <ChevronLeft className="size-4" />
           </Button>
         </Link>

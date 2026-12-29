@@ -121,7 +121,7 @@ export function NotificationPopover() {
           <button
             type="button"
             aria-label={t('title')}
-            className="hover:bg-muted relative flex rounded-lg p-2 transition-colors focus:outline-none"
+            className="hover:bg-muted relative flex h-11 w-11 items-center justify-center rounded-lg transition-colors focus:outline-none md:h-9 md:w-9"
           />
         }
       >

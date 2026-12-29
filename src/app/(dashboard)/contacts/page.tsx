@@ -810,7 +810,10 @@ function ContactsPageInner() {
               {canEditSettings && (
                 <div className="flex sm:hidden">
                   <DropdownMenu>
-                    <DropdownMenuTrigger className="border-border text-muted-foreground hover:bg-muted focus-visible:ring-ring flex h-9 w-9 items-center justify-center rounded-full border bg-transparent shadow-xs focus-visible:ring-1 focus-visible:outline-none">
+                    <DropdownMenuTrigger
+                      aria-label={t('moreActions')}
+                      className="border-border text-muted-foreground hover:bg-muted focus-visible:ring-ring flex h-11 w-11 items-center justify-center rounded-full border bg-transparent shadow-xs focus-visible:ring-1 focus-visible:outline-none"
+                    >
                       <MoreVertical className="size-4" />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
@@ -1347,9 +1350,9 @@ function ContactsPageInner() {
                       {dealStage && <StatusBadge status={dealStage} />}
                       <DropdownMenu>
                         <DropdownMenuTrigger
-                          className="hover:bg-muted text-muted-foreground hover:text-foreground flex size-8 items-center justify-center rounded-lg transition-colors focus:outline-none"
+                          className="hover:bg-muted text-muted-foreground hover:text-foreground flex size-11 items-center justify-center rounded-lg transition-colors focus:outline-none"
                           onClick={(e) => e.stopPropagation()}
-                          aria-label="More options"
+                          aria-label={t('moreActions')}
                         >
                           <MoreVertical className="size-4" />
                         </DropdownMenuTrigger>
@@ -1828,6 +1831,7 @@ function ContactsPageInner() {
                           {/* Management & Destructive Options Menu */}
                           <DropdownMenu>
                             <DropdownMenuTrigger
+                              aria-label={t('moreActions')}
                               className="hover:bg-muted text-muted-foreground hover:text-foreground rounded-lg p-1.5 transition-colors focus:outline-none"
                               onClick={(e) => e.stopPropagation()}
                             >
@@ -1897,6 +1901,7 @@ function ContactsPageInner() {
                 size="icon-sm"
                 disabled={!hasPrev}
                 onClick={() => setPage((p) => p - 1)}
+                aria-label={t('previousPage')}
                 className="border-border text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
               >
                 <ChevronLeft className="size-4" />
@@ -1909,6 +1914,7 @@ function ContactsPageInner() {
                 size="icon-sm"
                 disabled={!hasNext}
                 onClick={() => setPage((p) => p + 1)}
+                aria-label={t('nextPage')}
                 className="border-border text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
               >
                 <ChevronRight className="size-4" />

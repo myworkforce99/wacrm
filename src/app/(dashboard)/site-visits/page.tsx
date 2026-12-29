@@ -1874,7 +1874,10 @@ export default function SiteVisitsPage() {
 
                               {canEdit && (
                                 <DropdownMenu>
-                                  <DropdownMenuTrigger className="text-muted-foreground hover:text-foreground hover:bg-muted rounded-md p-1.5 transition-colors">
+                                  <DropdownMenuTrigger
+                                    aria-label={t('moreActions')}
+                                    className="text-muted-foreground hover:text-foreground hover:bg-muted rounded-md p-1.5 transition-colors"
+                                  >
                                     <MoreVertical className="size-3.5" />
                                   </DropdownMenuTrigger>
                                   <DropdownMenuContent

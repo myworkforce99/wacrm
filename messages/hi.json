@@ -655,7 +655,10 @@
       "lastContact": "Last Contact",
       "gateAddImportContacts": "add or import contacts",
       "gateDeleteContacts": "delete contacts",
-      "gateReassignContacts": "reassign contacts"
+      "gateReassignContacts": "reassign contacts",
+      "moreActions": "अधिक विकल्प",
+      "previousPage": "पिछला पृष्ठ",
+      "nextPage": "अगला पृष्ठ"
     },
     "form": {
       "addTitle": "नई लीड जोड़ें",
@@ -2974,7 +2977,7 @@
       "unassigned": "Unassigned",
       "selfVisit": "Self-visit",
       "deleteVisit": "Delete visit",
-      "moreActions": "More actions",
+      "moreActions": "अधिक विकल्प",
       "changeStatus": "Change Status",
       "chatWhatsApp": "WhatsApp",
       "generalShowing": "General Showing",
@@ -3107,7 +3110,8 @@
       "errorLoad": "प्रॉपर्टी लोड नहीं हो सकीं। फिर प्रयास करें।",
       "retry": "फिर प्रयास करें",
       "askAdminAdd": "Ask a workspace Admin or Owner to add properties to your inventory.",
-      "costSheetSetup": "कॉस्ट शीट"
+      "costSheetSetup": "कॉस्ट शीट",
+      "moreActions": "अधिक विकल्प"
     },
     "form": {
       "createTitle": "Add Property",

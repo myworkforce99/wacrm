@@ -945,7 +945,10 @@ function PropertiesPageInner() {
 
                             {/* More Actions Dropdown */}
                             <DropdownMenu>
-                              <DropdownMenuTrigger className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex size-8 items-center justify-center rounded-md transition-colors">
+                              <DropdownMenuTrigger
+                                aria-label={t('moreActions')}
+                                className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex size-8 items-center justify-center rounded-md transition-colors"
+                              >
                                 <MoreVertical className="size-3.5" />
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end" className="w-44">
@@ -1171,7 +1174,10 @@ function PropertiesPageInner() {
                     )}
 
                     <DropdownMenu>
-                      <DropdownMenuTrigger className="border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground inline-flex size-8 shrink-0 items-center justify-center rounded-md border transition-colors">
+                      <DropdownMenuTrigger
+                        aria-label={t('moreActions')}
+                        className="border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground inline-flex size-11 shrink-0 items-center justify-center rounded-md border transition-colors md:size-8"
+                      >
                         <MoreVertical className="size-3.5" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-44">
