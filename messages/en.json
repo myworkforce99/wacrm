@@ -950,7 +950,31 @@
       "parseError": "Failed to parse file. Ensure it is a valid CSV or Excel file.",
       "missingPhoneMap": "You must map a column to Mobile (Required).",
       "importFailed": "Import failed",
-      "importError": "An error occurred during import."
+      "importError": "An error occurred during import.",
+      "colFileHeader": "File Column Header",
+      "colCrmField": "CRM Field",
+      "colPreviewRow": "Preview (Row 1)",
+      "cancelBtn": "Cancel",
+      "importingBtn": "Importing...",
+      "importCountBtn": "Import {count} Leads",
+      "importCompleteTitle": "Import Complete",
+      "statImported": "Imported",
+      "statSkipped": "Skipped (Dupes)",
+      "statErrors": "Errors",
+      "goToLeadsBtn": "Go to Leads List",
+      "fields": {
+        "ignore": "-- Ignore --",
+        "name": "Name",
+        "phone": "Mobile (Required)",
+        "email": "Email",
+        "source": "Source",
+        "budget_min": "Budget Min",
+        "budget_max": "Budget Max",
+        "location": "Location",
+        "bhk_config": "BHK Config",
+        "stage": "Stage",
+        "notes": "Notes"
+      }
     }
   },
   "Pipelines": {
@@ -3231,7 +3255,11 @@
       "notFound": "Property not found.",
       "backToProperties": "Back to Properties",
       "errorLoad": "Could not load property details. Please try again.",
-      "retry": "Retry"
+      "retry": "Retry",
+      "reraMissingBanner": "RERA ID missing — required under RERA Act 2016",
+      "location": "Location",
+      "possessionStatus": "Possession Status",
+      "carpetArea": "Carpet Area"
     }
   },
   "CostSheet": {
@@ -3289,6 +3317,7 @@
       "statusConnectedShort": "Connected",
       "statusNotConfigured": "Not Configured",
       "statusNotConfiguredShort": "Not Configured",
+      "statusTestVerified": "Test Verified",
       "statusComingSoon": "Coming Soon",
       "testLeadReceived": "Test lead received",
       "descComingSoon": "Direct portal connector in development",

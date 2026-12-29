@@ -1380,7 +1380,7 @@ export default function SiteVisitsPage() {
                 </Button>
               )}
               {/* View Mode Toggle (Table vs Cards) */}
-              <div className="border-border bg-muted/40 hidden items-center rounded-lg border p-0.5 md:flex">
+              <div className="border-border bg-muted/40 hidden items-center rounded-lg border p-0.5 lg:flex">
                 <button
                   type="button"
                   onClick={() => setViewMode('table')}
@@ -1620,9 +1620,9 @@ export default function SiteVisitsPage() {
           </div>
         ) : (
           <>
-            {/* Desktop Table View (visible on md:block when viewMode === 'table') */}
+            {/* Desktop Table View (visible on lg:block when viewMode === 'table') */}
             {viewMode === 'table' && (
-              <div className="border-border/70 bg-card hidden overflow-x-auto rounded-xl border shadow-xs md:block">
+              <div className="border-border/70 bg-card hidden overflow-x-auto rounded-xl border shadow-xs lg:block">
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -1954,9 +1954,9 @@ export default function SiteVisitsPage() {
               </div>
             )}
 
-            {/* Desktop Timeline Cards View (visible on md:block when viewMode === 'cards') */}
+            {/* Desktop Timeline Cards View (visible on lg:block when viewMode === 'cards') */}
             {viewMode === 'cards' && (
-              <div className="hidden space-y-7 md:block">
+              <div className="hidden space-y-7 lg:block">
                 {/* Today */}
                 {todayVisits.length > 0 && (
                   <section>
@@ -2070,8 +2070,8 @@ export default function SiteVisitsPage() {
               </div>
             )}
 
-            {/* Dedicated Native Mobile Cards View (visible on < 768px always) */}
-            <div className="space-y-3 md:hidden">
+            {/* Dedicated Native Mobile & Tablet Cards View (< 1024px) */}
+            <div className="space-y-3 lg:hidden">
               {filteredVisits.map((v) => (
                 <MobileVisitCard
                   key={v.id}

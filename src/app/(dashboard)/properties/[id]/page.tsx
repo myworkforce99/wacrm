@@ -29,6 +29,7 @@ import { ErrorIllustration } from '@/components/visuals';
 import { useAuth } from '@/hooks/use-auth';
 import { useCan } from '@/hooks/use-can';
 import { formatCurrency, formatINR } from '@/lib/currency';
+import { formatConfiguration } from '@/lib/properties/format-configuration';
 
 import { EmiCalculator } from '@/components/properties/emi-calculator';
 import { PropertyShareModal } from '@/components/properties/property-share-modal';
@@ -129,7 +130,10 @@ export default function PropertyDetailPage() {
                   variant="default"
                   className="bg-primary text-primary-foreground px-3 py-1 text-sm font-bold"
                 >
-                  {property.configuration}
+                  {formatConfiguration(
+                    property.configuration,
+                    property.bedrooms
+                  )}
                 </Badge>
               )}
             </div>
@@ -148,7 +152,7 @@ export default function PropertyDetailPage() {
                   className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
                 >
                   <AlertTriangle className="mr-1 size-3" />
-                  RERA ID missing — required under RERA Act 2016
+                  {t('reraMissingBanner')}
                 </Badge>
               )}
             </div>
@@ -195,7 +199,7 @@ export default function PropertyDetailPage() {
                 </div>
                 <div>
                   <p className="text-muted-foreground text-sm font-medium">
-                    Location
+                    {t('location')}
                   </p>
                   <p className="text-lg font-semibold">{property.location}</p>
                 </div>
@@ -239,7 +243,7 @@ export default function PropertyDetailPage() {
                 </div>
                 <div>
                   <p className="text-muted-foreground text-sm font-medium">
-                    Possession Status
+                    {t('possessionStatus')}
                   </p>
                   <p className="text-lg font-semibold capitalize">
                     {property.possession_status.replace(/_/g, ' ')}
@@ -255,7 +259,7 @@ export default function PropertyDetailPage() {
                 </div>
                 <div>
                   <p className="text-muted-foreground text-sm font-medium">
-                    Carpet Area
+                    {t('carpetArea')}
                   </p>
                   <p className="text-lg font-semibold">
                     {property.carpet_area} sq ft

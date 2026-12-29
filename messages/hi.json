@@ -950,7 +950,31 @@
       "parseError": "Failed to parse file. Ensure it is a valid CSV or Excel file.",
       "missingPhoneMap": "You must map a column to Mobile (Required).",
       "importFailed": "Import failed",
-      "importError": "An error occurred during import."
+      "importError": "An error occurred during import.",
+      "colFileHeader": "फ़ाइल कॉलम शीर्षक",
+      "colCrmField": "CRM फ़ील्ड",
+      "colPreviewRow": "प्रीव्यू (पंक्ति 1)",
+      "cancelBtn": "रद्द करें",
+      "importingBtn": "इम्पोर्ट हो रहा है...",
+      "importCountBtn": "{count} लीड्स इम्पोर्ट करें",
+      "importCompleteTitle": "इम्पोर्ट पूरा हुआ",
+      "statImported": "इम्पोर्ट हुईं",
+      "statSkipped": "छोड़ी गईं (डुप्लिकेट)",
+      "statErrors": "त्रुटियां",
+      "goToLeadsBtn": "लीड्स सूची पर जाएं",
+      "fields": {
+        "ignore": "-- छोड़ें --",
+        "name": "नाम",
+        "phone": "मोबाइल (अनिवार्य)",
+        "email": "ईमेल",
+        "source": "स्रोत",
+        "budget_min": "न्यूनतम बजट",
+        "budget_max": "अधिकतम बजट",
+        "location": "लोकेशन",
+        "bhk_config": "BHK कॉन्फ़िगरेशन",
+        "stage": "स्टेज",
+        "notes": "नोट्स"
+      }
     }
   },
   "Pipelines": {
@@ -3231,7 +3255,11 @@
       "notFound": "Property not found.",
       "backToProperties": "Back to Properties",
       "errorLoad": "Could not load property details. Please try again.",
-      "retry": "Retry"
+      "retry": "Retry",
+      "reraMissingBanner": "RERA आईडी उपलब्ध नहीं — RERA अधिनियम 2016 के तहत अनिवार्य",
+      "location": "लोकेशन",
+      "possessionStatus": "पज़ेशन स्थिति",
+      "carpetArea": "कार्पेट एरिया"
     }
   },
   "CostSheet": {
@@ -3289,6 +3317,7 @@
       "statusConnectedShort": "Connected",
       "statusNotConfigured": "Not Configured",
       "statusNotConfiguredShort": "Not Configured",
+      "statusTestVerified": "टेस्ट सत्यापित",
       "statusComingSoon": "Coming Soon",
       "testLeadReceived": "Test lead received",
       "descComingSoon": "Direct portal connector in development",

@@ -265,7 +265,12 @@ export function IntegrationsClient({
                         {t('ui.statusConnected')}
                       </span>
                     )}
-                    {portal.status === 'not_connected' && (
+                    {portal.status === 'not_connected' && portal.test_lead && (
+                      <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-medium tracking-wider text-emerald-600 uppercase dark:text-emerald-400">
+                        {t('ui.statusTestVerified')}
+                      </span>
+                    )}
+                    {portal.status === 'not_connected' && !portal.test_lead && (
                       <span className="bg-muted text-muted-foreground border-border rounded-full border px-2.5 py-0.5 text-[10px] font-medium tracking-wider uppercase">
                         {t('ui.statusNotConfigured')}
                       </span>

@@ -1267,8 +1267,8 @@ function ContactsPageInner() {
           }}
         />
 
-        {/* Mobile View: Dedicated Real Estate Lead Cards */}
-        <div className="space-y-3 md:hidden">
+        {/* Mobile & Tablet View: Dedicated Real Estate Lead Cards */}
+        <div className="space-y-3 lg:hidden">
           {loading ? (
             <div className="flex flex-col gap-3 py-4">
               {Array.from({ length: 4 }).map((_, i) => (
@@ -1545,7 +1545,7 @@ function ContactsPageInner() {
         </div>
 
         {/* Desktop Table View */}
-        <div className="border-border bg-card hidden overflow-x-auto rounded-xl border shadow-xs md:block">
+        <div className="border-border bg-card hidden overflow-x-auto rounded-xl border shadow-xs lg:block">
           <Table>
             <TableHeader>
               <TableRow className="border-border hover:bg-transparent">

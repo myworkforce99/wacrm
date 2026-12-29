@@ -23,6 +23,7 @@ import { EmptyIllustration, PropertyPlaceholder } from '@/components/visuals';
 import { useAuth } from '@/hooks/use-auth';
 import { canManageMembers } from '@/lib/auth/roles';
 import { formatINR } from '@/lib/currency';
+import { formatConfiguration } from '@/lib/properties/format-configuration';
 import { parseDateValue } from '@/lib/date';
 import { PullToRefresh } from '@/components/layout/pull-to-refresh';
 import { PageHeader } from '@/components/layout/page-header';
@@ -446,11 +447,11 @@ function PropertiesPageInner() {
           {/* Card 1: Total Units */}
           <Card className="border-border/60 bg-card/60 shadow-xs">
             <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-muted-foreground min-w-0 text-xs leading-tight font-medium tracking-wider uppercase">
                   {t('statTotal')}
                 </span>
-                <div className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
+                <div className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg">
                   <Building className="size-4" />
                 </div>
               </div>
@@ -466,11 +467,11 @@ function PropertiesPageInner() {
           {/* Card 2: Ready to Move */}
           <Card className="border-border/60 bg-card/60 shadow-xs">
             <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-muted-foreground min-w-0 text-xs leading-tight font-medium tracking-wider uppercase">
                   {t('statReady')}
                 </span>
-                <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                   <Key className="size-4" />
                 </div>
               </div>
@@ -486,11 +487,11 @@ function PropertiesPageInner() {
           {/* Card 3: Under Construction */}
           <Card className="border-border/60 bg-card/60 shadow-xs">
             <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-muted-foreground min-w-0 text-xs leading-tight font-medium tracking-wider uppercase">
                   {t('statUnderConst')}
                 </span>
-                <div className="flex size-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
                   <Clock className="size-4" />
                 </div>
               </div>
@@ -506,11 +507,11 @@ function PropertiesPageInner() {
           {/* Card 4: Portfolio Value */}
           <Card className="border-border/60 bg-card/60 shadow-xs">
             <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-muted-foreground min-w-0 text-xs leading-tight font-medium tracking-wider uppercase">
                   {t('statPortfolio')}
                 </span>
-                <div className="flex size-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
                   <IndianRupee className="size-4" />
                 </div>
               </div>
@@ -563,7 +564,7 @@ function PropertiesPageInner() {
                 </Button>
               )}
               {/* View Mode Toggle (Table vs Grid) */}
-              <div className="border-border bg-muted/40 hidden items-center rounded-lg border p-0.5 sm:flex">
+              <div className="border-border bg-muted/40 hidden items-center rounded-lg border p-0.5 lg:flex">
                 <button
                   type="button"
                   onClick={() => setViewMode('table')}
@@ -759,31 +760,31 @@ function PropertiesPageInner() {
           </div>
         ) : (
           <>
-            {/* Desktop Table View (Hidden on mobile or when grid selected) */}
+            {/* Desktop Table View (Hidden on mobile/tablet or when grid selected) */}
             {viewMode === 'table' ? (
-              <div className="border-border bg-card hidden overflow-x-auto rounded-xl border shadow-xs md:block">
+              <div className="border-border bg-card hidden overflow-x-auto rounded-xl border shadow-xs lg:block">
                 <Table>
                   <TableHeader className="bg-muted/40">
                     <TableRow className="hover:bg-transparent">
-                      <TableHead className="w-[320px] text-xs font-semibold">
+                      <TableHead className="min-w-[190px] text-xs font-semibold">
                         {t('colProperty')}
                       </TableHead>
-                      <TableHead className="w-[180px] text-xs font-semibold">
+                      <TableHead className="w-[130px] text-xs font-semibold">
                         {t('colConfig')}
                       </TableHead>
-                      <TableHead className="w-[200px] text-xs font-semibold">
+                      <TableHead className="w-[140px] text-xs font-semibold">
                         {t('colLocation')}
                       </TableHead>
-                      <TableHead className="w-[140px] text-xs font-semibold">
+                      <TableHead className="w-[105px] text-xs font-semibold">
                         {t('colPrice')}
                       </TableHead>
-                      <TableHead className="w-[160px] text-xs font-semibold">
+                      <TableHead className="w-[130px] text-xs font-semibold">
                         {t('colPossession')}
                       </TableHead>
-                      <TableHead className="w-[150px] text-xs font-semibold">
+                      <TableHead className="w-[120px] text-xs font-semibold">
                         {t('colRera')}
                       </TableHead>
-                      <TableHead className="w-[130px] text-right text-xs font-semibold">
+                      <TableHead className="w-[120px] text-right text-xs font-semibold">
                         {t('colActions')}
                       </TableHead>
                     </TableRow>
@@ -857,7 +858,10 @@ function PropertiesPageInner() {
                             <div className="flex items-center gap-1.5">
                               {property.configuration && (
                                 <span className="text-primary font-semibold">
-                                  {property.configuration}
+                                  {formatConfiguration(
+                                    property.configuration,
+                                    property.bedrooms
+                                  )}
                                 </span>
                               )}
                               {property.carpet_area && (
@@ -996,11 +1000,11 @@ function PropertiesPageInner() {
               </div>
             ) : null}
 
-            {/* Native Mobile Cards Layout (or Desktop Grid View) */}
+            {/* Native Mobile & Tablet Cards Layout (or Desktop Grid View) */}
             <div
               className={cn(
                 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3',
-                viewMode === 'table' ? 'md:hidden' : ''
+                viewMode === 'table' ? 'lg:hidden' : ''
               )}
             >
               {filteredProperties.map((property) => (
@@ -1091,7 +1095,10 @@ function PropertiesPageInner() {
                       <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
                         {property.configuration && (
                           <span className="text-primary font-semibold">
-                            {property.configuration}
+                            {formatConfiguration(
+                              property.configuration,
+                              property.bedrooms
+                            )}
                           </span>
                         )}
                         {property.carpet_area && (

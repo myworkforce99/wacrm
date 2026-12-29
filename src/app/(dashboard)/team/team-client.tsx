@@ -64,13 +64,13 @@ export function TeamDashboardClient() {
   const [workloadFilter, setWorkloadFilter] = useState('all');
   const [viewMode, setViewMode] = useState<'grid' | 'table' | null>(null);
 
-  // Reactive mobile viewport listener (< 640px)
+  // Reactive mobile/tablet viewport listener (< 1024px shows cards without horizontal overflow)
   const isMobile = useSyncExternalStore(
     (callback) => {
       window.addEventListener('resize', callback);
       return () => window.removeEventListener('resize', callback);
     },
-    () => window.innerWidth < 640,
+    () => window.innerWidth < 1024,
     () => false
   );
   const effectiveViewMode = viewMode ?? (isMobile ? 'grid' : 'table');
@@ -272,6 +272,7 @@ export function TeamDashboardClient() {
             isAdmin && (
               <Button
                 variant="outline"
+                aria-label={t('printReport')}
                 className="border-border text-muted-foreground hover:bg-muted flex rounded-full shadow-xs print:hidden"
                 onClick={() => {
                   const url = new URL(window.location.href);
@@ -359,8 +360,8 @@ export function TeamDashboardClient() {
                 / {kpis.totalAgents}
               </span>
             </div>
-            <p className="text-muted-foreground mt-1 flex items-center gap-1.5 text-xs">
-              <span className="size-2 rounded-full bg-emerald-500" />
+            <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
+              <span className="size-2 shrink-0 rounded-full bg-emerald-500" />
               <span>
                 {tKpis('activeCount', { active: kpis.availableAgents })}
               </span>
