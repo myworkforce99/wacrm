@@ -223,15 +223,17 @@ export default function AutomationsPage() {
           variant="automations-hub"
           description={t('subtitle')}
           action={
-            <GatedButton
-              canAct={canCreate}
-              gateReason={t('gateCreate')}
-              onClick={() => router.push('/automations/new')}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1.5"
-            >
-              <Plus className="h-4 w-4" />
-              <span>{t('create')}</span>
-            </GatedButton>
+            automations.length > 0 ? (
+              <GatedButton
+                canAct={canCreate}
+                gateReason={t('gateCreate')}
+                onClick={() => router.push('/automations/new')}
+                className="bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1.5"
+              >
+                <Plus className="h-4 w-4" />
+                <span>{t('create')}</span>
+              </GatedButton>
+            ) : undefined
           }
         />
 

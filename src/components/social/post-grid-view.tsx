@@ -5,15 +5,27 @@ import { SocialPost } from '@/types';
 import { PostStatusBadge } from './post-status-badge';
 import { Instagram, Facebook } from '@/components/social/icons';
 import { formatDate } from '@/lib/date';
-import { Image as ImageIcon, Eye, Clock, User } from 'lucide-react';
+import { Image as ImageIcon, Eye, Clock, User, Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { EmptyIllustration } from '@/components/visuals';
 
 interface PostGridViewProps {
   posts: SocialPost[];
+  hasActiveFilters?: boolean;
+  onClearFilters?: () => void;
+  canCreatePost?: boolean;
+  onCreatePost?: () => void;
   onSelectPost: (post: SocialPost) => void;
 }
 
-export function PostGridView({ posts, onSelectPost }: PostGridViewProps) {
+export function PostGridView({
+  posts,
+  hasActiveFilters = false,
+  onClearFilters,
+  canCreatePost = false,
+  onCreatePost,
+  onSelectPost,
+}: PostGridViewProps) {
   const t = useTranslations('SocialMedia');
 
   if (posts.length === 0) {
@@ -23,12 +35,42 @@ export function PostGridView({ posts, onSelectPost }: PostGridViewProps) {
           variant="social-posts-empty"
           className="mb-2 h-20 md:h-24"
         />
-        <p className="text-foreground text-sm font-medium">
-          {t('page.noPostsYet')}
-        </p>
-        <p className="text-muted-foreground mt-1 text-xs">
-          {t('page.createFirstPost')}
-        </p>
+        {hasActiveFilters ? (
+          <>
+            <p className="text-foreground text-sm font-medium">
+              {t('page.noFilteredResults')}
+            </p>
+            {onClearFilters && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onClearFilters}
+                className="mt-3 text-xs"
+              >
+                {t('page.clearFilters')}
+              </Button>
+            )}
+          </>
+        ) : (
+          <>
+            <p className="text-foreground text-sm font-medium">
+              {t('page.noPostsYet')}
+            </p>
+            <p className="text-muted-foreground mt-1 text-xs">
+              {t('page.createFirstPost')}
+            </p>
+            {canCreatePost && onCreatePost && (
+              <Button
+                size="sm"
+                onClick={onCreatePost}
+                className="bg-primary text-primary-foreground hover:bg-primary/90 mt-4 text-xs"
+              >
+                <Plus className="mr-1.5 size-4" />
+                {t('page.newPost')}
+              </Button>
+            )}
+          </>
+        )}
       </div>
     );
   }

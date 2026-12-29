@@ -842,90 +842,120 @@ function ContactsPageInner() {
                 </div>
               )}
 
-              <GatedButton
-                canAct={canEdit}
-                gateReason={t('gateAddImportContacts')}
-                onClick={openAddForm}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium whitespace-nowrap shadow-xs sm:px-4 sm:text-sm"
-              >
-                <Plus className="size-4 shrink-0" />
-                <span>{t('addContactBtn')}</span>
-              </GatedButton>
+              {!loading && (contacts.length > 0 || hasActiveFilters) && (
+                <GatedButton
+                  canAct={canEdit}
+                  gateReason={t('gateAddImportContacts')}
+                  onClick={openAddForm}
+                  className="bg-primary text-primary-foreground hover:bg-primary/90 flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium whitespace-nowrap shadow-xs sm:px-4 sm:text-sm"
+                >
+                  <Plus className="size-4 shrink-0" />
+                  <span>{t('addContactBtn')}</span>
+                </GatedButton>
+              )}
             </div>
           }
         />
 
         {/* Stats Overview Metric Cards */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div
+          <button
+            type="button"
             onClick={() => {
               setSelectedStage('all');
               setSelectedSource('all');
+              setSelectedTagIds([]);
               setPage(0);
             }}
-            className="bg-card border-border/80 hover:border-primary/50 cursor-pointer rounded-xl border p-3.5 shadow-xs transition-all"
+            aria-pressed={
+              selectedStage === 'all' &&
+              selectedSource === 'all' &&
+              selectedTagIds.length === 0
+            }
+            className="bg-card border-border/80 hover:border-primary/50 cursor-pointer rounded-xl border p-4 text-left shadow-xs transition-all"
           >
-            <div className="text-muted-foreground flex items-center justify-between">
-              <span className="text-xs font-medium">
+            <div className="text-muted-foreground flex items-center justify-between gap-2">
+              <span className="text-xs font-medium tracking-wider uppercase">
                 {t('statsTotal') || 'Total Leads'}
               </span>
-              <Users className="text-primary size-4" />
+              <div className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg">
+                <Users className="size-4" />
+              </div>
             </div>
-            <p className="text-foreground mt-1.5 text-2xl font-bold tracking-tight">
+            <p className="text-foreground mt-2 text-2xl font-bold tracking-tight">
               {stats.total}
             </p>
-          </div>
+          </button>
 
-          <div
+          <button
+            type="button"
             onClick={() => {
               setSelectedStage(selectedStage === 'New' ? 'all' : 'New');
               setPage(0);
             }}
-            className={`bg-card border-border/80 cursor-pointer rounded-xl border p-3.5 shadow-xs transition-all hover:border-blue-500/50 ${
+            aria-pressed={selectedStage === 'New'}
+            className={`bg-card border-border/80 cursor-pointer rounded-xl border p-4 text-left shadow-xs transition-all hover:border-blue-500/50 ${
               selectedStage === 'New'
                 ? 'border-blue-500 ring-2 ring-blue-500/30'
                 : ''
             }`}
           >
-            <div className="text-muted-foreground flex items-center justify-between">
-              <span className="text-xs font-medium">
+            <div className="text-muted-foreground flex items-center justify-between gap-2">
+              <span className="text-xs font-medium tracking-wider uppercase">
                 {t('statsNew') || 'Fresh / New'}
               </span>
-              <Sparkles className="size-4 text-blue-500" />
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                <Sparkles className="size-4" />
+              </div>
             </div>
-            <p className="text-foreground mt-1.5 text-2xl font-bold tracking-tight">
+            <p className="text-foreground mt-2 text-2xl font-bold tracking-tight">
               {stats.fresh}
             </p>
-          </div>
+          </button>
 
-          <div
-            onClick={() => {
-              const hotTag = allTags.find((t) =>
-                t.name.toLowerCase().includes('hot')
-              );
-              if (hotTag) toggleTagFilter(hotTag.id);
-            }}
-            className="bg-card border-border/80 cursor-pointer rounded-xl border p-3.5 shadow-xs transition-all hover:border-red-500/50"
-          >
-            <div className="text-muted-foreground flex items-center justify-between">
-              <span className="text-xs font-medium">
-                {t('statsHot') || 'Hot Leads'}
-              </span>
-              <Flame className="size-4 text-red-500" />
-            </div>
-            <p className="text-foreground mt-1.5 text-2xl font-bold tracking-tight">
-              {stats.hot}
-            </p>
-          </div>
+          {(() => {
+            const hotTag = allTags.find((tag) =>
+              tag.name.toLowerCase().includes('hot')
+            );
+            const isHotSelected = hotTag
+              ? selectedTagIds.includes(hotTag.id)
+              : false;
+            return (
+              <button
+                type="button"
+                onClick={() => {
+                  if (hotTag) toggleTagFilter(hotTag.id);
+                }}
+                aria-pressed={isHotSelected}
+                className={`bg-card border-border/80 rounded-xl border p-4 text-left shadow-xs transition-all ${
+                  hotTag ? 'cursor-pointer hover:border-red-500/50' : ''
+                } ${isHotSelected ? 'border-red-500 ring-2 ring-red-500/30' : ''}`}
+              >
+                <div className="text-muted-foreground flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium tracking-wider uppercase">
+                    {t('statsHot') || 'Hot Leads'}
+                  </span>
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-red-500/10 text-red-600 dark:text-red-400">
+                    <Flame className="size-4" />
+                  </div>
+                </div>
+                <p className="text-foreground mt-2 text-2xl font-bold tracking-tight">
+                  {stats.hot}
+                </p>
+              </button>
+            );
+          })()}
 
-          <div className="bg-card border-border/80 rounded-xl border p-3.5 shadow-xs transition-all">
-            <div className="text-muted-foreground flex items-center justify-between">
-              <span className="text-xs font-medium">
+          <div className="bg-card border-border/80 rounded-xl border p-4 shadow-xs transition-all">
+            <div className="text-muted-foreground flex items-center justify-between gap-2">
+              <span className="text-xs font-medium tracking-wider uppercase">
                 {t('statsDeals') || 'Active Pipeline'}
               </span>
-              <TrendingUp className="size-4 text-emerald-500" />
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <TrendingUp className="size-4" />
+              </div>
             </div>
-            <p className="text-foreground mt-1.5 text-2xl font-bold tracking-tight">
+            <p className="text-foreground mt-2 text-2xl font-bold tracking-tight">
               {stats.deals}
             </p>
           </div>
@@ -1266,7 +1296,16 @@ function ContactsPageInner() {
               <p className="text-muted-foreground text-sm">
                 {hasActiveFilters ? t('noContactsMatch') : t('noContactsYet')}
               </p>
-              {!hasActiveFilters && (
+              {hasActiveFilters ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={clearAllFilters}
+                  className="mt-2"
+                >
+                  {t('clearAll')}
+                </Button>
+              ) : (
                 <GatedButton
                   canAct={canEdit}
                   gateReason={t('gateAddImportContacts')}
@@ -1599,7 +1638,16 @@ function ContactsPageInner() {
                           ? t('noContactsMatch')
                           : t('noContactsYet')}
                       </p>
-                      {!hasActiveFilters && (
+                      {hasActiveFilters ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={clearAllFilters}
+                          className="mt-2"
+                        >
+                          {t('clearAll')}
+                        </Button>
+                      ) : (
                         <GatedButton
                           canAct={canEdit}
                           gateReason={t('gateAddImportContacts')}

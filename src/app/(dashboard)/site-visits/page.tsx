@@ -1232,18 +1232,20 @@ export default function SiteVisitsPage() {
         <PageHeader
           subtitle={t('subtitle')}
           action={
-            <GatedButton
-              canAct={canEdit}
-              gateReason={t('gateScheduleVisits')}
-              onClick={() => {
-                setEditingVisit(null);
-                setScheduleOpen(true);
-              }}
-              className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-4 text-sm shadow-xs"
-            >
-              <Plus className="mr-1.5 size-4" />
-              {t('scheduleBtn')}
-            </GatedButton>
+            !loading && !loadError && visits.length > 0 ? (
+              <GatedButton
+                canAct={canEdit}
+                gateReason={t('gateScheduleVisits')}
+                onClick={() => {
+                  setEditingVisit(null);
+                  setScheduleOpen(true);
+                }}
+                className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-4 text-sm shadow-xs"
+              >
+                <Plus className="mr-1.5 size-4" />
+                {t('scheduleBtn')}
+              </GatedButton>
+            ) : undefined
           }
         />
 

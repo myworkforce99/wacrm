@@ -11,11 +11,7 @@ import { Button } from '@/components/ui/button';
 import { GatedButton } from '@/components/ui/gated-button';
 import { Input } from '@/components/ui/input';
 import { PullToRefresh } from '@/components/layout/pull-to-refresh';
-import {
-  CardBackdrop,
-  EmptyIllustration,
-  PageBanner,
-} from '@/components/visuals';
+import { EmptyIllustration, PageBanner } from '@/components/visuals';
 import { SocialAccountTile } from '@/components/social/social-account-tile';
 import { PostHistoryTable } from '@/components/social/post-history-table';
 import { PostGridView } from '@/components/social/post-grid-view';
@@ -328,6 +324,8 @@ export function SocialMediaClient({
     setPlatformFilter('all');
   };
 
+  const isZeroAccountOnboarding = accounts.length === 0 && posts.length === 0;
+
   return (
     <PullToRefresh
       onRefresh={async () => {
@@ -339,50 +337,59 @@ export function SocialMediaClient({
           variant="social-hub"
           description={t('page.subtitle')}
           action={
-            <div className="flex flex-wrap items-center gap-2">
-              {canConnectSocial && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button variant="outline" className="text-xs sm:text-sm">
-                        <LinkIcon className="mr-1.5 size-4" />
-                        {t('page.connectAccount')}
-                      </Button>
-                    }
-                  />
-                  <DropdownMenuContent align="end" className="w-56">
-                    <DropdownMenuItem
-                      onClick={() => handleConnectOAuth('instagram')}
-                      className="cursor-pointer"
-                    >
-                      <Instagram className="mr-2 size-4 text-pink-600 dark:text-pink-400" />
-                      <span>{t('accounts.connectInstagram')}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => handleConnectOAuth('facebook')}
-                      className="cursor-pointer"
-                    >
-                      <Facebook className="mr-2 size-4 text-blue-600 dark:text-blue-400" />
-                      <span>{t('accounts.connectFacebook')}</span>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
+            isZeroAccountOnboarding ? undefined : (
+              <div className="flex flex-wrap items-start gap-2">
+                {canConnectSocial && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          variant="outline"
+                          className="text-xs sm:text-sm"
+                        >
+                          <LinkIcon className="mr-1.5 size-4" />
+                          {t('page.connectAccount')}
+                        </Button>
+                      }
+                    />
+                    <DropdownMenuContent align="end" className="w-56">
+                      <DropdownMenuItem
+                        onClick={() => handleConnectOAuth('instagram')}
+                        className="cursor-pointer"
+                      >
+                        <Instagram className="mr-2 size-4 text-pink-600 dark:text-pink-400" />
+                        <span>{t('accounts.connectInstagram')}</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => handleConnectOAuth('facebook')}
+                        className="cursor-pointer"
+                      >
+                        <Facebook className="mr-2 size-4 text-blue-600 dark:text-blue-400" />
+                        <span>{t('accounts.connectFacebook')}</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
 
-              <GatedButton
-                canAct={canManagePosts && accounts.length > 0}
-                gateReason={
-                  accounts.length === 0
-                    ? t('page.gateConnectFirst')
-                    : t('page.gateCreatePosts')
-                }
-                onClick={() => handleOpenNewPost()}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm"
-              >
-                <Plus className="mr-1.5 size-4" />
-                {t('page.newPost')}
-              </GatedButton>
-            </div>
+                {posts.length > 0 && (
+                  <GatedButton
+                    canAct={canManagePosts && accounts.length > 0}
+                    gateReason={t('page.gateCreatePosts')}
+                    reasonText={
+                      canManagePosts && accounts.length === 0
+                        ? t('page.reasonConnectFirst')
+                        : undefined
+                    }
+                    showReasonBelow={canManagePosts && accounts.length === 0}
+                    onClick={() => handleOpenNewPost()}
+                    className="bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm"
+                  >
+                    <Plus className="mr-1.5 size-4" />
+                    {t('page.newPost')}
+                  </GatedButton>
+                )}
+              </div>
+            )
           }
         />
 
@@ -420,7 +427,9 @@ export function SocialMediaClient({
                     {t('page.noAccountsTitle')}
                   </h3>
                   <p className="text-muted-foreground text-xs">
-                    {t('page.noAccountsSubtitle')}
+                    {canConnectSocial
+                      ? t('page.noAccountsSubtitle')
+                      : t('page.noAccountsReadOnly')}
                   </p>
                 </div>
               </div>
@@ -457,259 +466,279 @@ export function SocialMediaClient({
           )}
         </div>
 
-        {/* Needs Review Alert Banner for Admins */}
-        {canPublish && stats.drafts > 0 && (
-          <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-amber-900 sm:flex-row sm:items-center dark:text-amber-200">
-            <div className="flex items-center gap-2.5">
-              <Sparkles className="size-4.5 shrink-0 text-amber-600 dark:text-amber-400" />
-              <span className="text-xs font-semibold">
-                {t('page.needsReviewBanner', { count: stats.drafts })}
-              </span>
-            </div>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setStatusFilter('needs_review');
-                setActiveTab('posts');
-              }}
-              className="h-7 border-amber-500/40 text-xs font-medium text-amber-800 hover:bg-amber-500/20 dark:text-amber-300"
-            >
-              {t('page.viewAllDrafts')}
-            </Button>
-          </div>
-        )}
+        {!isZeroAccountOnboarding && (
+          <>
+            {/* Needs Review Alert Banner for Admins */}
+            {canPublish && stats.drafts > 0 && (
+              <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-amber-900 sm:flex-row sm:items-center dark:text-amber-200">
+                <div className="flex items-center gap-2.5">
+                  <Sparkles className="size-4.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <span className="text-xs font-semibold">
+                    {t('page.needsReviewBanner', { count: stats.drafts })}
+                  </span>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setStatusFilter('needs_review');
+                    setActiveTab('posts');
+                  }}
+                  className="h-7 border-amber-500/40 text-xs font-medium text-amber-800 hover:bg-amber-500/20 dark:text-amber-300"
+                >
+                  {t('page.viewAllDrafts')}
+                </Button>
+              </div>
+            )}
 
-        {/* Situational Awareness KPI Strip (Interactive click-to-filter) */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <button
-            type="button"
-            onClick={() => setStatusFilter('all')}
-            aria-pressed={statusFilter === 'all'}
-            className={`border-border bg-card hover:border-primary/40 relative cursor-pointer overflow-hidden rounded-xl border p-4 text-left shadow-xs transition-all ${
-              statusFilter === 'all' ? 'ring-primary/40 ring-2' : ''
-            }`}
-          >
-            <CardBackdrop motif="scheduled-posts" />
-            <div className="text-muted-foreground relative z-10 flex items-center justify-between text-xs">
-              <span>{t('page.kpiTotalPosts')}</span>
-              <Layers className="size-4" />
-            </div>
-            <p className="text-foreground relative z-10 mt-2 text-2xl font-bold">
-              {stats.total}
-            </p>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setStatusFilter('published')}
-            aria-pressed={statusFilter === 'published'}
-            className={`border-border bg-card cursor-pointer rounded-xl border p-4 text-left shadow-xs transition-all hover:border-emerald-500/40 ${
-              statusFilter === 'published' ? 'ring-2 ring-emerald-500/40' : ''
-            }`}
-          >
-            <div className="text-muted-foreground flex items-center justify-between text-xs">
-              <span>{t('status.published')}</span>
-              <CheckCircle2 className="size-4 text-emerald-500" />
-            </div>
-            <p className="text-foreground mt-2 text-2xl font-bold">
-              {stats.published}
-            </p>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setStatusFilter('scheduled')}
-            aria-pressed={statusFilter === 'scheduled'}
-            className={`border-border bg-card cursor-pointer rounded-xl border p-4 text-left shadow-xs transition-all hover:border-blue-500/40 ${
-              statusFilter === 'scheduled' ? 'ring-2 ring-blue-500/40' : ''
-            }`}
-          >
-            <div className="text-muted-foreground flex items-center justify-between text-xs">
-              <span>{t('status.scheduled')}</span>
-              <Clock className="text-primary size-4" />
-            </div>
-            <p className="text-foreground mt-2 text-2xl font-bold">
-              {stats.scheduled}
-            </p>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setStatusFilter('needs_review')}
-            aria-pressed={statusFilter === 'needs_review'}
-            className={`border-border bg-card cursor-pointer rounded-xl border p-4 text-left shadow-xs transition-all hover:border-amber-500/40 ${
-              statusFilter === 'needs_review' ? 'ring-2 ring-amber-500/40' : ''
-            }`}
-          >
-            <div className="text-muted-foreground flex items-center justify-between text-xs">
-              <span>{t('page.kpiDraftsReview')}</span>
-              <FileText className="size-4 text-amber-500" />
-            </div>
-            <p className="text-foreground mt-2 text-2xl font-bold">
-              {stats.drafts}
-            </p>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setStatusFilter('failed')}
-            aria-pressed={statusFilter === 'failed'}
-            className={`border-border bg-card hover:border-destructive/40 col-span-2 cursor-pointer rounded-xl border p-4 text-left shadow-xs transition-all sm:col-span-1 ${
-              statusFilter === 'failed' ? 'ring-destructive/40 ring-2' : ''
-            }`}
-          >
-            <div className="text-muted-foreground flex items-center justify-between text-xs">
-              <span>{t('status.failed')}</span>
-              <AlertCircle className="text-destructive size-4" />
-            </div>
-            <p className="text-foreground mt-2 text-2xl font-bold">
-              {stats.failed}
-            </p>
-          </button>
-        </div>
-
-        {/* Omni-Search & Filters Bar */}
-        <div className="border-border bg-card flex flex-col gap-3 rounded-xl border p-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative flex-1">
-            <Search className="text-muted-foreground absolute top-2.5 left-3 size-4" />
-            <Input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t('page.searchPlaceholder')}
-              className="pr-8 pl-9 text-xs"
-            />
-            {searchQuery && (
+            {/* Situational Awareness KPI Strip (Interactive click-to-filter) */}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
-                className="text-muted-foreground hover:text-foreground absolute top-2.5 right-2.5"
+                onClick={() => setStatusFilter('all')}
+                aria-pressed={statusFilter === 'all'}
+                className={`border-border bg-card hover:border-primary/40 min-h-11 cursor-pointer rounded-xl border p-4 text-left shadow-xs transition-all ${
+                  statusFilter === 'all' ? 'ring-primary/40 ring-2' : ''
+                }`}
               >
-                <X className="size-4" />
+                <div className="text-muted-foreground flex items-center justify-between text-xs">
+                  <span>{t('page.kpiTotalPosts')}</span>
+                  <Layers className="size-4" />
+                </div>
+                <p className="text-foreground mt-2 text-2xl font-bold">
+                  {stats.total}
+                </p>
               </button>
-            )}
-          </div>
 
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            {/* Status Filter Pill Select */}
-            <Select
-              value={statusFilter}
-              onValueChange={(val) => {
-                if (val) setStatusFilter(val as typeof statusFilter);
-              }}
-            >
-              <SelectTrigger className="h-9 w-full min-w-[130px] flex-1 text-xs sm:w-36 sm:flex-none">
-                <SelectValue placeholder={t('page.allStatuses')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t('page.allStatuses')}</SelectItem>
-                <SelectItem value="needs_review">
-                  {t('page.statusNeedsReview')} ({stats.drafts})
-                </SelectItem>
-                <SelectItem value="scheduled">
-                  {t('status.scheduled')} ({stats.scheduled})
-                </SelectItem>
-                <SelectItem value="published">
-                  {t('status.published')} ({stats.published})
-                </SelectItem>
-                <SelectItem value="failed">
-                  {t('status.failed')} ({stats.failed})
-                </SelectItem>
-              </SelectContent>
-            </Select>
-
-            {/* Platform Filter Select */}
-            <Select
-              value={platformFilter}
-              onValueChange={(val) => {
-                if (val) setPlatformFilter(val as typeof platformFilter);
-              }}
-            >
-              <SelectTrigger className="h-9 w-full min-w-[130px] flex-1 text-xs sm:w-36 sm:flex-none">
-                <SelectValue placeholder={t('page.allPlatforms')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t('page.allPlatforms')}</SelectItem>
-                <SelectItem value="instagram">Instagram</SelectItem>
-                <SelectItem value="facebook">Facebook</SelectItem>
-              </SelectContent>
-            </Select>
-
-            {hasActiveFilters && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={clearAllFilters}
-                className="text-muted-foreground hover:text-foreground h-9 px-2 text-xs"
+              <button
+                type="button"
+                onClick={() => setStatusFilter('published')}
+                aria-pressed={statusFilter === 'published'}
+                className={`border-border bg-card min-h-11 cursor-pointer rounded-xl border p-4 text-left shadow-xs transition-all hover:border-emerald-500/40 ${
+                  statusFilter === 'published'
+                    ? 'ring-2 ring-emerald-500/40'
+                    : ''
+                }`}
               >
-                <X className="mr-1 size-3.5" />
-                {t('page.clearFilters')}
-              </Button>
-            )}
-          </div>
-        </div>
+                <div className="text-muted-foreground flex items-center justify-between text-xs">
+                  <span>{t('status.published')}</span>
+                  <CheckCircle2 className="size-4 text-emerald-500" />
+                </div>
+                <p className="text-foreground mt-2 text-2xl font-bold">
+                  {stats.published}
+                </p>
+              </button>
 
-        {/* View Switcher: Posts History vs Grid Feed vs Calendar */}
-        <Tabs
-          value={activeTab}
-          onValueChange={(val) =>
-            setActiveTab(val as 'posts' | 'grid' | 'calendar')
-          }
-          className="w-full space-y-4"
-        >
-          <div className="border-border flex items-center justify-between border-b pb-3">
-            <TabsList className="grid w-full grid-cols-3 sm:inline-flex sm:w-auto">
-              <TabsTrigger value="posts" className="cursor-pointer">
-                <Layers className="mr-1.5 size-4" />
-                {t('page.postsTab')}
-              </TabsTrigger>
-              <TabsTrigger value="grid" className="cursor-pointer">
-                <LayoutGrid className="mr-1.5 size-4" />
-                {t('page.gridTab')}
-              </TabsTrigger>
-              <TabsTrigger value="calendar" className="cursor-pointer">
-                <CalendarIcon className="mr-1.5 size-4" />
-                {t('page.calendarTab')}
-              </TabsTrigger>
-            </TabsList>
+              <button
+                type="button"
+                onClick={() => setStatusFilter('scheduled')}
+                aria-pressed={statusFilter === 'scheduled'}
+                className={`border-border bg-card min-h-11 cursor-pointer rounded-xl border p-4 text-left shadow-xs transition-all hover:border-blue-500/40 ${
+                  statusFilter === 'scheduled' ? 'ring-2 ring-blue-500/40' : ''
+                }`}
+              >
+                <div className="text-muted-foreground flex items-center justify-between text-xs">
+                  <span>{t('status.scheduled')}</span>
+                  <Clock className="text-primary size-4" />
+                </div>
+                <p className="text-foreground mt-2 text-2xl font-bold">
+                  {stats.scheduled}
+                </p>
+              </button>
 
-            <span className="text-muted-foreground hidden text-xs sm:inline-block">
-              {t('page.postsCount', {
-                filtered: filteredPosts.length,
-                total: posts.length,
-              })}
-            </span>
-          </div>
+              <button
+                type="button"
+                onClick={() => setStatusFilter('needs_review')}
+                aria-pressed={statusFilter === 'needs_review'}
+                className={`border-border bg-card min-h-11 cursor-pointer rounded-xl border p-4 text-left shadow-xs transition-all hover:border-amber-500/40 ${
+                  statusFilter === 'needs_review'
+                    ? 'ring-2 ring-amber-500/40'
+                    : ''
+                }`}
+              >
+                <div className="text-muted-foreground flex items-center justify-between text-xs">
+                  <span>{t('page.kpiDraftsReview')}</span>
+                  <FileText className="size-4 text-amber-500" />
+                </div>
+                <p className="text-foreground mt-2 text-2xl font-bold">
+                  {stats.drafts}
+                </p>
+              </button>
 
-          <TabsContent value="posts" className="space-y-3 outline-none">
-            <PostHistoryTable
-              posts={filteredPosts}
-              canManage={canManagePosts}
-              canPublish={canPublish}
-              onPreviewPost={(post) => setPreviewPost(post)}
-              onEditPost={(post) => handleOpenEdit(post)}
-              onDeletePost={(post) => setDeleteTargetPost(post)}
-              onPostUpdated={fetchPosts}
-            />
-          </TabsContent>
+              <button
+                type="button"
+                onClick={() => setStatusFilter('failed')}
+                aria-pressed={statusFilter === 'failed'}
+                className={`border-border bg-card hover:border-destructive/40 col-span-2 min-h-11 cursor-pointer rounded-xl border p-4 text-left shadow-xs transition-all sm:col-span-1 ${
+                  statusFilter === 'failed' ? 'ring-destructive/40 ring-2' : ''
+                }`}
+              >
+                <div className="text-muted-foreground flex items-center justify-between text-xs">
+                  <span>{t('status.failed')}</span>
+                  <AlertCircle className="text-destructive size-4" />
+                </div>
+                <p className="text-foreground mt-2 text-2xl font-bold">
+                  {stats.failed}
+                </p>
+              </button>
+            </div>
 
-          <TabsContent value="grid" className="space-y-3 outline-none">
-            <PostGridView
-              posts={filteredPosts}
-              onSelectPost={(post) => setPreviewPost(post)}
-            />
-          </TabsContent>
+            {/* Omni-Search & Filters Bar */}
+            <div className="border-border bg-card flex flex-col gap-3 rounded-xl border p-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+              <div className="relative flex-1">
+                <Search className="text-muted-foreground absolute top-2.5 left-3 size-4" />
+                <Input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t('page.searchPlaceholder')}
+                  className="pr-8 pl-9 text-xs"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label={t('page.clearFilters')}
+                    className="text-muted-foreground hover:text-foreground absolute top-2.5 right-2.5"
+                  >
+                    <X className="size-4" />
+                  </button>
+                )}
+              </div>
 
-          <TabsContent value="calendar" className="space-y-3 outline-none">
-            <PostCalendar
-              posts={filteredPosts}
-              canPublish={canPublish}
-              onPreviewPost={(post) => setPreviewPost(post)}
-              onScheduleOnDate={(dateStr) => handleOpenNewPost(dateStr)}
-              onPostUpdated={fetchPosts}
-            />
-          </TabsContent>
-        </Tabs>
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                {/* Status Filter Pill Select */}
+                <Select
+                  value={statusFilter}
+                  onValueChange={(val) => {
+                    if (val) setStatusFilter(val as typeof statusFilter);
+                  }}
+                >
+                  <SelectTrigger className="h-9 w-full min-w-[130px] flex-1 text-xs sm:w-36 sm:flex-none">
+                    <SelectValue placeholder={t('page.allStatuses')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t('page.allStatuses')}</SelectItem>
+                    <SelectItem value="needs_review">
+                      {t('page.statusNeedsReview')} ({stats.drafts})
+                    </SelectItem>
+                    <SelectItem value="scheduled">
+                      {t('status.scheduled')} ({stats.scheduled})
+                    </SelectItem>
+                    <SelectItem value="published">
+                      {t('status.published')} ({stats.published})
+                    </SelectItem>
+                    <SelectItem value="failed">
+                      {t('status.failed')} ({stats.failed})
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+
+                {/* Platform Filter Select */}
+                <Select
+                  value={platformFilter}
+                  onValueChange={(val) => {
+                    if (val) setPlatformFilter(val as typeof platformFilter);
+                  }}
+                >
+                  <SelectTrigger className="h-9 w-full min-w-[130px] flex-1 text-xs sm:w-36 sm:flex-none">
+                    <SelectValue placeholder={t('page.allPlatforms')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      {t('page.allPlatforms')}
+                    </SelectItem>
+                    <SelectItem value="instagram">Instagram</SelectItem>
+                    <SelectItem value="facebook">Facebook</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                {hasActiveFilters && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={clearAllFilters}
+                    className="text-muted-foreground hover:text-foreground h-9 px-2 text-xs"
+                  >
+                    <X className="mr-1 size-3.5" />
+                    {t('page.clearFilters')}
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {/* View Switcher: Posts History vs Grid Feed vs Calendar */}
+            <Tabs
+              value={activeTab}
+              onValueChange={(val) =>
+                setActiveTab(val as 'posts' | 'grid' | 'calendar')
+              }
+              className="w-full space-y-4"
+            >
+              <div className="border-border flex items-center justify-between border-b pb-3">
+                <TabsList className="grid w-full grid-cols-3 sm:inline-flex sm:w-auto">
+                  <TabsTrigger value="posts" className="cursor-pointer">
+                    <Layers className="mr-1.5 size-4" />
+                    {t('page.postsTab')}
+                  </TabsTrigger>
+                  <TabsTrigger value="grid" className="cursor-pointer">
+                    <LayoutGrid className="mr-1.5 size-4" />
+                    {t('page.gridTab')}
+                  </TabsTrigger>
+                  <TabsTrigger value="calendar" className="cursor-pointer">
+                    <CalendarIcon className="mr-1.5 size-4" />
+                    {t('page.calendarTab')}
+                  </TabsTrigger>
+                </TabsList>
+
+                <span className="text-muted-foreground hidden text-xs sm:inline-block">
+                  {t('page.postsCount', {
+                    filtered: filteredPosts.length,
+                    total: posts.length,
+                  })}
+                </span>
+              </div>
+
+              <TabsContent value="posts" className="space-y-3 outline-none">
+                <PostHistoryTable
+                  posts={filteredPosts}
+                  canManage={canManagePosts}
+                  canPublish={canPublish}
+                  hasActiveFilters={hasActiveFilters}
+                  onClearFilters={clearAllFilters}
+                  canCreatePost={canManagePosts && accounts.length > 0}
+                  onCreatePost={() => handleOpenNewPost()}
+                  onPreviewPost={(post) => setPreviewPost(post)}
+                  onEditPost={(post) => handleOpenEdit(post)}
+                  onDeletePost={(post) => setDeleteTargetPost(post)}
+                  onPostUpdated={fetchPosts}
+                />
+              </TabsContent>
+
+              <TabsContent value="grid" className="space-y-3 outline-none">
+                <PostGridView
+                  posts={filteredPosts}
+                  hasActiveFilters={hasActiveFilters}
+                  onClearFilters={clearAllFilters}
+                  canCreatePost={canManagePosts && accounts.length > 0}
+                  onCreatePost={() => handleOpenNewPost()}
+                  onSelectPost={(post) => setPreviewPost(post)}
+                />
+              </TabsContent>
+
+              <TabsContent value="calendar" className="space-y-3 outline-none">
+                <PostCalendar
+                  posts={filteredPosts}
+                  canPublish={canPublish}
+                  hasActiveFilters={hasActiveFilters}
+                  onClearFilters={clearAllFilters}
+                  onPreviewPost={(post) => setPreviewPost(post)}
+                  onScheduleOnDate={(dateStr) => handleOpenNewPost(dateStr)}
+                  onPostUpdated={fetchPosts}
+                />
+              </TabsContent>
+            </Tabs>
+          </>
+        )}
 
         {/* Post Preview Dialog */}
         <PostPreviewDialog

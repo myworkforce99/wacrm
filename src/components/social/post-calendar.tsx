@@ -29,6 +29,8 @@ import { toast } from 'sonner';
 interface PostCalendarProps {
   posts: SocialPost[];
   canPublish?: boolean;
+  hasActiveFilters?: boolean;
+  onClearFilters?: () => void;
   onPreviewPost?: (post: SocialPost) => void;
   onScheduleOnDate?: (dateStr: string) => void;
   onPostUpdated?: () => void;
@@ -37,6 +39,8 @@ interface PostCalendarProps {
 export function PostCalendar({
   posts,
   canPublish = false,
+  hasActiveFilters = false,
+  onClearFilters,
   onPreviewPost,
   onScheduleOnDate,
   onPostUpdated,
@@ -633,11 +637,26 @@ export function PostCalendar({
               className="mb-2 h-20 md:h-24"
             />
             <p className="text-foreground text-sm font-medium">
-              {t('page.noScheduledPosts')}
+              {hasActiveFilters
+                ? t('page.noFilteredResults')
+                : t('page.noScheduledPosts')}
             </p>
-            <p className="text-muted-foreground mt-1 text-xs">
-              {t('page.scheduleYourFirst')}
-            </p>
+            {hasActiveFilters ? (
+              onClearFilters && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={onClearFilters}
+                  className="mt-3 text-xs"
+                >
+                  {t('page.clearFilters')}
+                </Button>
+              )
+            ) : (
+              <p className="text-muted-foreground mt-1 text-xs">
+                {t('page.scheduleYourFirst')}
+              </p>
+            )}
           </div>
         )}
       </div>

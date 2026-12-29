@@ -31,7 +31,6 @@ import {
 import { useAuth } from '@/hooks/use-auth';
 import { formatCurrency, formatINR } from '@/lib/currency';
 import { useTranslations } from 'next-intl';
-import { CardBackdrop, type CardBackdropMotif } from '@/components/visuals';
 
 interface PipelineAnalyticsProps {
   stages: PipelineStage[];
@@ -146,7 +145,6 @@ export function PipelineAnalytics({
           isActive={activeFilter === 'open'}
           onClick={() => onFilterChange?.('open')}
           accent="hover:border-primary/50"
-          backdropMotif="open-deals"
         />
 
         {/* Average Deal Size */}
@@ -203,7 +201,6 @@ export function PipelineAnalytics({
           isActive={activeFilter === 'lost'}
           onClick={() => onFilterChange?.('lost')}
           accent="hover:border-amber-500/50"
-          backdropMotif="win-rate"
         />
       </div>
     </TooltipProvider>
@@ -220,7 +217,6 @@ function MetricCard({
   isActive,
   onClick,
   accent = '',
-  backdropMotif,
 }: {
   icon: React.ReactNode;
   label: string;
@@ -232,7 +228,6 @@ function MetricCard({
   isActive?: boolean;
   onClick?: () => void;
   accent?: string;
-  backdropMotif?: CardBackdropMotif;
 }) {
   return (
     <div
@@ -241,9 +236,6 @@ function MetricCard({
         onClick ? 'cursor-pointer ' + accent : ''
       } ${isActive ? 'ring-primary/40 border-primary ring-2' : ''}`}
     >
-      {backdropMotif ? (
-        <CardBackdrop motif={backdropMotif} className="opacity-45" />
-      ) : null}
       <div className="text-muted-foreground relative z-10 flex items-center justify-between gap-1 text-[11px] font-medium tracking-wide uppercase">
         <div className="flex items-center gap-1.5 truncate">
           {icon}

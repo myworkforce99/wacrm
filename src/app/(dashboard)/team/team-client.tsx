@@ -20,7 +20,7 @@ import { useCan } from '@/hooks/use-can';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { PageHeader } from '@/components/layout/page-header';
-import { CardBackdrop, EmptyIllustration } from '@/components/visuals';
+import { EmptyIllustration } from '@/components/visuals';
 import { PullToRefresh } from '@/components/layout/pull-to-refresh';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -343,8 +343,7 @@ export function TeamDashboardClient() {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 print:break-inside-avoid print:grid-cols-4 print:gap-2">
           {/* Card 1: Team Strength */}
           <div className="border-border bg-card relative overflow-hidden rounded-xl border p-4 shadow-xs transition-shadow hover:shadow-md print:break-inside-avoid">
-            <CardBackdrop motif="team-capacity" className="opacity-55" />
-            <div className="relative z-10 flex items-center justify-between">
+            <div className="flex items-center justify-between">
               <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
                 {tKpis('teamStrength')}
               </span>
@@ -378,8 +377,7 @@ export function TeamDashboardClient() {
 
           {/* Card 2: Active Workload */}
           <div className="border-border bg-card relative overflow-hidden rounded-xl border p-4 shadow-xs transition-shadow hover:shadow-md print:break-inside-avoid">
-            <CardBackdrop motif="active-leads" className="opacity-55" />
-            <div className="relative z-10 flex items-center justify-between">
+            <div className="flex items-center justify-between">
               <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
                 {tKpis('openLeads')}
               </span>
@@ -402,8 +400,7 @@ export function TeamDashboardClient() {
 
           {/* Card 3: Monthly Site Visits */}
           <div className="border-border bg-card relative overflow-hidden rounded-xl border p-4 shadow-xs transition-shadow hover:shadow-md print:break-inside-avoid">
-            <CardBackdrop motif="site-visits" className="opacity-55" />
-            <div className="relative z-10 flex items-center justify-between">
+            <div className="flex items-center justify-between">
               <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
                 {tKpis('monthlyVisits')}
               </span>
@@ -434,8 +431,7 @@ export function TeamDashboardClient() {
 
           {/* Card 4: Team SLA / Stale Attention */}
           <div className="border-border bg-card relative overflow-hidden rounded-xl border p-4 shadow-xs transition-shadow hover:shadow-md print:break-inside-avoid">
-            <CardBackdrop motif="response-sla" className="opacity-55" />
-            <div className="relative z-10 flex items-center justify-between">
+            <div className="flex items-center justify-between">
               <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
                 {tKpis('teamSla')}
               </span>

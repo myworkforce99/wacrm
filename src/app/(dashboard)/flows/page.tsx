@@ -279,15 +279,17 @@ export default function FlowsPage() {
           variant="flows-hub"
           description={t('description')}
           action={
-            <GatedButton
-              canAct={canCreate}
-              gateReason={t('gateCreate')}
-              onClick={() => setCreateOpen(true)}
-              className="inline-flex"
-            >
-              <Plus className="h-4 w-4" />
-              {t('newFlow')}
-            </GatedButton>
+            !loadError && flows.length > 0 ? (
+              <GatedButton
+                canAct={canCreate}
+                gateReason={t('gateCreate')}
+                onClick={() => setCreateOpen(true)}
+                className="inline-flex"
+              >
+                <Plus className="h-4 w-4" />
+                {t('newFlow')}
+              </GatedButton>
+            ) : undefined
           }
         />
 

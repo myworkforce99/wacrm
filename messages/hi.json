@@ -3061,6 +3061,8 @@
       "subtitle": "Manage real estate listings, specifications, RERA compliance, and matching.",
       "noProperties": "No properties found matching criteria",
       "noPropertiesSub": "Try clearing some filters or add a new property listing to your inventory.",
+      "noPropertiesYet": "अभी तक कोई प्रॉपर्टी नहीं जोड़ी गई है",
+      "noPropertiesYetSub": "लीड्स से मिलान शुरू करने के लिए अपनी पहली प्रॉपर्टी जोड़ें।",
       "addProperty": "नई प्रॉपर्टी जोड़ें",
       "searchPlaceholder": "Search by title, project, builder, location, or RERA ID...",
       "filterLocation": "Location",
@@ -3540,6 +3542,8 @@
       "scheduleOnDate": "Schedule on this Day",
       "gateConnectFirst": "connect an account first",
       "gateCreatePosts": "create posts",
+      "reasonConnectFirst": "पहले इंस्टाग्राम या फेसबुक खाता जोड़ें",
+      "noAccountsReadOnly": "पहले किसी एडमिन या ओनर से सोशल अकाउंट जोड़ने के लिए कहें।",
       "kpiTotalPosts": "Total Posts",
       "kpiDraftsReview": "Drafts / Review",
       "postsCount": "{filtered} of {total} posts"

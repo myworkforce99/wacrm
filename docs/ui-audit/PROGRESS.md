@@ -4,7 +4,7 @@
 - [x] Phase 2: Plan & decisions approved
 - [x] Batch 1: Theme, scrollbars, touch targets & a11y labels
 - [x] Batch 2: App shell (`Header`, `Sidebar`, `PageHeader`, `PageBanner`), single `<h1>`, centered search
-- [ ] Batch 3: Unified KPI cards & empty/filtered states
+- [x] Batch 3: Unified KPI cards & empty/filtered states
 - [ ] Batch 4: Dashboard KPI-first order, `WhatsApp Live` status, delta copy & INR currency formatting
 - [ ] Batch 5: Module tables, mobile layout & domain fixes
 - [ ] Final verification & walkthrough

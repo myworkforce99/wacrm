@@ -188,15 +188,17 @@ export default function BroadcastsPage() {
           variant="broadcasts-hub"
           description={t('subtitle')}
           action={
-            <GatedButton
-              canAct={canCreate}
-              gateReason={t('gateCreateBroadcasts')}
-              onClick={() => router.push('/broadcasts/new')}
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
-            >
-              <Plus className="h-4 w-4" />
-              {t('newBroadcast')}
-            </GatedButton>
+            broadcasts.length > 0 ? (
+              <GatedButton
+                canAct={canCreate}
+                gateReason={t('gateCreateBroadcasts')}
+                onClick={() => router.push('/broadcasts/new')}
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
+              >
+                <Plus className="h-4 w-4" />
+                {t('newBroadcast')}
+              </GatedButton>
+            ) : undefined
           }
         />
 

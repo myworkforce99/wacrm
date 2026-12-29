@@ -35,6 +35,7 @@ import {
   Edit,
   Trash2,
   User,
+  Plus,
 } from 'lucide-react';
 import { Instagram, Facebook } from '@/components/social/icons';
 import { formatDate, formatDateTime } from '@/lib/date';
@@ -44,6 +45,10 @@ interface PostHistoryTableProps {
   posts: SocialPost[];
   canManage?: boolean;
   canPublish?: boolean;
+  hasActiveFilters?: boolean;
+  onClearFilters?: () => void;
+  canCreatePost?: boolean;
+  onCreatePost?: () => void;
   onPreviewPost?: (post: SocialPost) => void;
   onEditPost?: (post: SocialPost) => void;
   onDeletePost?: (post: SocialPost) => void;
@@ -54,6 +59,10 @@ export function PostHistoryTable({
   posts,
   canManage = false,
   canPublish = false,
+  hasActiveFilters = false,
+  onClearFilters,
+  canCreatePost = false,
+  onCreatePost,
   onPreviewPost,
   onEditPost,
   onDeletePost,
@@ -141,12 +150,42 @@ export function PostHistoryTable({
           variant="social-posts-empty"
           className="mb-2 h-20 md:h-24"
         />
-        <p className="text-foreground text-sm font-medium">
-          {t('page.noPostsYet')}
-        </p>
-        <p className="text-muted-foreground mt-1 text-xs">
-          {t('page.createFirstPost')}
-        </p>
+        {hasActiveFilters ? (
+          <>
+            <p className="text-foreground text-sm font-medium">
+              {t('page.noFilteredResults')}
+            </p>
+            {onClearFilters && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onClearFilters}
+                className="mt-3 text-xs"
+              >
+                {t('page.clearFilters')}
+              </Button>
+            )}
+          </>
+        ) : (
+          <>
+            <p className="text-foreground text-sm font-medium">
+              {t('page.noPostsYet')}
+            </p>
+            <p className="text-muted-foreground mt-1 text-xs">
+              {t('page.createFirstPost')}
+            </p>
+            {canCreatePost && onCreatePost && (
+              <Button
+                size="sm"
+                onClick={onCreatePost}
+                className="bg-primary text-primary-foreground hover:bg-primary/90 mt-4 text-xs"
+              >
+                <Plus className="mr-1.5 size-4" />
+                {t('page.newPost')}
+              </Button>
+            )}
+          </>
+        )}
       </div>
     );
   }

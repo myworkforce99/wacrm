@@ -427,13 +427,15 @@ function PropertiesPageInner() {
                   <FileText className="size-4" />
                   {t('costSheetSetup')}
                 </Button>
-                <Button
-                  onClick={handleOpenCreate}
-                  className="gap-1.5 shadow-sm"
-                >
-                  <Plus className="size-4" />
-                  {t('addProperty')}
-                </Button>
+                {properties.length > 0 && (
+                  <Button
+                    onClick={handleOpenCreate}
+                    className="gap-1.5 shadow-sm"
+                  >
+                    <Plus className="size-4" />
+                    {t('addProperty')}
+                  </Button>
+                )}
               </div>
             ) : null
           }
@@ -720,12 +722,16 @@ function PropertiesPageInner() {
             />
             <div>
               <p className="text-foreground font-semibold">
-                {t('noProperties')}
+                {activeFiltersCount > 0
+                  ? t('noProperties')
+                  : t('noPropertiesYet')}
               </p>
               <p className="text-muted-foreground mt-1 max-w-sm text-xs">
-                {activeFiltersCount > 0 || canManageInventory
+                {activeFiltersCount > 0
                   ? t('noPropertiesSub')
-                  : t('askAdminAdd')}
+                  : canManageInventory
+                    ? t('noPropertiesYetSub')
+                    : t('askAdminAdd')}
               </p>
             </div>
             {activeFiltersCount > 0 ? (
