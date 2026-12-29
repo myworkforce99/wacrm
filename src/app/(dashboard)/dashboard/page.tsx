@@ -27,7 +27,6 @@ import {
   CalendarCheck,
   Car,
   Sparkles,
-  CheckCircle2,
   AlertTriangle,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -135,12 +134,14 @@ function DashboardPageInner() {
   const canEditSettings = useCan('edit-settings');
   const loadSeqRef = useRef(0);
 
+  const agentUserId = user?.id;
+  const profileId = profile?.id;
   const scope = useMemo<DashboardScope | undefined>(
     () =>
-      !profileLoading && !isManager && user?.id
-        ? { agentUserId: user.id, profileId: profile?.id }
+      !profileLoading && !isManager && agentUserId
+        ? { agentUserId, profileId }
         : undefined,
-    [profileLoading, isManager, user?.id, profile?.id]
+    [profileLoading, isManager, agentUserId, profileId]
   );
 
   useEffect(() => {
@@ -455,6 +456,9 @@ function DashboardPageInner() {
   const upcomingVisitsCount = todayVisits.filter(
     (v) => v.status === 'pending' || v.status === 'confirmed'
   ).length;
+  const messagesDelta =
+    (metrics?.messagesSentToday.current ?? 0) -
+    (metrics?.messagesSentToday.previous ?? 0);
 
   return (
     <div className="space-y-6">
@@ -496,20 +500,23 @@ function DashboardPageInner() {
           </span>
         }
         action={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
             {!metricsLoading && metrics && (
               <Link
                 href={canEditSettings ? '/settings?tab=whatsapp' : '/inbox'}
                 className={cn(
-                  'inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors',
+                  'inline-flex min-h-11 items-center gap-2 px-1 py-1 text-xs font-medium transition-opacity hover:opacity-80 md:min-h-0',
                   metrics.whatsappConnected && metrics.whatsappFailed24h === 0
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300'
-                    : 'border-amber-500/30 bg-amber-500/10 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300'
+                    ? 'text-emerald-700 dark:text-emerald-300'
+                    : 'text-amber-700 dark:text-amber-300'
                 )}
               >
                 {metrics.whatsappConnected &&
                 metrics.whatsappFailed24h === 0 ? (
-                  <CheckCircle2 className="size-3.5 shrink-0" />
+                  <span
+                    className="size-2 shrink-0 rounded-full bg-emerald-500"
+                    aria-hidden="true"
+                  />
                 ) : (
                   <AlertTriangle className="size-3.5 shrink-0" />
                 )}
@@ -529,7 +536,7 @@ function DashboardPageInner() {
               onClick={handleRefresh}
               title={t('refresh')}
               aria-label={t('refresh')}
-              className="text-muted-foreground hover:bg-muted hover:text-foreground border-border bg-card inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors motion-reduce:transition-none"
+              className="text-muted-foreground hover:bg-muted hover:text-foreground border-border bg-card inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors motion-reduce:transition-none md:min-h-[38px]"
             >
               <RotateCw
                 className={cn(
@@ -542,9 +549,6 @@ function DashboardPageInner() {
           </div>
         }
       />
-
-      {/* Quick actions bar */}
-      <QuickActions />
 
       {/* Situational Awareness KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
@@ -633,7 +637,7 @@ function DashboardPageInner() {
               }
               icon={Trophy}
               iconBgClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-              backdropMotif="open-deals"
+              backdropMotif="win-rate"
               href="/pipelines"
               subtitle={t('wonDealsSubtitle', {
                 count: metrics?.wonDealsCount30d ?? 0,
@@ -654,21 +658,19 @@ function DashboardPageInner() {
               backdropMotif="messages-sent"
               href="/inbox"
               delta={{
-                sign:
-                  (metrics?.messagesSentToday.current ?? 0) -
-                  (metrics?.messagesSentToday.previous ?? 0),
-                label: `${
-                  (metrics?.messagesSentToday.current ?? 0) -
-                    (metrics?.messagesSentToday.previous ?? 0) >=
-                  0
-                    ? '+'
-                    : ''
-                }${(metrics?.messagesSentToday.current ?? 0) - (metrics?.messagesSentToday.previous ?? 0)} ${t('vsYesterday')}`,
+                sign: messagesDelta,
+                label:
+                  messagesDelta === 0
+                    ? t('noChange', { suffix: t('vsYesterday') })
+                    : `${messagesDelta > 0 ? '+' : ''}${messagesDelta} ${t('vsYesterday')}`,
               }}
             />
           </>
         )}
       </div>
+
+      {/* Quick actions bar */}
+      <QuickActions />
 
       {/* Main operational view: Recent Leads & Visits/Tasks */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

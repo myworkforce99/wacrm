@@ -143,7 +143,7 @@
       "newTodayVsYesterday": "new today vs yesterday",
       "vsYesterday": "कल से तुलना",
       "openDeals": "{count} ओपन {count, plural, =1 {डील} other {डील्स}}",
-      "noChange": "No change {suffix}",
+      "noChange": "कोई बदलाव नहीं ({suffix})",
       "greeting": "सुप्रभात",
       "greetingAfternoon": "नमस्ते",
       "greetingEvening": "शुभ संध्या",
@@ -201,7 +201,8 @@
       "sendCostSheet": "कॉस्ट शीट भेजें",
       "newBroadcast": "नया ब्रॉडकास्ट",
       "newAutomation": "नया ऑटोमेशन",
-      "costSheetTooltipDisabled": "Set up your Cost Sheet in Settings -> Cost Sheet"
+      "costSheetTooltipDisabled": "सेटिंग्स -> कॉस्ट शीट में अपना टेम्पलेट सेट करें",
+      "costSheetNotConfigured": "सेटिंग्स में सेट करें"
     },
     "tasks": {
       "title": "Today's Tasks",

@@ -201,7 +201,8 @@
       "sendCostSheet": "Send Cost Sheet",
       "newBroadcast": "New Broadcast",
       "newAutomation": "New Automation",
-      "costSheetTooltipDisabled": "Set up your Cost Sheet in Settings -> Cost Sheet"
+      "costSheetTooltipDisabled": "Set up your Cost Sheet in Settings -> Cost Sheet",
+      "costSheetNotConfigured": "Set up in Settings"
     },
     "tasks": {
       "title": "Today's Tasks",

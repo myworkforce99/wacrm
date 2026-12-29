@@ -27,7 +27,7 @@ describe('formatPropertyShareMessage', () => {
     expect(msg).toContain('*Prestige Lakeside Habitat 3BHK*');
     expect(msg).toContain('Prestige Lakeside Habitat by Prestige Group');
     expect(msg).toContain('Whitefield, Bangalore');
-    expect(msg).toContain('₹1.25Cr');
+    expect(msg).toContain('₹1.25 Cr');
     expect(msg).toContain('3BHK • 1850 sq ft • East Facing');
     expect(msg).toContain('Under Construction');
     expect(msg).toContain('PRM/KA/RERA/1251/446/PR/210928/004316');
