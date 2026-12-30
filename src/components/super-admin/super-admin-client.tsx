@@ -1411,7 +1411,7 @@ export function SuperAdminClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <ModeToggle className="h-11 w-11 lg:h-9 lg:w-9" />
+            <ModeToggle className="h-11 w-11 md:h-11 md:w-11 lg:h-9 lg:w-9" />
 
             <Button
               variant="outline"

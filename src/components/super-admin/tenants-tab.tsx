@@ -120,7 +120,7 @@ export function TenantsTab({
           variant="outline"
           size="sm"
           onClick={onRefresh}
-          className="min-h-11 md:min-h-8"
+          className="min-h-11 lg:min-h-8"
         >
           <RefreshCw className="mr-1.5 size-3.5" />
           {t('refresh')}
@@ -152,7 +152,7 @@ export function TenantsTab({
                       <button
                         type="button"
                         onClick={() => onOpenDrawer(tenant.id)}
-                        className="text-foreground hover:text-primary py-1.5 text-left font-semibold transition-colors md:py-0"
+                        className="text-foreground hover:text-primary py-1.5 text-left font-semibold transition-colors lg:py-0"
                       >
                         {tenant.name}
                       </button>
@@ -208,7 +208,7 @@ export function TenantsTab({
                       variant="outline"
                       size="sm"
                       onClick={() => onOpenDrawer(tenant.id)}
-                      className="min-h-11 md:min-h-8"
+                      className="min-h-11 lg:min-h-8"
                     >
                       <Eye className="mr-1.5 size-3.5" />
                       {t('view360Btn')}
@@ -217,7 +217,7 @@ export function TenantsTab({
                       variant="outline"
                       size="sm"
                       onClick={() => onOpenWhatsApp(tenant.id)}
-                      className="min-h-11 md:min-h-8"
+                      className="min-h-11 lg:min-h-8"
                     >
                       <MessageSquare className="mr-1.5 size-3.5" />
                       {t('waOpsBtn')}
@@ -225,7 +225,7 @@ export function TenantsTab({
                     <Button
                       size="sm"
                       onClick={() => onEditTenant(tenant)}
-                      className="min-h-11 md:min-h-8"
+                      className="min-h-11 lg:min-h-8"
                     >
                       <SlidersHorizontal className="mr-1.5 size-3.5" />
                       {t('editOpsBtn')}

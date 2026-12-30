@@ -127,7 +127,7 @@ export function AiOpsTab({
     <div className="space-y-6">
       <div>
         <h2 className="text-foreground text-base font-semibold">
-          {t('tabAiOps')}
+          {t('tabAi')}
         </h2>
         <p className="text-muted-foreground text-xs">{t('aiDesc')}</p>
       </div>
