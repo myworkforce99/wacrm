@@ -150,7 +150,7 @@ export function TasksWidget({
             {contactId ? 'Tasks' : t('title')}
           </h3>
         </div>
-        <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-medium tabular-nums">
+        <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-medium tabular-nums dark:bg-blue-500/15 dark:text-blue-300">
           {t('pending', { count: pendingTasks.length })}
         </span>
       </div>
@@ -183,7 +183,7 @@ export function TasksWidget({
                   {task.contact_id && !contactId && (
                     <Link
                       href={`/contacts?contactId=${task.contact_id}`}
-                      className="text-primary max-w-[140px] truncate text-xs hover:underline"
+                      className="text-primary max-w-[140px] truncate text-xs hover:underline dark:text-blue-400"
                     >
                       {task.contacts?.name || t('viewContact')}
                     </Link>
@@ -192,7 +192,7 @@ export function TasksWidget({
                     <span
                       className={`text-xs tabular-nums ${
                         isOverdue
-                          ? 'font-medium text-red-500'
+                          ? 'font-medium text-red-600 dark:text-red-400'
                           : 'text-muted-foreground'
                       }`}
                     >

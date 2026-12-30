@@ -415,7 +415,7 @@ export function ConversationList({
             type="button"
             onClick={() => setAssigneeFilter('mine')}
             className={cn(
-              'flex min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-1 py-1.5 font-medium transition-all sm:gap-1.5 sm:px-1.5',
+              'flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-1 py-1.5 font-medium transition-all sm:gap-1.5 sm:px-1.5 lg:min-h-0',
               effectiveAssigneeFilter === 'mine'
                 ? 'bg-card text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
@@ -437,7 +437,7 @@ export function ConversationList({
             type="button"
             onClick={() => setAssigneeFilter('unassigned')}
             className={cn(
-              'flex min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-1 py-1.5 font-medium transition-all sm:gap-1.5 sm:px-1.5',
+              'flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-1 py-1.5 font-medium transition-all sm:gap-1.5 sm:px-1.5 lg:min-h-0',
               effectiveAssigneeFilter === 'unassigned'
                 ? 'bg-card text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
@@ -462,7 +462,7 @@ export function ConversationList({
               type="button"
               onClick={() => setAssigneeFilter('all')}
               className={cn(
-                'flex min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-1 py-1.5 font-medium transition-all sm:gap-1.5 sm:px-1.5',
+                'flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-1 py-1.5 font-medium transition-all sm:gap-1.5 sm:px-1.5 lg:min-h-0',
                 effectiveAssigneeFilter === 'all'
                   ? 'bg-card text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
@@ -495,7 +495,7 @@ export function ConversationList({
 
         <div className="flex scrollbar-none items-center gap-1 overflow-x-auto py-0.5">
           <DropdownMenu>
-            <DropdownMenuTrigger className="text-muted-foreground hover:text-foreground hover:bg-muted inline-flex h-7 items-center justify-center gap-1 rounded-md px-2 text-xs">
+            <DropdownMenuTrigger className="text-muted-foreground hover:text-foreground hover:bg-muted inline-flex min-h-11 items-center justify-center gap-1 rounded-md px-2 text-xs lg:h-7 lg:min-h-0">
               {activeFilter?.label ?? t('filterAll')}
               <ChevronDown className="h-3 w-3" />
             </DropdownMenuTrigger>
@@ -524,7 +524,7 @@ export function ConversationList({
             <DropdownMenu>
               <DropdownMenuTrigger
                 className={cn(
-                  'hover:bg-muted inline-flex h-7 items-center justify-center gap-1 rounded-md px-2 text-xs',
+                  'hover:bg-muted inline-flex min-h-11 items-center justify-center gap-1 rounded-md px-2 text-xs lg:h-7 lg:min-h-0',
                   selectedTagIds.length > 0
                     ? 'text-primary'
                     : 'text-muted-foreground hover:text-foreground'
@@ -566,7 +566,7 @@ export function ConversationList({
             <DropdownMenu>
               <DropdownMenuTrigger
                 className={cn(
-                  'hover:bg-muted inline-flex h-7 max-w-36 items-center justify-center gap-1 rounded-md px-2 text-xs',
+                  'hover:bg-muted inline-flex min-h-11 max-w-36 items-center justify-center gap-1 rounded-md px-2 text-xs lg:h-7 lg:min-h-0',
                   selectedSource
                     ? 'text-primary'
                     : 'text-muted-foreground hover:text-foreground'
@@ -614,7 +614,7 @@ export function ConversationList({
             <DropdownMenu>
               <DropdownMenuTrigger
                 className={cn(
-                  'hover:bg-muted inline-flex h-7 max-w-32 items-center justify-center gap-1 rounded-md px-2 text-xs',
+                  'hover:bg-muted inline-flex min-h-11 max-w-32 items-center justify-center gap-1 rounded-md px-2 text-xs lg:h-7 lg:min-h-0',
                   selectedConfig
                     ? 'text-primary'
                     : 'text-muted-foreground hover:text-foreground'

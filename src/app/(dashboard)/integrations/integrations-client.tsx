@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { GatedButton } from '@/components/ui/gated-button';
 import {
   Copy,
   Check,
@@ -339,14 +340,15 @@ export function IntegrationsClient({
                     </Button>
                   </Link>
                 ) : !canManage ? (
-                  <Button
+                  <GatedButton
+                    canAct={false}
+                    reasonText={t('ui.adminRequired')}
+                    wrapperClassName="w-full"
                     variant="outline"
-                    className="min-h-[44px] w-full cursor-not-allowed text-xs opacity-50 sm:min-h-9"
-                    disabled
-                    title={t('ui.adminRequired')}
+                    className="min-h-[44px] w-full text-xs sm:min-h-9"
                   >
                     {t('ui.configure')}
-                  </Button>
+                  </GatedButton>
                 ) : isConnected ? (
                   <Button
                     variant="outline"

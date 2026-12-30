@@ -1067,7 +1067,7 @@ export function MessageThread({
               type="button"
               onClick={onBack}
               aria-label={t('backToConversations')}
-              className="text-muted-foreground hover:bg-muted hover:text-foreground flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-md lg:hidden"
+              className="text-muted-foreground hover:bg-muted hover:text-foreground flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-md lg:hidden"
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
@@ -1152,9 +1152,9 @@ export function MessageThread({
               onClick={onOpenContactSidebar}
               aria-label="View contact details"
               title="View contact details"
-              className="hover:bg-muted text-muted-foreground hover:text-foreground flex h-7 w-7 items-center justify-center rounded-md transition-colors sm:h-8 sm:w-8 lg:hidden"
+              className="hover:bg-muted text-muted-foreground hover:text-foreground flex h-11 w-11 items-center justify-center rounded-md transition-colors sm:h-9 sm:w-9 lg:hidden"
             >
-              <User className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <User className="h-4 w-4" />
             </button>
           )}
 
@@ -1204,7 +1204,7 @@ export function MessageThread({
             <DropdownMenu>
               <DropdownMenuTrigger
                 className={cn(
-                  'hover:bg-muted inline-flex h-7 items-center justify-center gap-1 rounded-md px-1.5 text-xs sm:px-2',
+                  'hover:bg-muted inline-flex min-h-11 items-center justify-center gap-1 rounded-md px-2 text-xs sm:h-7 sm:min-h-0',
                   currentStatus?.color ?? 'text-muted-foreground'
                 )}
               >
@@ -1338,7 +1338,7 @@ export function MessageThread({
           {!isManager && canRelease && (
             <DropdownMenu>
               <DropdownMenuTrigger
-                className="hover:bg-primary/15 bg-primary/10 text-primary inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors"
+                className="hover:bg-primary/15 bg-primary/10 text-primary inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors sm:h-7 sm:min-h-0"
                 title={t('assignedToYouTooltip')}
               >
                 <UserCheck className="h-3.5 w-3.5" />

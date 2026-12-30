@@ -476,7 +476,7 @@ function DashboardPageInner() {
                 className={cn(
                   'rounded-full px-2.5 py-0.5 text-xs font-semibold tracking-wide uppercase',
                   isManager
-                    ? 'border-primary/30 bg-primary/10 text-primary border'
+                    ? 'border-primary/30 bg-primary/10 text-primary border dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-blue-300'
                     : 'border-muted bg-muted/60 text-muted-foreground border'
                 )}
               >
@@ -491,7 +491,7 @@ function DashboardPageInner() {
             {hotLeadsCount > 0 ? (
               <Link
                 href="/contacts?tag=hot-lead"
-                className="text-primary hover:text-primary/80 inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline"
+                className="text-primary hover:text-primary/80 inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline dark:text-blue-400"
               >
                 <Sparkles className="h-3.5 w-3.5 text-amber-500" />
                 <span>{t('hotLeadsNotice', { count: hotLeadsCount })}</span>
@@ -603,7 +603,7 @@ function DashboardPageInner() {
               }
               subtitleClassName={
                 (followups?.overdue ?? 0) > 0
-                  ? 'text-red-500 font-medium'
+                  ? 'text-red-600 dark:text-red-400 font-medium'
                   : 'text-emerald-600 dark:text-emerald-400 font-medium'
               }
             />
@@ -686,7 +686,7 @@ function DashboardPageInner() {
               </div>
               <Link
                 href="/contacts"
-                className="text-primary hover:text-primary/80 text-xs font-medium hover:underline sm:text-sm"
+                className="text-primary hover:text-primary/80 inline-flex min-h-11 items-center text-xs font-medium hover:underline sm:min-h-0 sm:text-sm dark:text-blue-400"
               >
                 {t('viewAll')}
               </Link>
@@ -722,7 +722,7 @@ function DashboardPageInner() {
                   </p>
                   <Link
                     href="/contacts"
-                    className="text-primary mt-3 text-xs font-semibold hover:underline"
+                    className="text-primary mt-3 inline-flex min-h-11 items-center text-xs font-semibold hover:underline sm:min-h-0 dark:text-blue-400"
                   >
                     {t('addLead')}
                   </Link>
@@ -847,7 +847,7 @@ function DashboardPageInner() {
               </div>
               <Link
                 href="/site-visits"
-                className="text-primary hover:text-primary/80 text-xs font-medium hover:underline"
+                className="text-primary hover:text-primary/80 inline-flex min-h-11 items-center text-xs font-medium hover:underline sm:min-h-0 dark:text-blue-400"
               >
                 {t('viewAll')}
               </Link>
@@ -885,11 +885,11 @@ function DashboardPageInner() {
                       className="border-border hover:bg-muted/30 -mx-1 flex flex-col gap-2 rounded-lg border-b p-2.5 transition-colors last:border-0 sm:mx-0"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="bg-primary/10 border-primary/20 min-w-[54px] shrink-0 rounded-lg border px-2 py-1 text-center">
-                          <div className="text-primary text-[8px] font-bold tracking-wider uppercase">
+                        <div className="bg-primary/10 border-primary/20 min-w-[54px] shrink-0 rounded-lg border px-2 py-1 text-center dark:border-blue-400/30 dark:bg-blue-500/15">
+                          <div className="text-primary text-[8px] font-bold tracking-wider uppercase dark:text-blue-300">
                             {t('today')}
                           </div>
-                          <div className="text-primary text-xs font-bold tabular-nums">
+                          <div className="text-primary text-xs font-bold tabular-nums dark:text-blue-300">
                             {time}
                           </div>
                         </div>

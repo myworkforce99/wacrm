@@ -214,15 +214,19 @@ export default function BroadcastsPage() {
             <p className="text-muted-foreground mt-1 text-xs">
               {t('createFirst')}
             </p>
-            <GatedButton
-              canAct={canCreate}
-              gateReason={t('gateCreateBroadcasts')}
-              onClick={() => router.push('/broadcasts/new')}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 mt-4"
-            >
-              <Plus className="h-4 w-4" />
-              {t('newBroadcast')}
-            </GatedButton>
+            <div className="mt-4 flex flex-col items-center">
+              <GatedButton
+                canAct={canCreate}
+                gateReason={t('gateCreateBroadcasts')}
+                showReasonBelow
+                wrapperClassName="items-center text-center"
+                onClick={() => router.push('/broadcasts/new')}
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
+              >
+                <Plus className="h-4 w-4" />
+                {t('newBroadcast')}
+              </GatedButton>
+            </div>
           </div>
         ) : (
           <div className="border-border bg-card overflow-x-auto rounded-xl border">

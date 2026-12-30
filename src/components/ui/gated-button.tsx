@@ -71,6 +71,8 @@ interface GatedButtonProps extends Omit<
   /** Render the reason as visible muted text under the button so touch
    *  users can read why the control is disabled without hovering. */
   showReasonBelow?: boolean;
+  /** Extra classes applied to the outer span/container wrapper (e.g. "w-full"). */
+  wrapperClassName?: string;
   /** Optional fallback title for the non-gated case. */
   title?: string;
   children?: ReactNode;
@@ -81,6 +83,7 @@ export function GatedButton({
   gateReason,
   reasonText,
   showReasonBelow = false,
+  wrapperClassName,
   title,
   disabled,
   className,
@@ -105,7 +108,11 @@ export function GatedButton({
       // mouseover on disabled buttons. Clicking/tapping a disabled
       // button falls through (`pointer-events-none` on disabled
       // Button) so touch users get a visible explanation toast.
-      className={cn('inline-flex', !canAct && 'cursor-not-allowed')}
+      className={cn(
+        'inline-flex',
+        !canAct && 'cursor-not-allowed',
+        wrapperClassName
+      )}
       title={tooltip}
       onClick={
         !canAct && resolvedReason
@@ -123,7 +130,12 @@ export function GatedButton({
 
   if (showReasonBelow && !canAct && resolvedReason) {
     return (
-      <div className="inline-flex flex-col items-start gap-1">
+      <div
+        className={cn(
+          'inline-flex flex-col items-start gap-1',
+          wrapperClassName
+        )}
+      >
         {trigger}
         <p className="text-muted-foreground text-[11px] leading-snug">
           {resolvedReason}

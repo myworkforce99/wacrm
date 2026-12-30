@@ -238,7 +238,7 @@ export default function NotificationsPage() {
             size="sm"
             disabled={unreadIds.length === 0 || markingAll}
             onClick={markAllRead}
-            className="h-9 gap-1.5 text-xs font-medium"
+            className="min-h-11 gap-1.5 text-xs font-medium sm:h-9 sm:min-h-0"
           >
             {markingAll ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -257,7 +257,7 @@ export default function NotificationsPage() {
             type="button"
             onClick={() => setFilterTab('all')}
             className={cn(
-              'rounded-md px-3 py-1.5 text-xs font-semibold transition-all',
+              'min-h-11 rounded-md px-3 py-1.5 text-xs font-semibold transition-all sm:min-h-0',
               filterTab === 'all'
                 ? 'bg-card text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
@@ -269,7 +269,7 @@ export default function NotificationsPage() {
             type="button"
             onClick={() => setFilterTab('unread')}
             className={cn(
-              'rounded-md px-3 py-1.5 text-xs font-semibold transition-all',
+              'min-h-11 rounded-md px-3 py-1.5 text-xs font-semibold transition-all sm:min-h-0',
               filterTab === 'unread'
                 ? 'bg-card text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
