@@ -1373,7 +1373,7 @@ export default function SiteVisitsPage() {
                   variant="ghost"
                   size="sm"
                   onClick={handleClearFilters}
-                  className="h-8 gap-1 border border-red-200/60 bg-red-50 px-2.5 text-xs font-medium text-red-600 shadow-2xs transition-colors hover:border-red-300 hover:bg-red-100 hover:text-red-700 dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-400 dark:hover:border-red-800 dark:hover:bg-red-900/50 dark:hover:text-red-300"
+                  className="min-h-11 gap-1 border border-red-200/60 bg-red-50 px-2.5 text-xs font-medium text-red-600 shadow-2xs transition-colors hover:border-red-300 hover:bg-red-100 hover:text-red-700 md:h-8 md:min-h-0 dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-400 dark:hover:border-red-800 dark:hover:bg-red-900/50 dark:hover:text-red-300"
                 >
                   <X className="size-3.5" />
                   {t('clearFilters')} ({activeFiltersCount})

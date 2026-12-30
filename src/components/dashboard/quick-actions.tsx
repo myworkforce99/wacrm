@@ -75,6 +75,7 @@ export function QuickActions() {
   const [costSheetOpen, setCostSheetOpen] = useState(false);
   const { account } = useAuth();
   const isViewOnly = useCan('view-only');
+  const canEditSettings = useCan('edit-settings');
   const canCreateBroadcast = useCan('create-broadcast');
   const hasCostSheet = !!account?.cost_sheet_template_id;
 
@@ -136,13 +137,19 @@ export function QuickActions() {
               </span>
               {!hasCostSheet && (
                 <span className="text-muted-foreground mt-0.5 block text-[11px] leading-tight">
-                  {t('costSheetNotConfigured')}
+                  {canEditSettings
+                    ? t('costSheetNotConfigured')
+                    : t('costSheetAskAdmin')}
                 </span>
               )}
             </div>
           </TooltipTrigger>
           {!hasCostSheet && (
-            <TooltipContent>{t('costSheetTooltipDisabled')}</TooltipContent>
+            <TooltipContent>
+              {canEditSettings
+                ? t('costSheetTooltipDisabled')
+                : t('costSheetAskAdmin')}
+            </TooltipContent>
           )}
         </Tooltip>
       </TooltipProvider>

@@ -563,7 +563,12 @@ function FlowCard({
       </div>
 
       <div className="border-border mt-4 flex items-center justify-end gap-2 border-t pt-3">
-        <Button variant="ghost" size="sm" onClick={onEdit}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onEdit}
+          className="min-h-11 sm:min-h-7"
+        >
           <Pencil className="h-3.5 w-3.5" />
           {t('edit')}
         </Button>
@@ -571,7 +576,7 @@ function FlowCard({
           variant="ghost"
           size="sm"
           onClick={onDelete}
-          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+          className="text-destructive hover:bg-destructive/10 hover:text-destructive min-h-11 sm:min-h-7 dark:text-red-400"
         >
           <Trash2 className="h-3.5 w-3.5" />
           {t('delete')}

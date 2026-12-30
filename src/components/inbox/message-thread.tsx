@@ -1075,7 +1075,7 @@ export function MessageThread({
           <div
             onClick={onOpenContactSidebar}
             className={cn(
-              'flex min-w-0 items-center gap-2',
+              'flex min-w-0 flex-1 items-center gap-2 overflow-hidden',
               onOpenContactSidebar &&
                 'cursor-pointer transition-opacity hover:opacity-80'
             )}
@@ -1084,14 +1084,14 @@ export function MessageThread({
             <div className="bg-muted text-foreground flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-sm font-medium">
               {displayName.charAt(0).toUpperCase()}
             </div>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 overflow-hidden">
               <div className="flex min-w-0 items-center gap-1.5">
                 <h2 className="text-foreground truncate text-sm font-semibold">
                   {displayName}
                 </h2>
               </div>
-              <div className="flex min-w-0 items-center gap-1.5">
-                <p className="text-muted-foreground truncate text-[11px] sm:text-xs">
+              <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
+                <p className="text-muted-foreground min-w-0 truncate text-[11px] sm:text-xs">
                   {contactHandle(contact)}
                 </p>
                 {sessionInfo.remaining && (
@@ -1338,12 +1338,12 @@ export function MessageThread({
           {!isManager && canRelease && (
             <DropdownMenu>
               <DropdownMenuTrigger
-                className="hover:bg-primary/15 bg-primary/10 text-primary inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors sm:h-7 sm:min-h-0"
+                aria-label={t('assignedToYou')}
+                className="hover:bg-primary/15 bg-primary/10 text-primary inline-flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-md px-2 text-xs font-medium transition-colors sm:h-7 sm:min-h-0"
                 title={t('assignedToYouTooltip')}
               >
                 <UserCheck className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">{t('assignedToYou')}</span>
-                <span className="sm:hidden">{t('assigned')}</span>
                 <ChevronDown className="h-3 w-3 opacity-60" />
               </DropdownMenuTrigger>
               <DropdownMenuContent

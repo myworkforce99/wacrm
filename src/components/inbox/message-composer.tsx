@@ -825,9 +825,14 @@ export function MessageComposer({
               size="sm"
               canAct={!readOnly && !isLocked}
               gateReason={t('gateSendMessages')}
-              disabled={isLocked || sessionExpired}
+              reasonText={
+                !readOnly && isLocked
+                  ? lockedReason || t('claimFirstReason')
+                  : undefined
+              }
+              disabled={sessionExpired}
               aria-label={t('shareProperty')}
-              title={readOnly ? undefined : t('shareProperty')}
+              title={readOnly || isLocked ? undefined : t('shareProperty')}
               className="text-muted-foreground hover:text-foreground hidden h-9 w-9 shrink-0 p-0 2xl:inline-flex"
               onClick={onOpenPropertyShare}
             >
@@ -840,8 +845,13 @@ export function MessageComposer({
             size="sm"
             canAct={!readOnly && !isLocked}
             gateReason={t('gateSendMessages')}
+            reasonText={
+              !readOnly && isLocked
+                ? lockedReason || t('claimFirstReason')
+                : undefined
+            }
             aria-label={t('sendTemplate')}
-            title={readOnly ? undefined : t('sendTemplate')}
+            title={readOnly || isLocked ? undefined : t('sendTemplate')}
             className="text-muted-foreground hover:text-foreground hidden h-9 w-9 shrink-0 p-0 2xl:inline-flex"
             onClick={onOpenTemplates}
           >
@@ -853,9 +863,14 @@ export function MessageComposer({
             size="sm"
             canAct={!readOnly && !isLocked}
             gateReason={t('gateSendMessages')}
-            disabled={drafting || isLocked || sessionExpired}
+            reasonText={
+              !readOnly && isLocked
+                ? lockedReason || t('claimFirstReason')
+                : undefined
+            }
+            disabled={drafting || sessionExpired}
             aria-label={t('draftWithAI')}
-            title={readOnly ? undefined : t('draftWithAI')}
+            title={readOnly || isLocked ? undefined : t('draftWithAI')}
             className="text-muted-foreground hover:text-primary hidden h-9 w-9 shrink-0 p-0 2xl:inline-flex"
             onClick={handleDraft}
           >
@@ -899,10 +914,15 @@ export function MessageComposer({
             size="sm"
             canAct={!readOnly && !isLocked}
             gateReason={t('gateSendMessages')}
-            disabled={!text.trim() || sessionExpired || sending || isLocked}
+            reasonText={
+              !readOnly && isLocked
+                ? lockedReason || t('claimFirstReason')
+                : undefined
+            }
+            disabled={!text.trim() || sessionExpired || sending}
             aria-label={t('send')}
             onClick={handleSend}
-            className="bg-primary hover:bg-primary/90 h-9 w-9 shrink-0 p-0 disabled:opacity-40"
+            className="bg-primary hover:bg-primary/90 h-11 w-11 shrink-0 p-0 disabled:opacity-40 sm:h-9 sm:w-9"
           >
             <Send className="h-4 w-4" />
           </GatedButton>

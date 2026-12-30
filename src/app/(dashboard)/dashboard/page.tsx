@@ -805,7 +805,8 @@ function DashboardPageInner() {
                             <a
                               href={`tel:${lead.phone}`}
                               title={t('call')}
-                              className="hover:bg-muted text-muted-foreground rounded-lg p-1.5 transition-colors hover:text-emerald-600"
+                              aria-label={t('call')}
+                              className="hover:bg-muted text-muted-foreground inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors hover:text-emerald-600 sm:h-8 sm:w-8"
                             >
                               <Phone className="h-4 w-4" />
                             </a>
@@ -813,14 +814,16 @@ function DashboardPageInner() {
                           <Link
                             href={`/inbox?contactId=${lead.id}`}
                             title={t('chat')}
-                            className="hover:bg-muted text-muted-foreground hover:text-primary rounded-lg p-1.5 transition-colors"
+                            aria-label={t('chat')}
+                            className="hover:bg-muted text-muted-foreground hover:text-primary inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors sm:h-8 sm:w-8"
                           >
                             <MessageCircle className="h-4 w-4" />
                           </Link>
                           <Link
                             href={`/contacts?contactId=${lead.id}`}
                             title="Edit Contact"
-                            className="hover:bg-muted text-muted-foreground hover:text-foreground rounded-lg p-1.5 transition-colors"
+                            aria-label="Edit Contact"
+                            className="hover:bg-muted text-muted-foreground hover:text-foreground inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors sm:h-8 sm:w-8"
                           >
                             <Pencil className="h-4 w-4" />
                           </Link>

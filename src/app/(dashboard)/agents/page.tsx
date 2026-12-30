@@ -83,21 +83,21 @@ export default function AgentsPage() {
           <TabsList className="grid h-auto w-full grid-cols-3 gap-0.5 sm:inline-flex sm:w-auto sm:gap-1">
             <TabsTrigger
               value="playground"
-              className="px-1.5 py-2 text-xs sm:px-3 sm:text-sm"
+              className="min-h-11 px-1.5 py-2 text-xs sm:min-h-0 sm:px-3 sm:text-sm"
             >
               <Sparkles className="mr-1.5 hidden h-4 w-4 shrink-0 sm:inline-block" />
               <span className="truncate">{t('tabPlayground')}</span>
             </TabsTrigger>
             <TabsTrigger
               value="knowledge"
-              className="px-1.5 py-2 text-xs sm:px-3 sm:text-sm"
+              className="min-h-11 px-1.5 py-2 text-xs sm:min-h-0 sm:px-3 sm:text-sm"
             >
               <BookOpen className="mr-1.5 hidden h-4 w-4 shrink-0 sm:inline-block" />
               <span className="truncate">{t('tabKnowledge')}</span>
             </TabsTrigger>
             <TabsTrigger
               value="setup"
-              className="px-1.5 py-2 text-xs sm:px-3 sm:text-sm"
+              className="min-h-11 px-1.5 py-2 text-xs sm:min-h-0 sm:px-3 sm:text-sm"
             >
               <Settings2 className="mr-1.5 hidden h-4 w-4 shrink-0 sm:inline-block" />
               <span className="truncate">{t('tabSetup')}</span>

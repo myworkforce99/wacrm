@@ -202,7 +202,8 @@
       "newBroadcast": "New Broadcast",
       "newAutomation": "New Automation",
       "costSheetTooltipDisabled": "Set up your Cost Sheet in Settings -> Cost Sheet",
-      "costSheetNotConfigured": "Set up in Settings"
+      "costSheetNotConfigured": "Set up in Settings",
+      "costSheetAskAdmin": "Ask Admin to configure"
     },
     "tasks": {
       "title": "Today's Tasks",
@@ -370,7 +371,8 @@
       "templates": "Templates",
       "readOnlyPlaceholder": "Read-only — viewers can browse but not reply",
       "sessionExpiredPlaceholder": "Session expired - use a template",
-      "claimToUnlock": "Claim Lead",
+      "claimToUnlock": "Claim this lead to reply",
+      "claimFirstReason": "Claim this lead to reply",
       "unassignedLockedHint": "This lead is unassigned. Claim it to reply, send templates, and manage requirements.",
       "assignedToOtherAgentHint": "Assigned to {agent}. Only the assigned agent or an admin can reply.",
       "typeMessagePlaceholder": "Type a message…",
@@ -655,6 +657,7 @@
       "status": "Status",
       "lastContact": "Last Contact",
       "gateAddImportContacts": "add or import contacts",
+      "gateImportContacts": "import bulk contacts",
       "gateDeleteContacts": "delete contacts",
       "gateReassignContacts": "reassign contacts",
       "moreActions": "More actions",
@@ -1958,6 +1961,7 @@
   "Settings": {
     "pageTitle": "Settings",
     "pageDesc": "Everything in one place — your account and your workspace. Pick a section to manage it.",
+    "pageDescPersonal": "Manage your profile, security, and appearance preferences.",
     "sectionsNav": "Settings sections",
     "accessRestrictedTitle": "Access Restricted",
     "accessRestrictedDesc": "Contact your admin to manage account settings.",

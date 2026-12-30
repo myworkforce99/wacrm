@@ -797,7 +797,7 @@ function ContactsPageInner() {
               <GatedButton
                 variant="outline"
                 canAct={canEditSettings}
-                gateReason={t('gateAddImportContacts')}
+                gateReason={t('gateImportContacts')}
                 onClick={() => router.push('/contacts/import')}
                 className="border-border text-muted-foreground hover:bg-muted hidden rounded-full sm:flex"
               >
@@ -1505,7 +1505,7 @@ function ContactsPageInner() {
                   <div className="border-border/60 grid grid-cols-4 gap-2 border-t pt-2">
                     <a
                       href={`tel:${contact.phone}`}
-                      className="bg-muted hover:bg-muted/80 text-foreground flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors"
+                      className="bg-muted hover:bg-muted/80 text-foreground flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:min-h-0"
                       title={t('callAction')}
                     >
                       <Phone className="size-3.5 text-blue-600" />
@@ -1513,7 +1513,7 @@ function ContactsPageInner() {
                     </a>
                     <Link
                       href={`/inbox?contactId=${contact.id}`}
-                      className="flex items-center justify-center gap-1 rounded-lg bg-emerald-500/10 px-2 py-1.5 text-xs font-medium text-emerald-600 transition-colors hover:bg-emerald-500/20 dark:text-emerald-400"
+                      className="flex min-h-11 items-center justify-center gap-1 rounded-lg bg-emerald-500/10 px-2 py-1.5 text-xs font-medium text-emerald-600 transition-colors hover:bg-emerald-500/20 sm:min-h-0 dark:text-emerald-400"
                       title={t('whatsappAction') || 'Chat on WhatsApp'}
                     >
                       <MessageCircle className="size-3.5" />
@@ -1522,7 +1522,7 @@ function ContactsPageInner() {
                     <button
                       type="button"
                       onClick={() => handleScheduleVisit(contact.id)}
-                      className="bg-primary/10 hover:bg-primary/20 text-primary flex cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors"
+                      className="bg-primary/10 hover:bg-primary/20 text-primary flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:min-h-0 dark:text-blue-400"
                       title={t('scheduleVisitAction') || 'Schedule visit'}
                     >
                       <Calendar className="size-3.5" />
@@ -1531,7 +1531,7 @@ function ContactsPageInner() {
                     <button
                       type="button"
                       onClick={() => openDetail(contact.id)}
-                      className="bg-muted hover:bg-muted/80 text-foreground flex cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors"
+                      className="bg-muted hover:bg-muted/80 text-foreground flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:min-h-0"
                       title={t('viewDetailsAction') || 'View details'}
                     >
                       <Eye className="text-muted-foreground size-3.5" />

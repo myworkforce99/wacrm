@@ -1155,7 +1155,7 @@ function PropertiesPageInner() {
                           variant="outline"
                           size="sm"
                           onClick={() => handleOpenScheduleVisit(property.id)}
-                          className="h-8 flex-1 gap-1.5 text-xs font-medium"
+                          className="min-h-11 flex-1 gap-1.5 text-xs font-medium md:h-8 md:min-h-0"
                         >
                           <Calendar className="text-primary size-3.5" />
                           {t('actionScheduleVisit')}
@@ -1165,7 +1165,7 @@ function PropertiesPageInner() {
                           variant="outline"
                           size="sm"
                           onClick={() => handleOpenShare(property)}
-                          className="h-8 gap-1.5 px-3 text-xs font-medium text-emerald-600 dark:text-emerald-400"
+                          className="min-h-11 gap-1.5 px-3 text-xs font-medium text-emerald-600 md:h-8 md:min-h-0 dark:text-emerald-400"
                         >
                           <MessageCircle className="size-3.5" />
                           {t('actionShare')}
@@ -1178,7 +1178,7 @@ function PropertiesPageInner() {
                         onClick={() =>
                           router.push(`/properties/${property.id}`)
                         }
-                        className="h-8 flex-1 gap-1.5 text-xs font-medium"
+                        className="min-h-11 flex-1 gap-1.5 text-xs font-medium md:h-8 md:min-h-0"
                       >
                         <ExternalLink className="size-3.5" />
                         {t('actionViewDetails')}

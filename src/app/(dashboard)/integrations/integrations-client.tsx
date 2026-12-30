@@ -312,15 +312,15 @@ export function IntegrationsClient({
 
               <div className="pt-2">
                 {portal.link ? (
-                  <Link href={portal.link} className="block w-full">
-                    <Button
-                      variant="outline"
-                      className="min-h-[44px] w-full text-xs sm:min-h-9"
-                    >
-                      {isConnected ? t('ui.manage') : t('ui.setup')}
-                      <ExternalLink className="ml-2 size-3.5" />
-                    </Button>
-                  </Link>
+                  <Button
+                    variant="outline"
+                    nativeButton={false}
+                    render={<Link href={portal.link} />}
+                    className="min-h-[44px] w-full text-xs sm:min-h-9"
+                  >
+                    {isConnected ? t('ui.manage') : t('ui.setup')}
+                    <ExternalLink className="ml-2 size-3.5" />
+                  </Button>
                 ) : isComingSoon ? (
                   <Button
                     variant="outline"
@@ -330,15 +330,15 @@ export function IntegrationsClient({
                     {t('ui.statusComingSoon')}
                   </Button>
                 ) : portal.isNative ? (
-                  <Link href="/settings?tab=whatsapp" className="block w-full">
-                    <Button
-                      variant="outline"
-                      className="min-h-[44px] w-full text-xs sm:min-h-9"
-                    >
-                      {t('ui.manage')}
-                      <ExternalLink className="ml-2 size-3.5" />
-                    </Button>
-                  </Link>
+                  <Button
+                    variant="outline"
+                    nativeButton={false}
+                    render={<Link href="/settings?tab=whatsapp" />}
+                    className="min-h-[44px] w-full text-xs sm:min-h-9"
+                  >
+                    {t('ui.manage')}
+                    <ExternalLink className="ml-2 size-3.5" />
+                  </Button>
                 ) : !canManage ? (
                   <GatedButton
                     canAct={false}

@@ -202,7 +202,8 @@
       "newBroadcast": "नया ब्रॉडकास्ट",
       "newAutomation": "नया ऑटोमेशन",
       "costSheetTooltipDisabled": "सेटिंग्स -> कॉस्ट शीट में अपना टेम्पलेट सेट करें",
-      "costSheetNotConfigured": "सेटिंग्स में सेट करें"
+      "costSheetNotConfigured": "सेटिंग्स में सेट करें",
+      "costSheetAskAdmin": "एडमिन से सेट करने के लिए कहें"
     },
     "tasks": {
       "title": "आज के कार्य",
@@ -370,7 +371,8 @@
       "templates": "टेम्पलेट",
       "readOnlyPlaceholder": "केवल पढ़ने के लिए — व्यूअर्स देख सकते हैं लेकिन जवाब नहीं दे सकते",
       "sessionExpiredPlaceholder": "सेशन समाप्त - टेम्पलेट का उपयोग करें",
-      "claimToUnlock": "लीड क्लेम करें",
+      "claimToUnlock": "उत्तर देने के लिए लीड क्लेम करें",
+      "claimFirstReason": "उत्तर देने के लिए लीड क्लेम करें",
       "unassignedLockedHint": "यह लीड असाइन नहीं है। जवाब देने, टेम्पलेट भेजने और आवश्यकताएं प्रबंधित करने के लिए इसे क्लेम करें।",
       "assignedToOtherAgentHint": "{agent} को असाइन। केवल असाइन किए गए एजेंट या एडमिन ही जवाब दे सकते हैं।",
       "typeMessagePlaceholder": "संदेश लिखें…",
@@ -655,6 +657,7 @@
       "status": "स्थिति",
       "lastContact": "अंतिम संपर्क",
       "gateAddImportContacts": "संपर्क जोड़ें या इम्पोर्ट करें",
+      "gateImportContacts": "बल्क में संपर्क इम्पोर्ट करें",
       "gateDeleteContacts": "संपर्क हटाएं",
       "gateReassignContacts": "संपर्क री-असाइन करें",
       "moreActions": "अधिक विकल्प",
@@ -1958,6 +1961,7 @@
   "Settings": {
     "pageTitle": "सेटिंग्स",
     "pageDesc": "आपका अकाउंट, WhatsApp कनेक्शन और वर्कस्पेस प्राथमिकताएं।",
+    "pageDescPersonal": "अपनी प्रोफ़ाइल, सुरक्षा और थीम प्राथमिकताएं प्रबंधित करें।",
     "sectionsNav": "सेटिंग्स अनुभाग",
     "accessRestrictedTitle": "पहुंच प्रतिबंधित",
     "accessRestrictedDesc": "खाता सेटिंग्स प्रबंधित करने के लिए अपने एडमिन से संपर्क करें।",

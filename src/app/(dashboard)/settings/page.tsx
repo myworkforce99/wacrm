@@ -138,7 +138,11 @@ function SettingsPageInner() {
 
   return (
     <div>
-      <PageHeader subtitle={t('pageDesc')} />
+      <PageHeader
+        subtitle={
+          canManageWorkspaceSettings ? t('pageDesc') : t('pageDescPersonal')
+        }
+      />
 
       <div className="mt-2 grid gap-6 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start">
         <SettingsRail active={section} onSelect={go} hints={hints} />
