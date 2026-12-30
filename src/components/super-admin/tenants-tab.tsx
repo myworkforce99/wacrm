@@ -71,6 +71,11 @@ export function TenantsTab({
 
   return (
     <div className="space-y-4">
+      <div>
+        <h2 className="text-foreground text-base font-semibold">
+          {t('tabTenants')}
+        </h2>
+      </div>
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-[220px] flex-1">
           <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
@@ -111,7 +116,12 @@ export function TenantsTab({
             <SelectItem value="pro">pro</SelectItem>
           </SelectContent>
         </Select>
-        <Button variant="outline" size="sm" onClick={onRefresh}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onRefresh}
+          className="min-h-11 md:min-h-8"
+        >
           <RefreshCw className="mr-1.5 size-3.5" />
           {t('refresh')}
         </Button>
@@ -142,7 +152,7 @@ export function TenantsTab({
                       <button
                         type="button"
                         onClick={() => onOpenDrawer(tenant.id)}
-                        className="text-foreground hover:text-primary text-left font-semibold transition-colors"
+                        className="text-foreground hover:text-primary py-1.5 text-left font-semibold transition-colors md:py-0"
                       >
                         {tenant.name}
                       </button>
@@ -198,6 +208,7 @@ export function TenantsTab({
                       variant="outline"
                       size="sm"
                       onClick={() => onOpenDrawer(tenant.id)}
+                      className="min-h-11 md:min-h-8"
                     >
                       <Eye className="mr-1.5 size-3.5" />
                       {t('view360Btn')}
@@ -206,11 +217,16 @@ export function TenantsTab({
                       variant="outline"
                       size="sm"
                       onClick={() => onOpenWhatsApp(tenant.id)}
+                      className="min-h-11 md:min-h-8"
                     >
                       <MessageSquare className="mr-1.5 size-3.5" />
                       {t('waOpsBtn')}
                     </Button>
-                    <Button size="sm" onClick={() => onEditTenant(tenant)}>
+                    <Button
+                      size="sm"
+                      onClick={() => onEditTenant(tenant)}
+                      className="min-h-11 md:min-h-8"
+                    >
                       <SlidersHorizontal className="mr-1.5 size-3.5" />
                       {t('editOpsBtn')}
                     </Button>

@@ -1411,18 +1411,18 @@ export function SuperAdminClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <ModeToggle />
+            <ModeToggle className="h-11 w-11 lg:h-9 lg:w-9" />
 
             <Button
               variant="outline"
               size="sm"
               onClick={() => setPaletteOpen(true)}
               aria-label={t('quickJumpBtn')}
-              className="text-muted-foreground min-h-11 gap-2 sm:min-h-8"
+              className="text-muted-foreground min-h-11 gap-1.5 lg:min-h-8"
             >
               <Search className="size-3.5" />
-              <span className="hidden sm:inline">{t('quickJumpBtn')}</span>
-              <kbd className="bg-muted text-foreground rounded px-1.5 py-0.5 font-mono text-[10px]">
+              <span>{t('quickJumpBtn')}</span>
+              <kbd className="bg-muted text-foreground hidden rounded px-1.5 py-0.5 font-mono text-[10px] sm:inline-block">
                 {isApplePlatform ? '⌘K' : 'Ctrl K'}
               </kbd>
             </Button>
@@ -1431,7 +1431,7 @@ export function SuperAdminClient({
               href="/dashboard"
               className={cn(
                 buttonVariants({ variant: 'outline', size: 'sm' }),
-                'min-h-11 sm:min-h-8'
+                'min-h-11 lg:min-h-8'
               )}
             >
               <ArrowLeft className="mr-1.5 size-4" />
@@ -1443,7 +1443,7 @@ export function SuperAdminClient({
               size="sm"
               disabled={signingOut}
               onClick={() => void handleSignOut()}
-              className="min-h-11 sm:min-h-8"
+              className="min-h-11 lg:min-h-8"
             >
               {signingOut ? (
                 <Loader2 className="mr-1.5 size-4 animate-spin" />

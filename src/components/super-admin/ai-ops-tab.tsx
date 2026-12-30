@@ -125,6 +125,12 @@ export function AiOpsTab({
 
   return (
     <div className="space-y-6">
+      <div>
+        <h2 className="text-foreground text-base font-semibold">
+          {t('tabAiOps')}
+        </h2>
+        <p className="text-muted-foreground text-xs">{t('aiDesc')}</p>
+      </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
@@ -195,8 +201,10 @@ export function AiOpsTab({
                         {m.provider} / {m.model}
                       </span>
                       <span className="text-muted-foreground tabular-nums">
-                        {m.calls.toLocaleString()} calls ·{' '}
-                        {m.total_tokens.toLocaleString()} tokens
+                        {t('aiCallsTokens', {
+                          calls: m.calls.toLocaleString(),
+                          tokens: m.total_tokens.toLocaleString(),
+                        })}
                       </span>
                     </div>
                   ))}
@@ -243,8 +251,10 @@ export function AiOpsTab({
                     >
                       <span className="font-mono font-medium">{m.mode}</span>
                       <span className="text-muted-foreground tabular-nums">
-                        {m.calls.toLocaleString()} calls ·{' '}
-                        {m.total_tokens.toLocaleString()} tokens
+                        {t('aiCallsTokens', {
+                          calls: m.calls.toLocaleString(),
+                          tokens: m.total_tokens.toLocaleString(),
+                        })}
                       </span>
                     </div>
                   ))}
@@ -408,7 +418,11 @@ export function AiOpsTab({
                         type="password"
                         value={item.value}
                         onChange={(e) => item.setter(e.target.value)}
-                        placeholder={t('storedLeaveBlank')}
+                        placeholder={
+                          status?.configured
+                            ? t('storedLeaveBlank')
+                            : t('enterSecretPlaceholder')
+                        }
                         className="font-mono text-xs"
                       />
                       {item.provider &&

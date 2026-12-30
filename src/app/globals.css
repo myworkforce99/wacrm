@@ -330,4 +330,7 @@ html[data-theme='rose'] {
     scrollbar-color: var(--border) transparent;
     scrollbar-width: thin;
   }
+  .recharts-cartesian-axis-tick-value {
+    fill: var(--muted-foreground) !important;
+  }
 }

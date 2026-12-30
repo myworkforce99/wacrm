@@ -123,7 +123,7 @@
     "helpAndSupport": "सहायता और सपोर्ट"
   },
   "ModeToggle": {
-    "switchMode": "{mode} मोड पर स्विच करें"
+    "switchMode": "{mode, select, light {लाइट} dark {डार्क} other {{mode}}} मोड पर स्विच करें"
   },
   "AccountAccess": {
     "unlinkedTitle": "यह उपयोगकर्ता किसी अकाउंट से जुड़ा नहीं है",
@@ -3795,7 +3795,7 @@
     "quickJumpBtn": "त्वरित जंप",
     "paletteTitle": "ऑपरेटर त्वरित-जंप",
     "paletteDesc": "नाम, ID, ओनर ईमेल, Phone Number ID, WABA ID, या Stripe Customer ID से वर्कस्पेस खोजें।",
-    "palettePlaceholder": "वर्कस्पेस नाम, ईमेल, phone_number_id, waba_id, या cus_... टाइप करें",
+    "palettePlaceholder": "नाम, ईमेल, ID, फ़ोन, WA/Stripe खोजें...",
     "view360Btn": "360° व्यू",
     "overviewTitle": "प्लेटफ़ॉर्म ओवरव्यू और रेवेन्यू रडार",
     "overviewDesc": "लाइव वर्कस्पेस सब्सक्रिप्शन स्थिति, AI टोकन खपत, WhatsApp थ्रूपुट और जोखिम वाले अकाउंट।",
@@ -3864,7 +3864,7 @@
     "aiByModeTitle": "सरफेस मोड के अनुसार उपयोग (30 दिन)",
     "aiByModeDesc": "ऑटो-रिप्लाई, ड्राफ्ट, इनबाउंड ईमेल, सोशल कैप्शन और प्लेग्राउंड के अनुसार विवरण।",
     "aiCapAlert": "सीमा का {pct}%",
-    "searchTenants": "नाम, ईमेल, ID, phone_number_id, waba_id, या cus_... से खोजें",
+    "searchTenants": "वर्कस्पेस, ईमेल, ID या फ़ोन से खोजें...",
     "allStatuses": "सभी स्थितियाँ",
     "allTiers": "सभी टियर",
     "noTenants": "आपके फ़िल्टर से कोई वर्कस्पेस मेल नहीं खाता।",
@@ -3889,6 +3889,7 @@
     "waWabaIdLabel": "WABA ID",
     "waAccessTokenLabel": "एक्सेस टोकन",
     "storedLeaveBlank": "सहेजा हुआ है — बनाए रखने के लिए खाली छोड़ें",
+    "enterSecretPlaceholder": "सीक्रेट मान दर्ज करें...",
     "waVerifyTokenLabel": "वेरिफाई टोकन",
     "waVerifyTokenPlaceholder": "वैकल्पिक कस्टम वेरिफाई टोकन",
     "waPinLabel": "2FA PIN (6 अंक)",
@@ -3910,6 +3911,15 @@
     "probeNotLive": "नंबर पूरी तरह से रजिस्टर नहीं है",
     "aiTotalTokens30d": "कुल टोकन (30 दिन)",
     "aiTotalCalls30d": "कुल AI कॉल (30 दिन)",
+    "aiDesc": "पूरे प्लेटफ़ॉर्म पर AI टोकन उपयोग, कॉल और API कुंजी सेटिंग्स।",
+    "aiCallsTokens": "{calls} कॉल · {tokens} टोकन",
+    "revokeInviteBtn": "आमंत्रण रद्द करें",
+    "envUnset": "सेट नहीं",
+    "envEsReady": "Embedded Signup तैयार",
+    "envEsMissing": "ES कॉन्फ़िग गायब",
+    "envConfigured": "कॉन्फ़िगर किया गया",
+    "envMissingKeys": "कुंजियां गायब",
+    "envSet": "सेट है",
     "aiEffectiveModel": "सक्रिय प्लेटफ़ॉर्म मॉडल",
     "aiNoKeySet": "कोई प्लेटफ़ॉर्म AI कुंजी कॉन्फ़िगर नहीं है",
     "aiPlatformSettingsTitle": "प्लेटफ़ॉर्म AI प्रदाता और मॉडल ओवरराइड",

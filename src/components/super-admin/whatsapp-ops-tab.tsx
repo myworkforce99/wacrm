@@ -131,6 +131,11 @@ export function WhatsAppOpsTab({
 
   return (
     <div className="space-y-4">
+      <div>
+        <h2 className="text-foreground text-base font-semibold">
+          {t('tabWhatsApp')}
+        </h2>
+      </div>
       <Card>
         <CardHeader>
           <CardTitle className="text-base">{t('waSelectTitle')}</CardTitle>
@@ -249,6 +254,7 @@ export function WhatsAppOpsTab({
                 <Switch
                   checked={waMirrorMedia}
                   onCheckedChange={onToggleWaMirror}
+                  aria-label={t('mirrorInboundMedia')}
                 />
               </div>
 
@@ -258,7 +264,7 @@ export function WhatsAppOpsTab({
                     variant="outline"
                     onClick={() => setConfirmResetOpen(true)}
                     disabled={waSaving}
-                    className="text-destructive"
+                    className="text-destructive dark:text-red-400"
                   >
                     <Trash2 className="mr-1.5 size-4" />
                     {t('resetWaBtn')}
@@ -339,7 +345,7 @@ export function WhatsAppOpsTab({
                         : '—'}
                     </p>
                     {waDetails.config?.last_registration_error && (
-                      <p className="text-destructive">
+                      <p className="text-destructive dark:text-red-400">
                         <strong>{t('waLastErrorLabel')}:</strong>{' '}
                         {waDetails.config.last_registration_error}
                       </p>
@@ -377,7 +383,7 @@ export function WhatsAppOpsTab({
                         )}
                       </ul>
                       {(waDetails.probe.errors ?? []).length > 0 && (
-                        <ul className="text-destructive space-y-1 pt-1">
+                        <ul className="text-destructive space-y-1 pt-1 dark:text-red-400">
                           {waDetails.probe.errors?.map((err, i) => (
                             <li key={i}>• {err}</li>
                           ))}

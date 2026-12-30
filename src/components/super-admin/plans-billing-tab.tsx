@@ -287,7 +287,7 @@ export function PlansBillingTab({
                     }
                     className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors ${
                       trialDraft.default_trial_days === days
-                        ? 'border-primary bg-primary/10 text-primary'
+                        ? 'border-primary bg-primary/10 text-primary dark:bg-primary/20 dark:text-blue-300'
                         : 'border-border text-muted-foreground hover:bg-muted'
                     }`}
                   >
@@ -462,7 +462,7 @@ export function PlansBillingTab({
                           }
                           className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${
                             plan.currency === cur
-                              ? 'border-primary bg-primary/10 text-primary'
+                              ? 'border-primary bg-primary/10 text-primary dark:bg-primary/20 dark:text-blue-300'
                               : 'border-border text-muted-foreground hover:bg-muted'
                           }`}
                         >
@@ -660,13 +660,13 @@ export function PlansBillingTab({
                   <p className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
                     {t('planFeaturesTitle')}
                   </p>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {FEATURE_KEYS.map(({ key, labelKey }) => (
                       <label
                         key={key}
                         className="border-border flex cursor-pointer items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-xs"
                       >
-                        <span className="truncate">{t(labelKey)}</span>
+                        <span className="leading-tight">{t(labelKey)}</span>
                         <Switch
                           checked={plan.features[key]}
                           onCheckedChange={(checked) =>
@@ -746,7 +746,11 @@ export function PlansBillingTab({
                     type="password"
                     value={stripeSecretKey}
                     onChange={(e) => setStripeSecretKey(e.target.value)}
-                    placeholder={t('storedLeaveBlank')}
+                    placeholder={
+                      platformConfig?.secrets.stripe_secret_key?.configured
+                        ? t('storedLeaveBlank')
+                        : t('enterSecretPlaceholder')
+                    }
                     className="font-mono text-xs"
                   />
                   {platformConfig?.secrets.stripe_secret_key?.source ===
@@ -800,7 +804,11 @@ export function PlansBillingTab({
                     type="password"
                     value={stripeWebhookSecret}
                     onChange={(e) => setStripeWebhookSecret(e.target.value)}
-                    placeholder={t('storedLeaveBlank')}
+                    placeholder={
+                      platformConfig?.secrets.stripe_webhook_secret?.configured
+                        ? t('storedLeaveBlank')
+                        : t('enterSecretPlaceholder')
+                    }
                     className="font-mono text-xs"
                   />
                   {platformConfig?.secrets.stripe_webhook_secret?.source ===
