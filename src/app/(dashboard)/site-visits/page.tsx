@@ -1850,6 +1850,7 @@ export default function SiteVisitsPage() {
                                   rel="noreferrer"
                                   className="text-muted-foreground rounded-md p-1.5 transition-colors hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400"
                                   title={t('chatWhatsApp')}
+                                  aria-label={t('chatWhatsApp')}
                                 >
                                   <WhatsAppIcon className="size-3.5" />
                                 </a>
@@ -1859,6 +1860,7 @@ export default function SiteVisitsPage() {
                                   href={`tel:${v.contact.phone}`}
                                   className="text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-md p-1.5 transition-colors"
                                   title={t('callContact')}
+                                  aria-label={t('callContact')}
                                 >
                                   <Phone className="size-3.5" />
                                 </a>
@@ -1868,6 +1870,7 @@ export default function SiteVisitsPage() {
                                   href={`/inbox?contactId=${v.contact.id}`}
                                   className="text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-md p-1.5 transition-colors"
                                   title={t('openInbox')}
+                                  aria-label={t('openInbox')}
                                 >
                                   <MessageCircle className="size-3.5" />
                                 </Link>

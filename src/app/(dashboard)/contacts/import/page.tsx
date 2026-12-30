@@ -112,7 +112,6 @@ export default function ImportLeadsPage() {
           </p>
           <Button
             variant="outline"
-            size="sm"
             nativeButton={false}
             render={<Link href="/contacts" />}
             className="mt-5"
@@ -233,15 +232,15 @@ export default function ImportLeadsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex items-center gap-4">
-        <Link href="/contacts" aria-label={tImport('backToLeads')}>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={tImport('backToLeads')}
-          >
-            <ChevronLeft className="size-4" />
-          </Button>
-        </Link>
+        <Button
+          variant="ghost"
+          size="icon"
+          nativeButton={false}
+          render={<Link href="/contacts" />}
+          aria-label={tImport('backToLeads')}
+        >
+          <ChevronLeft className="size-4" />
+        </Button>
         <div>
           <h2 className="text-xl font-bold">{tImport('title')}</h2>
           <p className="text-muted-foreground text-sm">{tImport('subtitle')}</p>

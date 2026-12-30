@@ -934,6 +934,7 @@ function PropertiesPageInner() {
                                     handleOpenScheduleVisit(property.id)
                                   }
                                   title={t('actionScheduleVisit')}
+                                  aria-label={t('actionScheduleVisit')}
                                   className="text-muted-foreground hover:text-primary size-8"
                                 >
                                   <Calendar className="size-3.5" />
@@ -945,6 +946,7 @@ function PropertiesPageInner() {
                                   size="icon"
                                   onClick={() => handleOpenShare(property)}
                                   title={t('actionShare')}
+                                  aria-label={t('actionShare')}
                                   className="text-muted-foreground size-8 hover:text-emerald-600 dark:hover:text-emerald-400"
                                 >
                                   <MessageCircle className="size-3.5" />

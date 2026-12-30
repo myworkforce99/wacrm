@@ -1,16 +1,18 @@
+// Tailwind -600/-700 equivalents of the 8-hue palette so white initials meet
+// >= 4.5:1 WCAG AA contrast across every avatar.
 const AVATAR_COLORS = [
-  '#EF4444',
-  '#F97316',
-  '#EAB308',
-  '#22C55E',
-  '#14B8A6',
-  '#3B82F6',
-  '#8B5CF6',
-  '#EC4899',
+  '#DC2626',
+  '#C2410C',
+  '#A16207',
+  '#15803D',
+  '#0F766E',
+  '#2563EB',
+  '#7C3AED',
+  '#BE185D',
 ];
 
 export function avatarColorForName(name: string | null | undefined): string {
-  if (!name) return '#6B7280'; // Default gray
+  if (!name) return '#4B5563'; // Gray-600 fallback (>= 4.5:1 with white text)
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
     hash = name.charCodeAt(i) + ((hash << 5) - hash);
