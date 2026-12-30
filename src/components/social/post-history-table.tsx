@@ -271,7 +271,7 @@ export function PostHistoryTable({
                     variant="ghost"
                     size="sm"
                     onClick={() => onPreviewPost?.(post)}
-                    className="h-7 px-2 text-xs font-medium"
+                    className="min-h-11 px-2 text-xs font-medium lg:h-7 lg:min-h-0"
                   >
                     <Eye className="mr-1 size-3.5" />
                     {t('table.preview')}
@@ -283,7 +283,8 @@ export function PostHistoryTable({
                         <Button
                           variant="ghost"
                           size="icon-sm"
-                          className="text-muted-foreground hover:text-foreground h-7 w-7"
+                          aria-label={t('table.actions')}
+                          className="text-muted-foreground hover:text-foreground size-11 lg:size-7"
                         >
                           <MoreVertical className="size-3.5" />
                         </Button>
@@ -552,7 +553,8 @@ export function PostHistoryTable({
                             <Button
                               variant="ghost"
                               size="icon-sm"
-                              className="text-muted-foreground hover:text-foreground h-7 w-7"
+                              aria-label={t('table.actions')}
+                              className="text-muted-foreground hover:text-foreground size-11 lg:size-7"
                             >
                               <MoreVertical className="size-3.5" />
                             </Button>

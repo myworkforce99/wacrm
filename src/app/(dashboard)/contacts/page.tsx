@@ -983,6 +983,8 @@ function ContactsPageInner() {
                 />
                 {search && (
                   <button
+                    type="button"
+                    aria-label={t('clearAll')}
                     onClick={() => {
                       setSearch('');
                       setPage(0);

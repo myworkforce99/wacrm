@@ -12,3 +12,4 @@
 - [x] Live Super Admin audit & fixes (`/super-admin` dark contrast, Recharts ticks, `ModeToggle` hydration, a11y, mobile/tablet targets)
 - [x] Live Agent audit & fixes (`Sneha Patel`: `/dashboard`, `/inbox`, `/contacts`, `/team` guard, `/agents`, `/settings`, `/integrations`, dark/light contrast & mobile tap targets)
 - [-] Live Viewer audit (skipped per user request; read-only guards checked in code)
+- [x] Live unseeded states, populated Social Media, detail subpages & write/delete mutations (`ops-tester@wacrm.app` & `owner@saffroncrest.in`: Contacts, Properties, Property/Contact-prefilled Site Visits, Pipelines stage move + Lost Reason modal, Automations draft, Social Media draft/preview/filtered Clear filters, `/broadcasts/[id]`, `/properties/[id]`, `/flows/[id]`, `/flows/[id]/runs`, `/automations/[id]/{edit,logs}`, plus mobile tap-target & `aria-label` fixes re-verified at `375px`)

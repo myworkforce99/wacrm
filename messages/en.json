@@ -3200,6 +3200,7 @@
       "addDocumentsBtn": "Add PDFs",
       "documentsHint": "Attach developer brochures or floor-plan PDFs (max 16 MB each) to keep everything organized.",
       "removeMedia": "Remove attachment",
+      "removeTag": "Remove {tag}",
       "viewDocument": "Open PDF",
       "invalidImageType": "\"{name}\" is not a supported image (use PNG, JPG, or WEBP).",
       "imageTooLarge": "\"{name}\" exceeds the 5 MB WhatsApp image limit.",

@@ -84,7 +84,7 @@ function FunnelChart({ steps }: { steps: FunnelStep[] }) {
   const max = Math.max(...steps.map((s) => s.value), 1);
   return (
     <div className="border-border bg-card rounded-xl border p-4">
-      <h3 className="text-foreground mb-4 text-sm font-medium">Funnel</h3>
+      <h2 className="text-foreground mb-4 text-sm font-medium">Funnel</h2>
       <div className="space-y-2">
         {steps.map((step) => {
           const pctOfMax = Math.max(5, Math.round((step.value / max) * 100));
@@ -362,8 +362,9 @@ export default function BroadcastDetailPage() {
           <Button
             variant="outline"
             size="icon"
+            aria-label={t('backToBroadcasts')}
             onClick={() => router.push('/broadcasts')}
-            className="border-border"
+            className="border-border size-11 lg:size-9"
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
@@ -428,7 +429,7 @@ export default function BroadcastDetailPage() {
                 ? t('cannotDeleteSending')
                 : t('deleteHover')
             }
-            className="border-destructive/30 text-destructive hover:bg-destructive/10 bg-transparent disabled:opacity-40"
+            className="border-destructive/30 text-destructive hover:bg-destructive/10 min-h-11 bg-transparent disabled:opacity-40 lg:min-h-0"
           >
             <Trash2 className="h-3.5 w-3.5" />
             {t('delete')}
@@ -471,7 +472,7 @@ export default function BroadcastDetailPage() {
                 size="sm"
                 onClick={() => handleResume('failed')}
                 disabled={resumingScope !== null}
-                className="border-border text-muted-foreground hover:bg-muted"
+                className="border-border text-muted-foreground hover:bg-muted min-h-11 lg:min-h-0"
               >
                 {resumingScope === 'failed' ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -551,7 +552,7 @@ export default function BroadcastDetailPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="border-border text-muted-foreground hover:bg-muted"
+                    className="border-border text-muted-foreground hover:bg-muted min-h-11 lg:min-h-0"
                   />
                 }
               >
@@ -593,7 +594,7 @@ export default function BroadcastDetailPage() {
               size="sm"
               onClick={handleExport}
               disabled={recipients.length === 0}
-              className="border-border text-muted-foreground hover:bg-muted"
+              className="border-border text-muted-foreground hover:bg-muted min-h-11 lg:min-h-0"
             >
               <Download className="h-3.5 w-3.5" />
               {t('exportCsv')}

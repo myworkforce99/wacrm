@@ -484,7 +484,7 @@ export function SocialMediaClient({
                     setStatusFilter('needs_review');
                     setActiveTab('posts');
                   }}
-                  className="h-7 border-amber-500/40 text-xs font-medium text-amber-800 hover:bg-amber-500/20 dark:text-amber-300"
+                  className="min-h-11 border-amber-500/40 text-xs font-medium text-amber-800 hover:bg-amber-500/20 lg:h-7 lg:min-h-0 dark:text-amber-300"
                 >
                   {t('page.viewAllDrafts')}
                 </Button>
@@ -675,16 +675,25 @@ export function SocialMediaClient({
               className="w-full space-y-4"
             >
               <div className="border-border flex items-center justify-between border-b pb-3">
-                <TabsList className="grid w-full grid-cols-3 sm:inline-flex sm:w-auto">
-                  <TabsTrigger value="posts" className="cursor-pointer">
+                <TabsList className="grid min-h-11 w-full grid-cols-3 sm:inline-flex sm:w-auto lg:min-h-0">
+                  <TabsTrigger
+                    value="posts"
+                    className="min-h-11 cursor-pointer lg:min-h-0"
+                  >
                     <Layers className="mr-1.5 size-4" />
                     {t('page.postsTab')}
                   </TabsTrigger>
-                  <TabsTrigger value="grid" className="cursor-pointer">
+                  <TabsTrigger
+                    value="grid"
+                    className="min-h-11 cursor-pointer lg:min-h-0"
+                  >
                     <LayoutGrid className="mr-1.5 size-4" />
                     {t('page.gridTab')}
                   </TabsTrigger>
-                  <TabsTrigger value="calendar" className="cursor-pointer">
+                  <TabsTrigger
+                    value="calendar"
+                    className="min-h-11 cursor-pointer lg:min-h-0"
+                  >
                     <CalendarIcon className="mr-1.5 size-4" />
                     {t('page.calendarTab')}
                   </TabsTrigger>

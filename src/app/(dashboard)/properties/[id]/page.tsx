@@ -115,8 +115,9 @@ export default function PropertyDetailPage() {
           <Button
             variant="ghost"
             size="icon"
+            aria-label={t('backToProperties')}
             onClick={() => router.push('/properties')}
-            className="shrink-0"
+            className="size-11 shrink-0 lg:size-9"
           >
             <ChevronLeft className="size-5" />
           </Button>
@@ -163,7 +164,7 @@ export default function PropertyDetailPage() {
             variant="outline"
             size="sm"
             onClick={() => setShareOpen(true)}
-            className="gap-1.5"
+            className="min-h-11 gap-1.5 lg:min-h-0"
           >
             <Share2 className="size-4" />
             {t('shareProperty')}
@@ -335,7 +336,7 @@ export default function PropertyDetailPage() {
                       href={doc.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="border-border bg-muted/30 hover:bg-muted/60 flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-xs transition-colors"
+                      className="border-border bg-muted/30 hover:bg-muted/60 flex min-h-11 items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-xs transition-colors lg:min-h-0"
                     >
                       <div className="flex min-w-0 items-center gap-2">
                         <FileText className="text-primary size-4 shrink-0" />

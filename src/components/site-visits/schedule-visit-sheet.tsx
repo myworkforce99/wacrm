@@ -539,12 +539,12 @@ export function ScheduleVisitSheet({
             <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
               {/* ── Contact / Lead ── */}
               <div className="space-y-2">
-                <Label className="text-muted-foreground flex items-center justify-between text-xs font-semibold tracking-wide uppercase">
-                  <span className="flex items-center gap-1.5">
+                <div className="flex items-center justify-between">
+                  <Label className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
                     <User className="size-3.5" />
                     {t('contactLabel')}
                     <span className="text-destructive">*</span>
-                  </span>
+                  </Label>
                   {selectedContact && !isChangingContact && (
                     <button
                       type="button"
@@ -554,7 +554,7 @@ export function ScheduleVisitSheet({
                       {t('changeContact')}
                     </button>
                   )}
-                </Label>
+                </div>
 
                 {selectedContact && !isChangingContact ? (
                   <div className="border-border/80 bg-muted/40 flex items-center justify-between gap-3 rounded-xl border p-3">
@@ -946,6 +946,7 @@ export function ScheduleVisitSheet({
                   <Switch
                     checked={pickupRequired}
                     onCheckedChange={setPickupRequired}
+                    aria-label={t('pickupLabel')}
                   />
                 </div>
 

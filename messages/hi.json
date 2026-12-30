@@ -3200,6 +3200,7 @@
       "addDocumentsBtn": "PDF जोड़ें",
       "documentsHint": "सब कुछ व्यवस्थित रखने के लिए डेवलपर ब्रोशर या फ़्लोर-प्लान PDF (अधिकतम 16 MB प्रति फ़ाइल) संलग्न करें।",
       "removeMedia": "अटैचमेंट हटाएं",
+      "removeTag": "{tag} हटाएं",
       "viewDocument": "PDF खोलें",
       "invalidImageType": "\"{name}\" समर्थित इमेज नहीं है (PNG, JPG या WEBP का उपयोग करें)।",
       "imageTooLarge": "\"{name}\" WhatsApp की 5 MB इमेज सीमा से अधिक है।",
