@@ -8,3 +8,7 @@
 - [x] Batch 4: Dashboard KPI-first order, `WhatsApp Live` status, delta copy & INR currency formatting
 - [x] Batch 5: Module tables, mobile layout & domain fixes
 - [x] Final verification & walkthrough
+- [x] Deferred items (complete Hindi i18n in `messages/hi.json`, `docs/agent/*.md` parity, `Pipelines` Total Deals alignment)
+- [x] Live Super Admin audit & fixes (`/super-admin` dark contrast, Recharts ticks, `ModeToggle` hydration, a11y, mobile/tablet targets)
+- [x] Live Agent audit & fixes (`Sneha Patel`: `/dashboard`, `/inbox`, `/contacts`, `/team` guard, `/agents`, `/settings`, `/integrations`, dark/light contrast & mobile tap targets)
+- [-] Live Viewer audit (skipped per user request; read-only guards checked in code)
