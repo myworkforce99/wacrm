@@ -1161,7 +1161,7 @@
     },
     "analytics": {
       "totalDeals": "Total Deals",
-      "totalDealsTooltip": "Count of every deal in this pipeline that isn't marked as Lost. Won deals are still included.",
+      "totalDealsTooltip": "Count of all deals in this pipeline (Open, Won, and Lost).",
       "pipelineValue": "Pipeline Value",
       "pipelineValueTooltip": "Sum of the dollar values of all deals in this pipeline, excluding deals marked as Lost.",
       "avgDealSize": "Avg Deal Size",

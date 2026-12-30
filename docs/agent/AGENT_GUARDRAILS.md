@@ -16,7 +16,7 @@ way an agent introduces a regression in this codebase.
 - **`src/lib/rate-limit.ts`** — the in-memory design is intentional (documented in its own header), not an oversight. Don't swap it for Redis/etc. unless the task explicitly requires horizontal scaling support.
 - **`src/lib/auth/roles.ts`** — the single source of truth for role capabilities. Add a new predicate function here if a new capability is needed; never compare role strings inline elsewhere.
 - **`src/lib/auth/api-context.ts`** — the public-API auth pattern (`requireApiKey`). New `/api/v1` routes follow this pattern; don't invent a parallel auth mechanism for a new public endpoint.
-- **`messages/en.json`, `messages/es.json`, `messages/ko.json`, `messages/pt.json`** structure — new keys are additive; don't restructure the existing key hierarchy, maintain strict 4-locale parity, and don't hardcode user-facing strings outside this mechanism (see `ARCHITECTURE.md` §5).
+- **`messages/en.json`, `messages/hi.json`** structure — new keys are additive; don't restructure the existing key hierarchy, maintain strict 2-locale parity, and don't hardcode user-facing strings outside this mechanism (see `ARCHITECTURE.md` §5).
 - **`AGENTS.md`'s `<!-- BEGIN:nextjs-agent-rules -->` block** — appears to be tool-managed (framework version warning). Leave it intact; add new agent guidance after it, as already done.
 
 ## Safe to add to (this is most of the actual implementation plan work)
@@ -34,7 +34,7 @@ way an agent introduces a regression in this codebase.
 1. **One implementation-plan section = one branch = one PR.** Don't combine sections; don't start section N+1 before N is merged (respecting the dependency order already noted in `IMPLEMENTATION_PLAN.md`).
 2. **Before writing code in a new directory**, read 2-3 existing files in the nearest equivalent directory and match conventions — naming, error handling, comment density, test co-location. This codebase documents _why_, not just _what_; match that, especially in anything touching auth, money (`deals.value`/`currency`), or tenant scoping.
 3. **Every task that touches the database** gets a new migration file plus an update to `SCHEMA_REFERENCE.md`'s table inventory in the same PR — don't let this document go stale.
-4. **Every new public-facing string** goes through `next-intl` message keys with strict parity across all four locales (`messages/{en,es,ko,pt}.json`) to prevent test/build failures.
+4. **Every new public-facing string** goes through `next-intl` message keys with strict parity across both locales (`messages/{en,hi}.json`) to prevent test/build failures.
 5. **Before finishing any task, run in order:** `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run test`. A task is not done if any fail.
 6. **Write or update tests** for new API routes, new `lib/` logic, and new database functions as part of the same task — this repo's existing convention is a co-located `<file>.test.ts` next to nearly every non-trivial module; match it.
 7. **When genuinely ambiguous**, pick the most conservative option consistent with existing conventions, state the assumption in the PR description, and proceed — don't block waiting for clarification unless the task is truly unresolvable without it.
@@ -45,7 +45,7 @@ way an agent introduces a regression in this codebase.
 - [ ] Code matches the conventions of the nearest existing equivalent file (verified by reading it first, not assumed)
 - [ ] New DB changes are a new, correctly-numbered migration; `SCHEMA_REFERENCE.md` updated
 - [ ] RLS added/verified for any new account-scoped table, using the existing `is_account_member` helper pattern
-- [ ] New user-facing strings added to `messages/{en,es,ko,pt}.json` via `next-intl` with strict parity across all 4 locales, not hardcoded
+- [ ] New user-facing strings added to `messages/{en,hi}.json` via `next-intl` with strict parity across both locales, not hardcoded
 - [ ] `typecheck`, `lint`, `format:check`, `test` all pass
 - [ ] Tests added/updated for new logic, colocated per existing convention
 - [ ] `PROGRESS.md` updated with the completed task ID and PR link

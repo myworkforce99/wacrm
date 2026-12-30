@@ -106,7 +106,17 @@ export function SuperAdminClient({
   const { refreshBrand } = useBrandActions();
   const [tab, setTab] = useState<SuperAdminTab>('overview');
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [isApplePlatform, setIsApplePlatform] = useState(false);
   const [drawerAccountId, setDrawerAccountId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+      const plat = typeof navigator !== 'undefined' ? navigator.platform : '';
+      setIsApplePlatform(/Mac|iPhone|iPad|iPod/i.test(`${plat} ${ua}`));
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Overview analytics state
   const [analytics, setAnalytics] = useState<AnalyticsResponse | null>(null);
@@ -1400,25 +1410,29 @@ export function SuperAdminClient({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <ModeToggle />
 
             <Button
               variant="outline"
               size="sm"
               onClick={() => setPaletteOpen(true)}
-              className="text-muted-foreground gap-2"
+              aria-label={t('quickJumpBtn')}
+              className="text-muted-foreground min-h-11 gap-2 sm:min-h-8"
             >
               <Search className="size-3.5" />
               <span className="hidden sm:inline">{t('quickJumpBtn')}</span>
               <kbd className="bg-muted text-foreground rounded px-1.5 py-0.5 font-mono text-[10px]">
-                ⌘K
+                {isApplePlatform ? '⌘K' : 'Ctrl K'}
               </kbd>
             </Button>
 
             <Link
               href="/dashboard"
-              className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+              className={cn(
+                buttonVariants({ variant: 'outline', size: 'sm' }),
+                'min-h-11 sm:min-h-8'
+              )}
             >
               <ArrowLeft className="mr-1.5 size-4" />
               {t('backToCrm')}
@@ -1429,6 +1443,7 @@ export function SuperAdminClient({
               size="sm"
               disabled={signingOut}
               onClick={() => void handleSignOut()}
+              className="min-h-11 sm:min-h-8"
             >
               {signingOut ? (
                 <Loader2 className="mr-1.5 size-4 animate-spin" />
@@ -1451,7 +1466,7 @@ export function SuperAdminClient({
                 type="button"
                 onClick={() => setTab(item.id)}
                 className={cn(
-                  'inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors',
+                  'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors lg:min-h-0',
                   active
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground'

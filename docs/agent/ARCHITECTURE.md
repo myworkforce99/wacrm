@@ -26,11 +26,11 @@ grows.
 | DB / Auth / Storage | Supabase (`@supabase/ssr`, `@supabase/supabase-js`)                                                                                                |
 | Drag & drop         | `@dnd-kit/core` + `@dnd-kit/sortable` (used by the pipeline kanban board)                                                                          |
 | Flow builder canvas | `@xyflow/react` + `@dagrejs/dagre` for auto-layout                                                                                                 |
-| i18n                | `next-intl` — see §5, strict 4-locale parity required (`en`, `es`, `ko`, `pt`)                                                                     |
+| i18n                | `next-intl` — see §5, strict 2-locale parity required (`en`, `hi`)                                                                                 |
 | Charts              | `recharts`, plus a local `components/tremor/*` chart wrapper set                                                                                   |
 | Forms/validation    | Native controlled state / FormData patterns, plus `date-fns`, `xlsx` for spreadsheet parsing, `web-push`, and `stripe`                             |
 | Toasts              | `sonner`, wrapped by `components/themed-toaster.tsx`                                                                                               |
-| Tests               | `vitest` (`npm run test`, `npm run test:watch`) — 207 test suites, 1,585+ tests                                                                    |
+| Tests               | `vitest` (`npm run test`, `npm run test:watch`) — 222+ test files, 1,650+ tests                                                                    |
 
 **Node:** `>=20.0.0`. **Package manager:** npm (`packageManager: npm@10.9.9` — do not switch to pnpm/yarn).
 
@@ -45,7 +45,7 @@ npm run format        # Prettier --write
 npm run format:check  # Prettier check-only (CI)
 npm run test          # vitest run
 npm run test:watch    # vitest watch
-npm run i18n:sync     # synchronize missing keys across all 4 locales
+npm run i18n:sync     # synchronize missing keys across all locales (`en`, `hi`)
 ```
 
 Run `typecheck`, `lint`, `format:check`, and `test` before considering any task done — this matches what CI actually runs.
@@ -212,11 +212,11 @@ Shared helpers already exist for pagination (`lib/api/v1/pagination.ts`) and con
 
 ---
 
-## 5. i18n — strictly enforced 4-locale parity
+## 5. i18n — strictly enforced 2-locale parity
 
-`next-intl` is wired in, with message files at repo-root `messages/{en,es,ko,pt}.json`. **New user-facing strings go into these files, not inline as hardcoded English**.
+`next-intl` is wired in, with message files at repo-root `messages/{en,hi}.json`. **New user-facing strings go into these files, not inline as hardcoded English**.
 
-The test suite (`i18n/messages.test.ts` and `i18n/icu-safety.test.ts`) strictly asserts **zero-drift key parity across all four locales** (`en`, `es`, `ko`, `pt`) and validates ICU interpolation placeholders. If a key is added to `en.json` without matching entries in `es.json`, `ko.json`, and `pt.json`, the test suite and CI fail. Never hardcode raw strings in JSX — always use `useTranslations()` / `getTranslations()`.
+The test suite (`i18n/messages.test.ts` and `i18n/icu-safety.test.ts`) strictly asserts **zero-drift key parity across both locales** (`en`, `hi`) and validates ICU interpolation placeholders. If a key is added to `en.json` without a matching entry in `hi.json`, the test suite and CI fail. Never hardcode raw strings in JSX — always use `useTranslations()` / `getTranslations()`.
 
 ---
 

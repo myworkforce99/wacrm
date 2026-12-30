@@ -78,9 +78,10 @@ export function PipelineAnalytics({
     const wonDeals = deals.filter((d) => d.status === 'won');
     const lostDeals = deals.filter((d) => d.status === 'lost');
 
-    const totalCount = active.length;
+    const activeCount = active.length;
+    const totalCount = deals.length;
     const totalValue = active.reduce((sum, d) => sum + Number(d.value || 0), 0);
-    const avgValue = totalCount > 0 ? totalValue / totalCount : 0;
+    const avgValue = activeCount > 0 ? totalValue / activeCount : 0;
 
     const stageById = new Map(sortedStages.map((s) => [s.id, s]));
     const weightedValue = openDeals.reduce((sum, d) => {
