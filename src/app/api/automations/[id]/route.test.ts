@@ -125,7 +125,7 @@ describe('/api/automations/[id] workspace scoping', () => {
     mocks.requireRole.mockResolvedValue({
       accountId: 'acc-1',
       userId: 'current-user',
-      role: 'agent',
+      role: 'admin',
     });
     const ok = await PATCH(
       new Request('http://localhost/api/automations/auto-1', {
@@ -135,6 +135,7 @@ describe('/api/automations/[id] workspace scoping', () => {
       }),
       { params: Promise.resolve({ id: 'auto-1' }) }
     );
+    expect(mocks.requireRole).toHaveBeenCalledWith('admin');
     expect(ok.status).toBe(200);
     expect(mocks.eqFilters).toContainEqual(['account_id', 'acc-1']);
   });

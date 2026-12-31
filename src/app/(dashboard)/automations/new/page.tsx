@@ -1,7 +1,10 @@
 'use client';
 
-import { Suspense, useMemo } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useMemo } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+
+import { useAuth } from '@/hooks/use-auth';
+import { useCan } from '@/hooks/use-can';
 
 import {
   AutomationBuilder,
@@ -26,8 +29,17 @@ export default function NewAutomationPage() {
 }
 
 function NewAutomationPageInner() {
+  const router = useRouter();
   const params = useSearchParams();
+  const { loading, profileLoading } = useAuth();
+  const canCreate = useCan('edit-settings');
   const template = params.get('template') as TemplateSlug | null;
+
+  useEffect(() => {
+    if (!loading && !profileLoading && !canCreate) {
+      router.replace('/automations');
+    }
+  }, [loading, profileLoading, canCreate, router]);
 
   const initial: BuilderInitial = useMemo(() => {
     if (template && AUTOMATION_TEMPLATES[template]) {
@@ -59,6 +71,10 @@ function NewAutomationPageInner() {
       steps: [],
     };
   }, [template]);
+
+  if (!canCreate) {
+    return null;
+  }
 
   return <AutomationBuilder initial={initial} />;
 }

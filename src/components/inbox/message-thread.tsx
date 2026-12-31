@@ -1466,6 +1466,7 @@ export function MessageThread({
                 >
                   <MessageActions
                     message={msg}
+                    canInteract={canManage}
                     onReply={() => handleStartReply(msg)}
                     onReact={(emoji) => {
                       if (emoji) void postReaction(msg.id, emoji);

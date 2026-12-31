@@ -106,26 +106,33 @@ export function Header({ onOpenSidebar, hideMobileBar = false }: HeaderProps) {
   };
   const titleKey = getPageTitleKey(pathname);
 
+  const metadataName =
+    typeof user?.user_metadata?.full_name === 'string'
+      ? user.user_metadata.full_name.trim()
+      : '';
+  const displayName = profile?.full_name || metadataName || null;
+  const displayEmail = profile?.email ?? user?.email ?? '';
+
   const initial =
-    profile?.full_name?.charAt(0)?.toUpperCase() ??
-    profile?.email?.charAt(0)?.toUpperCase() ??
+    displayName?.charAt(0)?.toUpperCase() ??
+    displayEmail?.charAt(0)?.toUpperCase() ??
     'U';
 
   return (
     <header
       className={cn(
-        'border-border bg-card sticky top-0 z-40 shrink-0 items-center justify-between gap-2 border-b px-3 pt-[env(safe-area-inset-top)] md:grid md:h-[52px] md:grid-cols-[1fr_minmax(0,24rem)_1fr] md:gap-3 md:px-6 md:pt-0',
-        'h-[calc(3.5rem+env(safe-area-inset-top))]',
+        'border-border bg-card sticky top-0 z-40 shrink-0 items-center justify-between gap-2 border-b px-3 pt-[env(safe-area-inset-top)] md:grid md:h-[60px] md:grid-cols-[1fr_minmax(0,24rem)_1fr] md:gap-3 md:px-6 md:py-2',
+        'h-[calc(3.75rem+env(safe-area-inset-top))]',
         hideMobileBar ? 'hidden md:grid' : 'flex'
       )}
     >
       <div className="flex min-w-0 items-center gap-1.5 md:gap-2">
-        {/* Hamburger — mobile/tablet only. 44×44 hit target. */}
+        {/* Hamburger — tablet only (`md` to `<lg`). On mobile `<md`, navigation lives in BottomNav's bottom-right "More" modal so only one menu trigger appears. */}
         <button
           type="button"
           onClick={onOpenSidebar}
           aria-label={t('openMenu')}
-          className="text-muted-foreground hover:bg-muted hover:text-foreground flex h-11 w-11 shrink-0 items-center justify-center rounded-md transition-colors lg:hidden"
+          className="text-muted-foreground hover:bg-muted hover:text-foreground hidden h-11 w-11 shrink-0 items-center justify-center rounded-md transition-colors md:flex lg:hidden"
         >
           <Menu className="h-5 w-5" />
         </button>
@@ -191,7 +198,7 @@ export function Header({ onOpenSidebar, hideMobileBar = false }: HeaderProps) {
               </AvatarFallback>
             </Avatar>
             <span className="text-foreground hidden text-sm font-medium md:block">
-              {profile?.full_name?.split(' ')[0] ?? t('defaultUser')}
+              {displayName?.split(' ')[0] ?? t('defaultUser')}
             </span>
             <ChevronDown className="text-muted-foreground hidden size-3.5 md:block" />
           </DropdownMenuTrigger>
@@ -202,10 +209,10 @@ export function Header({ onOpenSidebar, hideMobileBar = false }: HeaderProps) {
           >
             <div className="px-2 py-1.5">
               <p className="text-foreground truncate text-sm font-medium">
-                {profile?.full_name ?? t('defaultUser')}
+                {displayName ?? t('defaultUser')}
               </p>
               <p className="text-muted-foreground truncate text-xs">
-                {profile?.email ?? ''}
+                {displayEmail}
               </p>
             </div>
             <DropdownMenuSeparator className="bg-border" />

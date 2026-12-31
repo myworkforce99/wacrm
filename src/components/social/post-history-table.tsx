@@ -196,6 +196,10 @@ export function PostHistoryTable({
       <div className="flex flex-col gap-3 md:hidden">
         {posts.map((post) => {
           const isInstagram = post.social_account?.platform === 'instagram';
+          const canMutatePost =
+            canPublish ||
+            (canManage &&
+              (post.status === 'draft' || post.status === 'failed'));
           return (
             <div
               key={post.id}
@@ -296,7 +300,7 @@ export function PostHistoryTable({
                         <span>{t('table.preview')}</span>
                       </DropdownMenuItem>
 
-                      {canManage && (
+                      {canMutatePost && (
                         <DropdownMenuItem onClick={() => onEditPost?.(post)}>
                           <Edit className="mr-2 size-3.5" />
                           <span>{t('table.edit')}</span>
@@ -345,7 +349,7 @@ export function PostHistoryTable({
                         </DropdownMenuItem>
                       )}
 
-                      {canManage && (
+                      {canMutatePost && (
                         <>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
@@ -395,6 +399,10 @@ export function PostHistoryTable({
           <TableBody>
             {posts.map((post) => {
               const isInstagram = post.social_account?.platform === 'instagram';
+              const canMutatePost =
+                canPublish ||
+                (canManage &&
+                  (post.status === 'draft' || post.status === 'failed'));
               return (
                 <TableRow
                   key={post.id}
@@ -568,7 +576,7 @@ export function PostHistoryTable({
                             <span>{t('table.preview')}</span>
                           </DropdownMenuItem>
 
-                          {canManage && (
+                          {canMutatePost && (
                             <DropdownMenuItem
                               onClick={() => onEditPost?.(post)}
                             >
@@ -595,7 +603,7 @@ export function PostHistoryTable({
                             </DropdownMenuItem>
                           )}
 
-                          {canManage && (
+                          {canMutatePost && (
                             <>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem

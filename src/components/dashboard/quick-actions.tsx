@@ -29,6 +29,7 @@ interface Action {
   tint: string;
   bgTint: string;
   adminOnly?: boolean;
+  growthTool?: boolean;
 }
 
 const ACTIONS: Action[] = [
@@ -67,6 +68,7 @@ const ACTIONS: Action[] = [
     icon: Zap,
     tint: 'text-teal-600 dark:text-teal-400',
     bgTint: 'bg-teal-500/10',
+    growthTool: true,
   },
 ];
 
@@ -77,12 +79,15 @@ export function QuickActions() {
   const isViewOnly = useCan('view-only');
   const canEditSettings = useCan('edit-settings');
   const canCreateBroadcast = useCan('create-broadcast');
+  const canAccessGrowthTools = useCan('access-growth-tools');
   const hasCostSheet = !!account?.cost_sheet_template_id;
 
   if (isViewOnly) return null;
 
   const visibleActions = ACTIONS.filter(
-    (a) => !a.adminOnly || canCreateBroadcast
+    (a) =>
+      (!a.adminOnly || canCreateBroadcast) &&
+      (!a.growthTool || canAccessGrowthTools)
   );
 
   return (

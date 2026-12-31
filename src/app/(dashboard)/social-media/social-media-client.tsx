@@ -741,7 +741,11 @@ export function SocialMediaClient({
                   hasActiveFilters={hasActiveFilters}
                   onClearFilters={clearAllFilters}
                   onPreviewPost={(post) => setPreviewPost(post)}
-                  onScheduleOnDate={(dateStr) => handleOpenNewPost(dateStr)}
+                  onScheduleOnDate={
+                    canManagePosts && accounts.length > 0
+                      ? (dateStr) => handleOpenNewPost(dateStr)
+                      : undefined
+                  }
                   onPostUpdated={fetchPosts}
                 />
               </TabsContent>

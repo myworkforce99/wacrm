@@ -30,12 +30,14 @@ import {
   CircleDot,
   History,
   Loader2,
+  Lock,
   PauseCircle,
   PlayCircle,
   Save,
   Trash2,
   Workflow,
 } from 'lucide-react';
+import { useCan } from '@/hooks/use-can';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -54,6 +56,7 @@ export function EditorHeader() {
   const t = useTranslations('Flows.header');
   const tState = useTranslations('Flows.editorState');
   const tList = useTranslations('Flows.list');
+  const canEdit = useCan('edit-settings');
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const {
@@ -87,14 +90,22 @@ export function EditorHeader() {
         </span>
         <input
           value={state.name}
+          disabled={!canEdit}
+          readOnly={!canEdit}
           onChange={(e) => setState((s) => ({ ...s, name: e.target.value }))}
           placeholder={t('namePlaceholder')}
           spellCheck={false}
           aria-label={t('namePlaceholder')}
-          className="text-foreground hover:bg-muted focus:border-primary max-w-[340px] min-w-[120px] rounded-lg border border-transparent bg-transparent px-2 py-1 text-lg leading-tight font-bold tracking-tight transition-colors outline-none focus:bg-transparent focus:shadow-[0_0_0_3px_var(--primary-soft)]"
+          className="text-foreground hover:bg-muted focus:border-primary max-w-[340px] min-w-[120px] rounded-lg border border-transparent bg-transparent px-2 py-1 text-lg leading-tight font-bold tracking-tight transition-colors outline-none focus:bg-transparent focus:shadow-[0_0_0_3px_var(--primary-soft)] disabled:cursor-default disabled:hover:bg-transparent"
         />
         <StatusChip status={state.status} />
-        {dirty && (
+        {!canEdit && (
+          <span className="border-border bg-muted text-muted-foreground inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium">
+            <Lock className="h-3 w-3" />
+            {t('readOnlyBadge')}
+          </span>
+        )}
+        {dirty && canEdit && (
           <span
             className="inline-flex shrink-0 items-center gap-1.5 text-[10px] font-medium tracking-wide text-amber-300 uppercase"
             title={t('unsavedHint')}
@@ -118,65 +129,71 @@ export function EditorHeader() {
               {flow.execution_count}
             </span>
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setDeleteOpen(true)}
-            className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            {t('delete')}
-          </Button>
-          {state.status === 'active' ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void setStatus('draft')}
-              disabled={activating}
-            >
-              {activating ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          {canEdit && (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setDeleteOpen(true)}
+                className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {t('delete')}
+              </Button>
+              {state.status === 'active' ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void setStatus('draft')}
+                  disabled={activating}
+                >
+                  {activating ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <PauseCircle className="h-3.5 w-3.5" />
+                  )}
+                  {t('pause')}
+                </Button>
               ) : (
-                <PauseCircle className="h-3.5 w-3.5" />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void setStatus('active')}
+                  disabled={activating || !canActivate}
+                  title={!canActivate ? t('fixIssues') : undefined}
+                >
+                  {activating ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <PlayCircle className="h-3.5 w-3.5" />
+                  )}
+                  {t('activate')}
+                </Button>
               )}
-              {t('pause')}
-            </Button>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void setStatus('active')}
-              disabled={activating || !canActivate}
-              title={!canActivate ? t('fixIssues') : undefined}
-            >
-              {activating ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <PlayCircle className="h-3.5 w-3.5" />
-              )}
-              {t('activate')}
-            </Button>
+              <Button onClick={() => void save()} disabled={saving} size="sm">
+                {saving ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Save className="h-3.5 w-3.5" />
+                )}
+                {t('save')}
+              </Button>
+            </>
           )}
-          <Button onClick={() => void save()} disabled={saving} size="sm">
-            {saving ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Save className="h-3.5 w-3.5" />
-            )}
-            {t('save')}
-          </Button>
         </div>
       </div>
 
       {/* ---- description note (subtle, inline-editable) ---- */}
       <input
         value={state.description}
+        disabled={!canEdit}
+        readOnly={!canEdit}
         onChange={(e) =>
           setState((s) => ({ ...s, description: e.target.value }))
         }
-        placeholder={t('descriptionPlaceholder')}
+        placeholder={canEdit ? t('descriptionPlaceholder') : ''}
         aria-label={t('descriptionLabel')}
-        className="text-muted-foreground placeholder:text-muted-foreground/60 hover:bg-muted/50 focus:border-primary focus:text-foreground w-full max-w-[78ch] rounded-md border border-transparent bg-transparent px-2 py-1 text-[13px] transition-colors outline-none focus:bg-transparent"
+        className="text-muted-foreground placeholder:text-muted-foreground/60 hover:bg-muted/50 focus:border-primary focus:text-foreground w-full max-w-[78ch] rounded-md border border-transparent bg-transparent px-2 py-1 text-[13px] transition-colors outline-none focus:bg-transparent disabled:cursor-default disabled:hover:bg-transparent"
       />
 
       <Dialog

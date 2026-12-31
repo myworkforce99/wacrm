@@ -23,6 +23,7 @@ import {
 import { OnboardingIllustration } from '@/components/visuals';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/use-auth';
+import { canEditSettings } from '@/lib/auth/roles';
 import { useTranslations } from 'next-intl';
 
 const CRM_FIELD_IDS = [
@@ -97,7 +98,7 @@ export default function ImportLeadsPage() {
     );
   }
 
-  if (accountRole !== 'owner' && accountRole !== 'admin') {
+  if (!accountRole || !canEditSettings(accountRole)) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center px-4">
         <div className="border-border bg-card w-full max-w-md rounded-2xl border p-6 text-center shadow-xs">
@@ -230,7 +231,7 @@ export default function ImportLeadsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="w-full space-y-6">
       <div className="flex items-center gap-4">
         <Button
           variant="ghost"

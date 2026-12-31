@@ -21,7 +21,6 @@ import { EmptyIllustration } from '@/components/visuals';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent } from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -1038,9 +1037,25 @@ export default function SiteVisitsPage() {
     rescheduled: t('statusRescheduled'),
   };
 
-  // KPI calculations
+  // Role-based visit scoping: individual agents only see visits linked to their
+  // assigned/created leads; owner, admin, and viewer see workspace visits.
+  const scopedVisits = useMemo(() => {
+    if (accountRole === 'agent' && user) {
+      return visits.filter((v) => {
+        const agent = getAgentForVisit(v);
+        return (
+          agent?.user_id === user.id ||
+          agent?.id === user.id ||
+          (v.contact as { user_id?: string } | null)?.user_id === user.id
+        );
+      });
+    }
+    return visits;
+  }, [visits, accountRole, user, getAgentForVisit]);
+
+  // KPI calculations (derived from scopedVisits so agent KPIs match visible rows)
   const stats = useMemo(() => {
-    const total = visits.length;
+    const total = scopedVisits.length;
     let todayCount = 0;
     let todayConfirmed = 0;
     let todayPending = 0;
@@ -1048,7 +1063,7 @@ export default function SiteVisitsPage() {
     let completedCount = 0;
     let noShowCount = 0;
 
-    for (const v of visits) {
+    for (const v of scopedVisits) {
       if (v.scheduled_at) {
         const d = new Date(v.scheduled_at);
         if (isToday(d)) {
@@ -1080,11 +1095,11 @@ export default function SiteVisitsPage() {
       completedCount,
       completionRate,
     };
-  }, [visits]);
+  }, [scopedVisits]);
 
   // Multi-dimensional filtering
   const filteredVisits = useMemo(() => {
-    return visits.filter((v) => {
+    return scopedVisits.filter((v) => {
       // 1. Omni Search
       if (search.trim()) {
         const q = search.toLowerCase();
@@ -1149,15 +1164,8 @@ export default function SiteVisitsPage() {
         if (pickupFilter === 'self' && v.pickup_required) return false;
       }
 
-      // 6. Agent Scoping & Filter (Role-based: agents only see their own visits; managers can filter by agent)
-      if (!isManager && user) {
-        const agent = getAgentForVisit(v);
-        const isAssigned =
-          agent?.user_id === user.id ||
-          agent?.id === user.id ||
-          (v.contact as { user_id?: string } | null)?.user_id === user.id;
-        if (!isAssigned) return false;
-      } else if (isManager && agentFilter !== 'all') {
+      // 6. Agent Filter (owner/admin/viewer can filter workspace visits by agent)
+      if ((isManager || isViewOnly) && agentFilter !== 'all') {
         const agent = getAgentForVisit(v);
         if (agentFilter === 'unassigned') {
           if (agent) return false;
@@ -1172,7 +1180,7 @@ export default function SiteVisitsPage() {
       return true;
     });
   }, [
-    visits,
+    scopedVisits,
     search,
     statusFilter,
     timeframeFilter,
@@ -1180,7 +1188,7 @@ export default function SiteVisitsPage() {
     pickupFilter,
     agentFilter,
     isManager,
-    user,
+    isViewOnly,
     getAgentForVisit,
   ]);
 
@@ -1252,95 +1260,95 @@ export default function SiteVisitsPage() {
         {/* 1. Situational Awareness KPI Strip */}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {/* Card 1: Total Visits */}
-          <Card className="border-border/60 bg-card/60 shadow-xs">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-                  {t('statsTotal')}
-                </span>
-                <div className="flex size-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                  <Calendar className="size-4" />
-                </div>
+          <div className="bg-card border-border/80 rounded-xl border p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+                {t('statsTotal')}
+              </span>
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                <Calendar className="size-4" />
               </div>
-              <div className="text-foreground mt-2 text-2xl font-bold tracking-tight">
+            </div>
+            <div className="mt-2 flex items-baseline justify-between gap-2">
+              <span className="text-foreground text-2xl font-bold tracking-tight">
                 {stats.total}
-              </div>
-              <p className="text-muted-foreground mt-1 text-[11px]">
+              </span>
+              <span className="text-muted-foreground truncate text-[11px]">
                 {t('statsTotalSub')}
-              </p>
-            </CardContent>
-          </Card>
+              </span>
+            </div>
+          </div>
 
           {/* Card 2: Today's Visits (Urgent / Active Attention) */}
-          <Card className="border-border/60 bg-card/60 shadow-xs">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-                    {t('statsToday')}
+          <div className="bg-card border-border/80 rounded-xl border p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+                  {t('statsToday')}
+                </span>
+                {stats.todayCount > 0 && (
+                  <span className="relative flex size-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
+                    <span className="relative inline-flex size-2 rounded-full bg-amber-500" />
                   </span>
-                  {stats.todayCount > 0 && (
-                    <span className="relative flex size-2">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
-                      <span className="relative inline-flex size-2 rounded-full bg-amber-500" />
-                    </span>
-                  )}
-                </div>
-                <div className="flex size-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                  <CalendarCheck className="size-4" />
-                </div>
+                )}
               </div>
-              <div className="text-foreground mt-2 text-2xl font-bold tracking-tight">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <CalendarCheck className="size-4" />
+              </div>
+            </div>
+            <div className="mt-2 flex items-baseline justify-between gap-2">
+              <span className="text-foreground text-2xl font-bold tracking-tight">
                 {stats.todayCount}
-              </div>
-              <p className="text-muted-foreground mt-1 text-[11px]">
+              </span>
+              <span className="text-muted-foreground truncate text-[11px]">
                 {t('statsTodaySub', {
                   confirmed: stats.todayConfirmed,
                   pending: stats.todayPending,
                 })}
-              </p>
-            </CardContent>
-          </Card>
+              </span>
+            </div>
+          </div>
 
           {/* Card 3: Upcoming */}
-          <Card className="border-border/60 bg-card/60 shadow-xs">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-                  {t('statsUpcoming')}
-                </span>
-                <div className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
-                  <Clock className="size-4" />
-                </div>
+          <div className="bg-card border-border/80 rounded-xl border p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+                {t('statsUpcoming')}
+              </span>
+              <div className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg">
+                <Clock className="size-4" />
               </div>
-              <div className="text-foreground mt-2 text-2xl font-bold tracking-tight">
+            </div>
+            <div className="mt-2 flex items-baseline justify-between gap-2">
+              <span className="text-foreground text-2xl font-bold tracking-tight">
                 {stats.upcomingCount}
-              </div>
-              <p className="text-muted-foreground mt-1 text-[11px]">
+              </span>
+              <span className="text-muted-foreground truncate text-[11px]">
                 {t('statsUpcomingSub')}
-              </p>
-            </CardContent>
-          </Card>
+              </span>
+            </div>
+          </div>
 
           {/* Card 4: Completed & Completion Rate */}
-          <Card className="border-border/60 bg-card/60 shadow-xs">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-                  {t('statsCompleted')}
-                </span>
-                <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                  <CheckCircle2 className="size-4" />
-                </div>
+          <div className="bg-card border-border/80 rounded-xl border p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+                {t('statsCompleted')}
+              </span>
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <CheckCircle2 className="size-4" />
               </div>
-              <div className="text-foreground mt-2 text-2xl font-bold tracking-tight">
+            </div>
+            <div className="mt-2 flex items-baseline justify-between gap-2">
+              <span className="text-foreground text-2xl font-bold tracking-tight">
                 {stats.completedCount}
-              </div>
-              <p className="text-muted-foreground mt-1 text-[11px]">
+              </span>
+              <span className="text-muted-foreground truncate text-[11px]">
                 {t('statsCompletedSub', { rate: stats.completionRate })}
-              </p>
-            </CardContent>
-          </Card>
+              </span>
+            </div>
+          </div>
         </div>
 
         {/* 2. Omni-Search Toolbar & Multi-Dimensional Filters */}
@@ -1510,8 +1518,8 @@ export default function SiteVisitsPage() {
               </SelectContent>
             </Select>
 
-            {/* Assigned Agent Filter (Only visible to managers/admins/owners) */}
-            {isManager && profiles.length > 0 && (
+            {/* Assigned Agent Filter (visible to owner, admin, and viewer) */}
+            {(isManager || isViewOnly) && profiles.length > 0 && (
               <Select
                 value={agentFilter}
                 onValueChange={(val) => setAgentFilter(val || 'all')}
@@ -1537,7 +1545,7 @@ export default function SiteVisitsPage() {
             )}
 
             {/* Agent Scoped Indicator (for individual sales agents) */}
-            {!isManager && (
+            {accountRole === 'agent' && (
               <div
                 className="bg-primary/10 border-primary/20 text-primary flex h-9 items-center gap-1.5 rounded-md border px-3 text-xs font-medium shadow-2xs"
                 title={t('filterMyVisits') || 'My Visits'}
@@ -2100,6 +2108,7 @@ export default function SiteVisitsPage() {
             void queryClient.invalidateQueries({ queryKey: ['site-visits'] });
           }}
           visit={editingVisit ?? undefined}
+          readOnly={!canEdit}
         />
 
         {/* Delete Confirmation Dialog */}

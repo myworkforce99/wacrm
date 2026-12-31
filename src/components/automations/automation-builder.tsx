@@ -33,7 +33,9 @@ import {
   ArrowUp,
   MousePointerClick,
   List,
+  Lock,
 } from 'lucide-react';
+import { useCan } from '@/hooks/use-can';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -696,6 +698,7 @@ function SendTemplateFields({
 export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
   const router = useRouter();
   const t = useTranslations('Automations.builder');
+  const canEdit = useCan('edit-settings');
   const isEditing = !!initial.id;
   const [state, setState] = useState<BuilderInitial>(initial);
   const [saving, setSaving] = useState(false);
@@ -705,6 +708,7 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
     key: K,
     value: BuilderInitial[K]
   ) {
+    if (!canEdit) return;
     setState((s) => ({ ...s, [key]: value }));
   }
 
@@ -714,6 +718,7 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
     path: StepPath,
     updater: (s: BuilderStep) => BuilderStep
   ) {
+    if (!canEdit) return;
     setState((s) => ({ ...s, steps: mapAtPath(s.steps, path, updater) }));
   }
 
@@ -722,6 +727,7 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
     index: number,
     type: AutomationStepType
   ) {
+    if (!canEdit) return;
     const node: BuilderStep = {
       cid: cid(),
       step_type: type,
@@ -733,14 +739,17 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
   }
 
   function deleteStepAt(path: StepPath) {
+    if (!canEdit) return;
     setState((s) => ({ ...s, steps: removeAt(s.steps, path) }));
   }
 
   function moveStepAt(path: StepPath, direction: -1 | 1) {
+    if (!canEdit) return;
     setState((s) => ({ ...s, steps: moveAt(s.steps, path, direction) }));
   }
 
   async function save() {
+    if (!canEdit) return;
     setSaving(true);
     try {
       const payload = {
@@ -803,26 +812,36 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
         </button>
         <input
           value={state.name}
+          disabled={!canEdit}
+          readOnly={!canEdit}
           onChange={(e) => patchTop('name', e.target.value)}
           placeholder={t('untitled')}
-          className="text-foreground placeholder:text-muted-foreground focus:bg-muted min-w-0 flex-1 rounded-md bg-transparent px-2 py-1 text-sm font-semibold focus:outline-none sm:text-base"
+          className="text-foreground placeholder:text-muted-foreground focus:bg-muted min-w-0 flex-1 rounded-md bg-transparent px-2 py-1 text-sm font-semibold focus:outline-none disabled:cursor-default sm:text-base"
         />
         <div className="text-muted-foreground flex items-center gap-2 text-xs">
           <span className="hidden sm:inline">{t('active')}</span>
           <Switch
             checked={state.is_active}
+            disabled={!canEdit}
             onCheckedChange={(v) => patchTop('is_active', !!v)}
             aria-label={t('activeAria')}
           />
         </div>
-        <Button
-          onClick={save}
-          disabled={saving}
-          className="bg-primary text-primary-foreground hover:bg-primary/90"
-        >
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {isEditing ? t('save') : t('saveDraft')}
-        </Button>
+        {canEdit ? (
+          <Button
+            onClick={save}
+            disabled={saving}
+            className="bg-primary text-primary-foreground hover:bg-primary/90"
+          >
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {isEditing ? t('save') : t('saveDraft')}
+          </Button>
+        ) : (
+          <span className="border-border bg-muted text-muted-foreground inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium">
+            <Lock className="h-3.5 w-3.5" />
+            {t('readOnlyBadge')}
+          </span>
+        )}
       </header>
 
       {/* Canvas */}
@@ -833,6 +852,7 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
             <TriggerCard
               type={state.trigger_type}
               config={state.trigger_config}
+              canEdit={canEdit}
               onTypeChange={(tVal) => patchTop('trigger_type', tVal)}
               onConfigChange={(c) => patchTop('trigger_config', c)}
               t={t}
@@ -841,6 +861,7 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
               steps={state.steps}
               basePath={[]}
               scope={{ kind: 'root' }}
+              canEdit={canEdit}
               expandedId={expandedId}
               setExpandedId={setExpandedId}
               updateStep={updateStep}
@@ -862,12 +883,14 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
 function TriggerCard({
   type,
   config,
+  canEdit,
   onTypeChange,
   onConfigChange,
   t,
 }: {
   type: AutomationTriggerType;
   config: Record<string, unknown>;
+  canEdit: boolean;
   onTypeChange: (t: AutomationTriggerType) => void;
   onConfigChange: (c: Record<string, unknown>) => void;
   t: ReturnType<typeof useTranslations>;
@@ -902,7 +925,10 @@ function TriggerCard({
           />
         </button>
         {open && (
-          <div className="border-border space-y-3 border-t px-4 py-3">
+          <fieldset
+            disabled={!canEdit}
+            className="border-border space-y-3 border-t px-4 py-3 disabled:opacity-80"
+          >
             <div>
               <label className="text-muted-foreground mb-1 block text-xs font-medium">
                 {t('triggerType')}
@@ -957,7 +983,7 @@ function TriggerCard({
                 t={t}
               />
             )}
-          </div>
+          </fieldset>
         )}
       </div>
     </div>
@@ -1116,6 +1142,7 @@ interface StepListProps {
   basePath: StepPath;
   /** Which bucket this list reads and writes. */
   scope: ParentScope;
+  canEdit: boolean;
   expandedId: string | null;
   setExpandedId: (id: string | null) => void;
   updateStep: (
@@ -1136,7 +1163,11 @@ function StepList(props: StepListProps) {
 
   return (
     <div className="flex w-full flex-col items-center">
-      <AddButton onPick={(t) => props.addStepAt(scope, 0, t)} />
+      {props.canEdit ? (
+        <AddButton onPick={(t) => props.addStepAt(scope, 0, t)} />
+      ) : (
+        <div className="bg-border h-4 w-px" aria-hidden />
+      )}
       {steps.map((step, idx) => (
         <StepRenderer
           key={step.cid}
@@ -1236,40 +1267,44 @@ function StepRenderer({
           </button>
           {expanded && (
             <div className="border-border border-t px-4 py-3">
-              <StepEditor
-                step={step}
-                onChange={(next) => props.updateStep(path, () => next)}
-              />
-              <div className="border-border mt-3 flex items-center justify-between gap-2 border-t pt-3">
-                <div className="flex gap-1">
+              <fieldset disabled={!props.canEdit} className="space-y-3">
+                <StepEditor
+                  step={step}
+                  onChange={(next) => props.updateStep(path, () => next)}
+                />
+              </fieldset>
+              {props.canEdit && (
+                <div className="border-border mt-3 flex items-center justify-between gap-2 border-t pt-3">
+                  <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={index === 0}
+                      aria-label={t('moveUp')}
+                      onClick={() => props.moveStepAt(path, -1)}
+                    >
+                      <ArrowUp className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={index === total - 1}
+                      aria-label={t('moveDown')}
+                      onClick={() => props.moveStepAt(path, 1)}
+                    >
+                      <ArrowDown className="h-4 w-4" />
+                    </Button>
+                  </div>
                   <Button
-                    variant="ghost"
-                    size="icon"
-                    disabled={index === 0}
-                    aria-label={t('moveUp')}
-                    onClick={() => props.moveStepAt(path, -1)}
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => props.deleteStepAt(path)}
                   >
-                    <ArrowUp className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    disabled={index === total - 1}
-                    aria-label={t('moveDown')}
-                    onClick={() => props.moveStepAt(path, 1)}
-                  >
-                    <ArrowDown className="h-4 w-4" />
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {t('delete')}
                   </Button>
                 </div>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => props.deleteStepAt(path)}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  {t('delete')}
-                </Button>
-              </div>
+              )}
             </div>
           )}
         </div>
@@ -1282,8 +1317,11 @@ function StepRenderer({
       {/* A condition branches into Yes/No (rendered above by
           ConditionBranches), so it has no linear "continue" path — adding
           the trailing connector here would produce a spurious third output. */}
-      {!isCondition && (
+      {!isCondition && props.canEdit && (
         <AddButton onPick={(t) => props.addStepAt(scope, index + 1, t)} />
+      )}
+      {!isCondition && !props.canEdit && (
+        <div className="bg-border h-4 w-px" aria-hidden />
       )}
     </>
   );

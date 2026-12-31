@@ -5,7 +5,10 @@ import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useAuth } from '@/hooks/use-auth';
 import { useTotalUnread } from '@/hooks/use-total-unread';
-import { canEditSettings } from '@/lib/auth/roles';
+import { useBrand } from '@/hooks/use-brand';
+import { canAccessGrowthTools, canEditSettings } from '@/lib/auth/roles';
+import { ROLE_CHIP } from '@/lib/navigation/role-badge';
+import { SupportDialog } from '@/components/layout/support-dialog';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard,
@@ -23,6 +26,7 @@ import {
   Building,
   Share2,
   UsersRound,
+  HelpCircle,
 } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -41,7 +45,15 @@ const mainNavItems = [
   { href: '/inbox', labelKey: 'inbox', icon: MessageSquare },
 ];
 
-const moreGroups = [
+interface MoreGroupItem {
+  href: string;
+  labelKey: string;
+  icon: typeof LayoutDashboard;
+  adminOnly?: boolean;
+  growthTool?: boolean;
+}
+
+const moreGroups: Array<{ labelKey: string; items: MoreGroupItem[] }> = [
   {
     labelKey: 'groupSales',
     items: [{ href: '/properties', labelKey: 'properties', icon: Building }],
@@ -49,10 +61,20 @@ const moreGroups = [
   {
     labelKey: 'groupGrowth',
     items: [
-      { href: '/broadcasts', labelKey: 'broadcasts', icon: Radio },
-      { href: '/automations', labelKey: 'automations', icon: Zap },
-      { href: '/flows', labelKey: 'flows', icon: Workflow },
-      { href: '/agents', labelKey: 'aiAgents', icon: Bot },
+      {
+        href: '/broadcasts',
+        labelKey: 'broadcasts',
+        icon: Radio,
+        growthTool: true,
+      },
+      {
+        href: '/automations',
+        labelKey: 'automations',
+        icon: Zap,
+        growthTool: true,
+      },
+      { href: '/flows', labelKey: 'flows', icon: Workflow, growthTool: true },
+      { href: '/agents', labelKey: 'aiAgents', icon: Bot, growthTool: true },
       { href: '/social-media', labelKey: 'socialMedia', icon: Share2 },
       {
         href: '/integrations',
@@ -75,8 +97,16 @@ export function BottomNav() {
   const t = useTranslations('Sidebar');
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
-  const { accountRole } = useAuth();
+  const [supportOpen, setSupportOpen] = useState(false);
+  const { account, accountRole, profileLoading } = useAuth();
+  const brand = useBrand();
   const totalUnread = useTotalUnread();
+  const canManageWorkspace = accountRole ? canEditSettings(accountRole) : false;
+  const isMoreRouteActive = moreGroups.some((group) =>
+    group.items.some(
+      (item) => pathname === item.href || pathname.startsWith(item.href)
+    )
+  );
 
   return (
     <>
@@ -119,7 +149,9 @@ export function BottomNav() {
               <button
                 className={cn(
                   'flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center justify-center gap-1 px-1',
-                  'text-muted-foreground hover:text-foreground'
+                  moreOpen || isMoreRouteActive
+                    ? 'text-primary'
+                    : 'text-muted-foreground hover:text-foreground'
                 )}
               />
             }
@@ -133,32 +165,67 @@ export function BottomNav() {
             side="bottom"
             className="flex h-[60vh] flex-col rounded-t-2xl px-2"
           >
-            <SheetHeader className="shrink-0 px-4 pb-2 text-left">
-              <SheetTitle>{t('more')}</SheetTitle>
+            <SheetHeader className="border-border/60 shrink-0 border-b px-4 pb-3 text-left">
+              <div className="flex items-center justify-between gap-2 pr-8">
+                <SheetTitle>{t('more')}</SheetTitle>
+                {!profileLoading && (account?.name || accountRole) ? (
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="text-muted-foreground max-w-[140px] truncate text-xs font-medium">
+                      {account?.name ?? brand.appName}
+                    </span>
+                    {accountRole
+                      ? (() => {
+                          const meta = ROLE_CHIP[accountRole];
+                          const Icon = meta.icon;
+                          return (
+                            <span
+                              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium tracking-wider uppercase ${meta.className}`}
+                            >
+                              <Icon className="size-3" />
+                              {t(meta.labelKey as string)}
+                            </span>
+                          );
+                        })()
+                      : null}
+                  </div>
+                ) : null}
+              </div>
             </SheetHeader>
             <div className="flex-1 space-y-5 overflow-y-auto p-4 pb-8">
               {moreGroups.map((group) => {
                 const visibleItems = group.items.filter(
                   (item) =>
-                    !item.adminOnly ||
-                    (accountRole ? canEditSettings(accountRole) : false)
+                    (!item.adminOnly ||
+                      (accountRole ? canEditSettings(accountRole) : false)) &&
+                    (!item.growthTool ||
+                      (accountRole ? canAccessGrowthTools(accountRole) : false))
                 );
                 if (visibleItems.length === 0) return null;
+                const headingKey =
+                  group.labelKey === 'groupAdmin' && !canManageWorkspace
+                    ? 'groupAccountSupport'
+                    : group.labelKey;
                 return (
                   <div key={group.labelKey} className="space-y-2.5">
                     <p className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
                       {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                      {t(group.labelKey as any)}
+                      {t(headingKey as any)}
                     </p>
                     <div className="grid grid-cols-3 gap-4">
                       {visibleItems.map((item) => {
                         const isItemActive =
                           pathname === item.href ||
                           pathname.startsWith(item.href);
+                        const href =
+                          item.href === '/settings' &&
+                          accountRole &&
+                          !canEditSettings(accountRole)
+                            ? '/settings?tab=profile'
+                            : item.href;
                         return (
                           <Link
                             key={item.href}
-                            href={item.href}
+                            href={href}
                             onClick={() => setMoreOpen(false)}
                             className={cn(
                               'flex flex-col items-center gap-2 transition-colors',
@@ -184,6 +251,23 @@ export function BottomNav() {
                           </Link>
                         );
                       })}
+                      {group.labelKey === 'groupAdmin' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMoreOpen(false);
+                            setSupportOpen(true);
+                          }}
+                          className="text-muted-foreground hover:text-primary flex cursor-pointer flex-col items-center gap-2 transition-colors"
+                        >
+                          <div className="bg-muted/50 hover:bg-muted/80 flex h-14 w-14 items-center justify-center rounded-2xl transition-colors">
+                            <HelpCircle className="size-6" />
+                          </div>
+                          <span className="text-center text-[11px] font-medium">
+                            {t('helpAndSupport')}
+                          </span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
@@ -192,6 +276,7 @@ export function BottomNav() {
           </SheetContent>
         </Sheet>
       </nav>
+      <SupportDialog open={supportOpen} onOpenChange={setSupportOpen} />
     </>
   );
 }

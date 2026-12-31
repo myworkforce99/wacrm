@@ -12,15 +12,11 @@ import { useBrand } from '@/hooks/use-brand';
 import {
   Bot,
   CalendarCheck,
-  Crown,
   GitBranch,
   LayoutDashboard,
   MessageSquare,
   Radio,
   Settings,
-  Shield,
-  User,
-  UserCog,
   Users,
   UsersRound,
   Workflow,
@@ -31,37 +27,9 @@ import {
   Share2,
   HelpCircle,
 } from 'lucide-react';
-import type { AccountRole } from '@/lib/auth/roles';
-import { canEditSettings } from '@/lib/auth/roles';
+import { canAccessGrowthTools, canEditSettings } from '@/lib/auth/roles';
+import { ROLE_CHIP } from '@/lib/navigation/role-badge';
 import { SupportDialog } from '@/components/layout/support-dialog';
-
-// Per-role chip metadata used in the sidebar's workspace strip.
-const ROLE_CHIP: Record<
-  AccountRole,
-  { icon: typeof Crown; labelKey: string; className: string }
-> = {
-  owner: {
-    icon: Crown,
-    labelKey: 'roleOwner',
-    className:
-      'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300',
-  },
-  admin: {
-    icon: Shield,
-    labelKey: 'roleAdmin',
-    className: 'border-primary/40 bg-primary/10 text-primary',
-  },
-  agent: {
-    icon: UserCog,
-    labelKey: 'roleAgent',
-    className: 'border-border bg-muted text-foreground',
-  },
-  viewer: {
-    icon: User,
-    labelKey: 'roleViewer',
-    className: 'border-border bg-card text-muted-foreground',
-  },
-};
 
 interface NavItem {
   href: string;
@@ -72,6 +40,10 @@ interface NavItem {
    * When true, only visible to owner and admin roles.
    */
   adminOnly?: boolean;
+  /**
+   * When true, hidden for individual sales agents so they see Sales CRM + Social drafts.
+   */
+  growthTool?: boolean;
 }
 
 const navItems: NavItem[] = [
@@ -101,10 +73,34 @@ const navItems: NavItem[] = [
     icon: Building,
     group: 'sales',
   },
-  { href: '/broadcasts', labelKey: 'broadcasts', icon: Radio, group: 'growth' },
-  { href: '/automations', labelKey: 'automations', icon: Zap, group: 'growth' },
-  { href: '/flows', labelKey: 'flows', icon: Workflow, group: 'growth' },
-  { href: '/agents', labelKey: 'aiAgents', icon: Bot, group: 'growth' },
+  {
+    href: '/broadcasts',
+    labelKey: 'broadcasts',
+    icon: Radio,
+    group: 'growth',
+    growthTool: true,
+  },
+  {
+    href: '/automations',
+    labelKey: 'automations',
+    icon: Zap,
+    group: 'growth',
+    growthTool: true,
+  },
+  {
+    href: '/flows',
+    labelKey: 'flows',
+    icon: Workflow,
+    group: 'growth',
+    growthTool: true,
+  },
+  {
+    href: '/agents',
+    labelKey: 'aiAgents',
+    icon: Bot,
+    group: 'growth',
+    growthTool: true,
+  },
   {
     href: '/social-media',
     labelKey: 'socialMedia',
@@ -199,8 +195,8 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         )}
         aria-label={t('primaryNav')}
       >
-        <div className="border-border flex h-[52px] shrink-0 items-center justify-between gap-2 border-b px-4">
-          <Link href="/dashboard" className="flex items-center gap-2">
+        <div className="border-border flex h-[60px] shrink-0 items-center justify-between gap-2 border-b px-4 py-2">
+          <Link href="/dashboard" className="flex items-center gap-2.5">
             <div className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold">
               {brand.appMonogram}
             </div>
@@ -218,25 +214,26 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
           </button>
         </div>
 
-        {/* Main navigation — compact vertical rhythm so all items + Settings +
-            Help & support fit comfortably on 1080p / 900px viewports without clipping. */}
-        <nav className="flex-1 overflow-y-auto px-3 py-2.5">
-          <div className="space-y-3">
+        {/* Main navigation — balanced spacing below the header and between groups. */}
+        <nav className="flex-1 overflow-y-auto px-3 pt-4 pb-3">
+          <div className="space-y-5">
             {NAV_GROUPS.map((group) => {
               const items = navItems.filter(
                 (item) =>
                   item.group === group.id &&
                   (!item.adminOnly ||
-                    (accountRole && canEditSettings(accountRole)))
+                    (accountRole && canEditSettings(accountRole))) &&
+                  (!item.growthTool ||
+                    (accountRole && canAccessGrowthTools(accountRole)))
               );
               if (items.length === 0) return null;
 
               return (
                 <div key={group.id}>
-                  <p className="text-muted-foreground/80 px-3 pb-1 text-[10px] font-semibold tracking-wider uppercase">
+                  <p className="text-muted-foreground/80 px-3 pb-1.5 text-[10px] font-semibold tracking-wider uppercase">
                     {t(group.labelKey)}
                   </p>
-                  <ul className="flex flex-col gap-0.5">
+                  <ul className="flex flex-col gap-1">
                     {items.map((item) => {
                       const isActive =
                         pathname === item.href ||
@@ -248,7 +245,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                           <Link
                             href={item.href}
                             className={cn(
-                              'flex min-h-11 items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors lg:min-h-0',
+                              'flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors lg:min-h-0',
                               isActive
                                 ? 'bg-primary/10 text-primary'
                                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -273,16 +270,22 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         </nav>
 
         {/* Pinned footer utilities + single workspace/role strip */}
-        <div className="border-border shrink-0 border-t px-3 py-2.5">
-          <ul className="flex flex-col gap-0.5">
+        <div className="border-border shrink-0 border-t px-3 py-3">
+          <ul className="flex flex-col gap-1">
             {bottomNavItems.map((item) => {
               const isActive = pathname.startsWith(item.href);
+              const href =
+                item.href === '/settings' &&
+                accountRole &&
+                !canEditSettings(accountRole)
+                  ? '/settings?tab=profile'
+                  : item.href;
               return (
                 <li key={item.href}>
                   <Link
-                    href={item.href}
+                    href={href}
                     className={cn(
-                      'flex min-h-11 items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors lg:min-h-0',
+                      'flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors lg:min-h-0',
                       isActive
                         ? 'bg-primary/10 text-primary'
                         : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -298,7 +301,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               <button
                 type="button"
                 onClick={() => setSupportOpen(true)}
-                className="text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors lg:min-h-0"
+                className="text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors lg:min-h-0"
               >
                 <HelpCircle className="h-4 w-4 shrink-0" />
                 <span>{t('helpAndSupport')}</span>

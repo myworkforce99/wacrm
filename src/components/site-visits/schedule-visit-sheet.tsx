@@ -27,6 +27,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
+import { useCan } from '@/hooks/use-can';
 import {
   Sheet,
   SheetContent,
@@ -93,6 +94,8 @@ interface Props {
   defaultContactId?: string;
   /** Pre-selected property ID when scheduling a visit for a specific property */
   defaultPropertyId?: string;
+  /** When true, renders the sheet in read-only inspection mode */
+  readOnly?: boolean;
 }
 
 type PresetKey =
@@ -141,12 +144,15 @@ export function ScheduleVisitSheet({
   visit,
   defaultContactId,
   defaultPropertyId,
+  readOnly = false,
 }: Props) {
   const t = useTranslations('SiteVisits.schedule');
   const tPage = useTranslations('SiteVisits.page');
   const supabase = createClient();
   const { accountId, user, profile, accountRole } = useAuth();
   const isManager = accountRole ? canManageMembers(accountRole) : false;
+  const isViewOnly = useCan('view-only');
+  const isReadOnly = readOnly || isViewOnly;
   const queryClient = useQueryClient();
 
   // Reference data
@@ -175,7 +181,7 @@ export function ScheduleVisitSheet({
 
     let contactsPromise;
 
-    if (!isManager && user?.id) {
+    if (accountRole === 'agent' && user?.id) {
       // Scoped query for agents: Only fetch leads assigned to this agent (via direct assignment, deals, or conversations)
       const assignedContactIds = await getAgentAssignedContactIds(
         supabase,
@@ -272,7 +278,7 @@ export function ScheduleVisitSheet({
     setProperties((propsData ?? []) as Property[]);
     setProfiles((profilesData ?? []) as Profile[]);
     setLoading(false);
-  }, [supabase, isManager, user, profile, defaultContactId, visit]);
+  }, [supabase, accountRole, user, profile, defaultContactId, visit]);
 
   useEffect(() => {
     if (!open) return;
@@ -381,6 +387,7 @@ export function ScheduleVisitSheet({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (isReadOnly) return;
     if (!selectedContactId || !scheduledAt) return;
     if (!accountId) {
       toast.error(t('toastError'));
@@ -388,7 +395,10 @@ export function ScheduleVisitSheet({
     }
 
     // Role-based isolation guard: agents can only schedule visits for their assigned leads
-    if (!isManager && !contacts.some((c) => c.id === selectedContactId)) {
+    if (
+      accountRole === 'agent' &&
+      !contacts.some((c) => c.id === selectedContactId)
+    ) {
       toast.error(t('toastError'));
       return;
     }
@@ -537,469 +547,509 @@ export function ScheduleVisitSheet({
             className="flex min-h-0 flex-1 flex-col overflow-hidden"
           >
             <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
-              {/* ── Contact / Lead ── */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
-                    <User className="size-3.5" />
-                    {t('contactLabel')}
-                    <span className="text-destructive">*</span>
-                  </Label>
-                  {selectedContact && !isChangingContact && (
-                    <button
-                      type="button"
-                      onClick={() => setIsChangingContact(true)}
-                      className="text-primary cursor-pointer text-xs font-medium lowercase first-letter:uppercase hover:underline"
-                    >
-                      {t('changeContact')}
-                    </button>
-                  )}
+              {isReadOnly && (
+                <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-700 dark:text-amber-300">
+                  <Lock className="size-3.5 shrink-0" />
+                  <span>{t('readOnlyBanner')}</span>
                 </div>
-
-                {selectedContact && !isChangingContact ? (
-                  <div className="border-border/80 bg-muted/40 flex items-center justify-between gap-3 rounded-xl border p-3">
-                    <div className="flex min-w-0 flex-1 items-center gap-3">
-                      <Avatar className="size-9 shrink-0">
-                        <AvatarFallback
-                          className="text-xs font-semibold text-white"
-                          style={{
-                            background: avatarColorForName(
-                              selectedContact.name
-                            ),
-                          }}
-                        >
-                          {initialsForName(selectedContact.name)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <p className="text-foreground truncate text-sm font-semibold">
-                            {selectedContact.name || selectedContact.phone}
-                          </p>
-                          {selectedContact.lead_details?.source && (
-                            <SourceBadge
-                              source={selectedContact.lead_details.source}
-                            />
-                          )}
-                        </div>
-                        <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
-                          {selectedContact.phone && (
-                            <span>
-                              {formatPhoneDisplay(selectedContact.phone)}
-                            </span>
-                          )}
-                          {(selectedContact.lead_details?.budget_min ||
-                            selectedContact.lead_details?.budget_max) && (
-                            <span className="text-foreground font-medium">
-                              ·{' '}
-                              {selectedContact.lead_details.budget_min
-                                ? formatINR(
-                                    selectedContact.lead_details.budget_min
-                                  )
-                                : ''}
-                              {selectedContact.lead_details.budget_min &&
-                              selectedContact.lead_details.budget_max
-                                ? ' – '
-                                : ''}
-                              {selectedContact.lead_details.budget_max
-                                ? formatINR(
-                                    selectedContact.lead_details.budget_max
-                                  )
-                                : ''}
-                            </span>
-                          )}
-                          {selectedContact.lead_details
-                            ?.location_preference && (
-                            <span className="truncate">
-                              · 📍{' '}
-                              {selectedContact.lead_details.location_preference}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                    <span className="text-primary bg-primary/10 shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap">
-                      ✓ {t('selectedLead')}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="border-border space-y-2 rounded-xl border p-3">
-                    <div className="relative">
-                      <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
-                      <Input
-                        value={contactSearch}
-                        onChange={(e) => setContactSearch(e.target.value)}
-                        placeholder={t('contactSearch')}
-                        className="border-border bg-muted/60 text-foreground pl-8 text-xs"
-                      />
-                    </div>
-                    <div className="max-h-40 space-y-1 overflow-y-auto">
-                      {filteredContacts.length === 0 ? (
-                        <p className="text-muted-foreground py-3 text-center text-xs">
-                          {t('contactPlaceholder')}
-                        </p>
-                      ) : (
-                        filteredContacts.map((c) => (
-                          <button
-                            key={c.id}
-                            type="button"
-                            onClick={() => {
-                              setSelectedContactId(c.id);
-                              setIsChangingContact(false);
-                            }}
-                            className={`hover:bg-muted flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
-                              selectedContactId === c.id
-                                ? 'bg-primary/10 text-primary font-medium'
-                                : 'text-foreground'
-                            }`}
-                          >
-                            <span className="truncate">
-                              {c.name
-                                ? `${c.name} · ${formatPhoneDisplay(c.phone)}`
-                                : formatPhoneDisplay(c.phone)}
-                              {c.lead_details?.source
-                                ? ` (${c.lead_details.source})`
-                                : ''}
-                            </span>
-                            {selectedContactId === c.id && (
-                              <Check className="size-3.5 shrink-0" />
-                            )}
-                          </button>
-                        ))
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* ── Property ── */}
-              <div className="space-y-2">
-                <Label className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
-                  <Building2 className="size-3.5" />
-                  {t('propertyLabel')}
-                </Label>
-
-                <Select
-                  value={selectedPropertyId || 'none'}
-                  onValueChange={(val) =>
-                    setSelectedPropertyId(val === 'none' ? '' : (val ?? ''))
-                  }
-                >
-                  <SelectTrigger className="border-border bg-muted/40 text-foreground h-9 w-full text-xs">
-                    <SelectValue placeholder={t('propertyPlaceholder')} />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-60">
-                    <SelectItem value="none">
-                      {t('propertyPlaceholder')}
-                    </SelectItem>
-                    {properties.map((p) => {
-                      const formattedConfig = formatConfiguration(
-                        p.configuration,
-                        p.bedrooms
-                      );
-                      const detail = [
-                        formattedConfig,
-                        p.location,
-                        p.price ? formatINR(p.price) : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ');
-                      return (
-                        <SelectItem key={p.id} value={p.id}>
-                          <span className="font-medium">{p.title}</span>
-                          {detail && (
-                            <span className="text-muted-foreground ml-1.5 text-[11px]">
-                              ({detail})
-                            </span>
-                          )}
-                        </SelectItem>
-                      );
-                    })}
-                  </SelectContent>
-                </Select>
-
-                {selectedProperty && (
-                  <div className="border-border/60 bg-muted/30 flex items-center justify-between gap-3 rounded-xl border p-3 text-xs">
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <MapPin className="text-primary size-3.5 shrink-0" />
-                        <span className="text-foreground truncate font-medium">
-                          {selectedProperty.location || 'Location TBD'}
-                        </span>
-                        {formatConfiguration(
-                          selectedProperty.configuration,
-                          selectedProperty.bedrooms
-                        ) && (
-                          <span className="text-muted-foreground bg-card border-border shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-semibold">
-                            {formatConfiguration(
-                              selectedProperty.configuration,
-                              selectedProperty.bedrooms
-                            )}
-                          </span>
-                        )}
-                      </div>
-                      {(selectedProperty.project_name ||
-                        selectedProperty.builder_name) && (
-                        <span className="text-muted-foreground truncate pl-5 text-[11px]">
-                          {selectedProperty.project_name ||
-                            selectedProperty.builder_name}
-                        </span>
-                      )}
-                    </div>
-                    {selectedProperty.price && (
-                      <span className="bg-primary/10 text-primary shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold whitespace-nowrap">
-                        {formatINR(selectedProperty.price)}
-                      </span>
+              )}
+              <fieldset
+                disabled={isReadOnly}
+                className="space-y-5 disabled:opacity-90"
+              >
+                {/* ── Contact / Lead ── */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
+                      <User className="size-3.5" />
+                      {t('contactLabel')}
+                      <span className="text-destructive">*</span>
+                    </Label>
+                    {!isReadOnly && selectedContact && !isChangingContact && (
+                      <button
+                        type="button"
+                        onClick={() => setIsChangingContact(true)}
+                        className="text-primary cursor-pointer text-xs font-medium lowercase first-letter:uppercase hover:underline"
+                      >
+                        {t('changeContact')}
+                      </button>
                     )}
                   </div>
-                )}
-              </div>
 
-              {/* ── Date & Time with Quick Presets ── */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
-                    <Clock className="size-3.5" />
-                    {t('dateTimeLabel')}
-                    <span className="text-destructive">*</span>
-                  </Label>
-                  <span className="text-muted-foreground flex items-center gap-1 text-[11px]">
-                    <Sparkles className="text-primary size-3" />
-                    {t('quickPresets')}
-                  </span>
-                </div>
-
-                {/* Quick Presets Pills */}
-                <div className="flex flex-wrap gap-1.5 pb-1">
-                  {(
-                    [
-                      'today4pm',
-                      'tomorrow11am',
-                      'tomorrow4pm',
-                      'thisSat11am',
-                      'thisSun11am',
-                    ] as const
-                  ).map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => setScheduledAt(getPresetDatetime(preset))}
-                      className="border-border hover:border-primary/50 bg-muted/40 hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors"
-                    >
-                      {t(preset)}
-                    </button>
-                  ))}
-                </div>
-
-                <DateTimePicker
-                  value={scheduledAt}
-                  onChange={setScheduledAt}
-                  required
-                />
-              </div>
-
-              {/* ── Assigned Agent ── */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
-                    <User className="size-3.5" />
-                    {t('agentLabel')}
-                  </Label>
-                  {!isManager && (
-                    <span className="text-muted-foreground/80 flex items-center gap-1 text-[11px] font-medium">
-                      <Lock className="size-3" />
-                      {tPage('reassignManagerOnly')}
-                    </span>
+                  {selectedContact && !isChangingContact ? (
+                    <div className="border-border/80 bg-muted/40 flex items-center justify-between gap-3 rounded-xl border p-3">
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <Avatar className="size-9 shrink-0">
+                          <AvatarFallback
+                            className="text-xs font-semibold text-white"
+                            style={{
+                              background: avatarColorForName(
+                                selectedContact.name
+                              ),
+                            }}
+                          >
+                            {initialsForName(selectedContact.name)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="text-foreground truncate text-sm font-semibold">
+                              {selectedContact.name || selectedContact.phone}
+                            </p>
+                            {selectedContact.lead_details?.source && (
+                              <SourceBadge
+                                source={selectedContact.lead_details.source}
+                              />
+                            )}
+                          </div>
+                          <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
+                            {selectedContact.phone && (
+                              <span>
+                                {formatPhoneDisplay(selectedContact.phone)}
+                              </span>
+                            )}
+                            {(selectedContact.lead_details?.budget_min ||
+                              selectedContact.lead_details?.budget_max) && (
+                              <span className="text-foreground font-medium">
+                                ·{' '}
+                                {selectedContact.lead_details.budget_min
+                                  ? formatINR(
+                                      selectedContact.lead_details.budget_min
+                                    )
+                                  : ''}
+                                {selectedContact.lead_details.budget_min &&
+                                selectedContact.lead_details.budget_max
+                                  ? ' – '
+                                  : ''}
+                                {selectedContact.lead_details.budget_max
+                                  ? formatINR(
+                                      selectedContact.lead_details.budget_max
+                                    )
+                                  : ''}
+                              </span>
+                            )}
+                            {selectedContact.lead_details
+                              ?.location_preference && (
+                              <span className="truncate">
+                                · 📍{' '}
+                                {
+                                  selectedContact.lead_details
+                                    .location_preference
+                                }
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="text-primary bg-primary/10 shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap">
+                        ✓ {t('selectedLead')}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="border-border space-y-2 rounded-xl border p-3">
+                      <div className="relative">
+                        <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
+                        <Input
+                          value={contactSearch}
+                          onChange={(e) => setContactSearch(e.target.value)}
+                          placeholder={t('contactSearch')}
+                          className="border-border bg-muted/60 text-foreground pl-8 text-xs"
+                        />
+                      </div>
+                      <div className="max-h-40 space-y-1 overflow-y-auto">
+                        {filteredContacts.length === 0 ? (
+                          <p className="text-muted-foreground py-3 text-center text-xs">
+                            {t('contactPlaceholder')}
+                          </p>
+                        ) : (
+                          filteredContacts.map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedContactId(c.id);
+                                setIsChangingContact(false);
+                              }}
+                              className={`hover:bg-muted flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
+                                selectedContactId === c.id
+                                  ? 'bg-primary/10 text-primary font-medium'
+                                  : 'text-foreground'
+                              }`}
+                            >
+                              <span className="truncate">
+                                {c.name
+                                  ? `${c.name} · ${formatPhoneDisplay(c.phone)}`
+                                  : formatPhoneDisplay(c.phone)}
+                                {c.lead_details?.source
+                                  ? ` (${c.lead_details.source})`
+                                  : ''}
+                              </span>
+                              {selectedContactId === c.id && (
+                                <Check className="size-3.5 shrink-0" />
+                              )}
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </div>
                   )}
                 </div>
-                {isManager ? (
+
+                {/* ── Property ── */}
+                <div className="space-y-2">
+                  <Label className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
+                    <Building2 className="size-3.5" />
+                    {t('propertyLabel')}
+                  </Label>
+
                   <Select
-                    value={assignedAgentId || 'none'}
+                    disabled={isReadOnly}
+                    value={selectedPropertyId || 'none'}
                     onValueChange={(val) =>
-                      setAssignedAgentId(val === 'none' ? '' : (val ?? ''))
+                      setSelectedPropertyId(val === 'none' ? '' : (val ?? ''))
                     }
                   >
                     <SelectTrigger className="border-border bg-muted/40 text-foreground h-9 w-full text-xs">
-                      <SelectValue placeholder={t('agentPlaceholder')} />
+                      <SelectValue placeholder={t('propertyPlaceholder')} />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="max-h-60">
                       <SelectItem value="none">
-                        {t('agentPlaceholder')}
+                        {t('propertyPlaceholder')}
                       </SelectItem>
-                      {profiles.map((p) => (
-                        <SelectItem key={p.id} value={p.user_id}>
-                          {p.full_name || p.email}
-                        </SelectItem>
-                      ))}
+                      {properties.map((p) => {
+                        const formattedConfig = formatConfiguration(
+                          p.configuration,
+                          p.bedrooms
+                        );
+                        const detail = [
+                          formattedConfig,
+                          p.location,
+                          p.price ? formatINR(p.price) : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ');
+                        return (
+                          <SelectItem key={p.id} value={p.id}>
+                            <span className="font-medium">{p.title}</span>
+                            {detail && (
+                              <span className="text-muted-foreground ml-1.5 text-[11px]">
+                                ({detail})
+                              </span>
+                            )}
+                          </SelectItem>
+                        );
+                      })}
                     </SelectContent>
                   </Select>
-                ) : (
-                  <div className="border-border bg-muted/30 text-foreground flex h-9 w-full items-center justify-between rounded-md border px-3 text-xs">
-                    <div className="flex items-center gap-2 truncate">
-                      <div className="bg-primary/10 text-primary flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold">
-                        {initialsForName(
-                          assignedAgentProfile?.full_name || user?.email || 'U'
+
+                  {selectedProperty && (
+                    <div className="border-border/60 bg-muted/30 flex items-center justify-between gap-3 rounded-xl border p-3 text-xs">
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <MapPin className="text-primary size-3.5 shrink-0" />
+                          <span className="text-foreground truncate font-medium">
+                            {selectedProperty.location || 'Location TBD'}
+                          </span>
+                          {formatConfiguration(
+                            selectedProperty.configuration,
+                            selectedProperty.bedrooms
+                          ) && (
+                            <span className="text-muted-foreground bg-card border-border shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-semibold">
+                              {formatConfiguration(
+                                selectedProperty.configuration,
+                                selectedProperty.bedrooms
+                              )}
+                            </span>
+                          )}
+                        </div>
+                        {(selectedProperty.project_name ||
+                          selectedProperty.builder_name) && (
+                          <span className="text-muted-foreground truncate pl-5 text-[11px]">
+                            {selectedProperty.project_name ||
+                              selectedProperty.builder_name}
+                          </span>
                         )}
                       </div>
-                      <span className="truncate font-medium">
-                        {assignedAgentProfile?.full_name ||
-                          assignedAgentProfile?.email ||
-                          user?.email ||
-                          t('agentPlaceholder')}
-                      </span>
-                    </div>
-                    <span className="text-muted-foreground bg-muted shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium">
-                      {isEditMode ? 'Assigned' : 'You'}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* ── Status on create or edit ── */}
-              <div className="space-y-2">
-                <Label className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-                  {t('statusLabel')}
-                </Label>
-                {isEditMode ? (
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {(
-                      [
-                        'pending',
-                        'confirmed',
-                        'completed',
-                        'rescheduled',
-                        'no_show',
-                      ] as const
-                    ).map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => setStatus(s)}
-                        className={cn(
-                          'flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-all select-none',
-                          status === s
-                            ? s === 'confirmed'
-                              ? 'border-emerald-500 bg-emerald-500/15 text-emerald-600 shadow-xs dark:text-emerald-400'
-                              : s === 'pending'
-                                ? 'border-amber-400 bg-amber-400/15 text-amber-600 shadow-xs dark:text-amber-400'
-                                : s === 'completed'
-                                  ? 'border-foreground/30 bg-muted text-foreground font-bold shadow-xs'
-                                  : s === 'rescheduled'
-                                    ? 'border-blue-500 bg-blue-500/15 text-blue-600 shadow-xs dark:text-blue-400'
-                                    : 'border-destructive bg-destructive/15 text-destructive shadow-xs'
-                            : 'border-border/80 bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground'
-                        )}
-                      >
-                        {status === s && (
-                          <Check className="size-3.5 shrink-0" />
-                        )}
-                        <span className="truncate">{statusLabels[s] || s}</span>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 gap-2">
-                    {(['pending', 'confirmed'] as const).map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => setStatus(s)}
-                        className={cn(
-                          'flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-all select-none',
-                          status === s
-                            ? s === 'confirmed'
-                              ? 'border-emerald-500 bg-emerald-500/15 text-emerald-600 shadow-xs dark:text-emerald-400'
-                              : 'border-amber-400 bg-amber-400/15 text-amber-600 shadow-xs dark:text-amber-400'
-                            : 'border-border/80 bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground'
-                        )}
-                      >
-                        {status === s && (
-                          <Check className="size-3.5 shrink-0" />
-                        )}
-                        <span>
-                          {s === 'pending'
-                            ? t('statusPending')
-                            : t('statusConfirmed')}
+                      {selectedProperty.price && (
+                        <span className="bg-primary/10 text-primary shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold whitespace-nowrap">
+                          {formatINR(selectedProperty.price)}
                         </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+                      )}
+                    </div>
+                  )}
+                </div>
 
-              {/* ── Pickup Logistics ── */}
-              <div className="border-border/80 bg-muted/30 rounded-xl border p-4 shadow-xs">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
-                      <Car className="size-4" />
-                    </div>
-                    <div>
-                      <p className="text-foreground text-xs font-semibold">
-                        {t('pickupLabel')}
-                      </p>
-                      <p className="text-muted-foreground text-[11px]">
-                        {t('pickupHint')}
-                      </p>
-                    </div>
+                {/* ── Date & Time with Quick Presets ── */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
+                      <Clock className="size-3.5" />
+                      {t('dateTimeLabel')}
+                      <span className="text-destructive">*</span>
+                    </Label>
+                    {!isReadOnly && (
+                      <span className="text-muted-foreground flex items-center gap-1 text-[11px]">
+                        <Sparkles className="text-primary size-3" />
+                        {t('quickPresets')}
+                      </span>
+                    )}
                   </div>
-                  <Switch
-                    checked={pickupRequired}
-                    onCheckedChange={setPickupRequired}
-                    aria-label={t('pickupLabel')}
+
+                  {/* Quick Presets Pills */}
+                  {!isReadOnly && (
+                    <div className="flex flex-wrap gap-1.5 pb-1">
+                      {(
+                        [
+                          'today4pm',
+                          'tomorrow11am',
+                          'tomorrow4pm',
+                          'thisSat11am',
+                          'thisSun11am',
+                        ] as const
+                      ).map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() =>
+                            setScheduledAt(getPresetDatetime(preset))
+                          }
+                          className="border-border hover:border-primary/50 bg-muted/40 hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors"
+                        >
+                          {t(preset)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <DateTimePicker
+                    value={scheduledAt}
+                    onChange={setScheduledAt}
+                    disabled={isReadOnly}
+                    required
                   />
                 </div>
 
-                {pickupRequired && (
-                  <div className="border-border/60 mt-3 space-y-1.5 border-t pt-3">
-                    <Label className="text-muted-foreground flex items-center gap-1 text-[11px] font-semibold tracking-wide uppercase">
-                      <MapPin className="size-3" />
-                      {t('pickupAddressLabel')}
+                {/* ── Assigned Agent ── */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
+                      <User className="size-3.5" />
+                      {t('agentLabel')}
                     </Label>
-                    <Textarea
-                      placeholder={t('pickupAddressPlaceholder')}
-                      value={pickupLocation}
-                      onChange={(e) => setPickupLocation(e.target.value)}
-                      className="border-border bg-background text-foreground min-h-[64px] resize-none text-xs"
+                    {!isManager && (
+                      <span className="text-muted-foreground/80 flex items-center gap-1 text-[11px] font-medium">
+                        <Lock className="size-3" />
+                        {tPage('reassignManagerOnly')}
+                      </span>
+                    )}
+                  </div>
+                  {isManager ? (
+                    <Select
+                      value={assignedAgentId || 'none'}
+                      onValueChange={(val) =>
+                        setAssignedAgentId(val === 'none' ? '' : (val ?? ''))
+                      }
+                    >
+                      <SelectTrigger className="border-border bg-muted/40 text-foreground h-9 w-full text-xs">
+                        <SelectValue placeholder={t('agentPlaceholder')} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">
+                          {t('agentPlaceholder')}
+                        </SelectItem>
+                        {profiles.map((p) => (
+                          <SelectItem key={p.id} value={p.user_id}>
+                            {p.full_name || p.email}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <div className="border-border bg-muted/30 text-foreground flex h-9 w-full items-center justify-between rounded-md border px-3 text-xs">
+                      <div className="flex items-center gap-2 truncate">
+                        <div className="bg-primary/10 text-primary flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold">
+                          {initialsForName(
+                            assignedAgentProfile?.full_name ||
+                              user?.email ||
+                              'U'
+                          )}
+                        </div>
+                        <span className="truncate font-medium">
+                          {assignedAgentProfile?.full_name ||
+                            assignedAgentProfile?.email ||
+                            user?.email ||
+                            t('agentPlaceholder')}
+                        </span>
+                      </div>
+                      <span className="text-muted-foreground bg-muted shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium">
+                        {isEditMode ? 'Assigned' : 'You'}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* ── Status on create or edit ── */}
+                <div className="space-y-2">
+                  <Label className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+                    {t('statusLabel')}
+                  </Label>
+                  {isEditMode ? (
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {(
+                        [
+                          'pending',
+                          'confirmed',
+                          'completed',
+                          'rescheduled',
+                          'no_show',
+                        ] as const
+                      ).map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => setStatus(s)}
+                          className={cn(
+                            'flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-all select-none',
+                            status === s
+                              ? s === 'confirmed'
+                                ? 'border-emerald-500 bg-emerald-500/15 text-emerald-600 shadow-xs dark:text-emerald-400'
+                                : s === 'pending'
+                                  ? 'border-amber-400 bg-amber-400/15 text-amber-600 shadow-xs dark:text-amber-400'
+                                  : s === 'completed'
+                                    ? 'border-foreground/30 bg-muted text-foreground font-bold shadow-xs'
+                                    : s === 'rescheduled'
+                                      ? 'border-blue-500 bg-blue-500/15 text-blue-600 shadow-xs dark:text-blue-400'
+                                      : 'border-destructive bg-destructive/15 text-destructive shadow-xs'
+                              : 'border-border/80 bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground'
+                          )}
+                        >
+                          {status === s && (
+                            <Check className="size-3.5 shrink-0" />
+                          )}
+                          <span className="truncate">
+                            {statusLabels[s] || s}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2">
+                      {(['pending', 'confirmed'] as const).map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => setStatus(s)}
+                          className={cn(
+                            'flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-all select-none',
+                            status === s
+                              ? s === 'confirmed'
+                                ? 'border-emerald-500 bg-emerald-500/15 text-emerald-600 shadow-xs dark:text-emerald-400'
+                                : 'border-amber-400 bg-amber-400/15 text-amber-600 shadow-xs dark:text-amber-400'
+                              : 'border-border/80 bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground'
+                          )}
+                        >
+                          {status === s && (
+                            <Check className="size-3.5 shrink-0" />
+                          )}
+                          <span>
+                            {s === 'pending'
+                              ? t('statusPending')
+                              : t('statusConfirmed')}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* ── Pickup Logistics ── */}
+                <div className="border-border/80 bg-muted/30 rounded-xl border p-4 shadow-xs">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <div className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
+                        <Car className="size-4" />
+                      </div>
+                      <div>
+                        <p className="text-foreground text-xs font-semibold">
+                          {t('pickupLabel')}
+                        </p>
+                        <p className="text-muted-foreground text-[11px]">
+                          {t('pickupHint')}
+                        </p>
+                      </div>
+                    </div>
+                    <Switch
+                      checked={pickupRequired}
+                      disabled={isReadOnly}
+                      onCheckedChange={setPickupRequired}
+                      aria-label={t('pickupLabel')}
                     />
                   </div>
-                )}
-              </div>
 
-              {/* ── Notes ── */}
-              <div className="space-y-1.5">
-                <Label className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-                  {t('notesLabel')}
-                </Label>
-                <Textarea
-                  placeholder={t('notesPlaceholder')}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  className="border-border bg-muted/40 text-foreground min-h-[72px] resize-none text-xs"
-                />
-              </div>
+                  {pickupRequired && (
+                    <div className="border-border/60 mt-3 space-y-1.5 border-t pt-3">
+                      <Label className="text-muted-foreground flex items-center gap-1 text-[11px] font-semibold tracking-wide uppercase">
+                        <MapPin className="size-3" />
+                        {t('pickupAddressLabel')}
+                      </Label>
+                      <Textarea
+                        placeholder={t('pickupAddressPlaceholder')}
+                        value={pickupLocation}
+                        onChange={(e) => setPickupLocation(e.target.value)}
+                        className="border-border bg-background text-foreground min-h-[64px] resize-none text-xs"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* ── Notes ── */}
+                <div className="space-y-1.5">
+                  <Label className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+                    {t('notesLabel')}
+                  </Label>
+                  <Textarea
+                    placeholder={t('notesPlaceholder')}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    className="border-border bg-muted/40 text-foreground min-h-[72px] resize-none text-xs"
+                  />
+                </div>
+              </fieldset>
             </div>
 
             {/* ── Footer ── */}
             <div className="border-border/50 bg-popover border-t px-5 py-4">
-              <div className="flex items-center gap-3">
+              {isReadOnly ? (
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => onOpenChange(false)}
-                  className="border-border text-foreground hover:bg-muted h-10 flex-1 rounded-xl text-xs font-medium"
+                  className="border-border text-foreground hover:bg-muted h-10 w-full rounded-xl text-xs font-medium"
                 >
-                  {t('cancel')}
+                  {t('close')}
                 </Button>
-                <Button
-                  type="submit"
-                  disabled={!selectedContactId || !scheduledAt || saving}
-                  className="bg-primary text-primary-foreground hover:bg-primary/90 h-10 flex-1 rounded-xl text-xs font-semibold shadow-xs"
-                >
-                  {saving && <Loader2 className="mr-2 size-3.5 animate-spin" />}
-                  {isEditMode ? t('saveChanges') : t('schedule')}
-                </Button>
-              </div>
+              ) : (
+                <div className="flex items-center gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => onOpenChange(false)}
+                    className="border-border text-foreground hover:bg-muted h-10 flex-1 rounded-xl text-xs font-medium"
+                  >
+                    {t('cancel')}
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={!selectedContactId || !scheduledAt || saving}
+                    className="bg-primary text-primary-foreground hover:bg-primary/90 h-10 flex-1 rounded-xl text-xs font-semibold shadow-xs"
+                  >
+                    {saving && (
+                      <Loader2 className="mr-2 size-3.5 animate-spin" />
+                    )}
+                    {isEditMode ? t('saveChanges') : t('schedule')}
+                  </Button>
+                </div>
+              )}
             </div>
           </form>
         )}

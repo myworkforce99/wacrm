@@ -62,6 +62,9 @@ export function PostPreviewDialog({
   if (!post) return null;
 
   const isInstagram = post.social_account?.platform === 'instagram';
+  const canMutatePost =
+    canPublish ||
+    (canManage && (post.status === 'draft' || post.status === 'failed'));
 
   const formatDateTime = (dateStr?: string | null) => {
     if (!dateStr) return '';
@@ -341,7 +344,7 @@ export function PostPreviewDialog({
         {/* Action Bar Footer */}
         <div className="border-border mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
           <div className="flex items-center gap-2">
-            {canManage && (
+            {canMutatePost && (
               <>
                 <Button
                   type="button"
