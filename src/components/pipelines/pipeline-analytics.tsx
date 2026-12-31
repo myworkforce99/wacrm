@@ -229,8 +229,10 @@ function MetricCard({
 }) {
   const cardContent = (
     <>
-      <div className="text-muted-foreground relative z-10 flex items-start gap-1.5 pr-7 text-[11px] leading-tight font-medium tracking-wide uppercase">
-        <span className="mt-0.5 shrink-0">{icon}</span>
+      <div className="text-muted-foreground relative z-10 flex items-center gap-1.5 pr-7 text-[11px] leading-tight font-medium tracking-wide uppercase">
+        <span className="inline-flex shrink-0 items-center justify-center">
+          {icon}
+        </span>
         <span className="line-clamp-2">{label}</span>
       </div>
 
@@ -275,7 +277,7 @@ function MetricCard({
               type="button"
               onClick={(e) => e.stopPropagation()}
               aria-label={t('howCalculated', { label })}
-              className="text-muted-foreground hover:text-foreground absolute top-1.5 right-1.5 z-20 flex size-7 items-center justify-center rounded-full focus:outline-none"
+              className="text-muted-foreground hover:text-foreground absolute top-2 right-2 z-20 flex size-7 items-center justify-center rounded-full focus:outline-none"
             />
           }
         >

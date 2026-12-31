@@ -445,86 +445,86 @@ function PropertiesPageInner() {
         {/* 1. Situational Awareness KPI Strip */}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {/* Card 1: Total Units */}
-          <Card className="border-border/60 bg-card/60 shadow-xs">
-            <CardContent className="p-3.5 sm:p-4">
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-muted-foreground min-w-0 text-[11px] leading-tight font-medium tracking-wide uppercase sm:text-xs">
-                  {t('statTotal')}
-                </span>
-                <div className="bg-primary/10 text-primary flex size-7 shrink-0 items-center justify-center rounded-lg sm:size-8">
-                  <Building className="size-4" />
-                </div>
+          <div className="bg-card border-border/80 rounded-xl border p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground min-w-0 truncate text-xs font-medium tracking-wider uppercase">
+                {t('statTotal')}
+              </span>
+              <div className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg">
+                <Building className="size-4" />
               </div>
-              <div className="text-foreground mt-2 text-2xl font-bold tracking-tight">
+            </div>
+            <div className="mt-2 flex items-baseline justify-between gap-2">
+              <span className="text-foreground shrink-0 text-2xl font-bold tracking-tight whitespace-nowrap">
                 {stats.totalUnits}
-              </div>
-              <p className="text-muted-foreground mt-1 text-[11px]">
+              </span>
+              <span className="text-muted-foreground min-w-0 truncate text-[11px]">
                 {t('statTotalSub')}
-              </p>
-            </CardContent>
-          </Card>
+              </span>
+            </div>
+          </div>
 
           {/* Card 2: Ready to Move */}
-          <Card className="border-border/60 bg-card/60 shadow-xs">
-            <CardContent className="p-3.5 sm:p-4">
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-muted-foreground min-w-0 text-[11px] leading-tight font-medium tracking-wide uppercase sm:text-xs">
-                  {t('statReady')}
-                </span>
-                <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 sm:size-8 dark:text-emerald-400">
-                  <Key className="size-4" />
-                </div>
+          <div className="bg-card border-border/80 rounded-xl border p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground min-w-0 truncate text-xs font-medium tracking-wider uppercase">
+                {t('statReady')}
+              </span>
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <Key className="size-4" />
               </div>
-              <div className="text-foreground mt-2 text-2xl font-bold tracking-tight">
+            </div>
+            <div className="mt-2 flex items-baseline justify-between gap-2">
+              <span className="text-foreground shrink-0 text-2xl font-bold tracking-tight whitespace-nowrap">
                 {stats.readyToMove}
-              </div>
-              <p className="text-muted-foreground mt-1 text-[11px]">
+              </span>
+              <span className="text-muted-foreground min-w-0 truncate text-[11px]">
                 {t('statReadySub')}
-              </p>
-            </CardContent>
-          </Card>
+              </span>
+            </div>
+          </div>
 
           {/* Card 3: Under Construction */}
-          <Card className="border-border/60 bg-card/60 shadow-xs">
-            <CardContent className="p-3.5 sm:p-4">
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-muted-foreground min-w-0 text-[11px] leading-tight font-medium tracking-wide uppercase sm:text-xs">
-                  {t('statUnderConst')}
-                </span>
-                <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 sm:size-8 dark:text-amber-400">
-                  <Clock className="size-4" />
-                </div>
+          <div className="bg-card border-border/80 rounded-xl border p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground min-w-0 truncate text-xs font-medium tracking-wider uppercase">
+                {t('statUnderConst')}
+              </span>
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <Clock className="size-4" />
               </div>
-              <div className="text-foreground mt-2 text-2xl font-bold tracking-tight">
+            </div>
+            <div className="mt-2 flex items-baseline justify-between gap-2">
+              <span className="text-foreground shrink-0 text-2xl font-bold tracking-tight whitespace-nowrap">
                 {stats.underConstruction}
-              </div>
-              <p className="text-muted-foreground mt-1 text-[11px]">
+              </span>
+              <span className="text-muted-foreground min-w-0 truncate text-[11px]">
                 {t('statUnderConstSub')}
-              </p>
-            </CardContent>
-          </Card>
+              </span>
+            </div>
+          </div>
 
           {/* Card 4: Portfolio Value */}
-          <Card className="border-border/60 bg-card/60 shadow-xs">
-            <CardContent className="p-3.5 sm:p-4">
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-muted-foreground min-w-0 text-[11px] leading-tight font-medium tracking-wide uppercase sm:text-xs">
-                  {t('statPortfolio')}
-                </span>
-                <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 sm:size-8 dark:text-blue-400">
-                  <IndianRupee className="size-4" />
-                </div>
+          <div className="bg-card border-border/80 rounded-xl border p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground min-w-0 truncate text-xs font-medium tracking-wider uppercase">
+                {t('statPortfolio')}
+              </span>
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                <IndianRupee className="size-4" />
               </div>
-              <div className="text-foreground mt-2 text-2xl font-bold tracking-tight">
+            </div>
+            <div className="mt-2 flex items-baseline justify-between gap-2">
+              <span className="text-foreground shrink-0 text-2xl font-bold tracking-tight whitespace-nowrap">
                 {stats.portfolioValue > 0
                   ? formatINR(stats.portfolioValue)
                   : '₹0'}
-              </div>
-              <p className="text-muted-foreground mt-1 text-[11px]">
+              </span>
+              <span className="text-muted-foreground min-w-0 truncate text-[11px]">
                 {t('statPortfolioSub')}
-              </p>
-            </CardContent>
-          </Card>
+              </span>
+            </div>
+          </div>
         </div>
 
         {/* 2. Omni-Search Toolbar & Multi-Dimensional Filters */}

@@ -2,6 +2,7 @@
 
 import * as Sentry from '@sentry/nextjs';
 import { useEffect } from 'react';
+import { APP_NAME } from '@/lib/brand';
 
 export default function GlobalError({
   error,
@@ -16,6 +17,10 @@ export default function GlobalError({
 
   return (
     <html lang="en">
+      <head>
+        <meta charSet="utf-8" />
+        <title>{APP_NAME}</title>
+      </head>
       <body
         style={{
           margin: 0,

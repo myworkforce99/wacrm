@@ -145,7 +145,7 @@ export default function NewBroadcastPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
+    <div className="w-full space-y-8">
       {/* Header */}
       <div>
         <h2 className="text-foreground text-xl font-bold">{t('title')}</h2>

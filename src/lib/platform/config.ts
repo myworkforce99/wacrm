@@ -59,17 +59,53 @@ export interface PlatformConfigRow {
 }
 
 const CACHE_TTL_MS = 15_000;
+const FETCH_TIMEOUT_MS = 2_500;
+const ERROR_COOLDOWN_MS = 5_000;
 
 let cachedRow: PlatformConfigRow | null = null;
 let cachedSecrets: PlatformSecretsMap = {};
 let cacheExpiresAt = 0;
+let inflightLoadPromise: Promise<{
+  row: PlatformConfigRow | null;
+  secrets: PlatformSecretsMap;
+}> | null = null;
 
 /** Invalidate in-process caches after Super Admin configuration updates. */
 export function invalidatePlatformConfigCache(): void {
   cachedRow = null;
   cachedSecrets = {};
   cacheExpiresAt = 0;
+  inflightLoadPromise = null;
   invalidatePlatformControlStatusCache();
+}
+
+function isNetworkFailureMessage(msg: string | null | undefined): boolean {
+  if (!msg) return false;
+  const lower = msg.toLowerCase();
+  return (
+    lower.includes('fetch failed') ||
+    lower.includes('failed to fetch') ||
+    lower.includes('eai_again') ||
+    lower.includes('enotfound') ||
+    lower.includes('etimedout') ||
+    lower.includes('timed out')
+  );
+}
+
+async function withTimeout<T>(promise: PromiseLike<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      Promise.resolve(promise),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`Platform config request timed out after ${ms}ms`));
+        }, ms);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 function cleanStr(val: unknown): string | null {
@@ -137,59 +173,93 @@ export async function loadPlatformConfig(opts?: {
     return { row: null, secrets: {} };
   }
 
-  try {
-    const admin = getSuperAdminClient();
-    const { data, error } = await admin
-      .from('platform_settings')
-      .select(PLATFORM_CONFIG_SELECT)
-      .eq('id', 'default')
-      .maybeSingle();
-
-    if (error) {
-      // Fallback to minimal pre-145 select if migration 145 isn't applied yet
-      const { data: legacyData } = await admin
-        .from('platform_settings')
-        .select('id, ai_provider, ai_model, updated_at')
-        .eq('id', 'default')
-        .maybeSingle();
-
-      const fallbackRow: PlatformConfigRow | null = legacyData
-        ? {
-            id: legacyData.id,
-            ai_provider: legacyData.ai_provider ?? null,
-            ai_model: legacyData.ai_model ?? null,
-            branding: null,
-            meta_app_id: null,
-            meta_es_config_id: null,
-            meta_social_config_id: null,
-            inbound_email_domain: null,
-            vapid_public_key: null,
-            stripe_payment_method_types: null,
-            allowed_invite_hosts: null,
-            whatsapp_templates_dry_run: null,
-            ai_request_timeout_ms: null,
-            ai_context_message_limit: null,
-            secrets_enc: null,
-            updated_at: legacyData.updated_at ?? null,
-          }
-        : null;
-
-      cachedRow = fallbackRow;
-      cachedSecrets = {};
-      cacheExpiresAt = now + CACHE_TTL_MS;
-      return { row: fallbackRow, secrets: {} };
-    }
-
-    const row = (data as PlatformConfigRow | null) ?? null;
-    const secrets = decryptPlatformSecrets(row?.secrets_enc);
-
-    cachedRow = row;
-    cachedSecrets = secrets;
-    cacheExpiresAt = now + CACHE_TTL_MS;
-    return { row, secrets };
-  } catch {
-    return { row: null, secrets: {} };
+  if (!opts?.bypassCache && inflightLoadPromise) {
+    return inflightLoadPromise;
   }
+
+  const run = async (): Promise<{
+    row: PlatformConfigRow | null;
+    secrets: PlatformSecretsMap;
+  }> => {
+    try {
+      const admin = getSuperAdminClient();
+      const { data, error } = await withTimeout(
+        admin
+          .from('platform_settings')
+          .select(PLATFORM_CONFIG_SELECT)
+          .eq('id', 'default')
+          .maybeSingle(),
+        FETCH_TIMEOUT_MS
+      );
+
+      if (error) {
+        if (isNetworkFailureMessage(error.message)) {
+          cacheExpiresAt = Date.now() + ERROR_COOLDOWN_MS;
+          return { row: cachedRow, secrets: cachedSecrets };
+        }
+
+        // Fallback to minimal pre-145 select if migration 145 isn't applied yet
+        const { data: legacyData, error: legacyError } = await withTimeout(
+          admin
+            .from('platform_settings')
+            .select('id, ai_provider, ai_model, updated_at')
+            .eq('id', 'default')
+            .maybeSingle(),
+          FETCH_TIMEOUT_MS
+        );
+
+        if (legacyError && isNetworkFailureMessage(legacyError.message)) {
+          cacheExpiresAt = Date.now() + ERROR_COOLDOWN_MS;
+          return { row: cachedRow, secrets: cachedSecrets };
+        }
+
+        const fallbackRow: PlatformConfigRow | null = legacyData
+          ? {
+              id: legacyData.id,
+              ai_provider: legacyData.ai_provider ?? null,
+              ai_model: legacyData.ai_model ?? null,
+              branding: null,
+              meta_app_id: null,
+              meta_es_config_id: null,
+              meta_social_config_id: null,
+              inbound_email_domain: null,
+              vapid_public_key: null,
+              stripe_payment_method_types: null,
+              allowed_invite_hosts: null,
+              whatsapp_templates_dry_run: null,
+              ai_request_timeout_ms: null,
+              ai_context_message_limit: null,
+              secrets_enc: null,
+              updated_at: legacyData.updated_at ?? null,
+            }
+          : null;
+
+        cachedRow = fallbackRow;
+        cachedSecrets = {};
+        cacheExpiresAt = Date.now() + CACHE_TTL_MS;
+        return { row: fallbackRow, secrets: {} };
+      }
+
+      const row = (data as PlatformConfigRow | null) ?? null;
+      const secrets = decryptPlatformSecrets(row?.secrets_enc);
+
+      cachedRow = row;
+      cachedSecrets = secrets;
+      cacheExpiresAt = Date.now() + CACHE_TTL_MS;
+      return { row, secrets };
+    } catch {
+      cacheExpiresAt = Date.now() + ERROR_COOLDOWN_MS;
+      return { row: cachedRow, secrets: cachedSecrets };
+    } finally {
+      inflightLoadPromise = null;
+    }
+  };
+
+  const promise = run();
+  if (!opts?.bypassCache) {
+    inflightLoadPromise = promise;
+  }
+  return promise;
 }
 
 export async function getPlatformBranding(opts?: {

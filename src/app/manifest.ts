@@ -1,21 +1,19 @@
-import { MetadataRoute } from 'next';
-import {
-  APP_BG_HEX,
-  APP_BRAND_HEX,
-  APP_DESCRIPTION,
-  APP_NAME,
-  APP_SHORT_NAME,
-} from '@/lib/brand';
+import type { MetadataRoute } from 'next';
+import { getPlatformBranding } from '@/lib/platform/config';
 
-export default function manifest(): MetadataRoute.Manifest {
+export const dynamic = 'force-dynamic';
+
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const brand = await getPlatformBranding();
+
   return {
-    name: APP_NAME,
-    short_name: APP_SHORT_NAME,
-    description: APP_DESCRIPTION,
+    name: brand.appName,
+    short_name: brand.appShortName,
+    description: brand.appDescription,
     start_url: '/',
     display: 'standalone',
-    background_color: APP_BG_HEX,
-    theme_color: APP_BRAND_HEX,
+    background_color: brand.appBgHex,
+    theme_color: brand.appBrandHex,
     icons: [
       {
         src: '/icon-192x192.png',

@@ -13,6 +13,7 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import type { User } from '@supabase/supabase-js';
 import { DEFAULT_CURRENCY } from '@/lib/currency';
+import { isNetworkError } from '@/hooks/use-online-status';
 import {
   canEditSettings as canEditSettingsFor,
   canManageMembers as canManageMembersFor,
@@ -185,6 +186,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // a profile for. This prevents redundant re-fetches and toggling
   // profileLoading back to true on window focus events/token refresh.
   const lastFetchedUserIdRef = useRef<string | null>(null);
+  const userIdRef = useRef<string | null>(null);
+  const needsProfileRecoveryRef = useRef(false);
 
   // Shared across init, auth-state-change listener, and the exposed
   // refreshProfile() callback. Reads the current session's user id and
@@ -211,17 +214,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         const error = result.error;
-        console.error('[AuthProvider] fetchProfile error:', {
+        const offlineOrNetwork = isNetworkError(error);
+        const logFn = offlineOrNetwork ? console.warn : console.error;
+        logFn('[AuthProvider] fetchProfile error:', {
           message: error.message,
           details: error.details,
           hint: error.hint,
           code: error.code,
         });
+        // Skip sleeping/retrying when the browser already knows it is offline
+        // so the UI settles immediately instead of hanging on skeletons; the
+        // `online` listener below automatically re-fetches on reconnect.
+        const isBrowserOffline =
+          typeof navigator !== 'undefined' && navigator.onLine === false;
         // One hiccup here used to lock the session read-only for good:
         // the profile stayed null, so every `useCan` gate answered
         // false and no page offered a way to recover (issue #471).
         // Retry, then hand the reason to the UI.
-        if (attempt < PROFILE_FETCH_ATTEMPTS) {
+        if (!isBrowserOffline && attempt < PROFILE_FETCH_ATTEMPTS) {
           await sleep(PROFILE_FETCH_RETRY_MS);
           continue;
         }
@@ -253,7 +263,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             .eq('id', data.account_id)
             .maybeSingle();
           if (accountErr) {
-            console.error('[AuthProvider] fetchAccount error:', {
+            const logFn = isNetworkError(accountErr)
+              ? console.warn
+              : console.error;
+            logFn('[AuthProvider] fetchAccount error:', {
               message: accountErr.message,
               details: accountErr.details,
               hint: accountErr.hint,
@@ -318,7 +331,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setStatusDetail('no profiles row for the signed-in user');
       }
     } catch (err) {
-      console.error('[AuthProvider] fetchProfile threw:', err);
+      const logFn = isNetworkError(err) ? console.warn : console.error;
+      logFn('[AuthProvider] fetchProfile threw:', err);
       lastFetchedUserIdRef.current = null;
       setStatusDetail(
         err instanceof Error ? err.message : 'profile fetch failed'
@@ -397,12 +411,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
 
+    const handleOnline = () => {
+      if (!mounted) return;
+      if (userIdRef.current && needsProfileRecoveryRef.current) {
+        void fetchProfile(userIdRef.current);
+      }
+    };
+    window.addEventListener('online', handleOnline);
+
     return () => {
       mounted = false;
       clearTimeout(safetyTimer);
+      window.removeEventListener('online', handleOnline);
       subscription.unsubscribe();
     };
   }, [fetchProfile]);
+
+  useEffect(() => {
+    userIdRef.current = user?.id ?? null;
+    needsProfileRecoveryRef.current = Boolean(
+      user?.id && (!profile || statusDetail)
+    );
+  }, [user?.id, profile, statusDetail]);
 
   const signOut = useCallback(async () => {
     const supabase = createClient();
