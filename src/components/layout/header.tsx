@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type MouseEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { useAuth } from '@/hooks/use-auth';
 import { useSuperAdmin } from '@/hooks/use-super-admin';
@@ -33,6 +33,7 @@ import { CommandPalette } from '@/components/layout/command-palette';
 import { NotificationPopover } from '@/components/layout/notification-popover';
 import { SupportDialog } from '@/components/layout/support-dialog';
 import { getPageTitleKey } from '@/lib/navigation/page-titles';
+import { useMobileNav } from '@/app/(dashboard)/dashboard-shell';
 
 interface HeaderProps {
   /** Wired to the shell's drawer state. Used only on mobile — the
@@ -46,6 +47,7 @@ interface HeaderProps {
 export function Header({ onOpenSidebar, hideMobileBar = false }: HeaderProps) {
   const t = useTranslations('Header');
   const pathname = usePathname();
+  const { pendingPath, navigateTo } = useMobileNav();
   const { user, profile, accountRole, signOut, refreshProfile } = useAuth();
   const [isUpdatingAvailability, setIsUpdatingAvailability] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
@@ -104,7 +106,25 @@ export function Header({ onOpenSidebar, hideMobileBar = false }: HeaderProps) {
       setIsUpdatingAvailability(false);
     }
   };
-  const titleKey = getPageTitleKey(pathname);
+  const titleKey = getPageTitleKey(pendingPath ?? pathname);
+
+  const handleMenuLinkClick = (
+    e: MouseEvent<HTMLAnchorElement>,
+    href: string
+  ) => {
+    if (
+      e.defaultPrevented ||
+      e.button !== 0 ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.shiftKey ||
+      e.altKey
+    ) {
+      return;
+    }
+    e.preventDefault();
+    navigateTo(href);
+  };
 
   const metadataName =
     typeof user?.user_metadata?.full_name === 'string'
@@ -220,6 +240,9 @@ export function Header({ onOpenSidebar, hideMobileBar = false }: HeaderProps) {
               render={
                 <Link
                   href="/settings?tab=profile"
+                  onClick={(e) =>
+                    handleMenuLinkClick(e, '/settings?tab=profile')
+                  }
                   className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
                 />
               }
@@ -231,6 +254,7 @@ export function Header({ onOpenSidebar, hideMobileBar = false }: HeaderProps) {
               render={
                 <Link
                   href={settingsHref}
+                  onClick={(e) => handleMenuLinkClick(e, settingsHref)}
                   className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
                 />
               }
@@ -243,6 +267,7 @@ export function Header({ onOpenSidebar, hideMobileBar = false }: HeaderProps) {
                 render={
                   <Link
                     href="/super-admin"
+                    onClick={(e) => handleMenuLinkClick(e, '/super-admin')}
                     className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
                   />
                 }

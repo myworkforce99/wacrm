@@ -109,9 +109,9 @@ export default function PropertyDetailPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+        <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
           <Button
             variant="ghost"
             size="icon"
@@ -121,15 +121,15 @@ export default function PropertyDetailPage() {
           >
             <ChevronLeft className="size-5" />
           </Button>
-          <div>
-            <div className="flex items-center gap-3">
-              <h2 className="text-foreground text-2xl font-bold">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <h2 className="text-foreground min-w-0 text-xl font-bold break-words sm:text-2xl">
                 {property.title}
               </h2>
               {property.configuration && (
                 <Badge
                   variant="default"
-                  className="bg-primary text-primary-foreground px-3 py-1 text-sm font-bold"
+                  className="bg-primary text-primary-foreground shrink-0 px-3 py-1 text-sm font-bold"
                 >
                   {formatConfiguration(
                     property.configuration,
@@ -142,18 +142,18 @@ export default function PropertyDetailPage() {
               {property.rera_id ? (
                 <Badge
                   variant="outline"
-                  className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                  className="h-auto max-w-full border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-left leading-snug whitespace-normal text-emerald-700 dark:text-emerald-300"
                 >
-                  <CheckCircle2 className="mr-1 size-3" />
-                  RERA: {property.rera_id}
+                  <CheckCircle2 className="mr-1 size-3 shrink-0" />
+                  <span>RERA: {property.rera_id}</span>
                 </Badge>
               ) : (
                 <Badge
                   variant="outline"
-                  className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                  className="h-auto max-w-full border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-left leading-snug whitespace-normal text-amber-700 dark:text-amber-300"
                 >
-                  <AlertTriangle className="mr-1 size-3" />
-                  {t('reraMissingBanner')}
+                  <AlertTriangle className="mr-1 size-3 shrink-0" />
+                  <span>{t('reraMissingBanner')}</span>
                 </Badge>
               )}
             </div>

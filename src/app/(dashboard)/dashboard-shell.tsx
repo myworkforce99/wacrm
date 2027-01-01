@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useState,
+  useTransition,
 } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -13,15 +14,22 @@ import { AuthProvider, useAuth } from '@/hooks/use-auth';
 import { PresenceProvider } from '@/hooks/use-presence';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
+import { DashboardPageSkeleton } from '@/components/dashboard/page-skeleton';
 
 interface MobileNavContextValue {
   hideMobileBars: boolean;
   setHideMobileBars: (hide: boolean) => void;
+  isNavigating: boolean;
+  pendingPath: string | null;
+  navigateTo: (href: string) => void;
 }
 
 const MobileNavContext = createContext<MobileNavContextValue>({
   hideMobileBars: false,
   setHideMobileBars: () => {},
+  isNavigating: false,
+  pendingPath: null,
+  navigateTo: () => {},
 });
 
 export function useMobileNav() {
@@ -45,9 +53,33 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const t = useTranslations('DashboardShell');
 
-  const isFullBleed = pathname.startsWith('/inbox');
+  const [isPending, startTransition] = useTransition();
+  const [pendingPath, setPendingPath] = useState<string | null>(null);
+  const activePendingPath = isPending ? pendingPath : null;
+
+  const isFullBleed = (activePendingPath ?? pathname).startsWith('/inbox');
   const [hideMobileBars, setHideMobileBars] = useState(false);
-  const effectiveHideBars = isFullBleed && hideMobileBars;
+  const effectiveHideBars = isFullBleed && hideMobileBars && !isPending;
+
+  const navigateTo = useCallback(
+    (href: string) => {
+      const [targetPath] = href.split('?');
+      const currentSearch =
+        typeof window !== 'undefined' ? window.location.search : '';
+      const currentFull = `${pathname}${currentSearch}`;
+      if (
+        href === currentFull ||
+        (targetPath === pathname && !href.includes('?'))
+      ) {
+        return;
+      }
+      setPendingPath(targetPath);
+      startTransition(() => {
+        router.push(href);
+      });
+    },
+    [pathname, router]
+  );
 
   // Sidebar drawer state — only used on mobile. On lg+ the sidebar is
   // always visible and this stays at `false` (ignored by the component).
@@ -83,7 +115,15 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   if (!user) return null;
 
   return (
-    <MobileNavContext.Provider value={{ hideMobileBars, setHideMobileBars }}>
+    <MobileNavContext.Provider
+      value={{
+        hideMobileBars,
+        setHideMobileBars,
+        isNavigating: isPending,
+        pendingPath: activePendingPath,
+        navigateTo,
+      }}
+    >
       <div className="bg-background flex min-h-0 w-full flex-1 overflow-hidden print:h-auto print:overflow-visible">
         {/* Reports this tab's online/away presence once we know a user is
             signed in. Headless — renders nothing. */}
@@ -105,21 +145,27 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* Full-bleed for messaging apps (Inbox) only on mobile (<md).
-              On md+ (desktop/tablet), keep the standard padding and max-w-7xl container to follow the shared design language. */}
+              For standard scrollable routes, use a block scroll container +
+              `min-h-full` inner wrapper carrying the mobile BottomNav spacer
+              so flexbox height clamping never clips bottom-most controls behind BottomNav. */}
           <main
             className={cn(
-              'flex min-h-0 flex-1 flex-col print:overflow-visible print:p-0',
+              'min-h-0 flex-1 print:overflow-visible print:p-0',
               isFullBleed
-                ? 'overflow-hidden p-0 md:px-8 md:py-7'
-                : 'overflow-y-auto px-4 py-5 pb-[calc(4.75rem+env(safe-area-inset-bottom))] sm:px-6 md:px-8 md:py-7'
+                ? cn(
+                    'flex flex-col overflow-hidden p-0 md:px-8 md:py-7',
+                    !effectiveHideBars &&
+                      'pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-7'
+                  )
+                : 'overflow-y-auto px-4 pt-5 sm:px-6 md:flex md:flex-col md:px-8 md:py-7'
             )}
           >
             <div
               className={cn(
-                'flex min-h-0 flex-1 flex-col',
+                'flex flex-col',
                 isFullBleed
-                  ? 'w-full max-w-none md:mx-auto md:max-w-7xl'
-                  : 'mx-auto w-full max-w-7xl'
+                  ? 'min-h-0 w-full max-w-none flex-1 md:mx-auto md:max-w-7xl'
+                  : 'mx-auto min-h-full w-full max-w-7xl pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:min-h-0 md:flex-1 md:pb-0'
               )}
             >
               {/* Platform incident/maintenance banner (silent when inactive) */}
@@ -127,7 +173,14 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
               {/* Above every page: writes are being rejected and here's why.
                   Renders nothing unless the account/role failed to resolve. */}
               <AccountAccessAlert />
-              {children}
+              {isPending ? (
+                <DashboardPageSkeleton
+                  label={t('loading')}
+                  className={isFullBleed ? 'px-4 py-5 md:p-0' : undefined}
+                />
+              ) : (
+                children
+              )}
             </div>
           </main>
           {!effectiveHideBars && (

@@ -166,7 +166,7 @@ export function FlowBuilder() {
   }, [flashKey]);
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-7">
+    <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-6 px-3 py-5 sm:px-6 sm:py-7">
       <TriggerPanel
         state={state}
         setState={setState}
@@ -300,8 +300,8 @@ function TriggerPanel({
       <h2 className="text-foreground mb-3 text-sm font-semibold">
         {t('triggerTitle')}
       </h2>
-      <fieldset disabled={!canEdit}>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <fieldset disabled={!canEdit} className="w-full min-w-0">
+        <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
           <div>
             <label className="text-muted-foreground mb-1 block text-xs">
               {t('whenLabel')}
@@ -394,7 +394,7 @@ function EntryPicker({
       <span className="text-muted-foreground text-xs">
         {t('entryNodeTitle')}
       </span>
-      <fieldset disabled={!canEdit} className="max-w-xs flex-1">
+      <fieldset disabled={!canEdit} className="min-w-0 flex-1 sm:max-w-xs">
         <NodeKeySelect
           value={state.entry_node_id}
           nodes={state.nodes}
@@ -503,8 +503,8 @@ function NodeCard({
         )}
       </button>
       {expanded && (
-        <div className="border-border border-t px-4 py-4">
-          <fieldset disabled={!canEdit} className="space-y-3">
+        <div className="border-border min-w-0 border-t px-3 py-4 sm:px-4">
+          <fieldset disabled={!canEdit} className="w-full min-w-0 space-y-3">
             <NodeConfigWithAdvanced
               node={node}
               allNodes={allNodes}

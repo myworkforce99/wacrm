@@ -1,9 +1,9 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
+import { useMobileNav } from '@/app/(dashboard)/dashboard-shell';
 import { canAccessGrowthTools, canEditSettings } from '@/lib/auth/roles';
 import {
   getAgentAssignedContactIds,
@@ -50,7 +50,7 @@ interface CommandPaletteProps {
 }
 
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
-  const router = useRouter();
+  const { navigateTo } = useMobileNav();
   const { accountId, user, profile, accountRole } = useAuth();
   const t = useTranslations('Header');
   const [query, setQuery] = useState('');
@@ -325,9 +325,9 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     (item: SearchResult) => {
       onOpenChange(false);
       setQuery('');
-      router.push(item.href);
+      navigateTo(item.href);
     },
-    [router, onOpenChange]
+    [navigateTo, onOpenChange]
   );
 
   // Keyboard navigation inside list

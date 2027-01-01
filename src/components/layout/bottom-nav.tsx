@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useAuth } from '@/hooks/use-auth';
 import { useTotalUnread } from '@/hooks/use-total-unread';
 import { useBrand } from '@/hooks/use-brand';
+import { useMobileNav } from '@/app/(dashboard)/dashboard-shell';
 import { canAccessGrowthTools, canEditSettings } from '@/lib/auth/roles';
 import { ROLE_CHIP } from '@/lib/navigation/role-badge';
 import { SupportDialog } from '@/components/layout/support-dialog';
@@ -28,7 +29,7 @@ import {
   UsersRound,
   HelpCircle,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import {
   Sheet,
   SheetContent,
@@ -96,29 +97,73 @@ const moreGroups: Array<{ labelKey: string; items: MoreGroupItem[] }> = [
 export function BottomNav() {
   const t = useTranslations('Sidebar');
   const pathname = usePathname();
+  const router = useRouter();
+  const { pendingPath, navigateTo } = useMobileNav();
   const [moreOpen, setMoreOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
   const { account, accountRole, profileLoading } = useAuth();
   const brand = useBrand();
   const totalUnread = useTotalUnread();
   const canManageWorkspace = accountRole ? canEditSettings(accountRole) : false;
+  const activePath = pendingPath ?? pathname;
   const isMoreRouteActive = moreGroups.some((group) =>
     group.items.some(
-      (item) => pathname === item.href || pathname.startsWith(item.href)
+      (item) => activePath === item.href || activePath.startsWith(item.href)
     )
   );
 
+  // Prefetch visible "More" sheet destinations when the sheet opens so
+  // route payloads & chunks begin warming immediately before tap.
+  useEffect(() => {
+    if (!moreOpen) return;
+    for (const group of moreGroups) {
+      for (const item of group.items) {
+        if (
+          (!item.adminOnly || canManageWorkspace) &&
+          (!item.growthTool ||
+            (accountRole ? canAccessGrowthTools(accountRole) : false))
+        ) {
+          const href =
+            item.href === '/settings' && !canManageWorkspace
+              ? '/settings?tab=profile'
+              : item.href;
+          router.prefetch(href);
+        }
+      }
+    }
+  }, [moreOpen, canManageWorkspace, accountRole, router]);
+
+  const handleLinkNavigation = (
+    e: MouseEvent<HTMLAnchorElement>,
+    href: string
+  ) => {
+    if (
+      e.defaultPrevented ||
+      e.button !== 0 ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.shiftKey ||
+      e.altKey
+    ) {
+      return;
+    }
+    e.preventDefault();
+    setMoreOpen(false);
+    navigateTo(href);
+  };
+
   return (
     <>
-      <nav className="bg-background border-border fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-around border-t pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="bg-background border-border fixed inset-x-0 bottom-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom))] min-h-16 items-center justify-around border-t pb-[env(safe-area-inset-bottom)] md:hidden">
         {mainNavItems.map((item) => {
           const isActive =
-            pathname === item.href ||
-            (item.href !== '/dashboard' && pathname.startsWith(item.href));
+            activePath === item.href ||
+            (item.href !== '/dashboard' && activePath.startsWith(item.href));
           return (
             <Link
               key={item.href}
               href={item.href}
+              onClick={(e) => handleLinkNavigation(e, item.href)}
               className={cn(
                 'flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center justify-center gap-1 px-1',
                 isActive
@@ -214,8 +259,8 @@ export function BottomNav() {
                     <div className="grid grid-cols-3 gap-4">
                       {visibleItems.map((item) => {
                         const isItemActive =
-                          pathname === item.href ||
-                          pathname.startsWith(item.href);
+                          activePath === item.href ||
+                          activePath.startsWith(item.href);
                         const href =
                           item.href === '/settings' &&
                           accountRole &&
@@ -226,7 +271,7 @@ export function BottomNav() {
                           <Link
                             key={item.href}
                             href={href}
-                            onClick={() => setMoreOpen(false)}
+                            onClick={(e) => handleLinkNavigation(e, href)}
                             className={cn(
                               'flex flex-col items-center gap-2 transition-colors',
                               isItemActive
