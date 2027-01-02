@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { User } from '@supabase/supabase-js';
+import * as Sentry from '@sentry/nextjs';
 import { DEFAULT_CURRENCY } from '@/lib/currency';
 import { isNetworkError } from '@/hooks/use-online-status';
 import {
@@ -434,9 +435,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
   }, [user?.id, profile, statusDetail]);
 
+  useEffect(() => {
+    Sentry.setUser(user?.id ? { id: user.id } : null);
+  }, [user?.id]);
+
   const signOut = useCallback(async () => {
     const supabase = createClient();
     await supabase.auth.signOut();
+    Sentry.setUser(null);
     setUser(null);
     setProfile(null);
     setAccount(null);
