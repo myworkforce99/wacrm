@@ -33,6 +33,13 @@ export function serializeProperty(row: Record<string, unknown>): Property {
     possession_date: (row.possession_date as string | null) ?? undefined,
     carpet_area: (row.carpet_area as number | null) ?? undefined,
     facing: (row.facing as string | null) ?? undefined,
+    maps_url: (row.maps_url as string | null) ?? undefined,
+    listing_status:
+      (row.listing_status as 'available' | 'reserved' | 'sold' | null) ??
+      'available',
+    units_total: (row.units_total as number | null) ?? undefined,
+    units_available: (row.units_available as number | null) ?? undefined,
+    commission_pct: (row.commission_pct as number | null) ?? undefined,
     images: Array.isArray(row.images)
       ? (row.images as PropertyMediaItem[])
       : undefined,

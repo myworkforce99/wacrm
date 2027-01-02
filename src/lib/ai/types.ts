@@ -10,7 +10,13 @@
 export type AiProvider = 'openai' | 'anthropic' | 'gemini';
 
 export type AiUsageMode =
-  'auto_reply' | 'draft' | 'inbound_email' | 'social_caption' | 'playground';
+  | 'auto_reply'
+  | 'draft'
+  | 'inbound_email'
+  | 'social_caption'
+  | 'playground'
+  | 'lead_extract'
+  | 'voice_transcribe';
 
 /**
  * Account AI setup, decrypted/resolved and ready to use. Produced by

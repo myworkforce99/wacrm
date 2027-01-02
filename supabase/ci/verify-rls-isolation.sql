@@ -10,6 +10,8 @@ DECLARE
   prop_b uuid := gen_random_uuid();
   task_a uuid := gen_random_uuid();
   task_b uuid := gen_random_uuid();
+  cp_a uuid := gen_random_uuid();
+  cp_b uuid := gen_random_uuid();
 BEGIN
   -- Insert dummy users
   INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES 
@@ -47,6 +49,19 @@ BEGIN
     (task_a, acct_a, 'Task A'),
     (task_b, acct_b, 'Task B');
 
+  -- Seed property_share_links, channel_partners, cp_registrations
+  INSERT INTO public.property_share_links (account_id, property_id, contact_id, token) VALUES
+    (acct_a, prop_a, contact_a, 'tok_tenant_a'),
+    (acct_b, prop_b, contact_b, 'tok_tenant_b');
+
+  INSERT INTO public.channel_partners (id, account_id, name, phone) VALUES
+    (cp_a, acct_a, 'CP A', '+919800000001'),
+    (cp_b, acct_b, 'CP B', '+919800000002');
+
+  INSERT INTO public.cp_registrations (account_id, channel_partner_id, contact_id, property_id, protection_expires_at) VALUES
+    (acct_a, cp_a, contact_a, prop_a, now() + interval '45 days'),
+    (acct_b, cp_b, contact_b, prop_b, now() + interval '45 days');
+
   -- Act as User A (Tenant A)
   PERFORM set_config('role', 'authenticated', true);
   PERFORM set_config('request.jwt.claims', format('{"sub": "%s"}', user_a), true);
@@ -74,6 +89,18 @@ BEGIN
 
   IF (SELECT count(*) FROM public.accounts) <> 1 THEN
     RAISE EXCEPTION 'RLS Leakage: User A sees % accounts, expected 1', (SELECT count(*) FROM public.accounts);
+  END IF;
+
+  IF (SELECT count(*) FROM public.property_share_links) <> 1 THEN
+    RAISE EXCEPTION 'RLS Leakage: User A sees % property_share_links, expected 1', (SELECT count(*) FROM public.property_share_links);
+  END IF;
+
+  IF (SELECT count(*) FROM public.channel_partners) <> 1 THEN
+    RAISE EXCEPTION 'RLS Leakage: User A sees % channel_partners, expected 1', (SELECT count(*) FROM public.channel_partners);
+  END IF;
+
+  IF (SELECT count(*) FROM public.cp_registrations) <> 1 THEN
+    RAISE EXCEPTION 'RLS Leakage: User A sees % cp_registrations, expected 1', (SELECT count(*) FROM public.cp_registrations);
   END IF;
 
   -- Revert to postgres superuser

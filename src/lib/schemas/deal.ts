@@ -1,6 +1,11 @@
 import { z } from 'zod';
 
 export const DealStatusEnum = z.enum(['open', 'won', 'lost']);
+export const DealCommissionStatusEnum = z.enum([
+  'pending',
+  'invoiced',
+  'received',
+]);
 
 /**
  * Base fields shared between create and patch API requests.
@@ -61,6 +66,25 @@ const DealBaseSchema = z.object({
     .nonnegative()
     .nullable()
     .optional(),
+  // Token & brokerage tracking (migration 151)
+  token_amount: z.coerce
+    .number({ invalid_type_error: 'Token amount must be a number' })
+    .nonnegative()
+    .nullable()
+    .optional(),
+  commission_pct: z.coerce
+    .number({ invalid_type_error: 'Commission percentage must be a number' })
+    .min(0)
+    .max(100)
+    .nullable()
+    .optional(),
+  commission_amount: z.coerce
+    .number({ invalid_type_error: 'Commission amount must be a number' })
+    .nonnegative()
+    .nullable()
+    .optional(),
+  commission_status: DealCommissionStatusEnum.optional(),
+  channel_partner_name: z.string().trim().max(150).nullable().optional(),
 });
 
 /**
@@ -107,6 +131,10 @@ export const DealFormSchema = z.object({
   assigned_to: z.string().nullable().optional(),
   notes: z.string().nullable().optional(),
   expected_close_date: z.string().nullable().optional(),
+  token_amount: z.union([z.string(), z.number()]).optional(),
+  commission_pct: z.string().trim().optional(),
+  commission_status: DealCommissionStatusEnum.optional(),
+  channel_partner_name: z.string().trim().max(150).optional(),
 });
 
 export type DealStatus = z.infer<typeof DealStatusEnum>;

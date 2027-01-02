@@ -135,4 +135,18 @@ describe('SiteVisitPatchSchema', () => {
       );
     }
   });
+
+  it('validates outcome and assigned_agent_id fields', () => {
+    const valid = SiteVisitPatchSchema.safeParse({
+      assigned_agent_id: '11111111-1111-4111-a111-111111111111',
+      outcome: 'hot',
+      outcome_feedback: 'Buyer loved the balcony view, asked for cost sheet.',
+    });
+    expect(valid.success).toBe(true);
+
+    const badOutcome = SiteVisitPatchSchema.safeParse({
+      outcome: 'unknown_outcome' as unknown as 'hot',
+    });
+    expect(badOutcome.success).toBe(false);
+  });
 });

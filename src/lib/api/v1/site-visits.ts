@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { SiteVisit, SiteVisitStatus } from '@/types';
+import type { SiteVisit, SiteVisitOutcome, SiteVisitStatus } from '@/types';
 
 export const SITE_VISIT_SELECT = '*';
 
@@ -18,6 +18,7 @@ export function serializeSiteVisit(row: Record<string, unknown>): SiteVisit {
     account_id: row.account_id as string,
     contact_id: (row.contact_id as string | null) ?? null,
     property_id: (row.property_id as string | null) ?? null,
+    assigned_agent_id: (row.assigned_agent_id as string | null) ?? null,
     scheduled_at: (row.scheduled_at as string | null) ?? undefined,
     status: row.status as SiteVisitStatus,
     notes: (row.notes as string | null) ?? undefined,
@@ -25,6 +26,10 @@ export function serializeSiteVisit(row: Record<string, unknown>): SiteVisit {
     reminded_2h: Boolean(row.reminded_2h),
     pickup_required: Boolean(row.pickup_required),
     pickup_location: (row.pickup_location as string | null) ?? null,
+    outcome: (row.outcome as SiteVisitOutcome | null) ?? null,
+    outcome_feedback: (row.outcome_feedback as string | null) ?? null,
+    outcome_logged_at: (row.outcome_logged_at as string | null) ?? null,
+    outcome_prompted_at: (row.outcome_prompted_at as string | null) ?? null,
     created_at: row.created_at as string,
     updated_at: row.updated_at as string,
   };

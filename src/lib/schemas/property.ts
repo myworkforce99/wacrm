@@ -15,6 +15,21 @@ export const PossessionStatusEnum = z.enum([
   'nearing_possession',
 ]);
 
+export const PropertyListingStatusEnum = z.enum([
+  'available',
+  'reserved',
+  'sold',
+]);
+
+function isSafeHttpUrl(val: string): boolean {
+  try {
+    const parsed = new URL(val);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Canonical compass-facing directions for property listings.
  * Matches the UI options in property-form-modal.tsx.
@@ -89,6 +104,34 @@ export const PropertyInputSchema = z.object({
     .nullable()
     .optional(),
   facing: FacingDirectionEnum.nullable().optional(),
+  maps_url: z
+    .string()
+    .trim()
+    .refine((v) => !v || isSafeHttpUrl(v), {
+      message: 'maps_url must be a valid http(s) URL',
+    })
+    .nullable()
+    .optional()
+    .or(z.literal('').transform(() => null)),
+  listing_status: PropertyListingStatusEnum.optional(),
+  units_total: z
+    .number({ invalid_type_error: 'Total units must be a number' })
+    .int()
+    .nonnegative()
+    .nullable()
+    .optional(),
+  units_available: z
+    .number({ invalid_type_error: 'Available units must be a number' })
+    .int()
+    .nonnegative()
+    .nullable()
+    .optional(),
+  commission_pct: z
+    .number({ invalid_type_error: 'Commission percentage must be a number' })
+    .min(0)
+    .max(100)
+    .nullable()
+    .optional(),
   images: z.array(PropertyMediaItemSchema).nullable().optional(),
   documents: z.array(PropertyMediaItemSchema).nullable().optional(),
 });
@@ -97,6 +140,9 @@ export const PropertyPatchSchema = PropertyInputSchema.partial();
 
 export type PropertyType = z.infer<typeof PropertyTypeEnum>;
 export type PossessionStatus = z.infer<typeof PossessionStatusEnum>;
+export type PropertyListingStatusType = z.infer<
+  typeof PropertyListingStatusEnum
+>;
 export type PropertyInput = z.infer<typeof PropertyInputSchema>;
 export type PropertyPatch = z.infer<typeof PropertyPatchSchema>;
 
@@ -118,6 +164,17 @@ export const PropertyFormSchema = z.object({
   rera_id: z.string().trim().optional(),
   possession_status: PossessionStatusEnum.optional(),
   possession_date: z.string().optional(),
+  maps_url: z
+    .string()
+    .trim()
+    .refine((v) => !v || isSafeHttpUrl(v), {
+      message: 'Google Maps link must start with http:// or https://',
+    })
+    .optional(),
+  listing_status: PropertyListingStatusEnum.optional(),
+  units_total: z.string().trim().optional(),
+  units_available: z.string().trim().optional(),
+  commission_pct: z.string().trim().optional(),
 });
 
 export type PropertyFormValues = z.infer<typeof PropertyFormSchema>;

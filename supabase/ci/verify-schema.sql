@@ -267,6 +267,58 @@ BEGIN
       'claim_ai_reply_slot / record_webhook_failure must not be executable by anon or authenticated — migration 150 did not apply';
   END IF;
 
+  -- Real Estate Workflow Suite invariants (151-153)
+  IF (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'properties'
+      AND column_name IN ('maps_url', 'listing_status', 'units_total', 'units_available', 'commission_pct')
+  ) <> 5 THEN
+    RAISE EXCEPTION 'properties workflow columns missing — migration 151 did not apply';
+  END IF;
+  IF (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'site_visits'
+      AND column_name IN ('assigned_agent_id', 'outcome', 'outcome_feedback', 'outcome_logged_at', 'outcome_prompted_at')
+  ) <> 5 THEN
+    RAISE EXCEPTION 'site_visits outcome columns missing — migration 151 did not apply';
+  END IF;
+  IF (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'deals'
+      AND column_name IN ('token_amount', 'commission_pct', 'commission_amount', 'commission_status', 'channel_partner_name', 're_engaged_at')
+  ) <> 6 THEN
+    RAISE EXCEPTION 'deals commission/re-engagement columns missing — migration 151 did not apply';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'conversations'
+      AND column_name = 'last_customer_message_at'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'messages'
+      AND column_name = 'voice_transcript'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'lead_details'
+      AND column_name = 'ad_attribution'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'accounts'
+      AND column_name = 'slug'
+  ) THEN
+    RAISE EXCEPTION 'conversations/messages/lead_details/accounts workflow columns missing — migration 151 did not apply';
+  END IF;
+  IF has_function_privilege('anon', 'public.bump_conversation_on_inbound(uuid, text)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.bump_conversation_on_inbound(uuid, text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'bump_conversation_on_inbound must remain service_role-only — migration 151 did not preserve grants';
+  END IF;
+  IF to_regclass('public.property_share_links') IS NULL THEN
+    RAISE EXCEPTION 'public.property_share_links is missing — migration 152 did not apply';
+  END IF;
+  IF to_regclass('public.channel_partners') IS NULL OR to_regclass('public.cp_registrations') IS NULL THEN
+    RAISE EXCEPTION 'channel_partners / cp_registrations missing — migration 153 did not apply';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

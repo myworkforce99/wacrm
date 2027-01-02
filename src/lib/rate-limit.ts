@@ -181,6 +181,12 @@ export const RATE_LIMITS = {
    *  capping a stampede; excess inbounds simply don't get an auto-reply
    *  (they still land in the inbox for a human). */
   aiAutoReplyAccount: { limit: 30, windowMs: 60_000 },
+  /** Public property microsite view/duration beacon (/api/public/property-share/[token]/beacon).
+   *  30/min per IP easily covers normal page loads + reading pings while throttling spam. */
+  publicBeacon: { limit: 30, windowMs: 60_000 },
+  /** Public channel partner registration (/api/public/cp/[slug]/register).
+   *  10/min per IP blocks phone-enumeration probes while leaving headroom for legitimate CPs. */
+  cpRegister: { limit: 10, windowMs: 60_000 },
 } as const;
 
 /** Test-only helper. Clears the in-memory state so unit tests don't

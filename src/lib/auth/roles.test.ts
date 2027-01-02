@@ -16,6 +16,7 @@ import {
   canPublishSocialPost,
   canConnectSocialAccount,
   canAccessGrowthTools,
+  canManageChannelPartners,
   hasMinRole,
   isAccountRole,
   roleRank,
@@ -245,6 +246,15 @@ describe('capability predicates', () => {
       expect(canAccessGrowthTools('admin')).toBe(true);
       expect(canAccessGrowthTools('agent')).toBe(false);
       expect(canAccessGrowthTools('viewer')).toBe(true);
+    });
+  });
+
+  describe('canManageChannelPartners', () => {
+    it('admin+ only', () => {
+      expect(canManageChannelPartners('owner')).toBe(true);
+      expect(canManageChannelPartners('admin')).toBe(true);
+      expect(canManageChannelPartners('agent')).toBe(false);
+      expect(canManageChannelPartners('viewer')).toBe(false);
     });
   });
 });

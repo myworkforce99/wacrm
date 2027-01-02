@@ -14,6 +14,7 @@ import {
   canConnectSocialAccount,
   canManageBilling,
   canAccessGrowthTools,
+  canManageChannelPartners,
 } from '@/lib/auth/roles';
 
 /**
@@ -34,7 +35,8 @@ export type CanAction =
   | 'publish-social-post'
   | 'connect-social-account'
   | 'manage-billing'
-  | 'access-growth-tools';
+  | 'access-growth-tools'
+  | 'manage-channel-partners';
 
 /**
  * Inline alternative to `<RequireRole>` for places that need a
@@ -78,6 +80,8 @@ export function useCan(action: CanAction): boolean {
       return canManageBilling(accountRole);
     case 'access-growth-tools':
       return canAccessGrowthTools(accountRole);
+    case 'manage-channel-partners':
+      return canManageChannelPartners(accountRole);
     default: {
       // Exhaustiveness check — adding a new `CanAction` without a
       // case here fails the typecheck because TS narrows `action`

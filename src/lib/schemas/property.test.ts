@@ -192,4 +192,25 @@ describe('PropertyPatchSchema', () => {
     });
     expect(negPrice.success).toBe(false);
   });
+
+  it('validates maps_url protocol, listing_status, and commission_pct bounds', () => {
+    const valid = PropertyPatchSchema.safeParse({
+      maps_url: 'https://maps.google.com/?q=12.9716,77.5946',
+      listing_status: 'reserved',
+      units_total: 24,
+      units_available: 6,
+      commission_pct: 2,
+    });
+    expect(valid.success).toBe(true);
+
+    const badProtocol = PropertyPatchSchema.safeParse({
+      maps_url: 'javascript:alert(1)',
+    });
+    expect(badProtocol.success).toBe(false);
+
+    const badCommission = PropertyPatchSchema.safeParse({
+      commission_pct: 120,
+    });
+    expect(badCommission.success).toBe(false);
+  });
 });

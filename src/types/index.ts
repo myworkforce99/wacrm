@@ -91,6 +91,10 @@ export interface Account {
       has_key?: boolean;
     }
   >;
+  /** Public workspace slug used for /cp/[slug] Channel Partner intake (migration 151). */
+  slug?: string | null;
+  /** Number of days a CP lead registration stays protected against duplicates (migration 151). */
+  cp_protection_days?: number;
   settings?: Record<string, unknown> | null;
   cost_sheet_template_id?: string | null;
   created_at: string;
@@ -201,6 +205,16 @@ export interface LeadDetail {
    */
   configuration_preference?: string[];
   possession_preference?: string;
+  /** Meta Click-to-WhatsApp Ad referral metadata (`ctwa_clid`, `source_id`, `headline`, `source_url`) (migration 151). */
+  ad_attribution?: {
+    ctwa_clid?: string;
+    source_id?: string;
+    source_type?: string;
+    source_url?: string;
+    headline?: string;
+    body?: string;
+    captured_at?: string;
+  } | null;
   created_at: string;
   updated_at: string;
 }
@@ -242,6 +256,8 @@ export interface Conversation {
   assigned_agent_id?: string;
   last_message_text?: string;
   last_message_at?: string;
+  /** Timestamp of the most recent inbound customer message, driving O(1) 24h Meta window checks (migration 151). */
+  last_customer_message_at?: string | null;
   first_unanswered_at?: string;
   unread_count: number;
   created_at: string;
@@ -265,7 +281,12 @@ export interface Conversation {
 // Notifications (migration 027)
 // ============================================================
 
-export type NotificationType = 'conversation_assigned';
+export type NotificationType =
+  | 'conversation_assigned'
+  | 'property_viewed'
+  | 'visit_outcome'
+  | 're_engage_due'
+  | 'cp_lead_registered';
 
 export interface Notification {
   id: string;
@@ -345,6 +366,11 @@ export interface Message {
   error_code?: number | null;
   error_title?: string | null;
   error_details?: string | null;
+  /**
+   * Searchable speech-to-text transcript for inbound WhatsApp audio/voice notes
+   * (migration 151). Null until transcribed.
+   */
+  voice_transcript?: string | null;
 }
 
 export type ReactionActor = 'customer' | 'agent';
@@ -551,6 +577,18 @@ export interface Deal {
    * WhatsApp re-engagement nudge when the buyer may be ready to revisit.
    */
   re_engage_on?: string | null;
+  /** Timestamp set once the scheduled re-engagement cron has triggered a reminder (migration 151). */
+  re_engaged_at?: string | null;
+  /** Token/EOI booking amount received (migration 151). */
+  token_amount?: number | null;
+  /** Brokerage percentage agreed for this deal (migration 151). */
+  commission_pct?: number | null;
+  /** Expected or finalized brokerage amount (migration 151). */
+  commission_amount?: number | null;
+  /** Commission collection lifecycle state (migration 151). */
+  commission_status?: 'pending' | 'invoiced' | 'received';
+  /** External channel partner / sub-broker name attributed to this deal (migration 151). */
+  channel_partner_name?: string | null;
   created_at: string;
   updated_at?: string;
   contact?: Contact;
@@ -742,11 +780,16 @@ export interface BroadcastRecipient {
 export type SiteVisitStatus =
   'pending' | 'confirmed' | 'completed' | 'no_show' | 'rescheduled';
 
+export type SiteVisitOutcome =
+  'hot' | 'warm' | 'cold' | 'not_interested' | 'no_show';
+
 export interface SiteVisit {
   id: string;
   account_id: string;
   contact_id: string | null;
   property_id?: string | null;
+  /** auth.users.id of the field agent assigned to conduct this visit (migration 151). */
+  assigned_agent_id?: string | null;
   /** ISO-8601 datetime with timezone offset. Required when creating; null only on legacy/draft rows. */
   scheduled_at?: string;
   status: SiteVisitStatus;
@@ -755,6 +798,11 @@ export interface SiteVisit {
   notes?: string;
   pickup_required: boolean;
   pickup_location?: string | null;
+  /** Structured post-visit buyer interest outcome (migration 151). */
+  outcome?: SiteVisitOutcome | null;
+  outcome_feedback?: string | null;
+  outcome_logged_at?: string | null;
+  outcome_prompted_at?: string | null;
   created_at: string;
   updated_at: string;
   contact?: Contact | null;
@@ -771,6 +819,8 @@ export interface PropertyMediaItem {
   name: string;
   size?: number;
 }
+
+export type PropertyListingStatus = 'available' | 'reserved' | 'sold';
 
 export interface Property {
   id: string;
@@ -790,10 +840,67 @@ export interface Property {
   possession_date?: string;
   carpet_area?: number;
   facing?: string;
+  /** Direct Google Maps / location pin URL for site visits & microsites (migration 151). */
+  maps_url?: string | null;
+  /** Lightweight unit availability status (migration 151). */
+  listing_status?: PropertyListingStatus;
+  units_total?: number | null;
+  units_available?: number | null;
+  /** Default brokerage percentage on this listing (migration 151). */
+  commission_pct?: number | null;
   images?: PropertyMediaItem[];
   documents?: PropertyMediaItem[];
   created_at: string;
   updated_at: string;
+}
+
+/**
+ * Trackable /p/[token] brochure share link (migration 152).
+ */
+export interface PropertyShareLink {
+  id: string;
+  account_id: string;
+  property_id: string;
+  contact_id: string | null;
+  created_by: string | null;
+  token: string;
+  view_count: number;
+  total_seconds: number;
+  first_viewed_at: string | null;
+  last_viewed_at: string | null;
+  last_notified_at: string | null;
+  created_at: string;
+}
+
+/**
+ * External Channel Partner / sub-broker directory entry (migration 153).
+ */
+export interface ChannelPartner {
+  id: string;
+  account_id: string;
+  name: string;
+  phone: string;
+  phone_normalized?: string;
+  company_name?: string | null;
+  rera_id?: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * Timestamped CP lead protection registration (migration 153).
+ */
+export interface CpRegistration {
+  id: string;
+  account_id: string;
+  channel_partner_id: string;
+  contact_id: string;
+  property_id?: string | null;
+  status: 'active' | 'expired' | 'converted';
+  protection_expires_at: string;
+  created_at: string;
+  channel_partner?: ChannelPartner;
 }
 
 export interface LeadRoutingRule {

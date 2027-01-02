@@ -232,3 +232,11 @@ export function canManageBilling(role: AccountRole): boolean {
 export function canAccessGrowthTools(role: AccountRole): boolean {
   return role !== 'agent';
 }
+
+/**
+ * Channel partner directory and intake slug management:
+ * exclusively restricted to Admin and Owner roles (matches Migration 153 RLS).
+ */
+export function canManageChannelPartners(role: AccountRole): boolean {
+  return hasMinRole(role, 'admin');
+}

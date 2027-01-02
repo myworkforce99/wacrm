@@ -162,4 +162,20 @@ describe('DealFormSchema', () => {
     });
     expect(result.success).toBe(true);
   });
+
+  it('validates token_amount, commission_pct, and commission_status in DealPatchSchema', () => {
+    const valid = DealPatchSchema.safeParse({
+      token_amount: 100000,
+      commission_pct: 2,
+      commission_amount: 350000,
+      commission_status: 'invoiced',
+      channel_partner_name: 'Prime Realty Advisors',
+    });
+    expect(valid.success).toBe(true);
+
+    const invalidPct = DealPatchSchema.safeParse({
+      commission_pct: 150,
+    });
+    expect(invalidPct.success).toBe(false);
+  });
 });

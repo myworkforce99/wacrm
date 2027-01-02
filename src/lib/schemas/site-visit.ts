@@ -7,6 +7,14 @@ export const SiteVisitStatusEnum = z.enum(
   }
 );
 
+export const SiteVisitOutcomeEnum = z.enum([
+  'hot',
+  'warm',
+  'cold',
+  'not_interested',
+  'no_show',
+]);
+
 export const SiteVisitInputSchema = z.object({
   contact_id: z
     .string()
@@ -16,6 +24,11 @@ export const SiteVisitInputSchema = z.object({
   property_id: z
     .string()
     .uuid({ message: 'property_id must be a valid UUID' })
+    .nullable()
+    .optional(),
+  assigned_agent_id: z
+    .string()
+    .uuid({ message: 'assigned_agent_id must be a valid UUID' })
     .nullable()
     .optional(),
   /**
@@ -32,6 +45,8 @@ export const SiteVisitInputSchema = z.object({
   notes: z.string().nullable().optional(),
   pickup_required: z.boolean().default(false),
   pickup_location: z.string().nullable().optional(),
+  outcome: SiteVisitOutcomeEnum.nullable().optional(),
+  outcome_feedback: z.string().max(2000).nullable().optional(),
 });
 
 export const SiteVisitPatchSchema = SiteVisitInputSchema.partial();

@@ -67,6 +67,38 @@ export const STARTER_TEMPLATES: TemplatePayload[] = [
       body: ['Rahul', 'Skyline Residency', 'Noida Sector 62', 'Rs. 85 Lakhs'],
     },
   },
+  {
+    name: 're_engage_checkin',
+    category: 'Utility',
+    language: 'en_US',
+    body_text:
+      'Hi {{1}}, checking in on your property search in {{2}}. We have new units available at {{3}}. Reply YES if you would like updated pricing.',
+    footer_text: 'Reply STOP to opt out',
+    sample_values: {
+      body: ['Rahul', 'Noida Sector 62', 'Skyline Residency'],
+    },
+  },
+  {
+    name: 'price_drop_alert',
+    category: 'Marketing',
+    language: 'en_US',
+    body_text:
+      'Hi {{1}}, price update on {{2}} ({{3}}): now starting at {{4}}. Reply YES to request the updated cost sheet or book a visit.',
+    footer_text: 'Reply STOP to opt out',
+    sample_values: {
+      body: ['Rahul', 'Skyline Residency', '3 BHK, Sector 62', 'Rs. 92 Lakhs'],
+    },
+  },
+  {
+    name: 'post_visit_thankyou',
+    category: 'Utility',
+    language: 'en_US',
+    body_text:
+      'Thank you for visiting {{2}}, {{1}}! Sharing our team contact for any floor plan or payment schedule questions on {{3}}.',
+    sample_values: {
+      body: ['Rahul', 'Skyline Residency', 'Tower B 3BHK'],
+    },
+  },
 ];
 
 interface MetaButton {
