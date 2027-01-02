@@ -291,7 +291,7 @@ function DashboardPageInner() {
         if (!isStale()) setResponseTimeLoading(false);
       });
 
-    void loadActivity(db, 50, !isAgentScoped)
+    void loadActivity(db, 50, !isAgentScoped, scope)
       .then((a) => {
         if (!isStale()) setActivity(a);
       })
@@ -300,7 +300,7 @@ function DashboardPageInner() {
         if (!isStale()) setActivityLoading(false);
       });
 
-    // Hot leads count via tags lookup
+    // Hot leads count via tags lookup (scoped for individual agents)
     void (async () => {
       try {
         const { data: tag } = await db
@@ -310,10 +310,29 @@ function DashboardPageInner() {
           .maybeSingle();
 
         if (tag?.id) {
-          const { count, error } = await db
+          let tagCountQ = db
             .from('contact_tags')
             .select('contact_id', { count: 'exact', head: true })
             .eq('tag_id', tag.id);
+          if (isAgentScoped && agentUserId) {
+            const assignedIds = await getAgentAssignedContactIds(
+              db,
+              agentUserId,
+              profileId
+            );
+            const scopedContactsQ = db
+              .from('contacts')
+              .select('id')
+              .or(buildAgentContactFilter(agentUserId, profileId, assignedIds));
+            const { data: scopedRows } = await scopedContactsQ;
+            const allowedIds = (scopedRows ?? []).map((r) => r.id);
+            if (allowedIds.length === 0) {
+              if (!isStale()) setHotLeadsCount(0);
+              return;
+            }
+            tagCountQ = tagCountQ.in('contact_id', allowedIds);
+          }
+          const { count, error } = await tagCountQ;
           if (!error && count !== null && !isStale()) setHotLeadsCount(count);
         }
       } catch (err) {
@@ -715,20 +734,49 @@ function DashboardPageInner() {
               href="/pipelines"
               subtitle={
                 (metrics?.wonCommission30d ?? 0) > 0
-                  ? t('wonDealsWithCommissionSubtitle', {
-                      count: metrics?.wonDealsCount30d ?? 0,
-                      commission:
-                        defaultCurrency === 'INR'
-                          ? formatINR(metrics?.wonCommission30d ?? 0)
-                          : formatCurrency(
-                              metrics?.wonCommission30d ?? 0,
-                              defaultCurrency
-                            ),
-                    })
-                  : t('wonDealsSubtitle', {
-                      count: metrics?.wonDealsCount30d ?? 0,
-                      lost: metrics?.lostDealsCount30d ?? 0,
-                    })
+                  ? (metrics?.pendingCommission ?? 0) > 0
+                    ? t('wonDealsWithCommissionAndPendingSubtitle', {
+                        count: metrics?.wonDealsCount30d ?? 0,
+                        commission:
+                          defaultCurrency === 'INR'
+                            ? formatINR(metrics?.wonCommission30d ?? 0)
+                            : formatCurrency(
+                                metrics?.wonCommission30d ?? 0,
+                                defaultCurrency
+                              ),
+                        pending:
+                          defaultCurrency === 'INR'
+                            ? formatINR(metrics?.pendingCommission ?? 0)
+                            : formatCurrency(
+                                metrics?.pendingCommission ?? 0,
+                                defaultCurrency
+                              ),
+                      })
+                    : t('wonDealsWithCommissionSubtitle', {
+                        count: metrics?.wonDealsCount30d ?? 0,
+                        commission:
+                          defaultCurrency === 'INR'
+                            ? formatINR(metrics?.wonCommission30d ?? 0)
+                            : formatCurrency(
+                                metrics?.wonCommission30d ?? 0,
+                                defaultCurrency
+                              ),
+                      })
+                  : (metrics?.pendingCommission ?? 0) > 0
+                    ? t('wonDealsPendingSubtitle', {
+                        count: metrics?.wonDealsCount30d ?? 0,
+                        pending:
+                          defaultCurrency === 'INR'
+                            ? formatINR(metrics?.pendingCommission ?? 0)
+                            : formatCurrency(
+                                metrics?.pendingCommission ?? 0,
+                                defaultCurrency
+                              ),
+                      })
+                    : t('wonDealsSubtitle', {
+                        count: metrics?.wonDealsCount30d ?? 0,
+                        lost: metrics?.lostDealsCount30d ?? 0,
+                      })
               }
               subtitleClassName={
                 (metrics?.wonDealsCount30d ?? 0) > 0

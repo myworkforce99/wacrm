@@ -101,4 +101,5 @@ export interface AgentPerformance {
   targetVisits: number | null; // from agent_targets for current calendar month
   targetBookings?: number | null; // from agent_targets for current calendar month
   actualVisitsThisMonth: number; // completed site visits this calendar month
+  actualBookingsThisMonth?: number; // won deals closed this calendar month
 }

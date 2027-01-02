@@ -105,21 +105,34 @@ export function SignupWizard({
     try {
       const trimmed = agencyName.trim();
       if (trimmed) {
-        await fetch('/api/account', {
+        const renameRes = await fetch('/api/account', {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name: trimmed }),
         });
+        if (!renameRes.ok) {
+          const errBody = await renameRes.json().catch(() => ({}));
+          toast.error(
+            (errBody as { error?: string }).error ||
+              t('errors.agencySaveFailed') ||
+              'Could not update workspace settings'
+          );
+          return;
+        }
       }
       if (loadSampleData) {
-        await fetch('/api/account/demo-seed', { method: 'POST' });
+        const seedRes = await fetch('/api/account/demo-seed', {
+          method: 'POST',
+        });
+        if (!seedRes.ok) {
+          toast.error('Sample data could not be loaded; you can add it later.');
+        }
       }
       setStep(3);
     } catch {
       toast.error(
         t('errors.agencySaveFailed') || 'Could not update workspace settings'
       );
-      setStep(3);
     } finally {
       setSavingAgency(false);
     }

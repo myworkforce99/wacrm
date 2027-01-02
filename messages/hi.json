@@ -113,6 +113,7 @@
     "commandNavAgentsDesc": "AI सेल्स असिस्टेंट और नॉलेज बेस",
     "commandNavTeamDesc": "टीम कमांड सेंटर, लक्ष्य और क्षमता",
     "commandNavSettingsDesc": "वर्कस्पेस प्राथमिकताएं, WhatsApp और टीम",
+    "commandNavNotificationsDesc": "View alerts and deep links",
     "commandUnnamedContact": "अनाम संपर्क",
     "commandContactType": "संपर्क",
     "commandUnnamedProperty": "प्रॉपर्टी लिस्टिंग",
@@ -195,6 +196,8 @@
       "wonDealsThisMonth": "क्लोज़्ड डील्स (30 दिन)",
       "wonDealsSubtitle": "{count} बुक • {lost} लॉस्ट",
       "wonDealsWithCommissionSubtitle": "{count} बुक • {commission} कमीशन",
+      "wonDealsWithCommissionAndPendingSubtitle": "{count} booked • {commission} comm. • {pending} pending",
+      "wonDealsPendingSubtitle": "{count} booked • {pending} pending comm.",
       "bookingConversion": "{rate}% जीत दर",
       "whatsappHealthConnected": "WhatsApp लाइव",
       "whatsappHealthDisconnected": "WhatsApp डिस्कनेक्टेड",
@@ -225,7 +228,10 @@
       "dueAgo": "{time} पहले देय",
       "dueAt": "{date} को देय",
       "taskCreated": "कार्य बनाया गया",
-      "taskFailed": "कार्य सहेजने में विफल"
+      "taskFailed": "कार्य सहेजने में विफल",
+      "tabToday": "Today",
+      "tabUpcoming": "Upcoming",
+      "tabCompleted": "Done"
     },
     "activityFeed": {
       "title": "हाल की गतिविधि",
@@ -2571,6 +2577,7 @@
       "revokeSuccess": "\"{name}\" रद्द की गई",
       "revokeFailed": "कुंजी रद्द करने में विफल",
       "loadFailed": "API कुंजियां लोड करने में विफल",
+      "portalKeyBadge": "Portal Key",
       "createError": "कुंजी बनाने में विफल",
       "nameRequired": "कुंजी को एक नाम दें",
       "nameLabel": "नाम",
@@ -2712,6 +2719,7 @@
       "loadFailed": "बिलिंग जानकारी लोड करने में विफल",
       "actionError": "बिलिंग सत्र नहीं खुल सका",
       "checkoutSyncSuccess": "सदस्यता सक्रिय हो गई! आपका प्लान अपडेट कर दिया गया है।",
+      "portalReturnRefreshed": "Billing subscription status refreshed.",
       "trialEndsOn": "ट्रायल {date} को समाप्त होगा",
       "trialExpiredOn": "ट्रायल {date} को समाप्त हो गया",
       "statusLabels": {
@@ -2790,7 +2798,16 @@
       "confirmDeleteButton": "स्थायी रूप से हटाएं",
       "deleteMismatch": "वर्कस्पेस का नाम मेल नहीं खाता",
       "deleteSuccess": "वर्कस्पेस हटाया गया",
-      "deleteFailed": "वर्कस्पेस हटाने में विफल"
+      "deleteFailed": "वर्कस्पेस हटाने में विफल",
+      "transferButton": "Transfer Ownership",
+      "transferModalTitle": "Transfer Workspace Ownership",
+      "transferModalDesc": "Assign another eligible member as workspace owner. Your role will become Admin immediately after transfer.",
+      "transferSelectLabel": "New Owner",
+      "transferSelectPlaceholder": "Select an admin or agent...",
+      "transferNoMembers": "No eligible team members found. Invite an admin or agent first.",
+      "transferConfirmButton": "Transfer Ownership",
+      "transferSuccess": "Workspace ownership transferred",
+      "transferFailed": "Failed to transfer workspace ownership"
     },
     "auditLogs": {
       "title": "ऑडिट लॉग",
@@ -3712,12 +3729,14 @@
       "viewLeads": "लीड्स देखें",
       "setTarget": "लक्ष्य सेट करें",
       "noTargetSet": "कोई लक्ष्य सेट नहीं",
+      "bookingsProgress": "Bookings: {actual} / {target}",
       "availableToggle": "उपलब्धता स्थिति बदलें"
     },
     "agentCard": {
       "openLeads": "{count} सक्रिय लीड्स",
       "capacity": "क्षमता",
       "visitsThisMonth": "इस माह विज़िट",
+      "bookingsThisMonth": "Bookings This Month",
       "avgResponse": "औसत उत्तर",
       "leadsWorked": "लीड्स पर कार्य",
       "visitsNoShow": "विज़िट / नो-शो",

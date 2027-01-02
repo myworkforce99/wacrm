@@ -92,7 +92,9 @@ export async function loadMetrics(
       'value, won_value, status, closed_at, updated_at, commission_pct, commission_amount, commission_status'
     )
     .in('status', ['won', 'lost'])
-    .gte('updated_at', thirtyDaysAgo);
+    .or(
+      `closed_at.gte.${thirtyDaysAgo},and(closed_at.is.null,updated_at.gte.${thirtyDaysAgo})`
+    );
   let messagesTodayQ = db
     .from('messages')
     .select('id', { count: 'exact', head: true })
@@ -479,41 +481,69 @@ export async function loadResponseTime(
 export async function loadActivity(
   db: DB,
   limit = 20,
-  includeGrowthActivity = true
+  includeGrowthActivity = true,
+  scope?: DashboardScope
 ): Promise<ActivityItem[]> {
   // Pull ~10 from each source (plenty of headroom after merge-sort),
   // then interleave by timestamp. The individual per-table limits
   // keep the payload small; the final limit is enforced after sort.
   const emptyRows = Promise.resolve({ data: [] as unknown[], error: null });
+  const agentUserId = scope?.agentUserId;
+  const assigneeIds = scopeAssigneeIds(scope);
+
+  let msgsQ = db
+    .from('messages')
+    .select(
+      'id, content_text, sender_type, created_at, conversation_id, conversations!inner(contact_id, assigned_agent_id, contacts(name, phone))'
+    )
+    .eq('sender_type', 'customer')
+    .order('created_at', { ascending: false })
+    .limit(10);
+
+  let contactsQ = db
+    .from('contacts')
+    .select('id, name, phone, created_at')
+    .order('created_at', { ascending: false })
+    .limit(10);
+
+  let dealsQ = db
+    .from('deals')
+    .select(
+      'id, title, updated_at, stage:pipeline_stages!deals_stage_id_fkey(name)'
+    )
+    .order('updated_at', { ascending: false })
+    .limit(10);
+
+  if (agentUserId) {
+    msgsQ = msgsQ.eq('conversations.assigned_agent_id', agentUserId);
+    const assignedIds = await getAgentAssignedContactIds(
+      db,
+      agentUserId,
+      scope?.profileId
+    );
+    const contactFilter = buildAgentContactFilter(
+      agentUserId,
+      scope?.profileId,
+      assignedIds
+    );
+    contactsQ = contactsQ.or(contactFilter);
+    if (assigneeIds.length > 0) {
+      dealsQ = dealsQ.in('assigned_to', assigneeIds);
+    }
+  }
+
   const [msgs, contacts, deals, broadcasts, autoLogs] = await Promise.all([
-    db
-      .from('messages')
-      .select(
-        'id, content_text, sender_type, created_at, conversation_id, conversations(contact_id, contacts(name, phone))'
-      )
-      .eq('sender_type', 'customer')
-      .order('created_at', { ascending: false })
-      .limit(10),
-    db
-      .from('contacts')
-      .select('id, name, phone, created_at')
-      .order('created_at', { ascending: false })
-      .limit(10),
-    db
-      .from('deals')
-      .select(
-        'id, title, updated_at, stage:pipeline_stages!deals_stage_id_fkey(name)'
-      )
-      .order('updated_at', { ascending: false })
-      .limit(10),
-    includeGrowthActivity
+    msgsQ,
+    contactsQ,
+    dealsQ,
+    includeGrowthActivity && !agentUserId
       ? db
           .from('broadcasts')
           .select('id, name, status, total_recipients, created_at')
           .order('created_at', { ascending: false })
           .limit(5)
       : emptyRows,
-    includeGrowthActivity
+    includeGrowthActivity && !agentUserId
       ? db
           .from('automation_logs')
           .select(
@@ -658,20 +688,27 @@ export async function loadTeamPerformance(
   rangeDays = 30
 ): Promise<AgentPerformance[]> {
   const start = daysAgoStart(rangeDays - 1).toISOString();
+  const today = new Date();
+  const monthStartObj = new Date(today.getFullYear(), today.getMonth(), 1);
+  const firstDayOfMonth = monthStartObj.toISOString().split('T')[0];
+  const monthStartIso = monthStartObj.toISOString();
+  const queryStart = monthStartIso < start ? monthStartIso : start;
 
-  // 1. Fetch agents
+  // 1. Fetch active sales-capable team members (exclude read-only viewers)
   const { data: profilesRes, error: pErr } = await db
     .from('profiles')
     .select('user_id, full_name, avatar_url, account_role, is_available');
   if (pErr) throw pErr;
 
-  const agents = (profilesRes ?? []) as {
-    user_id: string;
-    full_name: string;
-    avatar_url: string | null;
-    account_role: string;
-    is_available: boolean;
-  }[];
+  const agents = (
+    (profilesRes ?? []) as {
+      user_id: string;
+      full_name: string;
+      avatar_url: string | null;
+      account_role: string;
+      is_available: boolean;
+    }[]
+  ).filter((p) => p.account_role !== 'viewer');
 
   // 2. Fetch conversations to link contacts to agents (leads worked) and get openLeadsCount
   const { data: convosRes, error: cErr } = await db
@@ -702,45 +739,62 @@ export async function loadTeamPerformance(
     }
   }
 
-  // 3. Fetch site visits
+  // 3. Fetch site visits (rate window + strict current calendar month)
   const { data: visitsRes, error: vErr } = await db
     .from('site_visits')
-    .select('status, contact_id')
-    .gte('created_at', start);
+    .select('status, contact_id, assigned_agent_id, scheduled_at, created_at')
+    .gte('created_at', queryStart);
   if (vErr) throw vErr;
 
   const visitsByAgent = new Map<
     string,
     { completed: number; noShow: number }
   >();
+  const visitsThisMonthByAgent = new Map<string, number>();
   for (const v of (visitsRes ?? []) as {
     status: string;
     contact_id: string;
+    assigned_agent_id?: string | null;
+    scheduled_at?: string | null;
+    created_at?: string | null;
   }[]) {
-    const agentId = contactToAgent.get(v.contact_id);
+    const agentId = v.assigned_agent_id || contactToAgent.get(v.contact_id);
     if (!agentId) continue;
 
-    const stats = visitsByAgent.get(agentId) ?? { completed: 0, noShow: 0 };
-    if (v.status === 'completed') stats.completed++;
-    else if (v.status === 'no_show') stats.noShow++;
-    visitsByAgent.set(agentId, stats);
+    const visitTs = v.scheduled_at || v.created_at;
+    if (!visitTs || visitTs >= start) {
+      const stats = visitsByAgent.get(agentId) ?? { completed: 0, noShow: 0 };
+      if (v.status === 'completed') stats.completed++;
+      else if (v.status === 'no_show') stats.noShow++;
+      visitsByAgent.set(agentId, stats);
+    }
+
+    if (v.status === 'completed' && (!visitTs || visitTs >= monthStartIso)) {
+      visitsThisMonthByAgent.set(
+        agentId,
+        (visitsThisMonthByAgent.get(agentId) ?? 0) + 1
+      );
+    }
   }
 
-  // 4. Fetch deals (conversion rate)
+  // 4. Fetch deals (conversion rate + monthly won bookings)
   // deals.assigned_to stores profiles.id (not user_id) — join profiles
   // to convert to user_id so dealsByAgent is keyed consistently.
   const { data: dealsRes, error: dErr } = await db
     .from('deals')
     .select(
-      'assigned_to, status, assignee:profiles!deals_assigned_to_fkey(user_id)'
+      'assigned_to, status, closed_at, updated_at, assignee:profiles!deals_assigned_to_fkey(user_id)'
     )
     .not('assigned_to', 'is', null);
   if (dErr) throw dErr;
 
   const dealsByAgent = new Map<string, { won: number; closed: number }>();
+  const bookingsThisMonthByAgent = new Map<string, number>();
   for (const d of (dealsRes ?? []) as {
     assigned_to: string;
     status: string;
+    closed_at?: string | null;
+    updated_at?: string | null;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     assignee: any;
   }[]) {
@@ -752,7 +806,16 @@ export async function loadTeamPerformance(
 
     const stats = dealsByAgent.get(agentUserId) ?? { won: 0, closed: 0 };
     stats.closed++;
-    if (d.status === 'won') stats.won++;
+    if (d.status === 'won') {
+      stats.won++;
+      const closedTs = d.closed_at || d.updated_at;
+      if (!closedTs || closedTs >= monthStartIso) {
+        bookingsThisMonthByAgent.set(
+          agentUserId,
+          (bookingsThisMonthByAgent.get(agentUserId) ?? 0) + 1
+        );
+      }
+    }
     dealsByAgent.set(agentUserId, stats);
   }
 
@@ -844,10 +907,6 @@ export async function loadTeamPerformance(
   }
 
   // 7. Fetch agent_targets
-  const today = new Date();
-  const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1)
-    .toISOString()
-    .split('T')[0];
   const { data: targetsRes } = await db
     .from('agent_targets')
     .select('agent_id, target_visits, target_bookings')
@@ -902,7 +961,8 @@ export async function loadTeamPerformance(
       staleLeadCount: staleLeadsByAgent.get(agent.user_id) ?? 0,
       targetVisits: targetsByAgent.get(agent.user_id) ?? null,
       targetBookings: targetsBookingsByAgent.get(agent.user_id) ?? null,
-      actualVisitsThisMonth: visits.completed, // NOTE: this might need date filtering to strictly 'this month' if visitsCompleted covers rangeDays
+      actualVisitsThisMonth: visitsThisMonthByAgent.get(agent.user_id) ?? 0,
+      actualBookingsThisMonth: bookingsThisMonthByAgent.get(agent.user_id) ?? 0,
     };
   });
 }

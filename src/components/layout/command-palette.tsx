@@ -28,6 +28,7 @@ import {
   X,
   Plug,
   Share2,
+  Bell,
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
@@ -185,6 +186,14 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         href: canAccessAdminNav ? '/settings' : '/settings?tab=profile',
         icon: Settings,
       },
+      {
+        id: 'nav-notifications',
+        title: t('notifications'),
+        subtitle: t('commandNavNotificationsDesc'),
+        category: 'navigation',
+        href: '/notifications',
+        icon: Bell,
+      },
     ];
     return items.filter(
       (item) =>
@@ -265,7 +274,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               category: 'contacts',
               href: convId
                 ? `/inbox?c=${convId}`
-                : `/contacts?q=${encodeURIComponent(c.name || '')}`,
+                : `/contacts?contactId=${encodeURIComponent(c.id)}`,
               icon: Users,
             });
           }

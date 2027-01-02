@@ -3,7 +3,22 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Bell, CheckCheck, Loader2, UserPlus, ArrowRight } from 'lucide-react';
+import {
+  Bell,
+  CheckCheck,
+  Loader2,
+  UserPlus,
+  MessageSquare,
+  Calendar,
+  IndianRupee,
+  AlertTriangle,
+  Building2,
+  ArrowRight,
+} from 'lucide-react';
+import {
+  getNotificationHref,
+  getNotificationIconKind,
+} from '@/lib/navigation/get-notification-href';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { useUnreadNotifications } from '@/hooks/use-unread-notifications';
@@ -76,14 +91,29 @@ export function NotificationPopover() {
     (n: Notification) => {
       if (!n.read_at) markRead(n.id);
       setOpen(false);
-      if (n.conversation_id) {
-        router.push(`/inbox?c=${n.conversation_id}`);
-      } else {
-        router.push('/notifications');
-      }
+      router.push(getNotificationHref(n));
     },
     [markRead, router]
   );
+
+  const renderIcon = (n: Notification) => {
+    switch (getNotificationIconKind(n)) {
+      case 'lead':
+        return <UserPlus className="size-4" />;
+      case 'message':
+        return <MessageSquare className="size-4" />;
+      case 'visit':
+        return <Calendar className="size-4" />;
+      case 'deal':
+        return <IndianRupee className="size-4" />;
+      case 'property':
+        return <Building2 className="size-4" />;
+      case 'alert':
+        return <AlertTriangle className="size-4" />;
+      default:
+        return <Bell className="size-4" />;
+    }
+  };
 
   const markAllRead = useCallback(async () => {
     const unread = notifications.filter((n) => !n.read_at);
@@ -202,7 +232,7 @@ export function NotificationPopover() {
                         : 'bg-muted text-muted-foreground'
                     )}
                   >
-                    <UserPlus className="size-4" />
+                    {renderIcon(n)}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-foreground truncate text-xs font-medium">

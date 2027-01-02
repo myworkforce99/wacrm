@@ -49,7 +49,7 @@ export function AgencyLaunchChecklist({
     const [accRes, waRes, propRes, memberRes, portalRes] = await Promise.all([
       supabase
         .from('accounts')
-        .select('settings, cost_sheet_template_id')
+        .select('settings, cost_sheet_template_id, portal_connections')
         .eq('id', accountId)
         .single(),
       supabase
@@ -73,6 +73,14 @@ export function AgencyLaunchChecklist({
 
     const settings =
       (accRes.data?.settings as Record<string, unknown> | null) ?? {};
+    const portalConnections =
+      (accRes.data?.portal_connections as Record<
+        string,
+        { last_lead_at?: unknown; connected?: unknown } | undefined
+      > | null) ?? {};
+    const hasConnectedPortal = Object.values(portalConnections).some((entry) =>
+      Boolean(entry?.last_lead_at || entry?.connected)
+    );
     const dismissed =
       settings.onboarding_launch_dismissed === true ||
       (settings.whatsapp_dismissed === true &&
@@ -85,6 +93,7 @@ export function AgencyLaunchChecklist({
     const propertyDone = (propRes.count ?? 0) > 0;
     const costSheetOrPortalDone =
       Boolean(accRes.data?.cost_sheet_template_id) ||
+      hasConnectedPortal ||
       (portalRes.count ?? 0) > 0;
     const teamDone = (memberRes.count ?? 0) >= 2;
     const demoSeeded = settings.demo_seeded === true;
@@ -140,19 +149,22 @@ export function AgencyLaunchChecklist({
   ];
 
   const completedCount = steps.filter((s) => s.done).length;
-  // Auto-hide once all 4 steps are done unless demo data reminder is still active.
-  if (completedCount === steps.length && !state.demoSeeded) return null;
+  // Auto-hide checklist once every launch step is complete.
+  if (completedCount === steps.length) return null;
 
   const handleDismiss = async () => {
     setState((prev) => (prev ? { ...prev, dismissed: true } : prev));
     try {
-      await fetch('/api/account', {
+      const res = await fetch('/api/account', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           settings: { onboarding_launch_dismissed: true },
         }),
       });
+      if (!res.ok) {
+        localStorage.setItem('wacrm_hide_launch_checklist', 'true');
+      }
     } catch {
       localStorage.setItem('wacrm_hide_launch_checklist', 'true');
     }

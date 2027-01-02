@@ -70,12 +70,6 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
-import {
   Phone,
   Mail,
   Building2,
@@ -127,7 +121,6 @@ export function ContactDetailView({
   const { accountId, defaultCurrency, account, accountRole, user } = useAuth();
   const canWriteRole = useCan('send-messages');
   const isViewOnly = useCan('view-only');
-  const hasCostSheet = !!account?.cost_sheet_template_id;
   const queryClient = useQueryClient();
 
   const [contact, setContact] = useState<Contact | null>(null);

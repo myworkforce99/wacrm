@@ -68,10 +68,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
       const currentSearch =
         typeof window !== 'undefined' ? window.location.search : '';
       const currentFull = `${pathname}${currentSearch}`;
-      if (
-        href === currentFull ||
-        (targetPath === pathname && !href.includes('?'))
-      ) {
+      if (href === currentFull) {
         return;
       }
       setPendingPath(targetPath);

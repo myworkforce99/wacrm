@@ -12,16 +12,7 @@ import {
 
 export async function GET(request: Request) {
   try {
-    const url = new URL(request.url);
-    const token = url.searchParams.get('token');
-    const isTokenValid =
-      token && process.env.CRON_SECRET && token === process.env.CRON_SECRET;
-
-    if (
-      !verifyCronAuth(request) &&
-      !isTokenValid &&
-      process.env.NODE_ENV !== 'development'
-    ) {
+    if (!verifyCronAuth(request)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -232,7 +223,8 @@ export async function GET(request: Request) {
           const notifRows = pendingRecipients.map((uid) => ({
             account_id: account.id,
             user_id: uid,
-            type: 'conversation_assigned' as const,
+            type: 'weekly_report' as const,
+            action_url: '/dashboard',
             title: summaryTitle,
             body: summaryBody,
           }));

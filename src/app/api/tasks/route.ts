@@ -11,15 +11,22 @@ export async function GET(request: Request) {
     const { supabase, userId, role } = await getCurrentAccount();
     const url = new URL(request.url);
     const dueToday = url.searchParams.get('due_today') === 'true';
+    const filter = url.searchParams.get('filter');
     const contactId = url.searchParams.get('contact_id');
     const assignedTo = url.searchParams.get('assigned_to');
 
     let query = supabase.from('tasks').select('*, contacts(name)');
 
-    if (dueToday) {
-      const endOfToday = new Date();
-      endOfToday.setHours(23, 59, 59, 999);
-      query = query.lte('due_at', endOfToday.toISOString()).eq('done', false);
+    const endOfToday = new Date();
+    endOfToday.setHours(23, 59, 59, 999);
+    const endOfTodayIso = endOfToday.toISOString();
+
+    if (filter === 'today' || (!filter && dueToday)) {
+      query = query.lte('due_at', endOfTodayIso).eq('done', false);
+    } else if (filter === 'upcoming') {
+      query = query.gt('due_at', endOfTodayIso).eq('done', false);
+    } else if (filter === 'completed') {
+      query = query.eq('done', true);
     }
     if (contactId) {
       query = query.eq('contact_id', contactId);
@@ -36,7 +43,10 @@ export async function GET(request: Request) {
       query = query.or(`assigned_to.eq.${userId},created_by.eq.${userId}`);
     }
 
-    const { data, error } = await query.order('due_at', { ascending: true });
+    const { data, error } = await query.order(
+      filter === 'completed' ? 'done_at' : 'due_at',
+      { ascending: filter !== 'completed' }
+    );
     if (error)
       return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json({ tasks: data ?? [] });

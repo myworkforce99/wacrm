@@ -20,15 +20,20 @@ interface TasksWidgetProps {
   contactId?: string;
   initialTasks?: Task[];
   initialLoading?: boolean;
+  compact?: boolean;
 }
+
+type TaskFilter = 'today' | 'upcoming' | 'completed';
 
 export function TasksWidget({
   contactId,
   initialTasks,
   initialLoading,
+  compact = false,
 }: TasksWidgetProps) {
   const t = useTranslations('Dashboard.tasks');
   const canWrite = useCan('send-messages');
+  const [taskFilter, setTaskFilter] = useState<TaskFilter>('today');
   const [tasks, setTasks] = useState<Task[]>(initialTasks || []);
   const [loading, setLoading] = useState(initialLoading ?? true);
   const [newTaskTitle, setNewTaskTitle] = useState('');
@@ -36,38 +41,45 @@ export function TasksWidget({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (initialTasks !== undefined) {
+    if (initialTasks !== undefined && taskFilter === 'today') {
       setTasks(initialTasks);
       setLoading(initialLoading ?? false);
     }
-  }, [initialTasks, initialLoading]);
+  }, [initialTasks, initialLoading, taskFilter]);
 
   useEffect(() => {
-    if (initialTasks !== undefined) return;
+    if (initialTasks !== undefined && taskFilter === 'today') return;
+    let cancelled = false;
     async function loadTasks() {
+      setLoading(true);
       try {
         const url = contactId
-          ? `/api/tasks?contact_id=${contactId}`
-          : '/api/tasks?due_today=true';
+          ? `/api/tasks?contact_id=${encodeURIComponent(contactId)}`
+          : `/api/tasks?filter=${taskFilter}`;
         const res = await fetch(url);
         if (!res.ok) throw new Error(t('taskFailed'));
         const data = await res.json();
-        setTasks(data.tasks || []);
+        if (!cancelled) setTasks(data.tasks || []);
       } catch (err: unknown) {
         const error = err as Error;
-        toast.error(error.message || t('taskFailed'));
+        if (!cancelled) toast.error(error.message || t('taskFailed'));
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
-    loadTasks();
-  }, [contactId, initialTasks, t]);
+    void loadTasks();
+    return () => {
+      cancelled = true;
+    };
+  }, [contactId, initialTasks, taskFilter, t]);
 
   const handleToggle = async (task: Task) => {
     const updated = !task.done;
 
     // optimistic update
-    if (!contactId) {
+    if (!contactId && taskFilter !== 'completed') {
+      setTasks((prev) => prev.filter((t) => t.id !== task.id));
+    } else if (!contactId && taskFilter === 'completed' && !updated) {
       setTasks((prev) => prev.filter((t) => t.id !== task.id));
     } else {
       setTasks((prev) =>
@@ -144,17 +156,63 @@ export function TasksWidget({
   if (loading) return <Skeleton className="h-64 w-full" />;
 
   return (
-    <div className="flex h-full flex-col p-4 sm:p-5">
-      <div className="mb-4 flex items-center justify-between">
+    <div
+      className={compact ? 'flex flex-col' : 'flex h-full flex-col p-4 sm:p-5'}
+    >
+      <div
+        className={
+          compact
+            ? 'mb-2 flex items-center justify-between px-1'
+            : 'mb-3 flex flex-wrap items-center justify-between gap-2'
+        }
+      >
         <div className="flex items-center gap-2">
-          <CheckSquare2 className="text-primary h-4 w-4" />
-          <h3 className="text-foreground text-sm font-semibold">
+          <CheckSquare2
+            className={
+              compact
+                ? 'text-muted-foreground h-3.5 w-3.5'
+                : 'text-primary h-4 w-4'
+            }
+          />
+          <h3
+            className={
+              compact
+                ? 'text-muted-foreground text-xs font-semibold tracking-wider uppercase'
+                : 'text-foreground text-sm font-semibold'
+            }
+          >
             {contactId ? 'Tasks' : t('title')}
           </h3>
         </div>
-        <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-medium tabular-nums dark:bg-blue-500/15 dark:text-blue-300">
-          {t('pending', { count: pendingTasks.length })}
-        </span>
+        <div className="flex items-center gap-1.5">
+          {!contactId && (
+            <div className="bg-muted/60 inline-flex rounded-md p-0.5 text-[11px]">
+              {(
+                [
+                  ['today', 'tabToday'],
+                  ['upcoming', 'tabUpcoming'],
+                  ['completed', 'tabCompleted'],
+                ] as const
+              ).map(([key, labelKey]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setTaskFilter(key)}
+                  className={`rounded px-2 py-0.5 font-medium transition-colors ${
+                    taskFilter === key
+                      ? 'bg-card text-foreground shadow-2xs'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {t(labelKey)}
+                </button>
+              ))}
+            </div>
+          )}
+          <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-medium tabular-nums dark:bg-blue-500/15 dark:text-blue-300">
+            {t('pending', { count: pendingTasks.length })}
+          </span>
+        </div>
       </div>
 
       <div className="max-h-[280px] flex-1 space-y-2.5 overflow-y-auto pr-1">

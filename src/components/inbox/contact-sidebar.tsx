@@ -39,6 +39,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { SourceBadge } from '@/components/ui/source-badge';
+import { TasksWidget } from '@/components/dashboard/tasks-widget';
 import {
   Dialog,
   DialogContent,
@@ -798,6 +799,9 @@ export function ContactSidebar({
               )}
             </div>
           </div>
+
+          {/* Contact Follow-up Tasks */}
+          <TasksWidget contactId={contact.id} compact />
 
           {/* Internal Notes */}
           <div>

@@ -151,7 +151,8 @@ describe('GET /api/cron/weekly-report', () => {
     expect(h.insertedNotifs[0]).toMatchObject({
       account_id: 'acc-active',
       user_id: 'owner-1',
-      type: 'conversation_assigned',
+      type: 'weekly_report',
+      action_url: '/dashboard',
       title: expect.stringContaining('Weekly Executive Summary'),
       body: expect.stringContaining('Leads: 5'),
     });

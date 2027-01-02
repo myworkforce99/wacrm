@@ -248,6 +248,15 @@ export function AgentTable({
                       )}
                     </div>
                     <Progress value={targetPct} className="h-1.5" />
+                    {agent.targetBookings !== null &&
+                      agent.targetBookings !== undefined && (
+                        <p className="text-muted-foreground text-[11px]">
+                          {t('bookingsProgress', {
+                            actual: agent.actualBookingsThisMonth ?? 0,
+                            target: agent.targetBookings,
+                          })}
+                        </p>
+                      )}
                   </div>
                 </TableCell>
 

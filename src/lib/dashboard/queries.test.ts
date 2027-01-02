@@ -64,6 +64,13 @@ describe('loadTeamPerformance', () => {
                   account_role: 'agent',
                   is_available: true,
                 },
+                {
+                  user_id: 'viewer-1',
+                  full_name: 'Read Only Viewer',
+                  avatar_url: null,
+                  account_role: 'viewer',
+                  is_available: true,
+                },
               ],
               error: null,
             });
@@ -151,6 +158,7 @@ describe('loadTeamPerformance', () => {
     expect(agent.openLeadsCount).toBe(1);
     expect(agent.visitsCompleted).toBe(1);
     expect(agent.actualVisitsThisMonth).toBe(1);
+    expect(agent.actualBookingsThisMonth).toBe(1);
     expect(agent.targetVisits).toBe(12);
     expect(agent.targetBookings).toBe(4);
     expect(agent.conversionRate).toBe(100);

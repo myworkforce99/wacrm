@@ -11,6 +11,7 @@ import {
   Globe2,
   Loader2,
   Trash2,
+  UserCog,
 } from 'lucide-react';
 
 import { useAuth } from '@/hooks/use-auth';
@@ -63,6 +64,70 @@ export function WorkspacePanel() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [confirmName, setConfirmName] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [transferTarget, setTransferTarget] = useState('');
+  const [transferMembers, setTransferMembers] = useState<
+    Array<{
+      user_id: string;
+      full_name: string | null;
+      email: string | null;
+      account_role: string;
+    }>
+  >([]);
+  const [loadingTransferMembers, setLoadingTransferMembers] = useState(false);
+  const [transferring, setTransferring] = useState(false);
+
+  const openTransferModal = async () => {
+    setTransferOpen(true);
+    setTransferTarget('');
+    setLoadingTransferMembers(true);
+    try {
+      const res = await fetch('/api/account/members');
+      if (res.ok) {
+        const json = (await res.json()) as {
+          members?: Array<{
+            user_id: string;
+            full_name: string | null;
+            email: string | null;
+            account_role: string;
+          }>;
+        };
+        const eligible = (json.members ?? []).filter(
+          (m) => m.account_role !== 'owner' && m.account_role !== 'viewer'
+        );
+        setTransferMembers(eligible);
+      }
+    } catch {
+      toast.error(t('transferFailed'));
+    } finally {
+      setLoadingTransferMembers(false);
+    }
+  };
+
+  const handleTransferOwnership = async () => {
+    if (!transferTarget) return;
+    setTransferring(true);
+    try {
+      const res = await fetch('/api/account/transfer-ownership', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ newOwnerUserId: transferTarget }),
+      });
+      const body = (await res.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      if (!res.ok) {
+        throw new Error(body?.error || t('transferFailed'));
+      }
+      toast.success(t('transferSuccess'));
+      setTransferOpen(false);
+      await refreshProfile();
+      window.location.reload();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('transferFailed'));
+      setTransferring(false);
+    }
+  };
 
   useEffect(() => {
     if (!account) return;
@@ -342,7 +407,16 @@ export function WorkspacePanel() {
             </CardTitle>
             <CardDescription>{t('dangerZoneDesc')}</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-wrap gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void openTransferModal()}
+              className="gap-2"
+            >
+              <UserCog className="size-4" />
+              {t('transferButton')}
+            </Button>
             <Button
               type="button"
               variant="destructive"
@@ -358,6 +432,76 @@ export function WorkspacePanel() {
           </CardContent>
         </Card>
       )}
+
+      <Dialog open={transferOpen} onOpenChange={setTransferOpen}>
+        <DialogContent className="w-full max-w-[95vw] sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserCog className="text-primary size-5" />
+              {t('transferModalTitle')}
+            </DialogTitle>
+            <DialogDescription className="pt-2 text-sm">
+              {t('transferModalDesc')}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2 py-2">
+            <Label htmlFor="transfer-member-select" className="text-xs">
+              {t('transferSelectLabel')}
+            </Label>
+            {loadingTransferMembers ? (
+              <div className="flex items-center gap-2 py-2 text-xs">
+                <Loader2 className="size-4 animate-spin" />
+              </div>
+            ) : transferMembers.length === 0 ? (
+              <p className="text-muted-foreground text-xs">
+                {t('transferNoMembers')}
+              </p>
+            ) : (
+              <Select
+                value={transferTarget}
+                onValueChange={(v) => v && setTransferTarget(v)}
+              >
+                <SelectTrigger id="transfer-member-select" className="w-full">
+                  <SelectValue placeholder={t('transferSelectPlaceholder')} />
+                </SelectTrigger>
+                <SelectContent>
+                  {transferMembers.map((m) => (
+                    <SelectItem key={m.user_id} value={m.user_id}>
+                      {(m.full_name || m.email || m.user_id) +
+                        ` (${m.account_role})`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setTransferOpen(false)}
+              disabled={transferring}
+            >
+              {t('cancel')}
+            </Button>
+            <Button
+              type="button"
+              onClick={() => void handleTransferOwnership()}
+              disabled={transferring || !transferTarget}
+              className="gap-2"
+            >
+              {transferring ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <UserCog className="size-4" />
+              )}
+              {t('transferConfirmButton')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent className="w-full max-w-[95vw] sm:max-w-md">

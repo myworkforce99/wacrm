@@ -53,6 +53,7 @@ export function BillingTab() {
   const { isOwner, accountId, profileLoading } = useAuth();
 
   const billingParam = searchParams.get('billing');
+  const portalReturnParam = searchParams.get('portal_return');
   const sessionIdParam = searchParams.get('session_id');
   const rawPlanParam = searchParams.get('plan');
   const highlightedPlan = isPlanTier(rawPlanParam) ? rawPlanParam : null;
@@ -91,7 +92,7 @@ export function BillingTab() {
       setLoading(true);
       try {
         if (
-          billingParam === 'success' &&
+          (billingParam === 'success' || portalReturnParam === '1') &&
           isOwner &&
           !syncTriggeredRef.current
         ) {
@@ -105,8 +106,12 @@ export function BillingTab() {
               ),
             });
             if (syncRes.ok && !cancelled) {
-              setCheckoutSuccessBanner(true);
-              toast.success(t('checkoutSyncSuccess'));
+              if (billingParam === 'success') {
+                setCheckoutSuccessBanner(true);
+                toast.success(t('checkoutSyncSuccess'));
+              } else {
+                toast.success(t('portalReturnRefreshed'));
+              }
             }
           } catch {
             // Fall through to DB read; webhook may already have updated accounts.
@@ -114,6 +119,7 @@ export function BillingTab() {
             if (!cancelled) {
               const nextParams = new URLSearchParams(searchParams.toString());
               nextParams.delete('billing');
+              nextParams.delete('portal_return');
               nextParams.delete('session_id');
               const qs = nextParams.toString();
               router.replace(qs ? `/settings?${qs}` : '/settings?tab=billing', {
@@ -203,6 +209,7 @@ export function BillingTab() {
     profileLoading,
     isOwner,
     billingParam,
+    portalReturnParam,
     sessionIdParam,
     searchParams,
     router,

@@ -15,12 +15,6 @@ import { useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { useCan } from '@/hooks/use-can';
 import { CostSheetModal } from '@/components/contacts/cost-sheet-modal';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
 
 interface Action {
   labelKey: string;
@@ -75,12 +69,10 @@ const ACTIONS: Action[] = [
 export function QuickActions() {
   const t = useTranslations('Dashboard.quickActions');
   const [costSheetOpen, setCostSheetOpen] = useState(false);
-  const { account } = useAuth();
+  useAuth();
   const isViewOnly = useCan('view-only');
-  const canEditSettings = useCan('edit-settings');
   const canCreateBroadcast = useCan('create-broadcast');
   const canAccessGrowthTools = useCan('access-growth-tools');
-  const hasCostSheet = !!account?.cost_sheet_template_id;
 
   if (isViewOnly) return null;
 

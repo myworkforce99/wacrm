@@ -181,6 +181,38 @@ export function AgentCard({
             <Progress value={targetPct} className="h-1.5" />
           </div>
 
+          {agent.targetBookings !== null &&
+            agent.targetBookings !== undefined && (
+              <div>
+                <div className="mb-1.5 flex justify-between text-xs font-semibold">
+                  <span className="text-foreground">
+                    {t('bookingsThisMonth')}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {t('targetProgress', {
+                      actual: agent.actualBookingsThisMonth ?? 0,
+                      target: agent.targetBookings,
+                    })}
+                  </span>
+                </div>
+                <Progress
+                  value={
+                    agent.targetBookings > 0
+                      ? Math.min(
+                          100,
+                          Math.round(
+                            ((agent.actualBookingsThisMonth ?? 0) /
+                              agent.targetBookings) *
+                              100
+                          )
+                        )
+                      : 0
+                  }
+                  className="h-1.5"
+                />
+              </div>
+            )}
+
           {/* Metrics Grid */}
           <dl className="border-border/60 bg-muted/30 grid grid-cols-2 gap-3 rounded-lg border p-2.5">
             <div>

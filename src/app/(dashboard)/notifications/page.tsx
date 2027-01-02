@@ -24,53 +24,28 @@ import { useTranslations } from 'next-intl';
 import { EmptyIllustration } from '@/components/visuals';
 import { PageHeader } from '@/components/layout/page-header';
 
+import {
+  getNotificationHref,
+  getNotificationIconKind,
+} from '@/lib/navigation/get-notification-href';
+
 function getNotificationIcon(n: Notification) {
-  const type = (n.type as string) || '';
-  const text = `${n.title} ${n.body || ''}`.toLowerCase();
-  if (
-    type === 'conversation_assigned' ||
-    type === 'cp_lead_registered' ||
-    text.includes('assigned') ||
-    text.includes('lead')
-  ) {
-    return UserPlus;
+  switch (getNotificationIconKind(n)) {
+    case 'lead':
+      return UserPlus;
+    case 'message':
+      return MessageSquare;
+    case 'visit':
+      return Calendar;
+    case 'deal':
+      return IndianRupee;
+    case 'property':
+      return Building2;
+    case 'alert':
+      return AlertTriangle;
+    default:
+      return Bell;
   }
-  if (
-    type === 'new_message' ||
-    text.includes('message') ||
-    text.includes('chat')
-  ) {
-    return MessageSquare;
-  }
-  if (
-    type === 'site_visit_reminder' ||
-    type === 'visit_outcome' ||
-    text.includes('visit') ||
-    text.includes('schedule')
-  ) {
-    return Calendar;
-  }
-  if (
-    type === 'deal_won' ||
-    type === 're_engage_due' ||
-    text.includes('deal') ||
-    text.includes('won') ||
-    text.includes('crore') ||
-    text.includes('lakh')
-  ) {
-    return IndianRupee;
-  }
-  if (
-    type === 'property_viewed' ||
-    text.includes('property') ||
-    text.includes('unit')
-  ) {
-    return Building2;
-  }
-  if (text.includes('alert') || text.includes('warning')) {
-    return AlertTriangle;
-  }
-  return Bell;
 }
 
 export default function NotificationsPage() {
@@ -173,20 +148,7 @@ export default function NotificationsPage() {
   const handleClick = useCallback(
     (n: Notification) => {
       if (!n.read_at) markRead(n.id);
-      const text = `${n.title} ${n.body || ''}`.toLowerCase();
-      if (n.type === 'visit_outcome') {
-        router.push('/site-visits');
-      } else if (n.conversation_id) {
-        router.push(`/inbox?c=${n.conversation_id}`);
-      } else if (n.contact_id) {
-        router.push(`/contacts?contactId=${n.contact_id}`);
-      } else if (text.includes('visit') || text.includes('schedule')) {
-        router.push('/site-visits');
-      } else if (text.includes('deal') || text.includes('pipeline')) {
-        router.push('/pipelines');
-      } else if (text.includes('lead') || text.includes('assigned')) {
-        router.push('/contacts');
-      }
+      router.push(getNotificationHref(n));
     },
     [markRead, router]
   );

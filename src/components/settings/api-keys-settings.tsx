@@ -247,6 +247,14 @@ export function ApiKeysSettings() {
                         >
                           {k.name}
                         </span>
+                        {k.name.startsWith('Portal Integration') && (
+                          <Badge
+                            variant="outline"
+                            className="border-primary/30 bg-primary/10 text-primary text-[10px]"
+                          >
+                            {t('portalKeyBadge')}
+                          </Badge>
+                        )}
                         {status === 'revoked' && (
                           <Badge className="border-border bg-muted text-muted-foreground text-[10px] tracking-wide uppercase">
                             {t('revoked')}

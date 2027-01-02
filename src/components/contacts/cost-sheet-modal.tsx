@@ -281,6 +281,7 @@ export function CostSheetModal({
     selectedContactId,
     propertyId,
     profile,
+    user?.phone,
     brand.appDefaultAgencyName,
   ]);
 

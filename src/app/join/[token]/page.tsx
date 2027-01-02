@@ -90,11 +90,8 @@ export default function JoinPage() {
     undefined // undefined = unknown / still loading; null = signed out
   );
   const [accepting, setAccepting] = useState(false);
-  // `redeem_invitation` returns 409 when the caller's current account
-  // has domain data, or they're already a member of a shared account.
-  // A transient toast wasn't enough — the user has no actionable next
-  // step. Surface a blocking modal that walks them through it.
   const [conflictMessage, setConflictMessage] = useState<string | null>(null);
+  const [acceptError, setAcceptError] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
 
   // Extracted so the "Try again" button on the server_error card
@@ -154,6 +151,7 @@ export default function JoinPage() {
   const handleAccept = useCallback(async () => {
     if (!token) return;
     setAccepting(true);
+    setAcceptError(null);
     try {
       const res = await fetch(
         `/api/invitations/${encodeURIComponent(token)}/redeem`,
@@ -163,15 +161,12 @@ export default function JoinPage() {
         const payload = (await res.json().catch(() => ({}))) as {
           error?: string;
         };
-        // 409 = caller already has data / is in another shared
-        // account. The redeem RPC's error message is descriptive
-        // enough to show directly; we open a modal so the user has
-        // a clear next-action (sign out → use different email)
-        // rather than a 3-second toast.
         if (res.status === 409) {
           setConflictMessage(payload.error || t('conflictDefault'));
         } else {
-          toast.error(payload.error || t('acceptFailed'));
+          const msg = payload.error || t('acceptFailed');
+          setAcceptError(msg);
+          toast.error(msg);
         }
         setAccepting(false);
         return;
@@ -316,6 +311,12 @@ export default function JoinPage() {
         <Card className="border-border bg-card w-full max-w-md">
           {inviteHeader}
           <CardContent className="flex flex-col gap-3">
+            {acceptError && (
+              <div className="border-destructive/40 bg-destructive/10 text-destructive flex items-start gap-2 rounded-lg border px-3 py-2 text-xs">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                <span>{acceptError}</span>
+              </div>
+            )}
             <Button
               onClick={handleAccept}
               disabled={accepting}

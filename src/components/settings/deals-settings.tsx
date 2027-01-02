@@ -84,36 +84,31 @@ export function DealsSettings() {
     if (!accountId || !dirty) return;
     setSaving(true);
 
-    // Fetch existing settings to merge safely
-    const { data: acc } = await supabase
-      .from('accounts')
-      .select('settings')
-      .eq('id', accountId)
-      .single();
-
-    const settings = {
-      ...(acc?.settings as Record<string, unknown>),
-      brokerage_pct: brokeragePct === '' ? null : Number(brokeragePct),
-    };
-
-    const { error } = await supabase
-      .from('accounts')
-      .update({
-        default_currency: selected,
-        settings,
-      })
-      .eq('id', accountId);
-    if (error) {
+    try {
+      const res = await fetch('/api/account', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          default_currency: selected,
+          settings: {
+            brokerage_pct: brokeragePct === '' ? null : Number(brokeragePct),
+          },
+        }),
+      });
+      if (!res.ok) {
+        toast.error(t('saveFailed'));
+        return;
+      }
+      // Pull the new value back into the auth context so the deal form
+      // and every total pick it up without a full reload.
+      await refreshProfile();
+      setInitialBrokeragePct(brokeragePct);
+      toast.success(t('saveSuccess'));
+    } catch {
       toast.error(t('saveFailed'));
+    } finally {
       setSaving(false);
-      return;
     }
-    // Pull the new value back into the auth context so the deal form
-    // and every total pick it up without a full reload.
-    await refreshProfile();
-    setInitialBrokeragePct(brokeragePct);
-    setSaving(false);
-    toast.success(t('saveSuccess'));
   }
 
   return (

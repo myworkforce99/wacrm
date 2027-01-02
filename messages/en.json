@@ -113,6 +113,7 @@
     "commandNavAgentsDesc": "AI sales assistants and knowledge base",
     "commandNavTeamDesc": "Team command center, targets and capacity",
     "commandNavSettingsDesc": "Workspace preferences, WhatsApp and team",
+    "commandNavNotificationsDesc": "View alerts and deep links",
     "commandUnnamedContact": "Unnamed Contact",
     "commandContactType": "Contact",
     "commandUnnamedProperty": "Property Listing",
@@ -195,6 +196,8 @@
       "wonDealsThisMonth": "Won Deals (30d)",
       "wonDealsSubtitle": "{count} booked • {lost} lost",
       "wonDealsWithCommissionSubtitle": "{count} booked • {commission} comm.",
+      "wonDealsWithCommissionAndPendingSubtitle": "{count} booked • {commission} comm. • {pending} pending",
+      "wonDealsPendingSubtitle": "{count} booked • {pending} pending comm.",
       "bookingConversion": "{rate}% win rate",
       "whatsappHealthConnected": "WhatsApp Live",
       "whatsappHealthDisconnected": "WhatsApp Disconnected",
@@ -225,7 +228,10 @@
       "dueAgo": "Due {time} ago",
       "dueAt": "Due {date}",
       "taskCreated": "Task created",
-      "taskFailed": "Failed to save task"
+      "taskFailed": "Failed to save task",
+      "tabToday": "Today",
+      "tabUpcoming": "Upcoming",
+      "tabCompleted": "Done"
     },
     "activityFeed": {
       "title": "Recent Activity",
@@ -2571,6 +2577,7 @@
       "revokeSuccess": "Revoked \"{name}\"",
       "revokeFailed": "Failed to revoke key",
       "loadFailed": "Failed to load API keys",
+      "portalKeyBadge": "Portal Key",
       "createError": "Failed to create key",
       "nameRequired": "Give the key a name",
       "nameLabel": "Name",
@@ -2712,6 +2719,7 @@
       "loadFailed": "Failed to load billing info",
       "actionError": "Could not open billing session",
       "checkoutSyncSuccess": "Subscription activated! Your plan has been updated.",
+      "portalReturnRefreshed": "Billing subscription status refreshed.",
       "trialEndsOn": "Trial ends on {date}",
       "trialExpiredOn": "Trial expired on {date}",
       "statusLabels": {
@@ -2790,7 +2798,16 @@
       "confirmDeleteButton": "Permanently Delete",
       "deleteMismatch": "Workspace name does not match",
       "deleteSuccess": "Workspace deleted",
-      "deleteFailed": "Failed to delete workspace"
+      "deleteFailed": "Failed to delete workspace",
+      "transferButton": "Transfer Ownership",
+      "transferModalTitle": "Transfer Workspace Ownership",
+      "transferModalDesc": "Assign another eligible member as workspace owner. Your role will become Admin immediately after transfer.",
+      "transferSelectLabel": "New Owner",
+      "transferSelectPlaceholder": "Select an admin or agent...",
+      "transferNoMembers": "No eligible team members found. Invite an admin or agent first.",
+      "transferConfirmButton": "Transfer Ownership",
+      "transferSuccess": "Workspace ownership transferred",
+      "transferFailed": "Failed to transfer workspace ownership"
     },
     "auditLogs": {
       "title": "Audit Logs",
@@ -3713,12 +3730,14 @@
       "viewLeads": "View Leads",
       "setTarget": "Set Targets",
       "noTargetSet": "No target set",
+      "bookingsProgress": "Bookings: {actual} / {target}",
       "availableToggle": "Toggle availability status"
     },
     "agentCard": {
       "openLeads": "{count} open leads",
       "capacity": "Capacity",
       "visitsThisMonth": "Visits This Month",
+      "bookingsThisMonth": "Bookings This Month",
       "avgResponse": "Avg Response",
       "leadsWorked": "Leads Worked",
       "visitsNoShow": "Visits / No-Show",
