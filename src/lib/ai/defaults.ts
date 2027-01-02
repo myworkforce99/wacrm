@@ -57,8 +57,10 @@ export function buildSystemPrompt(args: {
   mode: 'draft' | 'auto_reply';
   /** Knowledge-base excerpts retrieved for the current question. */
   knowledge?: string[];
+  /** Live matching property listings from the account's `properties` table. */
+  inventory?: string[];
 }): string {
-  const { userPrompt, mode, knowledge } = args;
+  const { userPrompt, mode, knowledge, inventory } = args;
   const parts: string[] = [
     'You are a customer-messaging assistant for a business that uses a WhatsApp CRM. ' +
       'You are shown the recent WhatsApp conversation between the business (assistant) and a customer (user). ' +
@@ -77,6 +79,13 @@ export function buildSystemPrompt(args: {
 
   if (userPrompt && userPrompt.trim()) {
     parts.push(`Business context and instructions:\n${userPrompt.trim()}`);
+  }
+
+  if (inventory && inventory.length > 0) {
+    parts.push(
+      'Available property inventory — quote ONLY these live prices, BHK configurations, locations, and RERA IDs when recommending units, and offer to schedule a site visit:\n' +
+        inventory.map((item, i) => `${i + 1}. ${item}`).join('\n')
+    );
   }
 
   if (knowledge && knowledge.length > 0) {

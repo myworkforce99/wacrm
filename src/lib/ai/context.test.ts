@@ -9,6 +9,7 @@ function fakeDb(rows: unknown[]): SupabaseClient {
     from: () => chain,
     select: () => chain,
     eq: () => chain,
+    in: () => chain,
     order: () => chain,
     limit: () => Promise.resolve({ data: rows, error: null }),
   };
@@ -39,15 +40,30 @@ describe('buildConversationContext', () => {
     expect(out).toEqual([{ role: 'assistant', content: 'auto reply' }]);
   });
 
-  it('drops empty / whitespace-only messages', async () => {
+  it('drops empty / whitespace-only messages and includes transcribed audio', async () => {
     const out = await buildConversationContext(
       fakeDb([
+        {
+          sender_type: 'customer',
+          content_type: 'audio',
+          content_text: null,
+          voice_transcript: 'Looking for 3BHK in Baner',
+        },
+        {
+          sender_type: 'customer',
+          content_type: 'audio',
+          content_text: null,
+          voice_transcript: null,
+        },
         { sender_type: 'customer', content_text: '   ' },
         { sender_type: 'customer', content_text: null },
         { sender_type: 'customer', content_text: 'real' },
       ]),
       'conv-1'
     );
-    expect(out).toEqual([{ role: 'user', content: 'real' }]);
+    expect(out).toEqual([
+      { role: 'user', content: 'real' },
+      { role: 'user', content: '[Voice note]: Looking for 3BHK in Baner' },
+    ]);
   });
 });

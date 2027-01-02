@@ -438,7 +438,11 @@
       "downloadFailed": "Couldn't download the attachment",
       "viewImage": "View image",
       "expandVideo": "Expand video",
-      "imageAlt": "Shared image"
+      "imageAlt": "Shared image",
+      "transcriptLabel": "Transcript",
+      "transcribe": "Transcribe",
+      "transcribing": "Transcribing...",
+      "transcribeFailed": "Failed to transcribe voice note."
     },
     "mediaViewer": {
       "counter": "{index} of {total}",
@@ -552,7 +556,11 @@
       "saveRequirements": "Save Requirements",
       "shareProperty": "Share Property",
       "claimToShareProperty": "Claim lead to share properties",
-      "readOnlyAccess": "Read-only — viewers cannot perform actions"
+      "readOnlyAccess": "Read-only — viewers cannot perform actions",
+      "autoFill": "Auto-Fill",
+      "autoFillTitle": "Extract requirements & summary from chat using AI",
+      "autoFillSuccess": "Lead profile & chat summary updated from WhatsApp messages!",
+      "autoFillFailed": "Failed to extract lead requirements from chat."
     },
     "aiBanner": {
       "pausedTitle": "AI assistant is paused here",
@@ -864,7 +872,10 @@
       "toastMatchSent": "Property match sent via WhatsApp",
       "toastMatchFailed": "Failed to send property match: {reason}",
       "costSheetLabel": "Cost Sheet",
-      "costSheetSetupHint": "Set up your Cost Sheet in Settings -> Cost Sheet"
+      "costSheetSetupHint": "Set up your Cost Sheet in Settings -> Cost Sheet",
+      "autoFillFromChat": "Auto-Fill",
+      "autoFillSuccess": "Lead profile & chat summary updated from WhatsApp messages!",
+      "autoFillFailed": "Failed to extract lead requirements from chat."
     },
     "importModal": {
       "title": "Import Contacts",

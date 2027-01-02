@@ -153,6 +153,7 @@ export function ContactDetailView({
   // Send template modal
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [sendingTemplate, setSendingTemplate] = useState(false);
+  const [extractingLead, setExtractingLead] = useState(false);
   const canWrite =
     canWriteRole &&
     (!conversation ||
@@ -616,6 +617,32 @@ export function ContactDetailView({
     }
   }
 
+  async function handleAutoFillLead() {
+    if (!contactId || extractingLead) return;
+    setExtractingLead(true);
+    try {
+      const res = await fetch('/api/ai/extract-lead', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contact_id: contactId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || t('autoFillFailed'));
+        return;
+      }
+      if (data.lead_details) setLeadDetail(data.lead_details as LeadDetail);
+      if (data.note) setNotes((prev) => [data.note as ContactNote, ...prev]);
+      toast.success(t('autoFillSuccess'));
+      void queryClient.invalidateQueries({ queryKey: ['contacts'] });
+      onUpdated();
+    } catch {
+      toast.error(t('autoFillFailed'));
+    } finally {
+      setExtractingLead(false);
+    }
+  }
+
   // ── Overview / Requirements (Non-duplicated, High-density Lead Card) ──
   const detailsContent = (
     <div className="space-y-4">
@@ -628,19 +655,37 @@ export function ContactDetailView({
               {t('realEstateRequirements')}
             </h4>
           </div>
-          {onEdit && contact && canWrite && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                onOpenChange(false);
-                onEdit(contact);
-              }}
-              className="border-border text-foreground hover:bg-muted h-7 px-2.5 text-xs font-medium"
-            >
-              <Pencil className="text-primary mr-1.5 size-3" />
-              {t('editRequirements')}
-            </Button>
+          {contact && canWrite && (
+            <div className="flex items-center gap-1.5">
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={extractingLead}
+                onClick={() => void handleAutoFillLead()}
+                className="h-7 gap-1 px-2 text-xs font-medium"
+              >
+                {extractingLead ? (
+                  <Loader2 className="size-3 animate-spin" />
+                ) : (
+                  <Sparkles className="text-primary size-3" />
+                )}
+                {t('autoFillFromChat')}
+              </Button>
+              {onEdit && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    onOpenChange(false);
+                    onEdit(contact);
+                  }}
+                  className="border-border text-foreground hover:bg-muted h-7 px-2.5 text-xs font-medium"
+                >
+                  <Pencil className="text-primary mr-1.5 size-3" />
+                  {t('editRequirements')}
+                </Button>
+              )}
+            </div>
           )}
         </div>
 

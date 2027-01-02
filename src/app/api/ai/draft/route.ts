@@ -10,6 +10,7 @@ import { loadAiConfig } from '@/lib/ai/config';
 import { assertAccountWithinAiQuota } from '@/lib/ai/platform';
 import { buildConversationContext } from '@/lib/ai/context';
 import { retrieveKnowledge } from '@/lib/ai/knowledge';
+import { retrieveMatchingInventory } from '@/lib/ai/inventory';
 import { generateReply } from '@/lib/ai/generate';
 import { buildSystemPrompt } from '@/lib/ai/defaults';
 import { latestUserMessage } from '@/lib/ai/query';
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
     // row means "not yours / not found" either way.
     const { data: conversation, error: convErr } = await supabase
       .from('conversations')
-      .select('id')
+      .select('id, contact_id')
       .eq('id', conversationId)
       .maybeSingle();
     if (convErr) {
@@ -109,19 +110,23 @@ export async function POST(request: Request) {
       );
     }
 
-    // Ground the draft in the account's knowledge base (best-effort —
-    // returns [] when there's no KB or retrieval fails).
-    const knowledge = await retrieveKnowledge(
-      supabase,
-      accountId,
-      config,
-      latestUserMessage(messages)
-    );
+    // Ground the draft in the account's knowledge base AND live property inventory.
+    const latestQuery = latestUserMessage(messages);
+    const [knowledge, inventory] = await Promise.all([
+      retrieveKnowledge(supabase, accountId, config, latestQuery),
+      retrieveMatchingInventory(
+        supabase,
+        accountId,
+        latestQuery,
+        (conversation.contact_id as string | null) ?? null
+      ),
+    ]);
 
     const systemPrompt = buildSystemPrompt({
       userPrompt: config.systemPrompt,
       mode: 'draft',
       knowledge,
+      inventory,
     });
 
     const { text, usage } = await generateReply({

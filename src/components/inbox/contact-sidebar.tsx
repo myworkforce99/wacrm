@@ -34,6 +34,7 @@ import {
   Lock,
   UserCheck,
   Building2,
+  Sparkles,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -118,6 +119,7 @@ export function ContactSidebar({
   const [propertyType, setPropertyType] = useState<string>('Apartment');
   const [intent, setIntent] = useState<string>('Self Use');
   const [savingRequirements, setSavingRequirements] = useState(false);
+  const [extractingLead, setExtractingLead] = useState(false);
 
   const fetchContactData = useCallback(async () => {
     if (!contact) return;
@@ -237,6 +239,36 @@ export function ContactSidebar({
     setSelectedConfigs((prev) =>
       prev.includes(cfg) ? prev.filter((c) => c !== cfg) : [...prev, cfg]
     );
+  };
+
+  const handleAutoFillLead = async () => {
+    if (!contact || extractingLead) return;
+    setExtractingLead(true);
+    try {
+      const res = await fetch('/api/ai/extract-lead', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contact_id: contact.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || tSidebar('autoFillFailed'));
+        return;
+      }
+      if (data.lead_details) {
+        setLeadDetail(data.lead_details as LeadDetail);
+      }
+      if (data.note) {
+        setNotes((prev) => [data.note as ContactNote, ...prev]);
+      }
+      toast.success(tSidebar('autoFillSuccess'));
+      onUpdated?.();
+      void queryClient.invalidateQueries({ queryKey: ['contacts'] });
+    } catch {
+      toast.error(tSidebar('autoFillFailed'));
+    } finally {
+      setExtractingLead(false);
+    }
   };
 
   const handleSaveRequirements = async () => {
@@ -474,15 +506,32 @@ export function ContactSidebar({
                 <span>{tSidebar('requirementsTitle')}</span>
               </div>
               {canManage ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setEditRequirementsOpen(true)}
-                  className="text-muted-foreground hover:text-foreground h-6 px-1.5 text-xs"
-                >
-                  <Pencil className="text-primary mr-1 h-3 w-3" />
-                  {tSidebar('edit')}
-                </Button>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={extractingLead}
+                    onClick={() => void handleAutoFillLead()}
+                    title={tSidebar('autoFillTitle')}
+                    className="text-primary hover:text-primary/80 h-6 px-1.5 text-xs"
+                  >
+                    {extractingLead ? (
+                      <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                    ) : (
+                      <Sparkles className="mr-1 h-3 w-3" />
+                    )}
+                    {tSidebar('autoFill')}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setEditRequirementsOpen(true)}
+                    className="text-muted-foreground hover:text-foreground h-6 px-1.5 text-xs"
+                  >
+                    <Pencil className="text-primary mr-1 h-3 w-3" />
+                    {tSidebar('edit')}
+                  </Button>
+                </div>
               ) : (
                 <span
                   className="text-muted-foreground/50 inline-flex items-center gap-1 text-[10px]"

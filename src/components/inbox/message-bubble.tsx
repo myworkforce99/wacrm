@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import type { Message, MessageReaction } from '@/types';
 import {
@@ -11,7 +12,11 @@ import {
   LayoutTemplate,
   CornerDownLeft,
   Sparkles,
+  FileAudio,
+  Loader2,
 } from 'lucide-react';
+import { useCan } from '@/hooks/use-can';
+import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { ReplyQuote } from './reply-quote';
 import { MessageReactions } from './message-reactions';
@@ -137,15 +142,7 @@ function MessageContent({
       );
 
     case 'audio':
-      return (
-        <div>
-          {message.media_url ? (
-            <MediaAudioBubble message={message} t={t} />
-          ) : (
-            <MediaUnavailable label={t('audio')} t={t} />
-          )}
-        </div>
-      );
+      return <AudioBubbleContent message={message} isAgent={isAgent} t={t} />;
 
     case 'document':
       if (!message.media_url) {
@@ -241,6 +238,92 @@ function MessageContent({
         </p>
       );
   }
+}
+
+function AudioBubbleContent({
+  message,
+  isAgent,
+  t,
+}: {
+  message: Message;
+  isAgent: boolean;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  const canTranscribe = useCan('send-messages');
+  const [localTranscript, setLocalTranscript] = useState<string | null>(null);
+  const [transcribing, setTranscribing] = useState(false);
+
+  const transcript = message.voice_transcript ?? localTranscript;
+
+  async function handleTranscribe() {
+    if (!message.id || transcribing) return;
+    setTranscribing(true);
+    try {
+      const res = await fetch('/api/ai/transcribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message_id: message.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.transcript) {
+        toast.error(data.error || t('transcribeFailed'));
+        return;
+      }
+      setLocalTranscript(data.transcript as string);
+    } catch {
+      toast.error(t('transcribeFailed'));
+    } finally {
+      setTranscribing(false);
+    }
+  }
+
+  return (
+    <div className="space-y-1.5">
+      {message.media_url ? (
+        <MediaAudioBubble message={message} t={t} />
+      ) : (
+        <MediaUnavailable label={t('audio')} t={t} />
+      )}
+      {transcript ? (
+        <p
+          className={cn(
+            'rounded-lg px-2.5 py-1.5 text-xs leading-relaxed',
+            isAgent
+              ? 'bg-primary-foreground/15 text-primary-foreground'
+              : 'bg-background/80 text-foreground border-border border'
+          )}
+        >
+          <span className="mb-0.5 flex items-center gap-1 text-[10px] font-semibold uppercase opacity-75">
+            <FileAudio className="size-3" />
+            {t('transcriptLabel')}
+          </span>
+          {transcript}
+        </p>
+      ) : (
+        canTranscribe &&
+        message.media_url && (
+          <button
+            type="button"
+            onClick={() => void handleTranscribe()}
+            disabled={transcribing}
+            className={cn(
+              'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium transition-opacity hover:opacity-80',
+              isAgent
+                ? 'bg-primary-foreground/20 text-primary-foreground'
+                : 'bg-background text-primary border-border border'
+            )}
+          >
+            {transcribing ? (
+              <Loader2 className="size-3 animate-spin" />
+            ) : (
+              <Sparkles className="size-3" />
+            )}
+            {transcribing ? t('transcribing') : t('transcribe')}
+          </button>
+        )
+      )}
+    </div>
+  );
 }
 
 export function MessageBubble({

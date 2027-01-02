@@ -5,6 +5,8 @@ import { hasLivePlanFeature } from '@/lib/billing/catalog';
 import { isSubscriptionBlocked } from '@/lib/billing/entitlements';
 import { buildConversationContext } from './context';
 import { retrieveKnowledge } from './knowledge';
+import { retrieveMatchingInventory } from './inventory';
+import { transcribeAudioMessage } from './transcribe';
 import { generateReply } from './generate';
 import { buildSystemPrompt } from './defaults';
 import { buildHandoffSummary } from './handoff';
@@ -30,6 +32,11 @@ interface DispatchArgs {
    *  a typing indicator (which also marks it read) is shown while the
    *  reply is generated. Optional so older callers keep working. */
   inboundMessageId?: string;
+  /** Optional internal message UUID + audio attachment metadata when an inbound
+   *  voice note triggered auto-reply so we transcribe it only after gates pass. */
+  inboundDbMessageId?: string;
+  inboundAudioUrl?: string | null;
+  inboundAudioMimeType?: string | null;
 }
 
 /**
@@ -60,6 +67,9 @@ export async function dispatchInboundToAiReply(
     contactId,
     configOwnerUserId,
     inboundMessageId,
+    inboundDbMessageId,
+    inboundAudioUrl,
+    inboundAudioMimeType,
   } = args;
 
   try {
@@ -119,9 +129,6 @@ export async function dispatchInboundToAiReply(
     // below (this read can race a concurrent inbound).
     if (conv.ai_reply_count >= config.autoReplyMaxPerConversation) return;
 
-    const messages = await buildConversationContext(db, conversationId);
-    if (messages.length === 0) return;
-
     // Account-wide throttle on the shared BYO key. The per-conversation
     // cap bounds one thread; this bounds a burst across many threads (a
     // marketing blast landing 200 replies at once) so we never run the
@@ -138,16 +145,6 @@ export async function dispatchInboundToAiReply(
       return;
     }
 
-    // Every gate has passed — we're committed to attempting a reply, so
-    // show the customer "typing…" (and mark their message read) while the
-    // retrieval + LLM round trips run. Meta clears the indicator after
-    // 25 s or when our reply lands, whichever is first, so there's
-    // nothing to undo on the handoff / no-text path. Strictly
-    // best-effort: a failed indicator must never cost us the reply.
-    if (inboundMessageId) {
-      await showTypingIndicator(db, accountId, inboundMessageId);
-    }
-
     // Enforce per-tenant monthly AI token cap (if configured by Super Admin).
     try {
       await assertAccountWithinAiQuota(db, accountId);
@@ -159,18 +156,51 @@ export async function dispatchInboundToAiReply(
       return;
     }
 
-    // Ground the reply in the account's knowledge base (best-effort).
-    const knowledge = await retrieveKnowledge(
-      db,
-      accountId,
-      config,
-      latestUserMessage(messages)
-    );
+    // Best-effort voice-note transcription after all gates/quotas pass
+    if (inboundDbMessageId && inboundAudioUrl) {
+      try {
+        await transcribeAudioMessage({
+          adminDb: db,
+          accountId,
+          conversationId,
+          messageId: inboundDbMessageId,
+          mediaUrl: inboundAudioUrl,
+          mediaType: inboundAudioMimeType,
+          config,
+        });
+      } catch (sttErr) {
+        console.warn(
+          '[ai auto-reply] voice transcription skipped:',
+          sttErr instanceof Error ? sttErr.message : sttErr
+        );
+      }
+    }
+
+    const messages = await buildConversationContext(db, conversationId);
+    if (messages.length === 0) return;
+
+    // Every gate has passed — we're committed to attempting a reply, so
+    // show the customer "typing…" (and mark their message read) while the
+    // retrieval + LLM round trips run. Meta clears the indicator after
+    // 25 s or when our reply lands, whichever is first, so there's
+    // nothing to undo on the handoff / no-text path. Strictly
+    // best-effort: a failed indicator must never cost us the reply.
+    if (inboundMessageId) {
+      await showTypingIndicator(db, accountId, inboundMessageId);
+    }
+
+    // Ground the reply in the account's knowledge base AND live property inventory (best-effort).
+    const latestQuery = latestUserMessage(messages);
+    const [knowledge, inventory] = await Promise.all([
+      retrieveKnowledge(db, accountId, config, latestQuery),
+      retrieveMatchingInventory(db, accountId, latestQuery, contactId),
+    ]);
 
     const systemPrompt = buildSystemPrompt({
       userPrompt: config.systemPrompt,
       mode: 'auto_reply',
       knowledge,
+      inventory,
     });
 
     const { text, handoff, usage } = await generateReply({

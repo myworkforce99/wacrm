@@ -438,7 +438,11 @@
       "downloadFailed": "अटैचमेंट डाउनलोड नहीं हो सका",
       "viewImage": "फ़ोटो देखें",
       "expandVideo": "वीडियो बड़ा करें",
-      "imageAlt": "शेयर की गई फ़ोटो"
+      "imageAlt": "शेयर की गई फ़ोटो",
+      "transcriptLabel": "ट्रांसक्रिप्ट",
+      "transcribe": "टेक्स्ट में बदलें",
+      "transcribing": "बदला जा रहा है...",
+      "transcribeFailed": "वॉइस नोट को टेक्स्ट में बदलने में विफल।"
     },
     "mediaViewer": {
       "counter": "{total} में से {index}",
@@ -552,7 +556,11 @@
       "saveRequirements": "आवश्यकताएं सहेजें",
       "shareProperty": "प्रॉपर्टी शेयर करें",
       "claimToShareProperty": "प्रॉपर्टी शेयर करने के लिए लीड क्लेम करें",
-      "readOnlyAccess": "केवल पढ़ने के लिए — व्यूअर बदलाव नहीं कर सकते"
+      "readOnlyAccess": "केवल पढ़ने के लिए — व्यूअर बदलाव नहीं कर सकते",
+      "autoFill": "ऑटो-फ़िल",
+      "autoFillTitle": "AI से चैट द्वारा आवश्यकताएं और सारांश भरें",
+      "autoFillSuccess": "WhatsApp चैट से लीड प्रोफ़ाइल और सारांश अपडेट हो गया!",
+      "autoFillFailed": "चैट से लीड विवरण निकालने में विफल।"
     },
     "aiBanner": {
       "pausedTitle": "यहां AI असिस्टेंट रुका हुआ है",
@@ -864,7 +872,10 @@
       "toastMatchSent": "WhatsApp से प्रॉपर्टी मैच भेजा गया",
       "toastMatchFailed": "प्रॉपर्टी मैच भेजने में विफल: {reason}",
       "costSheetLabel": "कॉस्ट शीट",
-      "costSheetSetupHint": "सेटिंग्स -> कॉस्ट शीट में जाकर टेम्पलेट सेट करें"
+      "costSheetSetupHint": "सेटिंग्स -> कॉस्ट शीट में जाकर टेम्पलेट सेट करें",
+      "autoFillFromChat": "ऑटो-फ़िल",
+      "autoFillSuccess": "WhatsApp चैट से लीड प्रोफ़ाइल और सारांश अपडेट हो गया!",
+      "autoFillFailed": "चैट से लीड विवरण निकालने में विफल।"
     },
     "importModal": {
       "title": "संपर्क इम्पोर्ट करें",

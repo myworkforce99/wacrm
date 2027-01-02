@@ -1039,12 +1039,17 @@ async function processMessage(
     }).catch((err) => console.error('[automations] dispatch failed:', err));
   }
 
-  // AI auto-reply. Runs only for plain-text inbound the deterministic
-  // flow runner did NOT consume (flows win over the LLM), and only when
-  // the account has enabled it. Awaited inside `after()` (same reason as
-  // the webhook dispatch below); `dispatchInboundToAiReply` owns its
-  // eligibility gates + try/catch and never throws.
-  if (!flowConsumed && !interactiveReplyId && inboundText.trim()) {
+  // AI auto-reply. Runs for plain-text or voice-note inbound that the
+  // deterministic flow runner did NOT consume (flows win over the LLM),
+  // and only when the account has enabled it. Awaited inside `after()`
+  // (same reason as the webhook dispatch below); `dispatchInboundToAiReply`
+  // owns its eligibility gates + try/catch and never throws.
+  const canAttemptAi =
+    !flowConsumed &&
+    !interactiveReplyId &&
+    (Boolean(inboundText.trim()) ||
+      (contentType === 'audio' && Boolean(mediaUrl)));
+  if (canAttemptAi) {
     await dispatchInboundToAiReply({
       accountId,
       conversationId: conversation.id,
@@ -1053,6 +1058,9 @@ async function processMessage(
       // Lets the bot show "typing…" (and mark the message read) while
       // the reply is generated.
       inboundMessageId: message.id,
+      inboundDbMessageId: insertedRows[0]?.id as string | undefined,
+      inboundAudioUrl: contentType === 'audio' ? mediaUrl : null,
+      inboundAudioMimeType: contentType === 'audio' ? mediaType : null,
     });
   }
 
