@@ -221,3 +221,14 @@ export function canConnectSocialAccount(role: AccountRole): boolean {
 export function canManageBilling(role: AccountRole): boolean {
   return role === 'owner';
 }
+
+/**
+ * Workspace-wide Growth / Campaign / Bot Builders (`Broadcasts`, `Automations`,
+ * `Flows`, `AI Agents`):
+ * - Owner / Admin: full operational access
+ * - Viewer: read-only audit access
+ * - Agent: hidden so agents stay focused on Sales CRM workflows and social drafts
+ */
+export function canAccessGrowthTools(role: AccountRole): boolean {
+  return role !== 'agent';
+}

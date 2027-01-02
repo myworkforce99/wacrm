@@ -2,7 +2,7 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where([data-mode='dark'], [data-mode='dark'] *, .dark, .dark *));
 
 @theme inline {
   --color-background: var(--background);
@@ -101,6 +101,7 @@
 
 :root,
 html[data-mode='dark'] {
+  color-scheme: dark;
   --background: oklch(0.13 0.01 260);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.18 0.01 260);
@@ -159,6 +160,7 @@ html[data-mode='dark'] {
 }
 
 html[data-mode='light'] {
+  color-scheme: light;
   --background: #f9fafb;
   --foreground: #111827;
   --card: #ffffff;
@@ -325,5 +327,10 @@ html[data-theme='rose'] {
   }
   html {
     @apply font-sans;
+    scrollbar-color: var(--border) transparent;
+    scrollbar-width: thin;
+  }
+  .recharts-cartesian-axis-tick-value {
+    fill: var(--muted-foreground) !important;
   }
 }

@@ -20,6 +20,7 @@ interface MessageActionsProps {
   message: Message;
   onReply: () => void;
   onReact: (emoji: string) => void;
+  canInteract?: boolean;
   children: ReactNode;
 }
 
@@ -32,6 +33,7 @@ export function MessageActions({
   message,
   onReply,
   onReact,
+  canInteract = true,
   children,
 }: MessageActionsProps) {
   const t = useTranslations('Inbox.actions');
@@ -95,48 +97,52 @@ export function MessageActions({
         <div
           data-touch-open={touchOpen || pickerOpen ? 'true' : undefined}
           className={cn(
-            'border-border bg-popover/95 absolute -top-3 z-10 flex h-7 items-center gap-0.5 rounded-full border px-1 shadow-md backdrop-blur-sm transition-opacity',
+            'border-border bg-popover/95 absolute -top-3 z-10 flex h-11 items-center gap-0.5 rounded-full border px-1 shadow-md backdrop-blur-sm transition-opacity lg:h-7',
             'opacity-0 group-focus-within/actions:opacity-100 group-hover/actions:opacity-100',
             'data-[touch-open=true]:opacity-100',
             isAgent ? 'right-3' : 'left-3'
           )}
         >
-          <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
-            <PopoverTrigger
-              className="text-popover-foreground hover:bg-muted hover:text-foreground flex h-5 w-5 items-center justify-center rounded-full"
-              aria-label={t('react')}
-            >
-              <SmilePlus className="h-3.5 w-3.5" />
-            </PopoverTrigger>
-            <PopoverContent
-              className="flex w-auto flex-row gap-1 p-1.5"
-              sideOffset={6}
-            >
-              {QUICK_EMOJIS.map((e) => (
-                <button
-                  key={e}
-                  type="button"
-                  onClick={() => handlePickEmoji(e)}
-                  className="hover:bg-muted flex h-8 w-8 items-center justify-center rounded-full text-lg leading-none transition-transform hover:scale-125"
-                  aria-label={t('reactWith', { emoji: e })}
+          {canInteract && (
+            <>
+              <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
+                <PopoverTrigger
+                  className="text-popover-foreground hover:bg-muted hover:text-foreground flex size-11 items-center justify-center rounded-full lg:size-5"
+                  aria-label={t('react')}
                 >
-                  {e}
-                </button>
-              ))}
-            </PopoverContent>
-          </Popover>
-          <button
-            type="button"
-            onClick={handleReply}
-            className="text-popover-foreground hover:bg-muted hover:text-foreground flex h-5 w-5 items-center justify-center rounded-full"
-            aria-label={t('reply')}
-          >
-            <CornerUpLeft className="h-3.5 w-3.5" />
-          </button>
+                  <SmilePlus className="h-3.5 w-3.5" />
+                </PopoverTrigger>
+                <PopoverContent
+                  className="flex w-auto flex-row gap-1 p-1.5"
+                  sideOffset={6}
+                >
+                  {QUICK_EMOJIS.map((e) => (
+                    <button
+                      key={e}
+                      type="button"
+                      onClick={() => handlePickEmoji(e)}
+                      className="hover:bg-muted flex size-11 items-center justify-center rounded-full text-lg leading-none transition-transform hover:scale-125 lg:size-8"
+                      aria-label={t('reactWith', { emoji: e })}
+                    >
+                      {e}
+                    </button>
+                  ))}
+                </PopoverContent>
+              </Popover>
+              <button
+                type="button"
+                onClick={handleReply}
+                className="text-popover-foreground hover:bg-muted hover:text-foreground flex size-11 items-center justify-center rounded-full lg:size-5"
+                aria-label={t('reply')}
+              >
+                <CornerUpLeft className="h-3.5 w-3.5" />
+              </button>
+            </>
+          )}
           <button
             type="button"
             onClick={handleCopy}
-            className="text-popover-foreground hover:bg-muted hover:text-foreground flex h-5 w-5 items-center justify-center rounded-full"
+            className="text-popover-foreground hover:bg-muted hover:text-foreground flex size-11 items-center justify-center rounded-full lg:size-5"
             aria-label={t('copyText')}
           >
             <Copy className="h-3.5 w-3.5" />

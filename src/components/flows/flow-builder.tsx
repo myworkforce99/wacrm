@@ -26,6 +26,7 @@ import {
   useState,
 } from 'react';
 import { useTranslations } from 'next-intl';
+import { useCan } from '@/hooks/use-can';
 import {
   CircleAlert,
   Plus,
@@ -82,6 +83,7 @@ import { useFlowEditor, type BuilderState } from './flow-editor-state';
 
 export function FlowBuilder() {
   const t = useTranslations('Flows.builder');
+  const canEdit = useCan('edit-settings');
   const {
     state,
     setState,
@@ -106,14 +108,16 @@ export function FlowBuilder() {
   // new card so the user could start editing immediately).
   const addNode = useCallback(
     (type: NodeType) => {
+      if (!canEdit) return;
       const key = addNodeCtx(type);
       setExpanded((prev) => new Set([...prev, key]));
     },
-    [addNodeCtx]
+    [addNodeCtx, canEdit]
   );
 
   const removeNode = useCallback(
     (key: string) => {
+      if (!canEdit) return;
       removeNodeCtx(key);
       setExpanded((prev) => {
         const next = new Set(prev);
@@ -121,7 +125,7 @@ export function FlowBuilder() {
         return next;
       });
     },
-    [removeNodeCtx]
+    [removeNodeCtx, canEdit]
   );
 
   const toggleExpanded = useCallback((key: string) => {
@@ -162,22 +166,23 @@ export function FlowBuilder() {
   }, [flashKey]);
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-7">
+    <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-6 px-3 py-5 sm:px-6 sm:py-7">
       <TriggerPanel
         state={state}
         setState={setState}
         triggerIssues={issues.filter((i) => i.scope === 'trigger')}
+        canEdit={canEdit}
         t={t}
       />
 
-      <EntryPicker state={state} setState={setState} t={t} />
+      <EntryPicker state={state} setState={setState} canEdit={canEdit} t={t} />
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <h2 className="text-foreground text-sm font-semibold">
             {t('nodesTitle', { count: state.nodes.length })}
           </h2>
-          <AddNodeButton onAdd={addNode} t={t} />
+          {canEdit && <AddNodeButton onAdd={addNode} t={t} />}
         </div>
 
         {state.nodes.length === 0 ? (
@@ -199,13 +204,20 @@ export function FlowBuilder() {
               issues={issues.filter(
                 (i) => i.scope === 'node' && i.node_key === node.node_key
               )}
+              canEdit={canEdit}
               onToggle={() => toggleExpanded(node.node_key)}
-              onUpdate={(patch) => updateNode(node.node_key, patch)}
-              onUpdateConfig={(patch) => updateNodeConfig(node.node_key, patch)}
+              onUpdate={(patch) => {
+                if (canEdit) updateNode(node.node_key, patch);
+              }}
+              onUpdateConfig={(patch) => {
+                if (canEdit) updateNodeConfig(node.node_key, patch);
+              }}
               onRemove={() => removeNode(node.node_key)}
-              onSetEntry={() =>
-                setState((s) => ({ ...s, entry_node_id: node.node_key }))
-              }
+              onSetEntry={() => {
+                if (canEdit) {
+                  setState((s) => ({ ...s, entry_node_id: node.node_key }));
+                }
+              }}
               t={t}
             />
           ))
@@ -274,11 +286,13 @@ function TriggerPanel({
   state,
   setState,
   triggerIssues,
+  canEdit,
   t,
 }: {
   state: BuilderState;
   setState: React.Dispatch<React.SetStateAction<BuilderState>>;
   triggerIssues: ValidationIssue[];
+  canEdit: boolean;
   t: ReturnType<typeof useTranslations>;
 }) {
   return (
@@ -286,58 +300,67 @@ function TriggerPanel({
       <h2 className="text-foreground mb-3 text-sm font-semibold">
         {t('triggerTitle')}
       </h2>
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <div>
-          <label className="text-muted-foreground mb-1 block text-xs">
-            {t('whenLabel')}
-          </label>
-          <Select
-            value={state.trigger_type}
-            onValueChange={(v) =>
-              setState((s) => ({
-                ...s,
-                trigger_type: v as BuilderState['trigger_type'],
-                trigger_config:
-                  v === 'keyword' ? { keywords: [] } : v === 'manual' ? {} : {},
-              }))
-            }
-          >
-            <SelectTrigger className="bg-muted">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="keyword">
-                {t('triggerKeywordTitle')}
-              </SelectItem>
-              <SelectItem value="first_inbound_message">
-                {t('triggerFirstInboundTitle')}
-              </SelectItem>
-              <SelectItem value="manual">{t('triggerManualTitle')}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        {state.trigger_type === 'keyword' && (
+      <fieldset disabled={!canEdit} className="w-full min-w-0">
+        <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
           <div>
             <label className="text-muted-foreground mb-1 block text-xs">
-              {t('keywordsLabel')}
+              {t('whenLabel')}
             </label>
-            <KeywordsInput
-              keywords={
-                Array.isArray(state.trigger_config.keywords)
-                  ? (state.trigger_config.keywords as string[])
-                  : []
-              }
-              onChange={(keywords) =>
+            <Select
+              disabled={!canEdit}
+              value={state.trigger_type}
+              onValueChange={(v) =>
                 setState((s) => ({
                   ...s,
-                  trigger_config: { ...s.trigger_config, keywords },
+                  trigger_type: v as BuilderState['trigger_type'],
+                  trigger_config:
+                    v === 'keyword'
+                      ? { keywords: [] }
+                      : v === 'manual'
+                        ? {}
+                        : {},
                 }))
               }
-              t={t}
-            />
+            >
+              <SelectTrigger className="bg-muted">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="keyword">
+                  {t('triggerKeywordTitle')}
+                </SelectItem>
+                <SelectItem value="first_inbound_message">
+                  {t('triggerFirstInboundTitle')}
+                </SelectItem>
+                <SelectItem value="manual">
+                  {t('triggerManualTitle')}
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
-        )}
-      </div>
+          {state.trigger_type === 'keyword' && (
+            <div>
+              <label className="text-muted-foreground mb-1 block text-xs">
+                {t('keywordsLabel')}
+              </label>
+              <KeywordsInput
+                keywords={
+                  Array.isArray(state.trigger_config.keywords)
+                    ? (state.trigger_config.keywords as string[])
+                    : []
+                }
+                onChange={(keywords) =>
+                  setState((s) => ({
+                    ...s,
+                    trigger_config: { ...s.trigger_config, keywords },
+                  }))
+                }
+                t={t}
+              />
+            </div>
+          )}
+        </div>
+      </fieldset>
       {triggerIssues.length > 0 && (
         <div className="mt-3 flex flex-col gap-1">
           {triggerIssues.map((i, ix) => (
@@ -356,10 +379,12 @@ function TriggerPanel({
 function EntryPicker({
   state,
   setState,
+  canEdit,
   t,
 }: {
   state: BuilderState;
   setState: React.Dispatch<React.SetStateAction<BuilderState>>;
+  canEdit: boolean;
   t: ReturnType<typeof useTranslations>;
 }) {
   if (state.nodes.length === 0) return null;
@@ -369,13 +394,15 @@ function EntryPicker({
       <span className="text-muted-foreground text-xs">
         {t('entryNodeTitle')}
       </span>
-      <NodeKeySelect
-        value={state.entry_node_id}
-        nodes={state.nodes}
-        onChange={(key) => setState((s) => ({ ...s, entry_node_id: key }))}
-        placeholder={t('entryNodePlaceholder')}
-        className="max-w-xs flex-1"
-      />
+      <fieldset disabled={!canEdit} className="min-w-0 flex-1 sm:max-w-xs">
+        <NodeKeySelect
+          value={state.entry_node_id}
+          nodes={state.nodes}
+          onChange={(key) => setState((s) => ({ ...s, entry_node_id: key }))}
+          placeholder={t('entryNodePlaceholder')}
+          className="w-full"
+        />
+      </fieldset>
     </section>
   );
 }
@@ -392,6 +419,7 @@ function NodeCard({
   isFlashed,
   cardRef,
   issues,
+  canEdit,
   onToggle,
   onUpdate,
   onUpdateConfig,
@@ -406,6 +434,7 @@ function NodeCard({
   isFlashed: boolean;
   cardRef: (el: HTMLDivElement | null) => void;
   issues: ValidationIssue[];
+  canEdit: boolean;
   onToggle: () => void;
   onUpdate: (patch: Partial<BuilderNode>) => void;
   onUpdateConfig: (patch: Record<string, unknown>) => void;
@@ -474,32 +503,36 @@ function NodeCard({
         )}
       </button>
       {expanded && (
-        <div className="border-border border-t px-4 py-4">
-          <NodeConfigWithAdvanced
-            node={node}
-            allNodes={allNodes}
-            onUpdate={onUpdate}
-            onUpdateConfig={onUpdateConfig}
-            t={t}
-          />
-          <div className="border-border mt-4 flex items-center justify-between border-t pt-3">
-            <div className="flex items-center gap-2">
-              {!isEntry && (
-                <Button variant="ghost" size="sm" onClick={onSetEntry}>
-                  {t('setAsEntry')}
-                </Button>
-              )}
+        <div className="border-border min-w-0 border-t px-3 py-4 sm:px-4">
+          <fieldset disabled={!canEdit} className="w-full min-w-0 space-y-3">
+            <NodeConfigWithAdvanced
+              node={node}
+              allNodes={allNodes}
+              onUpdate={onUpdate}
+              onUpdateConfig={onUpdateConfig}
+              t={t}
+            />
+          </fieldset>
+          {canEdit && (
+            <div className="border-border mt-4 flex items-center justify-between border-t pt-3">
+              <div className="flex items-center gap-2">
+                {!isEntry && (
+                  <Button variant="ghost" size="sm" onClick={onSetEntry}>
+                    {t('setAsEntry')}
+                  </Button>
+                )}
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onRemove}
+                className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {t('removeNode')}
+              </Button>
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onRemove}
-              className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              {t('removeNode')}
-            </Button>
-          </div>
+          )}
           {issues.length > 0 && (
             <div className="mt-3 flex flex-col gap-1 rounded-md bg-red-500/5 p-2">
               {issues.map((i, ix) => (

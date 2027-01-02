@@ -1,10 +1,10 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
-import { canEditSettings, canManageMembers } from '@/lib/auth/roles';
+import { useMobileNav } from '@/app/(dashboard)/dashboard-shell';
+import { canAccessGrowthTools, canEditSettings } from '@/lib/auth/roles';
 import {
   getAgentAssignedContactIds,
   buildAgentContactFilter,
@@ -41,6 +41,7 @@ interface SearchResult {
   href: string;
   icon: typeof LayoutDashboard;
   adminOnly?: boolean;
+  growthTool?: boolean;
 }
 
 interface CommandPaletteProps {
@@ -49,9 +50,8 @@ interface CommandPaletteProps {
 }
 
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
-  const router = useRouter();
+  const { navigateTo } = useMobileNav();
   const { accountId, user, profile, accountRole } = useAuth();
-  const isManager = accountRole ? canManageMembers(accountRole) : false;
   const t = useTranslations('Header');
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
@@ -60,6 +60,9 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const canAccessAdminNav = accountRole ? canEditSettings(accountRole) : false;
+  const canSeeGrowthTools = accountRole
+    ? canAccessGrowthTools(accountRole)
+    : false;
 
   // Core navigation items
   const navItems: SearchResult[] = useMemo(() => {
@@ -119,6 +122,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         category: 'navigation',
         href: '/broadcasts',
         icon: Radio,
+        growthTool: true,
       },
       {
         id: 'nav-integrations',
@@ -144,6 +148,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         category: 'navigation',
         href: '/automations',
         icon: Zap,
+        growthTool: true,
       },
       {
         id: 'nav-flows',
@@ -152,6 +157,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         category: 'navigation',
         href: '/flows',
         icon: Workflow,
+        growthTool: true,
       },
       {
         id: 'nav-agents',
@@ -160,6 +166,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         category: 'navigation',
         href: '/agents',
         icon: Bot,
+        growthTool: true,
       },
       {
         id: 'nav-team',
@@ -175,13 +182,16 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         title: t('settings'),
         subtitle: t('commandNavSettingsDesc'),
         category: 'navigation',
-        href: '/settings',
+        href: canAccessAdminNav ? '/settings' : '/settings?tab=profile',
         icon: Settings,
-        adminOnly: true,
       },
     ];
-    return items.filter((item) => !item.adminOnly || canAccessAdminNav);
-  }, [t, canAccessAdminNav]);
+    return items.filter(
+      (item) =>
+        (!item.adminOnly || canAccessAdminNav) &&
+        (!item.growthTool || canSeeGrowthTools)
+    );
+  }, [t, canAccessAdminNav, canSeeGrowthTools]);
 
   // Search contacts and properties asynchronously with debounce
   useEffect(() => {
@@ -206,7 +216,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           .or(`name.ilike.%${trimmed}%,phone.ilike.%${trimmed}%`)
           .limit(5);
 
-        if (!isManager && user?.id) {
+        if (accountRole === 'agent' && user?.id) {
           const assignedIds = await getAgentAssignedContactIds(
             supabase,
             user.id,
@@ -288,7 +298,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       isCancelled = true;
       clearTimeout(timer);
     };
-  }, [query, open, accountId, isManager, user, profile, t]);
+  }, [query, open, accountId, accountRole, user, profile, t]);
 
   // Combined filtered items
   const displayedItems = useMemo(() => {
@@ -315,9 +325,9 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     (item: SearchResult) => {
       onOpenChange(false);
       setQuery('');
-      router.push(item.href);
+      navigateTo(item.href);
     },
-    [router, onOpenChange]
+    [navigateTo, onOpenChange]
   );
 
   // Keyboard navigation inside list

@@ -58,7 +58,7 @@ export function ResponseTimeChart({
         </div>
         <div className="flex flex-wrap items-center gap-3 text-right text-xs">
           {thresholdMinutes > 0 && (
-            <span className="rounded-full border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 font-medium whitespace-nowrap text-rose-500 tabular-nums dark:text-rose-300">
+            <span className="rounded-full border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 font-medium whitespace-nowrap text-rose-700 tabular-nums dark:text-rose-300">
               {t('target', { minutes: thresholdMinutes })}
             </span>
           )}

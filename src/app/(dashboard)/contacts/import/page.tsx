@@ -23,21 +23,22 @@ import {
 import { OnboardingIllustration } from '@/components/visuals';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/use-auth';
+import { canEditSettings } from '@/lib/auth/roles';
 import { useTranslations } from 'next-intl';
 
-const CRM_FIELDS = [
-  { id: 'ignore', label: '-- Ignore --' },
-  { id: 'name', label: 'Name' },
-  { id: 'phone', label: 'Mobile (Required)' },
-  { id: 'email', label: 'Email' },
-  { id: 'source', label: 'Source' },
-  { id: 'budget_min', label: 'Budget Min' },
-  { id: 'budget_max', label: 'Budget Max' },
-  { id: 'location', label: 'Location' },
-  { id: 'bhk_config', label: 'BHK Config' },
-  { id: 'stage', label: 'Stage' },
-  { id: 'notes', label: 'Notes' },
-];
+const CRM_FIELD_IDS = [
+  'ignore',
+  'name',
+  'phone',
+  'email',
+  'source',
+  'budget_min',
+  'budget_max',
+  'location',
+  'bhk_config',
+  'stage',
+  'notes',
+] as const;
 
 function smartMapHeader(header: string): string {
   const h = header.toLowerCase().replace(/[^a-z]/g, '');
@@ -97,7 +98,7 @@ export default function ImportLeadsPage() {
     );
   }
 
-  if (accountRole !== 'owner' && accountRole !== 'admin') {
+  if (!accountRole || !canEditSettings(accountRole)) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center px-4">
         <div className="border-border bg-card w-full max-w-md rounded-2xl border p-6 text-center shadow-xs">
@@ -112,7 +113,6 @@ export default function ImportLeadsPage() {
           </p>
           <Button
             variant="outline"
-            size="sm"
             nativeButton={false}
             render={<Link href="/contacts" />}
             className="mt-5"
@@ -231,15 +231,19 @@ export default function ImportLeadsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="w-full space-y-6">
       <div className="flex items-center gap-4">
-        <Link href="/contacts">
-          <Button variant="ghost" size="icon">
-            <ChevronLeft className="size-4" />
-          </Button>
-        </Link>
+        <Button
+          variant="ghost"
+          size="icon"
+          nativeButton={false}
+          render={<Link href="/contacts" />}
+          aria-label={tImport('backToLeads')}
+        >
+          <ChevronLeft className="size-4" />
+        </Button>
         <div>
-          <h1 className="text-2xl font-bold">{tImport('title')}</h1>
+          <h2 className="text-xl font-bold">{tImport('title')}</h2>
           <p className="text-muted-foreground text-sm">{tImport('subtitle')}</p>
         </div>
       </div>
@@ -317,13 +321,13 @@ export default function ImportLeadsPage() {
               <thead className="bg-muted/50 text-left">
                 <tr className="border-border border-b">
                   <th className="text-muted-foreground p-3 font-medium whitespace-nowrap">
-                    File Column Header
+                    {tImport('colFileHeader')}
                   </th>
                   <th className="text-muted-foreground p-3 font-medium whitespace-nowrap">
-                    CRM Field
+                    {tImport('colCrmField')}
                   </th>
                   <th className="text-muted-foreground p-3 font-medium whitespace-nowrap">
-                    Preview (Row 1)
+                    {tImport('colPreviewRow')}
                   </th>
                 </tr>
               </thead>
@@ -348,9 +352,9 @@ export default function ImportLeadsPage() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {CRM_FIELDS.map((f) => (
-                            <SelectItem key={f.id} value={f.id}>
-                              {f.label}
+                          {CRM_FIELD_IDS.map((fieldId) => (
+                            <SelectItem key={fieldId} value={fieldId}>
+                              {tImport(`fields.${fieldId}`)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -371,10 +375,12 @@ export default function ImportLeadsPage() {
               onClick={() => setStep(1)}
               className="border-border"
             >
-              Cancel
+              {tImport('cancelBtn')}
             </Button>
             <Button onClick={handleImport} disabled={importing}>
-              {importing ? 'Importing...' : `Import ${data.length} Leads`}
+              {importing
+                ? tImport('importingBtn')
+                : tImport('importCountBtn', { count: data.length })}
             </Button>
           </div>
         </div>
@@ -386,31 +392,37 @@ export default function ImportLeadsPage() {
             <PlayCircle className="size-6" />
           </div>
           <h2 className="text-foreground text-xl font-semibold">
-            Import Complete
+            {tImport('importCompleteTitle')}
           </h2>
           <div className="flex justify-center gap-8 pt-4">
             <div>
               <p className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">
                 {result.created}
               </p>
-              <p className="text-muted-foreground text-sm">Imported</p>
+              <p className="text-muted-foreground text-sm">
+                {tImport('statImported')}
+              </p>
             </div>
             <div>
               <p className="text-3xl font-bold text-amber-500 dark:text-amber-400">
                 {result.skipped}
               </p>
-              <p className="text-muted-foreground text-sm">Skipped (Dupes)</p>
+              <p className="text-muted-foreground text-sm">
+                {tImport('statSkipped')}
+              </p>
             </div>
             <div>
               <p className="text-3xl font-bold text-rose-500 dark:text-rose-400">
                 {result.errors}
               </p>
-              <p className="text-muted-foreground text-sm">Errors</p>
+              <p className="text-muted-foreground text-sm">
+                {tImport('statErrors')}
+              </p>
             </div>
           </div>
           <div className="pt-6">
             <Link href="/contacts">
-              <Button>Go to Leads List</Button>
+              <Button>{tImport('goToLeadsBtn')}</Button>
             </Link>
           </div>
         </div>

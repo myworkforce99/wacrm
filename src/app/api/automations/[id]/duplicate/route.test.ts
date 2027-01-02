@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ForbiddenError } from '@/lib/auth/account';
 
 const mocks = vi.hoisted(() => ({
   requireRole: vi.fn(),
@@ -85,11 +86,26 @@ describe('POST /api/automations/[id]/duplicate', () => {
       { params: Promise.resolve({ id: 'auto-1' }) }
     );
 
+    expect(mocks.requireRole).toHaveBeenCalledWith('admin');
     expect(res.status).toBe(201);
     const json = await res.json();
     expect(json.automation.name).toBe('Site Visit Reminder (Copy)');
     expect(json.automation.user_id).toBe('current-user');
     expect(mocks.eqFilters).toContainEqual(['account_id', 'acc-1']);
     expect(mocks.eqFilters).not.toContainEqual(['user_id', 'current-user']);
+  });
+
+  it('returns 403 when non-admin calls duplicate', async () => {
+    mocks.requireRole.mockRejectedValueOnce(new ForbiddenError());
+
+    const res = await POST(
+      new Request('http://localhost/api/automations/auto-1/duplicate', {
+        method: 'POST',
+      }),
+      { params: Promise.resolve({ id: 'auto-1' }) }
+    );
+
+    expect(mocks.requireRole).toHaveBeenCalledWith('admin');
+    expect(res.status).toBe(403);
   });
 });

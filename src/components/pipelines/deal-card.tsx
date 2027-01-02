@@ -228,7 +228,8 @@ export function DealCard({
                   <Link
                     href={`/inbox?contactId=${deal.contact.id}`}
                     title={t('chatWhatsAppTooltip')}
-                    className="flex size-7.5 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 shadow-2xs transition-all hover:bg-emerald-500/20 active:scale-95 dark:text-emerald-400"
+                    aria-label={t('chatWhatsAppTooltip')}
+                    className="flex size-11 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 shadow-2xs transition-all hover:bg-emerald-500/20 active:scale-95 lg:size-7.5 dark:text-emerald-400"
                   >
                     <MessageCircle className="h-3.5 w-3.5" />
                   </Link>
@@ -238,7 +239,8 @@ export function DealCard({
                   <a
                     href={`tel:${deal.contact.phone}`}
                     title={t('callTooltip')}
-                    className="flex size-7.5 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 shadow-2xs transition-all hover:bg-blue-500/20 active:scale-95 dark:text-blue-400"
+                    aria-label={t('callTooltip')}
+                    className="flex size-11 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 shadow-2xs transition-all hover:bg-blue-500/20 active:scale-95 lg:size-7.5 dark:text-blue-400"
                   >
                     <Phone className="h-3.5 w-3.5" />
                   </a>
@@ -252,7 +254,8 @@ export function DealCard({
                       onScheduleVisit(deal);
                     }}
                     title={t('scheduleVisitTooltip')}
-                    className="flex size-7.5 cursor-pointer items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 shadow-2xs transition-all hover:bg-amber-500/20 active:scale-95 dark:text-amber-400"
+                    aria-label={t('scheduleVisitTooltip')}
+                    className="flex size-11 cursor-pointer items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 shadow-2xs transition-all hover:bg-amber-500/20 active:scale-95 lg:size-7.5 dark:text-amber-400"
                   >
                     <CalendarPlus className="h-3.5 w-3.5" />
                   </button>
@@ -266,7 +269,8 @@ export function DealCard({
                       onMove(deal);
                     }}
                     title={t('moveStageTooltip')}
-                    className="text-muted-foreground hover:text-foreground bg-muted hover:bg-muted/80 flex size-7.5 cursor-pointer items-center justify-center rounded-lg shadow-2xs transition-all active:scale-95"
+                    aria-label={t('moveStageTooltip')}
+                    className="text-muted-foreground hover:text-foreground bg-muted hover:bg-muted/80 flex size-11 cursor-pointer items-center justify-center rounded-lg shadow-2xs transition-all active:scale-95 lg:size-7.5"
                   >
                     <ArrowRightLeft className="h-3.5 w-3.5" />
                   </button>

@@ -4,6 +4,8 @@ import {
   DEFAULT_CURRENCY,
   formatCurrency,
   formatCurrencyShort,
+  formatINR,
+  formatINRRange,
 } from './currency';
 
 describe('formatCurrency', () => {
@@ -62,5 +64,21 @@ describe('formatCurrencyShort', () => {
 
   it('falls back to the code prefix for unknown currencies (no throw)', () => {
     expect(formatCurrencyShort(1_000, 'ZZZ')).toBe('ZZZ 1.0k');
+  });
+});
+
+describe('formatINR & formatINRRange', () => {
+  it('formats crores and lakhs with a separating space', () => {
+    expect(formatINR(16_500_000)).toBe('₹1.65 Cr');
+    expect(formatINR(4_500_000)).toBe('₹45 L');
+    expect(formatINR(75_000)).toBe('₹75,000');
+  });
+
+  it('formats budget ranges including zero/null bounds cleanly', () => {
+    expect(formatINRRange(0, 12_000_000)).toBe('Up to ₹1.2 Cr');
+    expect(formatINRRange(null, 8_000_000)).toBe('Up to ₹80 L');
+    expect(formatINRRange(4_500_000, null)).toBe('₹45 L+');
+    expect(formatINRRange(4_500_000, 6_000_000)).toBe('₹45 L–₹60 L');
+    expect(formatINRRange(0, 0)).toBe('—');
   });
 });

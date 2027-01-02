@@ -58,6 +58,20 @@ describe('/integrations page SSR guards', () => {
     );
   });
 
+  it('redirects agent and viewer roles to /dashboard?notice=integrations_admin_only', async () => {
+    for (const role of ['agent', 'viewer'] as const) {
+      mocks.getCurrentAccount.mockResolvedValue({
+        account: {},
+        accountId: 'acc-1',
+        role,
+      });
+
+      await expect(IntegrationsPage()).rejects.toThrow(
+        'NEXT_REDIRECT:/dashboard?notice=integrations_admin_only'
+      );
+    }
+  });
+
   it('renders UnlinkedWorkspaceState instead of 500 when signed-in user has no workspace', async () => {
     mocks.getCurrentAccount.mockRejectedValue(
       new ForbiddenError('Profile is not linked to an account')

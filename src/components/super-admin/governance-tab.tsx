@@ -214,6 +214,7 @@ export function GovernanceTab({
                 <Switch
                   checked={item.value}
                   disabled={savingSettings}
+                  aria-label={item.label}
                   onCheckedChange={(checked) => {
                     if (!checked) {
                       setConfirmKillSwitch({
@@ -250,6 +251,7 @@ export function GovernanceTab({
               </div>
               <Switch
                 checked={effectiveBannerActive}
+                aria-label={t('bannerActiveLabel')}
                 onCheckedChange={(checked) => setBannerActiveDraft(checked)}
               />
             </div>

@@ -53,7 +53,7 @@ export default function ForgotPasswordPage() {
               <CheckCircle className="text-primary h-6 w-6" />
             </div>
             <CardTitle className="text-foreground text-xl">
-              {t('checkEmailTitle')}
+              <h1>{t('checkEmailTitle')}</h1>
             </CardTitle>
             <CardDescription className="text-muted-foreground">
               {t.rich('checkEmailDesc', {
@@ -87,7 +87,7 @@ export default function ForgotPasswordPage() {
             <MessageSquare className="text-primary h-6 w-6" />
           </div>
           <CardTitle className="text-foreground text-xl">
-            {t('title')}
+            <h1>{t('title')}</h1>
           </CardTitle>
           <CardDescription className="text-muted-foreground">
             {t('desc')}

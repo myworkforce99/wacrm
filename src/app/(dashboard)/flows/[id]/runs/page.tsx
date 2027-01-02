@@ -172,7 +172,7 @@ export default function FlowRunsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl p-6">
+    <div className="w-full space-y-6">
       <button
         type="button"
         onClick={() => router.push(`/flows/${flow.id}`)}
@@ -181,7 +181,7 @@ export default function FlowRunsPage() {
         <ArrowLeft className="h-3 w-3" />
         {flow.name}
       </button>
-      <h1 className="text-foreground text-xl font-semibold">{t('title')}</h1>
+      <h2 className="text-foreground text-xl font-semibold">{t('title')}</h2>
       <p className="text-muted-foreground mt-1 text-sm">{t('description')}</p>
 
       {runs.length === 0 ? (

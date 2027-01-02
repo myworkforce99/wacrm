@@ -245,6 +245,28 @@ BEGIN
       'platform_settings extended config/secrets columns are missing — migration 145 did not apply';
   END IF;
 
+  -- Hardened RPC EXECUTE grants & search_path invariants (150)
+  IF has_function_privilege(
+       'anon',
+       'public.claim_ai_reply_slot(uuid, integer)',
+       'EXECUTE'
+     ) OR has_function_privilege(
+       'authenticated',
+       'public.claim_ai_reply_slot(uuid, integer)',
+       'EXECUTE'
+     ) OR has_function_privilege(
+       'anon',
+       'public.record_webhook_failure(uuid, integer)',
+       'EXECUTE'
+     ) OR has_function_privilege(
+       'authenticated',
+       'public.record_webhook_failure(uuid, integer)',
+       'EXECUTE'
+     ) THEN
+    RAISE EXCEPTION
+      'claim_ai_reply_slot / record_webhook_failure must not be executable by anon or authenticated — migration 150 did not apply';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

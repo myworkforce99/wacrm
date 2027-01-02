@@ -103,6 +103,7 @@ import { CustomFieldsManager } from '@/components/contacts/custom-fields-manager
 import { BulkReassignModal } from '@/components/contacts/bulk-reassign-modal';
 import { useCan } from '@/hooks/use-can';
 import { canManageMembers } from '@/lib/auth/roles';
+import { cn } from '@/lib/utils';
 import { GatedButton } from '@/components/ui/gated-button';
 import { SlaBadge } from '@/components/ui/sla-badge';
 import { useTranslations } from 'next-intl';
@@ -563,15 +564,17 @@ function ContactsPageInner() {
   }
 
   // Role-based scoping for individual sales agents:
-  // Non-manager agents only view their own assigned leads.
+  // Individual agents only view their own assigned/created leads;
+  // owner, admin, and viewer see workspace contacts.
+  const canBulkSelect = canEdit || canEditSettings;
   const scopedContacts = useMemo(() => {
-    if (!isManager && user?.id) {
+    if (accountRole === 'agent' && user?.id) {
       return contacts.filter(
         (c) => c.assignee?.id === user.id || c.user_id === user.id
       );
     }
     return contacts;
-  }, [contacts, isManager, user]);
+  }, [contacts, accountRole, user]);
 
   // Multi-dimensional filtering across search, tags, source, stage, and assignee
   const filteredContacts = useMemo(() => {
@@ -764,7 +767,6 @@ function ContactsPageInner() {
       <div className="space-y-6">
         {/* Header */}
         <PageHeader
-          title="Leads"
           subtitle={
             t('subtitle', { count: stats.total }) ||
             `${stats.total} total leads in your pipeline`
@@ -798,7 +800,7 @@ function ContactsPageInner() {
               <GatedButton
                 variant="outline"
                 canAct={canEditSettings}
-                gateReason={t('gateAddImportContacts')}
+                gateReason={t('gateImportContacts')}
                 onClick={() => router.push('/contacts/import')}
                 className="border-border text-muted-foreground hover:bg-muted hidden rounded-full sm:flex"
               >
@@ -810,7 +812,10 @@ function ContactsPageInner() {
               {canEditSettings && (
                 <div className="flex sm:hidden">
                   <DropdownMenu>
-                    <DropdownMenuTrigger className="border-border text-muted-foreground hover:bg-muted focus-visible:ring-ring flex h-9 w-9 items-center justify-center rounded-full border bg-transparent shadow-xs focus-visible:ring-1 focus-visible:outline-none">
+                    <DropdownMenuTrigger
+                      aria-label={t('moreActions')}
+                      className="border-border text-muted-foreground hover:bg-muted focus-visible:ring-ring flex h-11 w-11 items-center justify-center rounded-full border bg-transparent shadow-xs focus-visible:ring-1 focus-visible:outline-none"
+                    >
                       <MoreVertical className="size-4" />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
@@ -840,90 +845,120 @@ function ContactsPageInner() {
                 </div>
               )}
 
-              <GatedButton
-                canAct={canEdit}
-                gateReason={t('gateAddImportContacts')}
-                onClick={openAddForm}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium whitespace-nowrap shadow-xs sm:px-4 sm:text-sm"
-              >
-                <Plus className="size-4 shrink-0" />
-                <span>{t('addContactBtn')}</span>
-              </GatedButton>
+              {!loading && (contacts.length > 0 || hasActiveFilters) && (
+                <GatedButton
+                  canAct={canEdit}
+                  gateReason={t('gateAddImportContacts')}
+                  onClick={openAddForm}
+                  className="bg-primary text-primary-foreground hover:bg-primary/90 flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium whitespace-nowrap shadow-xs sm:px-4 sm:text-sm"
+                >
+                  <Plus className="size-4 shrink-0" />
+                  <span>{t('addContactBtn')}</span>
+                </GatedButton>
+              )}
             </div>
           }
         />
 
         {/* Stats Overview Metric Cards */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div
+          <button
+            type="button"
             onClick={() => {
               setSelectedStage('all');
               setSelectedSource('all');
+              setSelectedTagIds([]);
               setPage(0);
             }}
-            className="bg-card border-border/80 hover:border-primary/50 cursor-pointer rounded-xl border p-3.5 shadow-xs transition-all"
+            aria-pressed={
+              selectedStage === 'all' &&
+              selectedSource === 'all' &&
+              selectedTagIds.length === 0
+            }
+            className="bg-card border-border/80 hover:border-primary/50 cursor-pointer rounded-xl border p-4 text-left shadow-xs transition-all"
           >
-            <div className="text-muted-foreground flex items-center justify-between">
-              <span className="text-xs font-medium">
+            <div className="text-muted-foreground flex items-center justify-between gap-2">
+              <span className="text-xs font-medium tracking-wider uppercase">
                 {t('statsTotal') || 'Total Leads'}
               </span>
-              <Users className="text-primary size-4" />
+              <div className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg">
+                <Users className="size-4" />
+              </div>
             </div>
-            <p className="text-foreground mt-1.5 text-2xl font-bold tracking-tight">
+            <p className="text-foreground mt-2 text-2xl font-bold tracking-tight">
               {stats.total}
             </p>
-          </div>
+          </button>
 
-          <div
+          <button
+            type="button"
             onClick={() => {
               setSelectedStage(selectedStage === 'New' ? 'all' : 'New');
               setPage(0);
             }}
-            className={`bg-card border-border/80 cursor-pointer rounded-xl border p-3.5 shadow-xs transition-all hover:border-blue-500/50 ${
+            aria-pressed={selectedStage === 'New'}
+            className={`bg-card border-border/80 cursor-pointer rounded-xl border p-4 text-left shadow-xs transition-all hover:border-blue-500/50 ${
               selectedStage === 'New'
                 ? 'border-blue-500 ring-2 ring-blue-500/30'
                 : ''
             }`}
           >
-            <div className="text-muted-foreground flex items-center justify-between">
-              <span className="text-xs font-medium">
+            <div className="text-muted-foreground flex items-center justify-between gap-2">
+              <span className="text-xs font-medium tracking-wider uppercase">
                 {t('statsNew') || 'Fresh / New'}
               </span>
-              <Sparkles className="size-4 text-blue-500" />
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                <Sparkles className="size-4" />
+              </div>
             </div>
-            <p className="text-foreground mt-1.5 text-2xl font-bold tracking-tight">
+            <p className="text-foreground mt-2 text-2xl font-bold tracking-tight">
               {stats.fresh}
             </p>
-          </div>
+          </button>
 
-          <div
-            onClick={() => {
-              const hotTag = allTags.find((t) =>
-                t.name.toLowerCase().includes('hot')
-              );
-              if (hotTag) toggleTagFilter(hotTag.id);
-            }}
-            className="bg-card border-border/80 cursor-pointer rounded-xl border p-3.5 shadow-xs transition-all hover:border-red-500/50"
-          >
-            <div className="text-muted-foreground flex items-center justify-between">
-              <span className="text-xs font-medium">
-                {t('statsHot') || 'Hot Leads'}
-              </span>
-              <Flame className="size-4 text-red-500" />
-            </div>
-            <p className="text-foreground mt-1.5 text-2xl font-bold tracking-tight">
-              {stats.hot}
-            </p>
-          </div>
+          {(() => {
+            const hotTag = allTags.find((tag) =>
+              tag.name.toLowerCase().includes('hot')
+            );
+            const isHotSelected = hotTag
+              ? selectedTagIds.includes(hotTag.id)
+              : false;
+            return (
+              <button
+                type="button"
+                onClick={() => {
+                  if (hotTag) toggleTagFilter(hotTag.id);
+                }}
+                aria-pressed={isHotSelected}
+                className={`bg-card border-border/80 rounded-xl border p-4 text-left shadow-xs transition-all ${
+                  hotTag ? 'cursor-pointer hover:border-red-500/50' : ''
+                } ${isHotSelected ? 'border-red-500 ring-2 ring-red-500/30' : ''}`}
+              >
+                <div className="text-muted-foreground flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium tracking-wider uppercase">
+                    {t('statsHot') || 'Hot Leads'}
+                  </span>
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-red-500/10 text-red-600 dark:text-red-400">
+                    <Flame className="size-4" />
+                  </div>
+                </div>
+                <p className="text-foreground mt-2 text-2xl font-bold tracking-tight">
+                  {stats.hot}
+                </p>
+              </button>
+            );
+          })()}
 
-          <div className="bg-card border-border/80 rounded-xl border p-3.5 shadow-xs transition-all">
-            <div className="text-muted-foreground flex items-center justify-between">
-              <span className="text-xs font-medium">
+          <div className="bg-card border-border/80 rounded-xl border p-4 shadow-xs transition-all">
+            <div className="text-muted-foreground flex items-center justify-between gap-2">
+              <span className="text-xs font-medium tracking-wider uppercase">
                 {t('statsDeals') || 'Active Pipeline'}
               </span>
-              <TrendingUp className="size-4 text-emerald-500" />
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <TrendingUp className="size-4" />
+              </div>
             </div>
-            <p className="text-foreground mt-1.5 text-2xl font-bold tracking-tight">
+            <p className="text-foreground mt-2 text-2xl font-bold tracking-tight">
               {stats.deals}
             </p>
           </div>
@@ -951,6 +986,8 @@ function ContactsPageInner() {
                 />
                 {search && (
                   <button
+                    type="button"
+                    aria-label={t('clearAll')}
                     onClick={() => {
                       setSearch('');
                       setPage(0);
@@ -1126,7 +1163,7 @@ function ContactsPageInner() {
               )}
 
               {/* Agent Scoped Indicator (for individual sales agents) */}
-              {!isManager && (
+              {accountRole === 'agent' && (
                 <div
                   className="bg-primary/10 border-primary/20 text-primary flex h-9 items-center gap-1.5 rounded-md border px-3 text-xs font-medium shadow-2xs"
                   title={t('filterMyLeads')}
@@ -1235,8 +1272,8 @@ function ContactsPageInner() {
           }}
         />
 
-        {/* Mobile View: Dedicated Real Estate Lead Cards */}
-        <div className="space-y-3 md:hidden">
+        {/* Mobile & Tablet View: Dedicated Real Estate Lead Cards */}
+        <div className="space-y-3 lg:hidden">
           {loading ? (
             <div className="flex flex-col gap-3 py-4">
               {Array.from({ length: 4 }).map((_, i) => (
@@ -1264,7 +1301,16 @@ function ContactsPageInner() {
               <p className="text-muted-foreground text-sm">
                 {hasActiveFilters ? t('noContactsMatch') : t('noContactsYet')}
               </p>
-              {!hasActiveFilters && (
+              {hasActiveFilters ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={clearAllFilters}
+                  className="mt-2"
+                >
+                  {t('clearAll')}
+                </Button>
+              ) : (
                 <GatedButton
                   canAct={canEdit}
                   gateReason={t('gateAddImportContacts')}
@@ -1289,21 +1335,23 @@ function ContactsPageInner() {
                   {/* Top: Avatar, Name, Phone, StatusBadge */}
                   <div className="flex items-start justify-between gap-3">
                     {/* Separate Touch-Optimized Checkbox (Propagation Isolated) */}
-                    <div
-                      className="hover:bg-muted/60 -ml-1 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleSelect(contact.id);
-                      }}
-                      onPointerDown={(e) => e.stopPropagation()}
-                      title={`Select ${contact.name || contact.phone}`}
-                    >
-                      <Checkbox
-                        checked={selected.has(contact.id)}
-                        onCheckedChange={() => toggleSelect(contact.id)}
-                        aria-label={`Select ${contact.name || contact.phone}`}
-                      />
-                    </div>
+                    {canBulkSelect && (
+                      <div
+                        className="hover:bg-muted/60 -ml-1 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleSelect(contact.id);
+                        }}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        title={`Select ${contact.name || contact.phone}`}
+                      >
+                        <Checkbox
+                          checked={selected.has(contact.id)}
+                          onCheckedChange={() => toggleSelect(contact.id)}
+                          aria-label={`Select ${contact.name || contact.phone}`}
+                        />
+                      </div>
+                    )}
 
                     <div
                       className="flex min-w-0 flex-1 cursor-pointer items-center gap-3"
@@ -1347,22 +1395,24 @@ function ContactsPageInner() {
                       {dealStage && <StatusBadge status={dealStage} />}
                       <DropdownMenu>
                         <DropdownMenuTrigger
-                          className="hover:bg-muted text-muted-foreground hover:text-foreground flex size-8 items-center justify-center rounded-lg transition-colors focus:outline-none"
+                          className="hover:bg-muted text-muted-foreground hover:text-foreground flex size-11 items-center justify-center rounded-lg transition-colors focus:outline-none"
                           onClick={(e) => e.stopPropagation()}
-                          aria-label="More options"
+                          aria-label={t('moreActions')}
                         >
                           <MoreVertical className="size-4" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openEditForm(contact);
-                            }}
-                          >
-                            <Pencil className="mr-2 size-4" />
-                            {t('editContactAction') || 'Edit Details'}
-                          </DropdownMenuItem>
+                          {canEdit && (
+                            <DropdownMenuItem
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openEditForm(contact);
+                              }}
+                            >
+                              <Pencil className="mr-2 size-4" />
+                              {t('editContactAction') || 'Edit Details'}
+                            </DropdownMenuItem>
+                          )}
                           <DropdownMenuItem
                             onClick={async (e) => {
                               e.stopPropagation();
@@ -1378,17 +1428,21 @@ function ContactsPageInner() {
                             <Copy className="mr-2 size-4" />
                             {t('copyPhoneAction') || 'Copy Phone'}
                           </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="text-destructive focus:text-destructive"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              confirmDelete(contact);
-                            }}
-                          >
-                            <Trash2 className="mr-2 size-4" />
-                            {t('deleteAction') || 'Delete Lead'}
-                          </DropdownMenuItem>
+                          {canEdit && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                className="text-destructive focus:text-destructive"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  confirmDelete(contact);
+                                }}
+                              >
+                                <Trash2 className="mr-2 size-4" />
+                                {t('deleteAction') || 'Delete Lead'}
+                              </DropdownMenuItem>
+                            </>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
@@ -1460,11 +1514,16 @@ function ContactsPageInner() {
                     )}
                   </div>
 
-                  {/* 4-Column Quick Action Bar */}
-                  <div className="border-border/60 grid grid-cols-4 gap-2 border-t pt-2">
+                  {/* Quick Action Bar */}
+                  <div
+                    className={cn(
+                      'border-border/60 grid gap-2 border-t pt-2',
+                      canEdit ? 'grid-cols-4' : 'grid-cols-3'
+                    )}
+                  >
                     <a
                       href={`tel:${contact.phone}`}
-                      className="bg-muted hover:bg-muted/80 text-foreground flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors"
+                      className="bg-muted hover:bg-muted/80 text-foreground flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:min-h-0"
                       title={t('callAction')}
                     >
                       <Phone className="size-3.5 text-blue-600" />
@@ -1472,25 +1531,27 @@ function ContactsPageInner() {
                     </a>
                     <Link
                       href={`/inbox?contactId=${contact.id}`}
-                      className="flex items-center justify-center gap-1 rounded-lg bg-emerald-500/10 px-2 py-1.5 text-xs font-medium text-emerald-600 transition-colors hover:bg-emerald-500/20 dark:text-emerald-400"
+                      className="flex min-h-11 items-center justify-center gap-1 rounded-lg bg-emerald-500/10 px-2 py-1.5 text-xs font-medium text-emerald-600 transition-colors hover:bg-emerald-500/20 sm:min-h-0 dark:text-emerald-400"
                       title={t('whatsappAction') || 'Chat on WhatsApp'}
                     >
                       <MessageCircle className="size-3.5" />
                       <span>Chat</span>
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() => handleScheduleVisit(contact.id)}
-                      className="bg-primary/10 hover:bg-primary/20 text-primary flex cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors"
-                      title={t('scheduleVisitAction') || 'Schedule visit'}
-                    >
-                      <Calendar className="size-3.5" />
-                      <span>Visit</span>
-                    </button>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={() => handleScheduleVisit(contact.id)}
+                        className="bg-primary/10 hover:bg-primary/20 text-primary flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:min-h-0 dark:text-blue-400"
+                        title={t('scheduleVisitAction') || 'Schedule visit'}
+                      >
+                        <Calendar className="size-3.5" />
+                        <span>Visit</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => openDetail(contact.id)}
-                      className="bg-muted hover:bg-muted/80 text-foreground flex cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors"
+                      className="bg-muted hover:bg-muted/80 text-foreground flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:min-h-0"
                       title={t('viewDetailsAction') || 'View details'}
                     >
                       <Eye className="text-muted-foreground size-3.5" />
@@ -1504,21 +1565,23 @@ function ContactsPageInner() {
         </div>
 
         {/* Desktop Table View */}
-        <div className="border-border bg-card hidden overflow-x-auto rounded-xl border shadow-xs md:block">
+        <div className="border-border bg-card hidden overflow-x-auto rounded-xl border shadow-xs lg:block">
           <Table>
             <TableHeader>
               <TableRow className="border-border hover:bg-transparent">
-                <TableHead className="w-12 px-3 text-center">
-                  <div className="flex items-center justify-center">
-                    <Checkbox
-                      checked={allOnPageSelected}
-                      indeterminate={!allOnPageSelected && someOnPageSelected}
-                      onCheckedChange={toggleSelectAll}
-                      disabled={contacts.length === 0}
-                      aria-label={t('selectAllOnPage')}
-                    />
-                  </div>
-                </TableHead>
+                {canBulkSelect && (
+                  <TableHead className="w-12 px-3 text-center">
+                    <div className="flex items-center justify-center">
+                      <Checkbox
+                        checked={allOnPageSelected}
+                        indeterminate={!allOnPageSelected && someOnPageSelected}
+                        onCheckedChange={toggleSelectAll}
+                        disabled={contacts.length === 0}
+                        aria-label={t('selectAllOnPage')}
+                      />
+                    </div>
+                  </TableHead>
+                )}
                 <TableHead className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
                   LEAD
                 </TableHead>
@@ -1549,9 +1612,11 @@ function ContactsPageInner() {
               {loading ? (
                 Array.from({ length: 8 }).map((_, i) => (
                   <TableRow key={i} className="border-border">
-                    <TableCell className="w-12 px-3 text-center">
-                      <Skeleton className="mx-auto size-4 rounded-[4px]" />
-                    </TableCell>
+                    {canBulkSelect && (
+                      <TableCell className="w-12 px-3 text-center">
+                        <Skeleton className="mx-auto size-4 rounded-[4px]" />
+                      </TableCell>
+                    )}
                     <TableCell>
                       <div className="flex items-center gap-2.5">
                         <Skeleton className="size-9 rounded-full" />
@@ -1586,7 +1651,10 @@ function ContactsPageInner() {
                 ))
               ) : filteredContacts.length === 0 ? (
                 <TableRow className="border-border">
-                  <TableCell colSpan={9} className="py-10 text-center">
+                  <TableCell
+                    colSpan={canBulkSelect ? 9 : 8}
+                    className="py-10 text-center"
+                  >
                     <div className="flex flex-col items-center gap-2">
                       <EmptyIllustration
                         variant="contacts-empty"
@@ -1597,7 +1665,16 @@ function ContactsPageInner() {
                           ? t('noContactsMatch')
                           : t('noContactsYet')}
                       </p>
-                      {!hasActiveFilters && (
+                      {hasActiveFilters ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={clearAllFilters}
+                          className="mt-2"
+                        >
+                          {t('clearAll')}
+                        </Button>
+                      ) : (
                         <GatedButton
                           canAct={canEdit}
                           gateReason={t('gateAddImportContacts')}
@@ -1622,22 +1699,24 @@ function ContactsPageInner() {
                       className="border-border hover:bg-muted/40 cursor-pointer transition-colors"
                       onClick={() => openDetail(contact.id)}
                     >
-                      <TableCell
-                        className="w-12 px-3 text-center"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <div
-                          className="flex items-center justify-center p-1"
+                      {canBulkSelect && (
+                        <TableCell
+                          className="w-12 px-3 text-center"
                           onClick={(e) => e.stopPropagation()}
-                          onPointerDown={(e) => e.stopPropagation()}
                         >
-                          <Checkbox
-                            checked={selected.has(contact.id)}
-                            onCheckedChange={() => toggleSelect(contact.id)}
-                            aria-label={`Select ${contact.name || contact.phone}`}
-                          />
-                        </div>
-                      </TableCell>
+                          <div
+                            className="flex items-center justify-center p-1"
+                            onClick={(e) => e.stopPropagation()}
+                            onPointerDown={(e) => e.stopPropagation()}
+                          >
+                            <Checkbox
+                              checked={selected.has(contact.id)}
+                              onCheckedChange={() => toggleSelect(contact.id)}
+                              aria-label={`Select ${contact.name || contact.phone}`}
+                            />
+                          </div>
+                        </TableCell>
+                      )}
 
                       {/* LEAD Cell */}
                       <TableCell>
@@ -1798,19 +1877,22 @@ function ContactsPageInner() {
                           </a>
 
                           {/* Quick Schedule Site Visit */}
-                          <button
-                            type="button"
-                            className="hover:bg-muted text-muted-foreground hover:text-primary cursor-pointer rounded-lg p-1.5 transition-colors"
-                            title={
-                              t('scheduleVisitAction') || 'Schedule Site Visit'
-                            }
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleScheduleVisit(contact.id);
-                            }}
-                          >
-                            <Calendar className="size-4" />
-                          </button>
+                          {canEdit && (
+                            <button
+                              type="button"
+                              className="hover:bg-muted text-muted-foreground hover:text-primary cursor-pointer rounded-lg p-1.5 transition-colors"
+                              title={
+                                t('scheduleVisitAction') ||
+                                'Schedule Site Visit'
+                              }
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleScheduleVisit(contact.id);
+                              }}
+                            >
+                              <Calendar className="size-4" />
+                            </button>
+                          )}
 
                           {/* Quick View Details */}
                           <button
@@ -1828,21 +1910,24 @@ function ContactsPageInner() {
                           {/* Management & Destructive Options Menu */}
                           <DropdownMenu>
                             <DropdownMenuTrigger
+                              aria-label={t('moreActions')}
                               className="hover:bg-muted text-muted-foreground hover:text-foreground rounded-lg p-1.5 transition-colors focus:outline-none"
                               onClick={(e) => e.stopPropagation()}
                             >
                               <MoreHorizontal className="size-4" />
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              <DropdownMenuItem
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  openEditForm(contact);
-                                }}
-                              >
-                                <Pencil className="mr-2 size-4" />
-                                {t('editContactAction') || 'Edit Details'}
-                              </DropdownMenuItem>
+                              {canEdit && (
+                                <DropdownMenuItem
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openEditForm(contact);
+                                  }}
+                                >
+                                  <Pencil className="mr-2 size-4" />
+                                  {t('editContactAction') || 'Edit Details'}
+                                </DropdownMenuItem>
+                              )}
                               <DropdownMenuItem
                                 onClick={async (e) => {
                                   e.stopPropagation();
@@ -1858,17 +1943,21 @@ function ContactsPageInner() {
                                 <Copy className="mr-2 size-4" />
                                 {t('copyPhoneAction') || 'Copy Phone'}
                               </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                className="text-destructive focus:text-destructive"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  confirmDelete(contact);
-                                }}
-                              >
-                                <Trash2 className="mr-2 size-4" />
-                                {t('deleteAction') || 'Delete Lead'}
-                              </DropdownMenuItem>
+                              {canEdit && (
+                                <>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem
+                                    className="text-destructive focus:text-destructive"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      confirmDelete(contact);
+                                    }}
+                                  >
+                                    <Trash2 className="mr-2 size-4" />
+                                    {t('deleteAction') || 'Delete Lead'}
+                                  </DropdownMenuItem>
+                                </>
+                              )}
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </div>
@@ -1897,6 +1986,7 @@ function ContactsPageInner() {
                 size="icon-sm"
                 disabled={!hasPrev}
                 onClick={() => setPage((p) => p - 1)}
+                aria-label={t('previousPage')}
                 className="border-border text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
               >
                 <ChevronLeft className="size-4" />
@@ -1909,6 +1999,7 @@ function ContactsPageInner() {
                 size="icon-sm"
                 disabled={!hasNext}
                 onClick={() => setPage((p) => p + 1)}
+                aria-label={t('nextPage')}
                 className="border-border text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
               >
                 <ChevronRight className="size-4" />

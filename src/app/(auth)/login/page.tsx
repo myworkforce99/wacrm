@@ -150,11 +150,13 @@ function LoginPageInner() {
             )}
           </div>
           <CardTitle className="text-foreground text-xl">
-            {inviteToken
-              ? t('titleAccept')
-              : isSuperAdminLogin
-                ? t('titleSuperAdmin')
-                : t('titleWelcome')}
+            <h1>
+              {inviteToken
+                ? t('titleAccept')
+                : isSuperAdminLogin
+                  ? t('titleSuperAdmin')
+                  : t('titleWelcome')}
+            </h1>
           </CardTitle>
           <CardDescription className="text-muted-foreground">
             {inviteToken

@@ -5,7 +5,6 @@ import localFont from 'next/font/local';
 import './globals.css';
 import { ThemeProvider } from '@/hooks/use-theme';
 import { VisualSetProvider } from '@/hooks/use-visual-set';
-import { VisualSetFloatingToggle } from '@/components/visuals/visual-set-toggle';
 import { ThemedToaster } from '@/components/themed-toaster';
 import { PwaRegistry } from '@/components/pwa-registry';
 import { BrandProvider } from '@/hooks/use-brand';
@@ -121,9 +120,6 @@ export default async function RootLayout({
               <VisualSetProvider>
                 <PwaRegistry />
                 {children}
-                {process.env.NODE_ENV === 'development' && (
-                  <VisualSetFloatingToggle />
-                )}
                 <ThemedToaster />
               </VisualSetProvider>
             </ThemeProvider>

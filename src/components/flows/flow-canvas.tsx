@@ -67,6 +67,7 @@ import '@xyflow/react/dist/style.css';
 import { Plus, Trash2 } from 'lucide-react';
 
 import { useTranslations } from 'next-intl';
+import { useCan } from '@/hooks/use-can';
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -278,6 +279,7 @@ export function FlowCanvas() {
 
 function FlowCanvasInner() {
   const t = useTranslations('Flows.builder');
+  const canEdit = useCan('edit-settings');
   const {
     state,
     setState,
@@ -400,9 +402,10 @@ function FlowCanvasInner() {
   // the drag) keeps state updates cheap on long drags.
   const handleNodeDragStop = useCallback<OnNodeDrag<RfNode<NodeData>>>(
     (_event, node) => {
+      if (!canEdit) return;
       updateNodePosition(node.id, node.position.x, node.position.y);
     },
-    [updateNodePosition]
+    [canEdit, updateNodePosition]
   );
 
   // Pan to the flashed node when the validator panel requests one.
@@ -435,6 +438,7 @@ function FlowCanvasInner() {
   // the next render — no need to maintain a separate edge list.
   const handleConnect = useCallback(
     (connection: Connection) => {
+      if (!canEdit) return;
       if (
         !connection.source ||
         !connection.target ||
@@ -457,7 +461,7 @@ function FlowCanvasInner() {
       );
       if (patch) updateNodeConfig(connection.source, patch);
     },
-    [builderNodes, updateNodeConfig]
+    [canEdit, builderNodes, updateNodeConfig]
   );
 
   // Keyboard delete (Backspace / Delete) + drag-to-trash. React-Flow
@@ -468,12 +472,13 @@ function FlowCanvasInner() {
   // node currently being edited.
   const handleNodesDelete = useCallback(
     (deleted: RfNode<NodeData>[]) => {
+      if (!canEdit) return;
       for (const n of deleted) {
         removeNode(n.id);
         if (selectedNodeKey === n.id) setSelectedNodeKey(null);
       }
     },
-    [removeNode, selectedNodeKey]
+    [canEdit, removeNode, selectedNodeKey]
   );
 
   // Edge delete: clear the source node's slot rather than removing
@@ -481,6 +486,7 @@ function FlowCanvasInner() {
   // "delete" one is to null out its underlying next_node_key.
   const handleEdgesDelete = useCallback(
     (deleted: RfEdge[]) => {
+      if (!canEdit) return;
       for (const e of deleted) {
         if (!e.sourceHandle) continue;
         const sourceNode = builderNodes.find((n) => n.node_key === e.source);
@@ -489,7 +495,7 @@ function FlowCanvasInner() {
         if (patch) updateNodeConfig(e.source, patch);
       }
     },
-    [builderNodes, updateNodeConfig]
+    [canEdit, builderNodes, updateNodeConfig]
   );
 
   // Wrapped mutators that target the currently-selected node — pass to
@@ -497,27 +503,28 @@ function FlowCanvasInner() {
   // flips `dirty` and feeds the validator).
   const onSelectedUpdateConfig = useCallback(
     (patch: Record<string, unknown>) => {
+      if (!canEdit) return;
       if (selectedNodeKey) updateNodeConfig(selectedNodeKey, patch);
     },
-    [selectedNodeKey, updateNodeConfig]
+    [canEdit, selectedNodeKey, updateNodeConfig]
   );
 
   const handleDeleteSelected = useCallback(() => {
-    if (!selectedNodeKey) return;
+    if (!canEdit || !selectedNodeKey) return;
     removeNode(selectedNodeKey);
     setSelectedNodeKey(null);
-  }, [selectedNodeKey, removeNode]);
+  }, [canEdit, selectedNodeKey, removeNode]);
 
   const handleSetEntry = useCallback(() => {
-    if (!selectedNodeKey) return;
+    if (!canEdit || !selectedNodeKey) return;
     setState((s) => ({ ...s, entry_node_id: selectedNodeKey }));
-  }, [selectedNodeKey, setState]);
+  }, [canEdit, selectedNodeKey, setState]);
 
   if (rfNodes.length === 0) {
     return (
       <div className="text-muted-foreground flex h-full flex-col items-center justify-center gap-3 text-sm">
         <p>{t('noNodesYet')}</p>
-        <CanvasAddNodeButton t={t} />
+        {canEdit && <CanvasAddNodeButton t={t} />}
       </div>
     );
   }
@@ -540,9 +547,10 @@ function FlowCanvasInner() {
           onEdgesDelete={handleEdgesDelete}
           // Default is "Backspace" only — accept both so Mac users
           // hitting Delete (Fn+Backspace) get the same behavior.
-          deleteKeyCode={['Backspace', 'Delete']}
-          nodesConnectable={true}
-          edgesFocusable={true}
+          deleteKeyCode={canEdit ? ['Backspace', 'Delete'] : null}
+          nodesDraggable={canEdit}
+          nodesConnectable={canEdit}
+          edgesFocusable={canEdit}
           elementsSelectable={true}
           // Lower default min/max zoom than the lib's defaults; the
           // tiles already truncate their summary at a reasonable
@@ -572,9 +580,11 @@ function FlowCanvasInner() {
             maskColor="color-mix(in oklch, var(--background) 70%, transparent)"
             className="!border-border !bg-card !rounded-xl !border !shadow-[0_6px_20px_-8px_rgba(0,0,0,0.5)]"
           />
-          <Panel position="top-left" className="!top-4 !left-4">
-            <CanvasAddNodeButton t={t} />
-          </Panel>
+          {canEdit && (
+            <Panel position="top-left" className="!top-4 !left-4">
+              <CanvasAddNodeButton t={t} />
+            </Panel>
+          )}
         </ReactFlow>
       </div>
 
@@ -582,6 +592,7 @@ function FlowCanvasInner() {
         node={selectedNode}
         isEntry={selectedNode?.node_key === entryNodeId}
         allNodes={builderNodes}
+        canEdit={canEdit}
         onClose={() => setSelectedNodeKey(null)}
         onUpdateConfig={onSelectedUpdateConfig}
         onDelete={handleDeleteSelected}
@@ -602,6 +613,7 @@ function NodeEditSheet({
   node,
   isEntry,
   allNodes,
+  canEdit,
   onClose,
   onUpdateConfig,
   onDelete,
@@ -611,6 +623,7 @@ function NodeEditSheet({
   node: BuilderNode | null;
   isEntry: boolean;
   allNodes: BuilderNode[];
+  canEdit: boolean;
   onClose: () => void;
   onUpdateConfig: (patch: Record<string, unknown>) => void;
   onDelete: () => void;
@@ -655,32 +668,36 @@ function NodeEditSheet({
         </SheetHeader>
 
         <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
-          <NodeConfigForm
-            node={node}
-            allNodes={allNodes}
-            showAdvanced={false}
-            onUpdateConfig={onUpdateConfig}
-          />
+          <fieldset disabled={!canEdit} className="space-y-3">
+            <NodeConfigForm
+              node={node}
+              allNodes={allNodes}
+              showAdvanced={false}
+              onUpdateConfig={onUpdateConfig}
+            />
+          </fieldset>
         </div>
 
-        <SheetFooter className="border-border border-t px-5 py-3 sm:flex-row sm:justify-between">
-          {!isEntry ? (
-            <Button variant="ghost" size="sm" onClick={onSetEntry}>
-              {t('setAsEntry')}
+        {canEdit && (
+          <SheetFooter className="border-border border-t px-5 py-3 sm:flex-row sm:justify-between">
+            {!isEntry ? (
+              <Button variant="ghost" size="sm" onClick={onSetEntry}>
+                {t('setAsEntry')}
+              </Button>
+            ) : (
+              <span />
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onDelete}
+              className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {t('deleteNode')}
             </Button>
-          ) : (
-            <span />
-          )}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onDelete}
-            className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            {t('deleteNode')}
-          </Button>
-        </SheetFooter>
+          </SheetFooter>
+        )}
       </SheetContent>
     </Sheet>
   );

@@ -12,6 +12,8 @@ import {
   canManageSocialPosts,
   canPublishSocialPost,
   canConnectSocialAccount,
+  canManageBilling,
+  canAccessGrowthTools,
 } from '@/lib/auth/roles';
 
 /**
@@ -30,7 +32,9 @@ export type CanAction =
   | 'create-broadcast'
   | 'manage-social-posts'
   | 'publish-social-post'
-  | 'connect-social-account';
+  | 'connect-social-account'
+  | 'manage-billing'
+  | 'access-growth-tools';
 
 /**
  * Inline alternative to `<RequireRole>` for places that need a
@@ -70,6 +74,10 @@ export function useCan(action: CanAction): boolean {
       return canPublishSocialPost(accountRole);
     case 'connect-social-account':
       return canConnectSocialAccount(accountRole);
+    case 'manage-billing':
+      return canManageBilling(accountRole);
+    case 'access-growth-tools':
+      return canAccessGrowthTools(accountRole);
     default: {
       // Exhaustiveness check — adding a new `CanAction` without a
       // case here fails the typecheck because TS narrows `action`

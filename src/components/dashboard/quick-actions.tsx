@@ -29,6 +29,7 @@ interface Action {
   tint: string;
   bgTint: string;
   adminOnly?: boolean;
+  growthTool?: boolean;
 }
 
 const ACTIONS: Action[] = [
@@ -67,6 +68,7 @@ const ACTIONS: Action[] = [
     icon: Zap,
     tint: 'text-teal-600 dark:text-teal-400',
     bgTint: 'bg-teal-500/10',
+    growthTool: true,
   },
 ];
 
@@ -75,31 +77,35 @@ export function QuickActions() {
   const [costSheetOpen, setCostSheetOpen] = useState(false);
   const { account } = useAuth();
   const isViewOnly = useCan('view-only');
+  const canEditSettings = useCan('edit-settings');
   const canCreateBroadcast = useCan('create-broadcast');
+  const canAccessGrowthTools = useCan('access-growth-tools');
   const hasCostSheet = !!account?.cost_sheet_template_id;
 
   if (isViewOnly) return null;
 
   const visibleActions = ACTIONS.filter(
-    (a) => !a.adminOnly || canCreateBroadcast
+    (a) =>
+      (!a.adminOnly || canCreateBroadcast) &&
+      (!a.growthTool || canAccessGrowthTools)
   );
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5 lg:grid-cols-6">
       {visibleActions.map((a) => {
         const Icon = a.icon;
         return (
           <Link
             key={a.href}
             href={a.href}
-            className="group border-border bg-card hover:border-primary/40 hover:bg-muted/50 flex items-center gap-2 rounded-xl border p-2.5 transition-all hover:shadow-sm sm:gap-3 sm:px-4 sm:py-3"
+            className="group border-border bg-card hover:border-primary/40 hover:bg-muted/50 flex min-h-11 items-center gap-2.5 rounded-xl border p-2.5 transition-all hover:shadow-sm sm:px-3 sm:py-2.5"
           >
             <div
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-transform group-hover:scale-105 sm:h-9 sm:w-9 ${a.bgTint} ${a.tint}`}
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-transform group-hover:scale-105 ${a.bgTint} ${a.tint}`}
             >
               <Icon className="h-4 w-4" />
             </div>
-            <span className="text-foreground min-w-0 text-xs leading-tight font-medium sm:truncate sm:text-sm">
+            <span className="text-foreground min-w-0 text-xs leading-tight font-medium">
               {t(
                 a.labelKey as
                   | 'newContact'
@@ -121,21 +127,34 @@ export function QuickActions() {
               if (hasCostSheet) setCostSheetOpen(true);
             }}
             disabled={!hasCostSheet}
-            className={`group border-border flex w-full items-center gap-2 rounded-xl border p-2.5 text-left transition-all sm:gap-3 sm:px-4 sm:py-3 ${
+            className={`group border-border flex min-h-11 w-full items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all sm:px-3 sm:py-2.5 ${
               hasCostSheet
                 ? 'bg-card hover:border-primary/40 hover:bg-muted/50 cursor-pointer hover:shadow-sm'
-                : 'bg-muted/20 cursor-not-allowed opacity-50'
+                : 'bg-muted/20 cursor-not-allowed opacity-75'
             }`}
           >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-500/10 text-teal-600 transition-transform group-hover:scale-105 sm:h-9 sm:w-9 dark:text-teal-400">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-500/10 text-teal-600 transition-transform group-hover:scale-105 dark:text-teal-400">
               <FileSpreadsheet className="h-4 w-4" />
             </div>
-            <span className="text-foreground min-w-0 text-xs leading-tight font-medium sm:truncate sm:text-sm">
-              {t('sendCostSheet')}
-            </span>
+            <div className="min-w-0">
+              <span className="text-foreground block text-xs leading-tight font-medium">
+                {t('sendCostSheet')}
+              </span>
+              {!hasCostSheet && (
+                <span className="text-muted-foreground mt-0.5 block text-[11px] leading-tight">
+                  {canEditSettings
+                    ? t('costSheetNotConfigured')
+                    : t('costSheetAskAdmin')}
+                </span>
+              )}
+            </div>
           </TooltipTrigger>
           {!hasCostSheet && (
-            <TooltipContent>{t('costSheetTooltipDisabled')}</TooltipContent>
+            <TooltipContent>
+              {canEditSettings
+                ? t('costSheetTooltipDisabled')
+                : t('costSheetAskAdmin')}
+            </TooltipContent>
           )}
         </Tooltip>
       </TooltipProvider>

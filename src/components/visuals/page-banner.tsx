@@ -23,14 +23,14 @@ interface PageBannerIllustrationProps {
 }
 
 const VIEWBOX_BY_VARIANT: Record<PageBannerVariant, string> = {
-  'dashboard-welcome': '0 0 1200 240',
+  'dashboard-welcome': '720 20 470 218',
   'universal-email': '0 0 180 84',
   'landing-hero': '0 0 960 320',
-  'agents-hub': '0 0 1200 200',
-  'broadcasts-hub': '0 0 1200 200',
-  'automations-hub': '0 0 1200 200',
-  'flows-hub': '0 0 1200 200',
-  'social-hub': '0 0 1200 200',
+  'agents-hub': '828 14 334 172',
+  'broadcasts-hub': '820 14 330 172',
+  'automations-hub': '822 14 322 172',
+  'flows-hub': '798 14 332 172',
+  'social-hub': '830 14 310 172',
 };
 
 const EXTERNAL_KEY_BY_VARIANT: Partial<Record<PageBannerVariant, string>> = {
@@ -686,7 +686,7 @@ export function PageBannerIllustration({
 interface PageBannerProps {
   illustration?: React.ReactNode;
   variant?: PageBannerVariant;
-  title: React.ReactNode;
+  title?: React.ReactNode;
   description?: React.ReactNode;
   badge?: React.ReactNode;
   action?: React.ReactNode;
@@ -696,8 +696,9 @@ interface PageBannerProps {
 }
 
 /**
- * Responsive page/section banner hosting an optional right-aligned vector
- * backdrop hidden below `md` (768px) so header copy stays unobstructed on mobile.
+ * Responsive page/section banner hosting an optional vector illustration
+ * centered between the left title/description block and right action controls
+ * on `lg+` (1024px+), hidden on smaller screens so copy never cramps.
  */
 export function PageBanner({
   illustration,
@@ -715,7 +716,10 @@ export function PageBanner({
     (variant ? (
       <PageBannerIllustration
         variant={variant}
-        className={cn('h-full w-full', illustrationClassName)}
+        className={cn(
+          'h-20 w-auto max-w-full xl:h-24 [&>svg]:h-full [&>svg]:w-auto',
+          illustrationClassName
+        )}
       />
     ) : null);
 
@@ -726,27 +730,36 @@ export function PageBanner({
         className
       )}
     >
-      {art ? (
+      <div className="relative z-10 flex flex-col justify-between gap-3 sm:flex-row sm:items-center lg:gap-6">
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 hidden w-full items-center justify-end opacity-90 md:flex"
+          className={cn('min-w-0', art ? 'lg:max-w-md xl:max-w-lg' : 'flex-1')}
         >
-          {art}
-        </div>
-      ) : null}
-      <div className="relative z-10 flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-        <div className="max-w-2xl min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            {title}
-            {badge}
-          </div>
+          {(title || badge) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {title}
+              {badge}
+            </div>
+          )}
           {description ? (
-            <div className="text-muted-foreground mt-1 text-sm">
+            <div
+              className={cn(
+                'text-muted-foreground text-sm',
+                title || badge ? 'mt-1' : ''
+              )}
+            >
               {description}
             </div>
           ) : null}
           {children}
         </div>
+        {art ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none hidden min-w-0 flex-1 items-center justify-center px-2 opacity-90 select-none lg:flex"
+          >
+            {art}
+          </div>
+        ) : null}
         {action ? <div className="shrink-0">{action}</div> : null}
       </div>
     </div>

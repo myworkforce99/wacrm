@@ -4,6 +4,28 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 
+function getEffectiveScrollTop(el: HTMLElement | null): number {
+  if (typeof window !== 'undefined' && window.scrollY > 0) {
+    return window.scrollY;
+  }
+  let node: HTMLElement | null = el;
+  while (node) {
+    const style =
+      typeof window !== 'undefined' ? window.getComputedStyle(node) : null;
+    const isScrollable =
+      node.scrollHeight > node.clientHeight &&
+      (style?.overflowY === 'auto' || style?.overflowY === 'scroll');
+    if (isScrollable && node.scrollTop > 0) {
+      return node.scrollTop;
+    }
+    if (node.scrollTop > 0) {
+      return node.scrollTop;
+    }
+    node = node.parentElement;
+  }
+  return 0;
+}
+
 export function PullToRefresh({
   children,
   onRefresh,
@@ -18,28 +40,39 @@ export function PullToRefresh({
 
   useEffect(() => {
     let startY = 0;
+    let startX = 0;
     const el = containerRef.current;
     if (!el) return;
 
     const onTouchStart = (e: TouchEvent) => {
-      // Only enable pull-to-refresh if we are at the very top of the page
-      if (window.scrollY === 0) {
+      if (e.touches.length !== 1) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [role="dialog"]')) {
+        startY = 0;
+        return;
+      }
+      // Check actual scrollable ancestor (<main>) as well as window.scrollY
+      if (getEffectiveScrollTop(el) <= 0) {
         startY = e.touches[0].clientY;
+        startX = e.touches[0].clientX;
+      } else {
+        startY = 0;
       }
     };
 
     const onTouchMove = (e: TouchEvent) => {
       if (startY === 0) return;
-      const y = e.touches[0].clientY;
-      const dy = y - startY;
+      const dy = e.touches[0].clientY - startY;
+      const dx = Math.abs(e.touches[0].clientX - startX);
 
-      // Pulling down while at the top
-      if (dy > 0 && window.scrollY === 0) {
-        // Prevent default browser scrolling
+      // Pulling down while at scroll top (ignore horizontal swipes & micro-taps)
+      if (dy > 8 && dy > dx && getEffectiveScrollTop(el) <= 0) {
         if (e.cancelable) e.preventDefault();
 
         setPullProgress(Math.min(dy / 2.5, 60));
         setIsPulling(true);
+      } else if (dy < 0 || getEffectiveScrollTop(el) > 0) {
+        startY = 0;
       }
     };
 

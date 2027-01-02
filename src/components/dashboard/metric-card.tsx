@@ -8,10 +8,12 @@ interface MetricCardProps {
   title: string;
   /** Pre-formatted value for display (e.g. "42" or "$1,250"). */
   value: string;
-  icon: ComponentType<{ className?: string }>;
+  icon?: ComponentType<{ className?: string }>;
   iconClassName?: string;
   iconBgClassName?: string;
   href?: string;
+  onClick?: () => void;
+  isActive?: boolean;
   /**
    * Delta-mode secondary row: arrow + delta text. Omit when the metric
    * doesn't have a sensible comparison (e.g. total pipeline value).
@@ -39,25 +41,36 @@ export function MetricCard({
   iconClassName,
   iconBgClassName,
   href,
+  onClick,
+  isActive,
   delta,
   subtitle,
   subtitleClassName,
   backdropMotif,
   spotIllustration,
 }: MetricCardProps) {
+  const interactive = Boolean(href || onClick);
   const content = (
     <div
       className={cn(
-        'border-border bg-card relative overflow-hidden rounded-xl border p-4 shadow-sm transition-all motion-reduce:transition-none sm:p-5',
-        href && 'hover:border-primary/40 cursor-pointer hover:shadow-md'
+        'border-border/80 bg-card relative overflow-hidden rounded-xl border p-4 shadow-xs transition-all motion-reduce:transition-none',
+        interactive && 'hover:border-primary/40 cursor-pointer hover:shadow-md',
+        isActive && 'border-primary ring-primary/30 ring-2'
       )}
     >
       {backdropMotif ? <CardBackdrop motif={backdropMotif} /> : null}
-      <div className="relative z-10 flex items-start justify-between gap-2">
-        <p className="text-muted-foreground truncate text-xs font-medium sm:text-sm">
+      <div
+        className={cn(
+          'relative z-10 flex items-center justify-between gap-2',
+          backdropMotif && 'md:pr-20'
+        )}
+      >
+        <p className="text-muted-foreground truncate text-xs font-medium tracking-wide uppercase">
           {title}
         </p>
-        {spotIllustration ?? (
+        {spotIllustration ? (
+          spotIllustration
+        ) : !backdropMotif && Icon ? (
           <div
             className={cn(
               'bg-muted text-muted-foreground flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
@@ -66,25 +79,30 @@ export function MetricCard({
           >
             <Icon className={cn('h-4 w-4', iconClassName)} />
           </div>
-        )}
+        ) : null}
       </div>
-      <p className="text-foreground relative z-10 mt-2 text-2xl leading-none font-bold tracking-tight tabular-nums sm:mt-3 sm:text-3xl">
-        {value}
-      </p>
-      {delta ? (
-        <div className="relative z-10">
-          <DeltaRow sign={delta.sign} label={delta.label} />
-        </div>
-      ) : subtitle ? (
-        <p
-          className={cn(
-            'relative z-10 mt-2 truncate text-xs sm:text-sm',
-            subtitleClassName || 'text-muted-foreground'
-          )}
-        >
-          {subtitle}
+      <div
+        className={cn(
+          'relative z-10 mt-2.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1',
+          backdropMotif && 'md:pr-22'
+        )}
+      >
+        <p className="text-foreground shrink-0 text-2xl leading-none font-bold tracking-tight whitespace-nowrap tabular-nums">
+          {value}
         </p>
-      ) : null}
+        {delta ? (
+          <DeltaRow sign={delta.sign} label={delta.label} />
+        ) : subtitle ? (
+          <p
+            className={cn(
+              'min-w-0 truncate text-xs',
+              subtitleClassName || 'text-muted-foreground'
+            )}
+          >
+            {subtitle}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 
@@ -93,6 +111,19 @@ export function MetricCard({
       <Link href={href} className="block">
         {content}
       </Link>
+    );
+  }
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-pressed={isActive}
+        className="block w-full text-left"
+      >
+        {content}
+      </button>
     );
   }
 
@@ -108,9 +139,9 @@ function DeltaRow({ sign, label }: { sign: number; label: string }) {
         : 'text-muted-foreground';
   const Arrow = sign > 0 ? ArrowUp : sign < 0 ? ArrowDown : Minus;
   return (
-    <div className={cn('mt-2 flex items-center gap-1 text-sm', tone)}>
-      <Arrow className="h-4 w-4" aria-hidden />
-      <span className="tabular-nums">{label}</span>
+    <div className={cn('flex min-w-0 items-center gap-1 text-xs', tone)}>
+      <Arrow className="h-3.5 w-3.5 shrink-0" aria-hidden />
+      <span className="truncate tabular-nums">{label}</span>
     </div>
   );
 }

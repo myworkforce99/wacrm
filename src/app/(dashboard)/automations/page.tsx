@@ -21,6 +21,7 @@ import {
   Users,
   PhoneCall,
   Loader2,
+  Eye,
 } from 'lucide-react';
 
 import { createClient } from '@/lib/supabase/client';
@@ -72,7 +73,7 @@ const TEMPLATE_ICON: Record<TemplateSlug, typeof Zap> = {
 
 export default function AutomationsPage() {
   const router = useRouter();
-  const canCreate = useCan('send-messages');
+  const canCreate = useCan('edit-settings');
   const t = useTranslations('Automations.list');
   const [automations, setAutomations] = useState<Automation[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -221,20 +222,19 @@ export default function AutomationsPage() {
       <div className="space-y-6">
         <PageBanner
           variant="automations-hub"
-          title={
-            <h1 className="text-foreground text-2xl font-bold">{t('title')}</h1>
-          }
           description={t('subtitle')}
           action={
-            <GatedButton
-              canAct={canCreate}
-              gateReason={t('gateCreate')}
-              onClick={() => router.push('/automations/new')}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1.5"
-            >
-              <Plus className="h-4 w-4" />
-              <span>{t('create')}</span>
-            </GatedButton>
+            automations.length > 0 ? (
+              <GatedButton
+                canAct={canCreate}
+                gateReason={t('gateCreate')}
+                onClick={() => router.push('/automations/new')}
+                className="bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1.5"
+              >
+                <Plus className="h-4 w-4" />
+                <span>{t('create')}</span>
+              </GatedButton>
+            ) : undefined
           }
         />
 
@@ -319,6 +319,7 @@ export default function AutomationsPage() {
               <AutomationCard
                 key={a.id}
                 automation={a}
+                canManage={canCreate}
                 onToggle={(next) => toggleActive(a, next)}
                 onEdit={() => router.push(`/automations/${a.id}/edit`)}
                 onDuplicate={() => duplicate(a)}
@@ -371,6 +372,7 @@ export default function AutomationsPage() {
 
 function AutomationCard({
   automation,
+  canManage,
   onToggle,
   onEdit,
   onDuplicate,
@@ -379,6 +381,7 @@ function AutomationCard({
   t,
 }: {
   automation: Automation;
+  canManage: boolean;
   onToggle: (next: boolean) => void;
   onEdit: () => void;
   onDuplicate: () => void;
@@ -452,6 +455,7 @@ function AutomationCard({
         <div className="flex items-center gap-3">
           <Switch
             checked={automation.is_active}
+            disabled={!canManage}
             onCheckedChange={(v) => onToggle(!!v)}
             aria-label={automation.is_active ? t('deactivate') : t('activate')}
           />
@@ -459,28 +463,38 @@ function AutomationCard({
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label={t('openMenu')}
-              className="text-muted-foreground hover:bg-muted hover:text-foreground data-[popup-open]:bg-muted inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors"
+              className="text-muted-foreground hover:bg-muted hover:text-foreground data-[popup-open]:bg-muted inline-flex size-11 items-center justify-center rounded-md transition-colors lg:size-8"
             >
               <MoreVertical className="h-4 w-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={onEdit}>
-                <Pencil className="h-4 w-4" />
-                {t('edit')}
+                {canManage ? (
+                  <Pencil className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+                {canManage ? t('edit') : t('view')}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={onDuplicate}>
-                <Copy className="h-4 w-4" />
-                {t('duplicate')}
-              </DropdownMenuItem>
+              {canManage && (
+                <DropdownMenuItem onClick={onDuplicate}>
+                  <Copy className="h-4 w-4" />
+                  {t('duplicate')}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={onLogs}>
                 <FileText className="h-4 w-4" />
                 {t('viewLogs')}
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onClick={onDelete}>
-                <Trash2 className="h-4 w-4" />
-                {t('delete')}
-              </DropdownMenuItem>
+              {canManage && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onClick={onDelete}>
+                    <Trash2 className="h-4 w-4" />
+                    {t('delete')}
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

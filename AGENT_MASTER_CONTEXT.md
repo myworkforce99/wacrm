@@ -105,11 +105,11 @@ Do NOT guess dependencies or framework versions. The repository relies on specif
 | **Icons**       | `lucide-react`                                      | Exclusive icon library. Small WhatsApp icons use clean inline SVG or `MessageCircle`.                                                                                                                                       |
 | **Toasts**      | `sonner` via `components/themed-toaster.tsx`        | Use `toast.success()`, `toast.error()`, or `toast.info()`.                                                                                                                                                                  |
 | **Database**    | Supabase (`@supabase/ssr`, `@supabase/supabase-js`) | Human auth uses cookie sessions; Public API (`/api/v1`) uses `requireApiKey`. Service-role queries must explicitly filter by `account_id`.                                                                                  |
-| **i18n**        | `next-intl`                                         | **MANDATORY.** Zero hardcoded English strings in JSX. Strict parity across 4 locales (`en`, `es`, `ko`, `pt`).                                                                                                              |
+| **i18n**        | `next-intl`                                         | **MANDATORY.** Zero hardcoded English strings in JSX. Strict parity across 2 locales (`en`, `hi`).                                                                                                                          |
 | **Drag & Drop** | `@dnd-kit/core` & `@dnd-kit/sortable`               | Used in Pipeline Kanban boards. Touch sensors configured for mobile.                                                                                                                                                        |
 | **Visual Flow** | `@xyflow/react` + `@dagrejs/dagre`                  | Visual flow canvas for qualifier and automation trees.                                                                                                                                                                      |
 | **Charts**      | `recharts` + `components/tremor/*`                  | Local chart wrappers for analytics and metric tiles.                                                                                                                                                                        |
-| **Testing**     | Vitest (`vitest run`)                               | **207 test suites with 1,585 tests** must all pass without failures.                                                                                                                                                        |
+| **Testing**     | Vitest (`vitest run`)                               | **222+ test files with 1,650+ tests** must all pass without failures.                                                                                                                                                       |
 
 ---
 
@@ -117,7 +117,7 @@ Do NOT guess dependencies or framework versions. The repository relies on specif
 
 ```
 wacrm/
-├── messages/                  # next-intl translations (en.json, es.json, ko.json, pt.json) - STRICT PARITY
+├── messages/                  # next-intl translations (en.json, hi.json) - STRICT PARITY
 ├── supabase/
 │   ├── migrations/            # SQL migrations (001_*.sql to 144_*.sql - IMMUTABLE; 145+ new)
 │   ├── functions/             # Supabase Edge Functions (social-post-scheduler)
@@ -365,20 +365,18 @@ Incoming leads are routed through an automated hierarchy:
 
 ---
 
-## 8. STRICT 4-LOCALE i18n RULES (ZERO-DRIFT GUARANTEE)
+## 8. STRICT 2-LOCALE i18n RULES (ZERO-DRIFT GUARANTEE)
 
-The repository uses `next-intl`. A dedicated test suite (`src/i18n/messages.test.ts`) enforces strict parity across all 4 locales on every commit:
+The repository uses `next-intl`. A dedicated test suite (`src/i18n/messages.test.ts`) enforces strict parity across both locales on every commit:
 
 - `messages/en.json` (English - source of truth)
-- `messages/es.json` (Spanish)
-- `messages/pt.json` (Portuguese)
-- `messages/ko.json` (Korean)
+- `messages/hi.json` (Hindi)
 
 ### Mandatory Invariants:
 
 1. **No Hardcoded English in JSX:** Always route strings through `const t = useTranslations('Namespace');`.
-2. **Exact Key Hierarchy Parity:** If you add a key `Properties.page.filterConfig` in `en.json`, you **MUST** simultaneously add `Properties.page.filterConfig` in `es.json`, `pt.json`, and `ko.json`.
-3. **Identical ICU Token Signatures:** Every ICU placeholder argument must be identical across all 4 files. If `en.json` uses `{count}` or `{title}` or `{formatted}`, translations must preserve `{count}`, `{title}`, `{formatted}` without renaming or omitting.
+2. **Exact Key Hierarchy Parity:** If you add a key `Properties.page.filterConfig` in `en.json`, you **MUST** simultaneously add `Properties.page.filterConfig` in `hi.json`.
+3. **Identical ICU Token Signatures:** Every ICU placeholder argument must be identical across both files. If `en.json` uses `{count}` or `{title}` or `{formatted}`, translations must preserve `{count}`, `{title}`, `{formatted}` without renaming or omitting.
 4. **Verification Command:** Always verify with `npx vitest run src/i18n/messages.test.ts`.
 
 ---
@@ -465,10 +463,10 @@ npm run lint
 # 3. Code formatting check (Prettier)
 npm run format:check
 
-# 4. i18n parity check (must pass all 10 tests across 4 locales)
+# 4. i18n parity check (must pass all 4 tests across 2 locales)
 npx vitest run src/i18n/messages.test.ts
 
-# 5. Full test suite (all 207 test suites, 1,585+ tests must pass)
+# 5. Full test suite (all 222+ test files, 1,650+ tests must pass)
 npm run test
 ```
 

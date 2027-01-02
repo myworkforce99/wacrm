@@ -400,7 +400,8 @@ export function SupportRescueTab({
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="text-destructive"
+                            className="text-destructive dark:text-red-400"
+                            aria-label={t('revokeInviteBtn')}
                             disabled={busyId !== null}
                             onClick={() =>
                               void handleAction(`revoke:${inv.id}`, {

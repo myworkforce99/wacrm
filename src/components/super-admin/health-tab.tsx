@@ -26,6 +26,11 @@ export function HealthTab({ health, loading, onOpenQueues }: HealthTabProps) {
 
   return (
     <div className="space-y-6">
+      <div>
+        <h2 className="text-foreground text-base font-semibold">
+          {t('tabHealth')}
+        </h2>
+      </div>
       <Card>
         <CardHeader>
           <CardTitle className="text-base">{t('healthEnvTitle')}</CardTitle>
@@ -35,38 +40,42 @@ export function HealthTab({ health, loading, onOpenQueues }: HealthTabProps) {
             {
               label: 'INBOUND_EMAIL_DOMAIN',
               ok: health.env.inbound_email_configured,
-              detail: health.env.inbound_email_domain || 'unset',
+              detail: health.env.inbound_email_domain || t('envUnset'),
             },
             {
               label: 'Meta App & Secret',
               ok: health.env.meta_app_configured,
               detail: health.env.meta_embedded_signup_configured
-                ? 'Embedded Signup ready'
-                : 'ES config missing',
+                ? t('envEsReady')
+                : t('envEsMissing'),
             },
             {
               label: 'Stripe Billing',
               ok: health.env.stripe_configured,
               detail: health.env.stripe_configured
-                ? 'Configured'
-                : 'Missing keys',
+                ? t('envConfigured')
+                : t('envMissingKeys'),
             },
             {
               label: 'CRON_SECRET',
               ok: health.env.cron_secret_configured,
-              detail: health.env.cron_secret_configured ? 'Set' : 'Unset',
+              detail: health.env.cron_secret_configured
+                ? t('envSet')
+                : t('envUnset'),
             },
             {
               label: 'INTERNAL_API_SECRET',
               ok: health.env.internal_api_secret_configured,
               detail: health.env.internal_api_secret_configured
-                ? 'Set'
-                : 'Unset',
+                ? t('envSet')
+                : t('envUnset'),
             },
             {
               label: 'ENCRYPTION_KEY',
               ok: health.env.encryption_key_configured,
-              detail: health.env.encryption_key_configured ? 'Set' : 'Unset',
+              detail: health.env.encryption_key_configured
+                ? t('envSet')
+                : t('envUnset'),
             },
           ].map((item) => (
             <div
@@ -191,7 +200,7 @@ export function HealthTab({ health, loading, onOpenQueues }: HealthTabProps) {
                   <p className="font-medium">
                     {p.account_name} · {p.platform} (retries: {p.retry_count})
                   </p>
-                  <p className="text-destructive mt-0.5">
+                  <p className="text-destructive mt-0.5 dark:text-red-400">
                     {p.failure_reason || 'Unknown error'}
                   </p>
                 </div>
@@ -222,7 +231,7 @@ export function HealthTab({ health, loading, onOpenQueues }: HealthTabProps) {
                   className="border-border rounded-md border p-2.5"
                 >
                   <p className="font-medium">{l.account_name}</p>
-                  <p className="text-destructive mt-0.5">
+                  <p className="text-destructive mt-0.5 dark:text-red-400">
                     {l.error_message || 'Execution error'}
                   </p>
                 </div>

@@ -101,6 +101,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCan } from '@/hooks/use-can';
+import { canManageLead } from '@/lib/auth/roles';
 import { GatedButton } from '@/components/ui/gated-button';
 import { contactHandle } from '@/lib/whatsapp/wa-identity';
 import { avatarColorForName, initialsForName } from '@/lib/avatar-color';
@@ -122,8 +123,8 @@ export function ContactDetailView({
 }: ContactDetailViewProps) {
   const t = useTranslations('Contacts.detailView');
   const supabase = createClient();
-  const { accountId, defaultCurrency, account } = useAuth();
-  const canWrite = useCan('send-messages');
+  const { accountId, defaultCurrency, account, accountRole, user } = useAuth();
+  const canWriteRole = useCan('send-messages');
   const isViewOnly = useCan('view-only');
   const hasCostSheet = !!account?.cost_sheet_template_id;
   const queryClient = useQueryClient();
@@ -152,6 +153,11 @@ export function ContactDetailView({
   // Send template modal
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [sendingTemplate, setSendingTemplate] = useState(false);
+  const canWrite =
+    canWriteRole &&
+    (!conversation ||
+      (accountRole !== null &&
+        canManageLead(accountRole, conversation.assigned_agent_id, user?.id)));
 
   // Modals
   const [costSheetModalOpen, setCostSheetModalOpen] = useState(false);
@@ -823,17 +829,19 @@ export function ContactDetailView({
             ? '1 site visit on record'
             : `${visits.length} site visits on record`}
         </p>
-        <Button
-          size="sm"
-          onClick={() => {
-            setEditingVisit(undefined);
-            setScheduleVisitOpen(true);
-          }}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 h-7.5 px-3 text-xs font-medium"
-        >
-          <Calendar className="mr-1.5 size-3.5" />
-          {t('visitsTab.scheduleBtn')}
-        </Button>
+        {canWrite && (
+          <Button
+            size="sm"
+            onClick={() => {
+              setEditingVisit(undefined);
+              setScheduleVisitOpen(true);
+            }}
+            className="bg-primary text-primary-foreground hover:bg-primary/90 h-7.5 px-3 text-xs font-medium"
+          >
+            <Calendar className="mr-1.5 size-3.5" />
+            {t('visitsTab.scheduleBtn')}
+          </Button>
+        )}
       </div>
 
       {loadingVisits ? (
@@ -846,18 +854,20 @@ export function ContactDetailView({
           <p className="text-muted-foreground text-xs">
             {t('visitsTab.noVisits')}
           </p>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setEditingVisit(undefined);
-              setScheduleVisitOpen(true);
-            }}
-            className="border-border text-foreground hover:bg-muted mt-3 h-8 text-xs font-medium"
-          >
-            <Plus className="mr-1 size-3.5" />
-            {t('visitsTab.scheduleBtn')}
-          </Button>
+          {canWrite && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setEditingVisit(undefined);
+                setScheduleVisitOpen(true);
+              }}
+              className="border-border text-foreground hover:bg-muted mt-3 h-8 text-xs font-medium"
+            >
+              <Plus className="mr-1 size-3.5" />
+              {t('visitsTab.scheduleBtn')}
+            </Button>
+          )}
         </div>
       ) : (
         <div className="space-y-2.5">
@@ -1778,6 +1788,7 @@ export function ContactDetailView({
         onOpenChange={setScheduleVisitOpen}
         defaultContactId={contact?.id}
         visit={editingVisit}
+        readOnly={!canWrite}
         onSuccess={() => {
           fetchVisits();
           onUpdated();

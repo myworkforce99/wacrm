@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ForbiddenError } from '@/lib/auth/account';
 import { POST } from './route';
 
 const mocks = vi.hoisted(() => ({
@@ -87,11 +88,28 @@ describe('POST /api/flows plan gating', () => {
     });
   });
 
-  it('allows growth plan agents to create flows', async () => {
+  it('returns 403 when requireRole(admin) rejects agent/viewer callers', async () => {
+    mocks.requireRole.mockRejectedValue(
+      new ForbiddenError("This action requires the 'admin' role or higher")
+    );
+
+    const res = await POST(
+      new Request('http://localhost/api/flows', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Blocked Flow' }),
+      })
+    );
+
+    expect(mocks.requireRole).toHaveBeenCalledWith('admin');
+    expect(res.status).toBe(403);
+  });
+
+  it('allows growth plan admins to create flows', async () => {
     mocks.requireRole.mockResolvedValue({
       userId: 'user-1',
       accountId: 'acc-1',
-      role: 'agent',
+      role: 'admin',
       account: { plan_tier: 'growth', subscription_status: 'active' },
     });
 
@@ -103,6 +121,7 @@ describe('POST /api/flows plan gating', () => {
       })
     );
 
+    expect(mocks.requireRole).toHaveBeenCalledWith('admin');
     expect(res.status).toBe(201);
   });
 });

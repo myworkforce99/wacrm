@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { EmptyIllustration } from '@/components/visuals';
+import { PageHeader } from '@/components/layout/page-header';
 
 function getNotificationIcon(n: Notification) {
   const type = (n.type as string) || '';
@@ -229,22 +230,15 @@ export default function NotificationsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-foreground text-2xl font-bold tracking-tight">
-            {t('title')}
-          </h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            {t('description')}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
+      <PageHeader
+        subtitle={t('description')}
+        action={
           <Button
             variant="outline"
             size="sm"
             disabled={unreadIds.length === 0 || markingAll}
             onClick={markAllRead}
-            className="h-9 gap-1.5 text-xs font-medium"
+            className="min-h-11 gap-1.5 text-xs font-medium sm:h-9 sm:min-h-0"
           >
             {markingAll ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -253,8 +247,8 @@ export default function NotificationsPage() {
             )}
             {t('markAllRead')}
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Filter Tabs Strip: All vs Unread */}
       <div className="border-border bg-card flex items-center justify-between rounded-xl border p-2 shadow-xs">
@@ -263,7 +257,7 @@ export default function NotificationsPage() {
             type="button"
             onClick={() => setFilterTab('all')}
             className={cn(
-              'rounded-md px-3 py-1.5 text-xs font-semibold transition-all',
+              'min-h-11 rounded-md px-3 py-1.5 text-xs font-semibold transition-all sm:min-h-0',
               filterTab === 'all'
                 ? 'bg-card text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
@@ -275,7 +269,7 @@ export default function NotificationsPage() {
             type="button"
             onClick={() => setFilterTab('unread')}
             className={cn(
-              'rounded-md px-3 py-1.5 text-xs font-semibold transition-all',
+              'min-h-11 rounded-md px-3 py-1.5 text-xs font-semibold transition-all sm:min-h-0',
               filterTab === 'unread'
                 ? 'bg-card text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'

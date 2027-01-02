@@ -66,13 +66,14 @@
     "superAdminConsole": "Super Admin Console",
     "groupSales": "Daily Sales",
     "groupGrowth": "Growth & Automation",
-    "groupAdmin": "Team & Admin"
+    "groupAdmin": "Team & Admin",
+    "groupAccountSupport": "Account & Support"
   },
   "Header": {
     "dashboard": "Dashboard",
     "inbox": "Inbox",
     "notifications": "Notifications",
-    "contacts": "Contacts",
+    "contacts": "Leads",
     "pipelines": "Pipelines",
     "broadcasts": "Broadcasts",
     "automations": "Automations",
@@ -130,6 +131,8 @@
     "unlinkedBody": "Nothing you change will be saved while this is unresolved — the database rejects every write from a user with no account or role. If you were invited to a team, ask the owner to re-send the invitation. If you believe this is an error, please contact support.",
     "errorTitle": "Could not load your permissions",
     "errorBody": "Your account role did not load, so every action is treated as read-only and changes will not save. Check your connection and try again.",
+    "offlineTitle": "You are offline",
+    "offlineBody": "Internet connection lost. Live data may be incomplete and changes cannot be saved until you are back online.",
     "retry": "Retry"
   },
   "Dashboard": {
@@ -165,6 +168,7 @@
       "messagesDelta": "{count} vs yesterday",
       "teamView": "Team View",
       "agentView": "Agent View",
+      "viewerView": "Read-Only View",
       "noRecentLeads": "No recent leads yet",
       "noRecentLeadsHint": "New leads captured from portals or added manually will appear here.",
       "noVisitsToday": "No site visits scheduled today",
@@ -184,6 +188,10 @@
       "refresh": "Refresh dashboard",
       "pipelineSubtitlePrefix": "Here's your property sales pipeline today.",
       "teamAdminOnlyNotice": "Team management and workload controls are restricted to Admins and Owners.",
+      "integrationsAdminOnlyNotice": "Integrations settings are restricted to Admins and Owners.",
+      "growthToolsRestrictedNotice": "Broadcasts, Automations, Flows, and AI Agents are restricted to Admins, Owners, and read-only Viewers.",
+      "viewContact": "View contact",
+      "editContact": "Edit contact",
       "wonDealsThisMonth": "Won Deals (30d)",
       "wonDealsSubtitle": "{count} booked • {lost} lost",
       "bookingConversion": "{rate}% win rate",
@@ -201,7 +209,9 @@
       "sendCostSheet": "Send Cost Sheet",
       "newBroadcast": "New Broadcast",
       "newAutomation": "New Automation",
-      "costSheetTooltipDisabled": "Set up your Cost Sheet in Settings -> Cost Sheet"
+      "costSheetTooltipDisabled": "Set up your Cost Sheet in Settings -> Cost Sheet",
+      "costSheetNotConfigured": "Set up in Settings",
+      "costSheetAskAdmin": "Ask Admin to configure"
     },
     "tasks": {
       "title": "Today's Tasks",
@@ -369,7 +379,8 @@
       "templates": "Templates",
       "readOnlyPlaceholder": "Read-only — viewers can browse but not reply",
       "sessionExpiredPlaceholder": "Session expired - use a template",
-      "claimToUnlock": "Claim Lead",
+      "claimToUnlock": "Claim this lead to reply",
+      "claimFirstReason": "Claim this lead to reply",
       "unassignedLockedHint": "This lead is unassigned. Claim it to reply, send templates, and manage requirements.",
       "assignedToOtherAgentHint": "Assigned to {agent}. Only the assigned agent or an admin can reply.",
       "typeMessagePlaceholder": "Type a message…",
@@ -654,8 +665,12 @@
       "status": "Status",
       "lastContact": "Last Contact",
       "gateAddImportContacts": "add or import contacts",
+      "gateImportContacts": "import bulk contacts",
       "gateDeleteContacts": "delete contacts",
-      "gateReassignContacts": "reassign contacts"
+      "gateReassignContacts": "reassign contacts",
+      "moreActions": "More actions",
+      "previousPage": "Previous page",
+      "nextPage": "Next page"
     },
     "form": {
       "addTitle": "Add Contact",
@@ -946,7 +961,31 @@
       "parseError": "Failed to parse file. Ensure it is a valid CSV or Excel file.",
       "missingPhoneMap": "You must map a column to Mobile (Required).",
       "importFailed": "Import failed",
-      "importError": "An error occurred during import."
+      "importError": "An error occurred during import.",
+      "colFileHeader": "File Column Header",
+      "colCrmField": "CRM Field",
+      "colPreviewRow": "Preview (Row 1)",
+      "cancelBtn": "Cancel",
+      "importingBtn": "Importing...",
+      "importCountBtn": "Import {count} Leads",
+      "importCompleteTitle": "Import Complete",
+      "statImported": "Imported",
+      "statSkipped": "Skipped (Dupes)",
+      "statErrors": "Errors",
+      "goToLeadsBtn": "Go to Leads List",
+      "fields": {
+        "ignore": "-- Ignore --",
+        "name": "Name",
+        "phone": "Mobile (Required)",
+        "email": "Email",
+        "source": "Source",
+        "budget_min": "Budget Min",
+        "budget_max": "Budget Max",
+        "location": "Location",
+        "bhk_config": "BHK Config",
+        "stage": "Stage",
+        "notes": "Notes"
+      }
     }
   },
   "Pipelines": {
@@ -1133,7 +1172,7 @@
     },
     "analytics": {
       "totalDeals": "Total Deals",
-      "totalDealsTooltip": "Count of every deal in this pipeline that isn't marked as Lost. Won deals are still included.",
+      "totalDealsTooltip": "Count of all deals in this pipeline (Open, Won, and Lost).",
       "pipelineValue": "Pipeline Value",
       "pipelineValueTooltip": "Sum of the dollar values of all deals in this pipeline, excluding deals marked as Lost.",
       "avgDealSize": "Avg Deal Size",
@@ -1376,6 +1415,7 @@
       "activate": "Activate",
       "deactivate": "Deactivate",
       "edit": "Edit",
+      "view": "View",
       "duplicate": "Duplicate",
       "viewLogs": "View Logs",
       "delete": "Delete",
@@ -1513,6 +1553,7 @@
       "activeAria": "Active",
       "save": "Save",
       "saveDraft": "Save Draft",
+      "readOnlyBadge": "Read-only",
       "untitled": "Untitled automation",
       "backToAutomations": "Back to automations",
       "toasts": {
@@ -1663,6 +1704,7 @@
       "createBlank": "Create blank flow",
       "runCount": "{count} {count, plural, =1 {run} other {runs}}",
       "edit": "Edit",
+      "view": "View",
       "delete": "Delete",
       "triggerKeywordNone": "Triggers on keyword (none set)",
       "triggerKeyword": "Triggers on: {keywords}",
@@ -1923,6 +1965,7 @@
       "activate": "Activate",
       "fixIssues": "Fix the issues below before activating",
       "save": "Save",
+      "readOnlyBadge": "Read-only",
       "descriptionPlaceholder": "Add a short description (internal — customers don't see this)",
       "descriptionLabel": "Flow description"
     }
@@ -1930,6 +1973,7 @@
   "Settings": {
     "pageTitle": "Settings",
     "pageDesc": "Everything in one place — your account and your workspace. Pick a section to manage it.",
+    "pageDescPersonal": "Manage your profile, security, and appearance preferences.",
     "sectionsNav": "Settings sections",
     "accessRestrictedTitle": "Access Restricted",
     "accessRestrictedDesc": "Contact your admin to manage account settings.",
@@ -3035,8 +3079,10 @@
       "thisSat11am": "This Sat 11 AM",
       "thisSun11am": "This Sun 11 AM",
       "cancel": "Cancel",
+      "close": "Close",
       "schedule": "Schedule Visit",
       "saveChanges": "Save Changes",
+      "readOnlyBanner": "View-only access — site visit details cannot be modified.",
       "toastSuccess": "Visit scheduled successfully.",
       "toastUpdated": "Visit updated successfully.",
       "toastError": "Failed to save visit."
@@ -3058,6 +3104,8 @@
       "subtitle": "Manage real estate listings, specifications, RERA compliance, and matching.",
       "noProperties": "No properties found matching criteria",
       "noPropertiesSub": "Try clearing some filters or add a new property listing to your inventory.",
+      "noPropertiesYet": "No properties added yet",
+      "noPropertiesYetSub": "Add your first property listing to start matching leads.",
       "addProperty": "Add Property",
       "searchPlaceholder": "Search by title, project, builder, location, or RERA ID...",
       "filterLocation": "Location",
@@ -3107,7 +3155,8 @@
       "errorLoad": "Could not load properties. Please try again.",
       "retry": "Retry",
       "askAdminAdd": "Ask a workspace Admin or Owner to add properties to your inventory.",
-      "costSheetSetup": "Cost Sheet"
+      "costSheetSetup": "Cost Sheet",
+      "moreActions": "More actions"
     },
     "form": {
       "createTitle": "Add Property",
@@ -3165,6 +3214,7 @@
       "addDocumentsBtn": "Add PDFs",
       "documentsHint": "Attach developer brochures or floor-plan PDFs (max 16 MB each) to keep everything organized.",
       "removeMedia": "Remove attachment",
+      "removeTag": "Remove {tag}",
       "viewDocument": "Open PDF",
       "invalidImageType": "\"{name}\" is not a supported image (use PNG, JPG, or WEBP).",
       "imageTooLarge": "\"{name}\" exceeds the 5 MB WhatsApp image limit.",
@@ -3224,7 +3274,11 @@
       "notFound": "Property not found.",
       "backToProperties": "Back to Properties",
       "errorLoad": "Could not load property details. Please try again.",
-      "retry": "Retry"
+      "retry": "Retry",
+      "reraMissingBanner": "RERA ID missing — required under RERA Act 2016",
+      "location": "Location",
+      "possessionStatus": "Possession Status",
+      "carpetArea": "Carpet Area"
     }
   },
   "CostSheet": {
@@ -3282,6 +3336,7 @@
       "statusConnectedShort": "Connected",
       "statusNotConfigured": "Not Configured",
       "statusNotConfiguredShort": "Not Configured",
+      "statusTestVerified": "Test Verified",
       "statusComingSoon": "Coming Soon",
       "testLeadReceived": "Test lead received",
       "descComingSoon": "Direct portal connector in development",
@@ -3536,6 +3591,8 @@
       "scheduleOnDate": "Schedule on this Day",
       "gateConnectFirst": "connect an account first",
       "gateCreatePosts": "create posts",
+      "reasonConnectFirst": "Connect an Instagram or Facebook account first",
+      "noAccountsReadOnly": "Ask a workspace Admin or Owner to connect a social account first.",
       "kpiTotalPosts": "Total Posts",
       "kpiDraftsReview": "Drafts / Review",
       "postsCount": "{filtered} of {total} posts"
@@ -3757,7 +3814,7 @@
     "quickJumpBtn": "Quick Jump",
     "paletteTitle": "Operator Quick-Jump",
     "paletteDesc": "Search workspaces by name, ID, owner email, Phone Number ID, WABA ID, or Stripe Customer ID.",
-    "palettePlaceholder": "Type workspace name, email, phone_number_id, waba_id, or cus_...",
+    "palettePlaceholder": "Search name, email, ID, phone, WA/Stripe...",
     "view360Btn": "360° View",
     "overviewTitle": "Platform Overview & Revenue Radar",
     "overviewDesc": "Live workspace subscription health, AI token burn, WhatsApp throughput, and at-risk accounts.",
@@ -3826,7 +3883,7 @@
     "aiByModeTitle": "Usage by Surface Mode (30d)",
     "aiByModeDesc": "Breakdown across auto-reply, drafts, inbound email, social captions, and playground.",
     "aiCapAlert": "{pct}% of cap",
-    "searchTenants": "Search by name, email, ID, phone_number_id, waba_id, or cus_...",
+    "searchTenants": "Search workspace, email, ID, phone...",
     "allStatuses": "All statuses",
     "allTiers": "All tiers",
     "noTenants": "No workspaces matched your filter.",
@@ -3851,6 +3908,7 @@
     "waWabaIdLabel": "WABA ID",
     "waAccessTokenLabel": "Access Token",
     "storedLeaveBlank": "stored — leave blank to keep",
+    "enterSecretPlaceholder": "Enter secret value...",
     "waVerifyTokenLabel": "Verify Token",
     "waVerifyTokenPlaceholder": "Optional custom verify token",
     "waPinLabel": "2FA PIN (6 digits)",
@@ -3872,6 +3930,15 @@
     "probeNotLive": "Number is not fully registered",
     "aiTotalTokens30d": "Total Tokens (30d)",
     "aiTotalCalls30d": "Total AI Calls (30d)",
+    "aiDesc": "Platform-wide AI token usage, calls, and API key configuration.",
+    "aiCallsTokens": "{calls} calls · {tokens} tokens",
+    "revokeInviteBtn": "Revoke invite",
+    "envUnset": "Unset",
+    "envEsReady": "Embedded Signup ready",
+    "envEsMissing": "ES config missing",
+    "envConfigured": "Configured",
+    "envMissingKeys": "Missing keys",
+    "envSet": "Set",
     "aiEffectiveModel": "Active Platform Model",
     "aiNoKeySet": "No platform AI key configured",
     "aiPlatformSettingsTitle": "Platform AI Provider & Model Override",
@@ -3945,7 +4012,7 @@
     "metaCodeFilterPlaceholder": "Filter error code (e.g. 131047)",
     "lastDays": "Last {days}d",
     "metaFailuresEmpty": "No failed WhatsApp messages in this window.",
-    "failureCountAccounts": "{count} failures · {accounts} workspaces",
+    "failureCountAccounts": "{count} {count, plural, =1 {failure} other {failures}} · {accounts} {accounts, plural, =1 {workspace} other {workspaces}}",
     "cronRunnerTitle": "Manual Cron Runner",
     "cronRunnerDesc": "Execute scheduled platform cron jobs server-side using CRON_SECRET.",
     "cronJobDesc": {

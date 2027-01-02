@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/use-auth';
-import { canEditSettings } from '@/lib/auth/roles';
+import { canEditSettings, canManageBilling } from '@/lib/auth/roles';
 import { resolvePlanTier } from '@/lib/billing/entitlements';
 import { usePlanCatalog } from '@/hooks/use-plan-catalog';
 import {
@@ -43,6 +43,9 @@ export function SettingsRail({
   const canSeeAdminSections = Boolean(
     accountRole && canEditSettings(accountRole)
   );
+  const canSeeOwnerSections = Boolean(
+    accountRole && canManageBilling(accountRole)
+  );
   const activeRef = useRef<HTMLButtonElement>(null);
 
   // When horizontal (mobile), keep the active chip in view. On desktop
@@ -72,7 +75,8 @@ export function SettingsRail({
           (s) =>
             SECTION_META[s].group === group &&
             (s !== 'api' || apiEnabled) &&
-            (!SECTION_META[s].adminOnly || canSeeAdminSections)
+            (!SECTION_META[s].adminOnly || canSeeAdminSections) &&
+            (!SECTION_META[s].ownerOnly || canSeeOwnerSections)
         );
         if (items.length === 0) return null;
         return (
@@ -97,8 +101,8 @@ export function SettingsRail({
                   onClick={() => onSelect(s)}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium whitespace-nowrap transition-colors',
-                    'lg:w-full',
+                    'flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium whitespace-nowrap transition-colors',
+                    'lg:min-h-0 lg:w-full',
                     isActive
                       ? 'bg-primary-soft text-primary'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground'

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { GatedButton } from '@/components/ui/gated-button';
 import {
   Copy,
   Check,
@@ -23,6 +24,7 @@ import {
 import { PageSelectDialog } from '@/components/social/page-select-dialog';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/layout/page-header';
 import { PageBannerIllustration } from '@/components/visuals';
 
 export interface PortalConfig extends PortalItem {
@@ -146,14 +148,9 @@ export function IntegrationsClient({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      {/* Page Title & Intro */}
-      <div>
-        <h1 className="text-foreground text-2xl font-bold tracking-tight">
-          {t('ui.title')}
-        </h1>
-        <p className="text-muted-foreground mt-1 text-sm">{t('ui.subtitle')}</p>
-      </div>
+    <div className="flex w-full flex-col gap-6">
+      {/* Intro & Actions */}
+      <PageHeader subtitle={t('ui.subtitle')} />
 
       {/* Read-Only Notice for Non-Admins */}
       {!canManage && (
@@ -269,7 +266,12 @@ export function IntegrationsClient({
                         {t('ui.statusConnected')}
                       </span>
                     )}
-                    {portal.status === 'not_connected' && (
+                    {portal.status === 'not_connected' && portal.test_lead && (
+                      <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-medium tracking-wider text-emerald-600 uppercase dark:text-emerald-400">
+                        {t('ui.statusTestVerified')}
+                      </span>
+                    )}
+                    {portal.status === 'not_connected' && !portal.test_lead && (
                       <span className="bg-muted text-muted-foreground border-border rounded-full border px-2.5 py-0.5 text-[10px] font-medium tracking-wider uppercase">
                         {t('ui.statusNotConfigured')}
                       </span>
@@ -310,15 +312,15 @@ export function IntegrationsClient({
 
               <div className="pt-2">
                 {portal.link ? (
-                  <Link href={portal.link} className="block w-full">
-                    <Button
-                      variant="outline"
-                      className="min-h-[44px] w-full text-xs sm:min-h-9"
-                    >
-                      {isConnected ? t('ui.manage') : t('ui.setup')}
-                      <ExternalLink className="ml-2 size-3.5" />
-                    </Button>
-                  </Link>
+                  <Button
+                    variant="outline"
+                    nativeButton={false}
+                    render={<Link href={portal.link} />}
+                    className="min-h-[44px] w-full text-xs sm:min-h-9"
+                  >
+                    {isConnected ? t('ui.manage') : t('ui.setup')}
+                    <ExternalLink className="ml-2 size-3.5" />
+                  </Button>
                 ) : isComingSoon ? (
                   <Button
                     variant="outline"
@@ -328,24 +330,25 @@ export function IntegrationsClient({
                     {t('ui.statusComingSoon')}
                   </Button>
                 ) : portal.isNative ? (
-                  <Link href="/settings?tab=whatsapp" className="block w-full">
-                    <Button
-                      variant="outline"
-                      className="min-h-[44px] w-full text-xs sm:min-h-9"
-                    >
-                      {t('ui.manage')}
-                      <ExternalLink className="ml-2 size-3.5" />
-                    </Button>
-                  </Link>
-                ) : !canManage ? (
                   <Button
                     variant="outline"
-                    className="min-h-[44px] w-full cursor-not-allowed text-xs opacity-50 sm:min-h-9"
-                    disabled
-                    title={t('ui.adminRequired')}
+                    nativeButton={false}
+                    render={<Link href="/settings?tab=whatsapp" />}
+                    className="min-h-[44px] w-full text-xs sm:min-h-9"
+                  >
+                    {t('ui.manage')}
+                    <ExternalLink className="ml-2 size-3.5" />
+                  </Button>
+                ) : !canManage ? (
+                  <GatedButton
+                    canAct={false}
+                    reasonText={t('ui.adminRequired')}
+                    wrapperClassName="w-full"
+                    variant="outline"
+                    className="min-h-[44px] w-full text-xs sm:min-h-9"
                   >
                     {t('ui.configure')}
-                  </Button>
+                  </GatedButton>
                 ) : isConnected ? (
                   <Button
                     variant="outline"

@@ -103,7 +103,7 @@ export function OpsCommandPalette({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="border-border bg-popover max-w-xl gap-0 p-0 sm:max-w-xl">
+      <DialogContent className="border-border bg-popover w-[calc(100vw-1rem)] max-w-xl gap-0 p-0 sm:w-full sm:max-w-xl">
         <DialogHeader className="border-border border-b px-4 py-3">
           <DialogTitle className="text-sm font-semibold">
             {t('paletteTitle')}
@@ -147,10 +147,12 @@ export function OpsCommandPalette({
                     }}
                     className="min-w-0 flex-1 text-left"
                   >
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Building2 className="text-muted-foreground size-3.5 shrink-0" />
-                      <span className="text-foreground truncate text-sm font-medium">
-                        {item.name}
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                      <span className="inline-flex min-w-0 items-center gap-1.5">
+                        <Building2 className="text-muted-foreground size-3.5 shrink-0" />
+                        <span className="text-foreground truncate text-sm font-medium">
+                          {item.name}
+                        </span>
                       </span>
                       <Badge
                         variant="outline"
@@ -197,6 +199,7 @@ export function OpsCommandPalette({
                     <Button
                       variant="ghost"
                       size="sm"
+                      aria-label={t('waOpsBtn')}
                       className="h-7 px-2 text-xs"
                       onClick={() => {
                         handleOpenChange(false);
@@ -208,6 +211,7 @@ export function OpsCommandPalette({
                     <Button
                       variant="ghost"
                       size="sm"
+                      aria-label={t('editOpsBtn')}
                       className="h-7 px-2 text-xs"
                       onClick={() => {
                         handleOpenChange(false);

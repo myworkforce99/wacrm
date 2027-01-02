@@ -47,13 +47,14 @@ export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 export const DEFAULT_SECTION: SettingsSection = 'overview';
 
-/** Rail grouping. `adminOnly` items are hidden for non-admins. */
+/** Rail grouping. `adminOnly` items are hidden for non-admins; `ownerOnly` items are hidden for non-owners. */
 export interface SectionMeta {
   id: SettingsSection;
   label: string;
   icon: LucideIcon;
   group: 'top' | 'account' | 'workspace';
   adminOnly?: boolean;
+  ownerOnly?: boolean;
 }
 
 export const SECTION_META: Record<SettingsSection, SectionMeta> = {
@@ -144,6 +145,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
     icon: Coins,
     group: 'workspace',
     adminOnly: true,
+    ownerOnly: true,
   },
   'cost-sheet': {
     id: 'cost-sheet',

@@ -699,7 +699,7 @@ export default function PipelinesPage() {
                 onClick={() => {
                   window.open('/api/deals/export', '_self');
                 }}
-                className="border-border bg-card text-foreground hover:bg-muted text-xs shadow-xs"
+                className="border-border bg-card text-foreground hover:bg-muted min-h-11 text-xs shadow-xs md:h-8 md:min-h-0"
               >
                 <Download className="mr-1 size-3.5" />
                 {t('exportDeals')}
@@ -711,7 +711,7 @@ export default function PipelinesPage() {
                 canAct={canEditSettings}
                 gateReason={t('gateCreatePipelines')}
                 onClick={() => setNewPipelineOpen(true)}
-                className="border-border bg-card text-foreground hover:bg-muted text-xs shadow-xs"
+                className="border-border bg-card text-foreground hover:bg-muted min-h-11 text-xs shadow-xs md:h-8 md:min-h-0"
               >
                 <Plus className="mr-1 size-3.5" />
                 {t('addPipeline')}
@@ -723,7 +723,7 @@ export default function PipelinesPage() {
                 gateReason={t('gateCreateDeals')}
                 disabled={!selectedPipelineId || stages.length === 0}
                 onClick={() => handleAddDeal()}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 text-xs shadow-xs"
+                className="bg-primary text-primary-foreground hover:bg-primary/90 min-h-11 text-xs shadow-xs md:h-8 md:min-h-0"
               >
                 <Plus className="mr-1 size-3.5" />
                 {t('addDeal')}
