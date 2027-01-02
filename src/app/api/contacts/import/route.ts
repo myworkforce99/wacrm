@@ -5,6 +5,7 @@ import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
 import { resolveRoundRobinAgent } from '@/lib/routing/round-robin';
 import { runAutomationsForTrigger } from '@/lib/automations/engine';
 import { dispatchConversationAssigned } from '@/lib/automations/assignment-events';
+import { ensureConversationForContact } from '@/lib/integrations/ingest-lead';
 
 interface ImportRow {
   name?: string | null;
@@ -246,27 +247,51 @@ export async function POST(request: Request) {
           });
           let convId: string | undefined;
           if (agentId) {
-            const { data: createdConv } = await supabase
-              .from('conversations')
-              .insert({
-                account_id: account.accountId,
-                user_id: account.userId,
-                contact_id: inserted.id,
-                assigned_agent_id: agentId,
-                status: 'open',
-              })
-              .select('id')
-              .maybeSingle();
-            convId = createdConv?.id as string | undefined;
-          }
-          if (agentId && convId) {
-            await dispatchConversationAssigned({
-              accountId: account.accountId,
-              contactId: inserted.id,
-              conversationId: convId,
-              previousAgentId: null,
-              nextAgentId: agentId,
-            });
+            // `on_contact_created_lifecycle` trigger pre-creates an open
+            // unassigned conversation; resolve and assign it instead of
+            // inserting a duplicate that trips the unique constraint.
+            const conv = await ensureConversationForContact(
+              supabase,
+              account.accountId,
+              inserted.id,
+              account.userId
+            );
+            convId = conv?.id;
+            if (conv && !conv.assigned_agent_id) {
+              const { error: assignErr } = await supabase
+                .from('conversations')
+                .update({ assigned_agent_id: agentId })
+                .eq('id', conv.id)
+                .eq('account_id', account.accountId)
+                .is('assigned_agent_id', null);
+
+              if (!assignErr) {
+                const historyTable = supabase.from('assignment_history');
+                if (historyTable && typeof historyTable.select === 'function') {
+                  const { data: recent } = await historyTable
+                    .select('id')
+                    .eq('contact_id', inserted.id)
+                    .eq('to_agent_id', agentId)
+                    .order('created_at', { ascending: false })
+                    .limit(1)
+                    .maybeSingle();
+
+                  if (recent?.id) {
+                    await historyTable
+                      .update({ reason: 'auto_round_robin' })
+                      .eq('id', recent.id);
+                  }
+                }
+
+                await dispatchConversationAssigned({
+                  accountId: account.accountId,
+                  contactId: inserted.id,
+                  conversationId: conv.id,
+                  previousAgentId: null,
+                  nextAgentId: agentId,
+                });
+              }
+            }
           }
           await runAutomationsForTrigger({
             accountId: account.accountId,

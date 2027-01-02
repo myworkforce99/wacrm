@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   insertedConvs: [] as Array<Record<string, unknown>>,
   insertedHistory: [] as Array<Record<string, unknown>>,
   closedStatusPayload: null as Record<string, unknown> | null,
+  closedUpdateOptions: null as Record<string, unknown> | null,
 }));
 
 vi.mock('@/lib/auth/account', async (importOriginal) => {
@@ -34,6 +35,7 @@ describe('POST /api/contacts/bulk', () => {
     mocks.insertedConvs = [];
     mocks.insertedHistory = [];
     mocks.closedStatusPayload = null;
+    mocks.closedUpdateOptions = null;
   });
 
   it('maps UnauthorizedError to 401 and ForbiddenError to 403 (not 500)', async () => {
@@ -175,8 +177,12 @@ describe('POST /api/contacts/bulk', () => {
           }
           if (table === 'conversations') {
             return {
-              update: (payload: Record<string, unknown>) => {
+              update: (
+                payload: Record<string, unknown>,
+                options?: Record<string, unknown>
+              ) => {
                 mocks.closedStatusPayload = payload;
+                mocks.closedUpdateOptions = options ?? null;
                 return {
                   eq: () => ({
                     in: () => ({
@@ -201,7 +207,9 @@ describe('POST /api/contacts/bulk', () => {
     );
 
     expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ success: true, updated: 1 });
     expect(mocks.closedStatusPayload?.status).toBe('closed');
+    expect(mocks.closedUpdateOptions).toEqual({ count: 'exact' });
   });
 
   it('dispatches addContactTagAndDispatch when bulk tagging contacts', async () => {

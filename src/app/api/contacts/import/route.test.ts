@@ -3,6 +3,10 @@ import { POST } from './route';
 
 const mocks = vi.hoisted(() => ({
   getCurrentAccount: vi.fn(),
+  resolveRoundRobinAgent: vi.fn(),
+  dispatchConversationAssigned: vi.fn(),
+  runAutomationsForTrigger: vi.fn(),
+  ensureConversationForContact: vi.fn(),
   supabase: {
     from: vi.fn(),
   },
@@ -28,6 +32,22 @@ vi.mock('@/lib/supabase/server', () => ({
   createClient: vi
     .fn()
     .mockImplementation(() => Promise.resolve(mocks.supabase)),
+}));
+
+vi.mock('@/lib/routing/round-robin', () => ({
+  resolveRoundRobinAgent: mocks.resolveRoundRobinAgent,
+}));
+
+vi.mock('@/lib/automations/assignment-events', () => ({
+  dispatchConversationAssigned: mocks.dispatchConversationAssigned,
+}));
+
+vi.mock('@/lib/automations/engine', () => ({
+  runAutomationsForTrigger: mocks.runAutomationsForTrigger,
+}));
+
+vi.mock('@/lib/integrations/ingest-lead', () => ({
+  ensureConversationForContact: mocks.ensureConversationForContact,
 }));
 
 describe('POST /api/contacts/import', () => {
@@ -159,5 +179,116 @@ describe('POST /api/contacts/import', () => {
       intent: null,
     });
     expect(dealUpdates).toEqual([{ stage_id: 'stage-qual' }]);
+  });
+
+  it('updates pre-created unassigned conversation when auto_route=true', async () => {
+    mocks.getCurrentAccount.mockResolvedValue({
+      role: 'admin',
+      accountId: 'acc-1',
+      userId: 'admin-1',
+      supabase: mocks.supabase,
+    });
+    mocks.resolveRoundRobinAgent.mockResolvedValue('agent-rohan');
+    mocks.ensureConversationForContact.mockResolvedValue({
+      id: 'conv-precreated-1',
+      assigned_agent_id: null,
+    });
+    mocks.dispatchConversationAssigned.mockResolvedValue(undefined);
+    mocks.runAutomationsForTrigger.mockResolvedValue(undefined);
+
+    const convUpdates: Array<Record<string, unknown>> = [];
+    const historyUpdates: Array<Record<string, unknown>> = [];
+
+    mocks.supabase.from.mockImplementation((table: string) => {
+      if (table === 'contacts') {
+        return {
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              in: vi.fn().mockResolvedValue({ data: [], error: null }),
+            }),
+          }),
+          insert: vi.fn().mockReturnValue({
+            select: vi.fn().mockResolvedValue({
+              data: [
+                { id: 'contact-uuid-2', phone_normalized: '919876543211' },
+              ],
+              error: null,
+            }),
+          }),
+        };
+      }
+      if (table === 'conversations') {
+        return {
+          update: vi.fn().mockImplementation((payload) => {
+            convUpdates.push(payload);
+            return {
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  is: vi.fn().mockResolvedValue({ error: null }),
+                }),
+              }),
+            };
+          }),
+        };
+      }
+      if (table === 'assignment_history') {
+        return {
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                order: vi.fn().mockReturnValue({
+                  limit: vi.fn().mockReturnValue({
+                    maybeSingle: vi.fn().mockResolvedValue({
+                      data: { id: 'hist-1' },
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          }),
+          update: vi.fn().mockImplementation((payload) => {
+            historyUpdates.push(payload);
+            return {
+              eq: vi.fn().mockResolvedValue({ error: null }),
+            };
+          }),
+        };
+      }
+      return {};
+    });
+
+    const req = new Request(
+      'http://localhost/api/contacts/import?auto_route=true',
+      {
+        method: 'POST',
+        body: JSON.stringify([
+          { name: 'Auto Routed CSV', phone: '+91 98765 43211' },
+        ]),
+      }
+    );
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    expect(mocks.ensureConversationForContact).toHaveBeenCalledWith(
+      mocks.supabase,
+      'acc-1',
+      'contact-uuid-2',
+      'admin-1'
+    );
+    expect(convUpdates).toEqual([{ assigned_agent_id: 'agent-rohan' }]);
+    expect(historyUpdates).toEqual([{ reason: 'auto_round_robin' }]);
+    expect(mocks.dispatchConversationAssigned).toHaveBeenCalledWith({
+      accountId: 'acc-1',
+      contactId: 'contact-uuid-2',
+      conversationId: 'conv-precreated-1',
+      previousAgentId: null,
+      nextAgentId: 'agent-rohan',
+    });
+    expect(mocks.runAutomationsForTrigger).toHaveBeenCalledWith({
+      accountId: 'acc-1',
+      triggerType: 'new_contact_created',
+      contactId: 'contact-uuid-2',
+      context: { conversation_id: 'conv-precreated-1' },
+    });
   });
 });

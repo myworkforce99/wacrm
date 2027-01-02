@@ -306,7 +306,10 @@ export async function POST(request: Request) {
     if (action === 'close') {
       const { error: closeError, count } = await supabase
         .from('conversations')
-        .update({ status: 'closed', updated_at: new Date().toISOString() })
+        .update(
+          { status: 'closed', updated_at: new Date().toISOString() },
+          { count: 'exact' }
+        )
         .eq('account_id', account.accountId)
         .in('contact_id', validContactIds)
         .eq('status', 'open');
