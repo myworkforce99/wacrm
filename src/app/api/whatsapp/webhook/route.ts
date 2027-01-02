@@ -25,6 +25,11 @@ import {
   isTemplateWebhookField,
 } from '@/lib/whatsapp/template-webhook';
 import { sendPushToAccount } from '@/lib/push';
+import {
+  captureCtwaReferral,
+  handleSiteVisitInboundReply,
+  type WhatsAppReferral,
+} from '@/lib/whatsapp/inbound-re-hooks';
 
 // The `after()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
@@ -101,6 +106,8 @@ interface WhatsAppMessage {
   button?: { text?: string; payload?: string };
   /** Present when the customer swipe-replies to one of our messages. */
   context?: { id: string };
+  /** Present when the message originates from a Meta Click-to-WhatsApp Ad. */
+  referral?: WhatsAppReferral;
 }
 
 /** One entry of a failed status's `errors` array, as Meta sends it. */
@@ -939,6 +946,29 @@ async function processMessage(
       url: `/inbox?c=${conversation.id}`,
     }).catch(console.error);
   }
+
+  if (message.referral) {
+    await captureCtwaReferral({
+      db: supabaseAdmin(),
+      accountId,
+      contactId: contactRecord.id,
+      referral: message.referral,
+    });
+  }
+
+  await handleSiteVisitInboundReply({
+    db: supabaseAdmin(),
+    accountId,
+    contactId: contactRecord.id,
+    contactName:
+      (contactRecord.name as string | undefined) ||
+      (contactRecord.phone as string | undefined) ||
+      'Buyer',
+    conversationId: conversation.id,
+    assignedAgentId: (conversation.assigned_agent_id as string | null) ?? null,
+    inboundText: contentText ?? message.text?.body ?? '',
+    interactiveReplyId,
+  });
 
   // ============================================================
   // Flow runner dispatch.

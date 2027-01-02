@@ -41,6 +41,7 @@ import { AccountAccessAlert } from '@/components/layout/account-access-alert';
 import { MaintenanceBanner } from '@/components/layout/maintenance-banner';
 import { PresenceHeartbeat } from '@/components/presence/presence-heartbeat';
 import { BrowserNotificationsListener } from '@/components/notifications/browser-notifications-listener';
+import { PostCallQuickLogMount } from '@/components/contacts/post-call-sheet';
 import { BottomNav } from '@/components/layout/bottom-nav';
 
 // Auth-gated dashboard shell. Extracted from the layout so the layout
@@ -131,6 +132,8 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
         {/* Desktop alerts for new customer messages (opt-in via Settings →
             Your profile). Headless — renders nothing. */}
         <BrowserNotificationsListener />
+        {/* 5-second post-call quick-log sheet triggered on tel: return. */}
+        <PostCallQuickLogMount />
 
         <div className="lg:flex lg:min-h-0 print:hidden">
           <Sidebar open={sidebarOpen} onClose={closeSidebar} />

@@ -1820,6 +1820,17 @@ export function ContactDetailView({
         open={templatePickerOpen}
         onOpenChange={setTemplatePickerOpen}
         onSelect={handleSendTemplate}
+        prefillContext={{
+          contactName: contact?.name,
+          location: leadDetail?.location_preference,
+          propertyTitle: deals[0]?.title,
+          price:
+            deals[0]?.value != null
+              ? formatINR(deals[0].value)
+              : leadDetail?.budget_max != null
+                ? formatINR(leadDetail.budget_max)
+                : null,
+        }}
       />
 
       <CostSheetModal

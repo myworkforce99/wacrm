@@ -301,6 +301,10 @@
       "searchPlaceholder": "बातचीत खोजें...",
       "filterAll": "सभी",
       "filterUnread": "अपठित",
+      "filterExpiring": "समाप्त (<3घं)",
+      "expiringWindowTitle": "24 घंटे की WhatsApp रिप्लाई विंडो जल्द बंद होगी",
+      "expiringHoursLeft": "{hours}घं शेष",
+      "expiringMinutesLeft": "{minutes}मि शेष",
       "filterOpen": "खुली",
       "filterPending": "लंबित",
       "filterClosed": "बंद",
@@ -3063,7 +3067,30 @@
       "toastStatusError": "विज़िट स्थिति अपडेट करने में विफल।",
       "gateScheduleVisits": "विज़िट शेड्यूल करें",
       "errorLoadBanner": "साइट विज़िट लोड नहीं हो सकीं। कृपया पुनः प्रयास करें।",
-      "retry": "पुनः प्रयास करें"
+      "retry": "पुनः प्रयास करें",
+      "logOutcome": "परिणाम दर्ज करें",
+      "updateOutcome": "परिणाम अपडेट करें"
+    },
+    "outcome": {
+      "title": "साइट विज़िट परिणाम दर्ज करें",
+      "subtitle": "{contact} — {property}",
+      "selectOutcome": "विज़िट परिणाम",
+      "outcomeHot": "हॉट",
+      "outcomeWarm": "वॉर्म",
+      "outcomeCold": "कोल्ड",
+      "outcomeNotInterested": "रुचि नहीं",
+      "outcomeNoShow": "नो शो",
+      "feedbackLabel": "क्लाइंट फ़ीडबैक / अगले कदम",
+      "feedbackPlaceholder": "जैसे: 3BHK ईस्ट-फेसिंग पसंद आया, परिवार के साथ बजट देख रहे हैं...",
+      "advanceDealLabel": "डील को अगले चरण में बढ़ाएं",
+      "advanceDealHint": "खुली डील को नेगोशिएशन की ओर आगे बढ़ाता है",
+      "defaultLead": "लीड",
+      "defaultProperty": "प्रॉपर्टी विज़िट",
+      "cancel": "रद्द करें",
+      "saveBtn": "परिणाम सहेजें",
+      "savedSuccess": "विज़िट परिणाम सहेजा गया",
+      "savedAndAdvanced": "विज़िट परिणाम सहेजा गया और डील आगे बढ़ाई गई",
+      "saveError": "विज़िट परिणाम सहेजने में विफल"
     },
     "schedule": {
       "title": "विज़िट शेड्यूल करें",
@@ -4493,5 +4520,25 @@
     "openInMaps": "Google Maps में लोकेशन खोलें",
     "brochures": "ब्रोशर और फ़्लोर प्लान",
     "whatsappCta": "साइट विज़िट बुक करें / WhatsApp पर चैट करें"
+  },
+  "PostCall": {
+    "title": "{contact} के साथ कॉल लॉग करें",
+    "outcomeLabel": "कॉल परिणाम",
+    "outcomeSpoke": "बात हुई",
+    "outcomeInterested": "इच्छुक",
+    "outcomeCallback": "वापस कॉल",
+    "outcomeNoAnswer": "जवाब नहीं",
+    "outcomeNotInterested": "रुचि नहीं",
+    "notesLabel": "त्वरित नोट",
+    "notesPlaceholder": "बजट, पसंदीदा कॉन्फ़िगरेशन, या अगला कदम...",
+    "dictate": "वॉइस नोट",
+    "stopVoice": "रोकें",
+    "followUpLabel": "कल फ़ॉलो-अप शेड्यूल करें",
+    "followUpHint": "कल सुबह 10:00 बजे का टास्क बनाता है",
+    "openInbox": "WhatsApp चैट खोलें",
+    "skip": "छोड़ें",
+    "saveBtn": "लॉग सहेजें",
+    "savedSuccess": "कॉल लॉग सहेजा गया",
+    "saveError": "कॉल लॉग सहेजने में विफल"
   }
 }

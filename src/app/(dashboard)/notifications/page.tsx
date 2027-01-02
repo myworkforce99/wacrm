@@ -43,6 +43,7 @@ function getNotificationIcon(n: Notification) {
   }
   if (
     type === 'site_visit_reminder' ||
+    type === 'visit_outcome' ||
     text.includes('visit') ||
     text.includes('schedule')
   ) {
@@ -50,6 +51,7 @@ function getNotificationIcon(n: Notification) {
   }
   if (
     type === 'deal_won' ||
+    type === 're_engage_due' ||
     text.includes('deal') ||
     text.includes('won') ||
     text.includes('crore') ||
@@ -57,7 +59,11 @@ function getNotificationIcon(n: Notification) {
   ) {
     return IndianRupee;
   }
-  if (text.includes('property') || text.includes('unit')) {
+  if (
+    type === 'property_viewed' ||
+    text.includes('property') ||
+    text.includes('unit')
+  ) {
     return Building2;
   }
   if (text.includes('alert') || text.includes('warning')) {
@@ -167,7 +173,9 @@ export default function NotificationsPage() {
     (n: Notification) => {
       if (!n.read_at) markRead(n.id);
       const text = `${n.title} ${n.body || ''}`.toLowerCase();
-      if (n.conversation_id) {
+      if (n.type === 'visit_outcome') {
+        router.push('/site-visits');
+      } else if (n.conversation_id) {
         router.push(`/inbox?c=${n.conversation_id}`);
       } else if (n.contact_id) {
         router.push(`/contacts?contactId=${n.contact_id}`);

@@ -34,10 +34,18 @@ export interface TemplateSendValues {
   buttonParams?: Record<number, string>;
 }
 
+export interface TemplatePrefillContext {
+  contactName?: string | null;
+  location?: string | null;
+  propertyTitle?: string | null;
+  price?: string | null;
+}
+
 interface TemplatePickerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSelect: (template: MessageTemplate, values: TemplateSendValues) => void;
+  prefillContext?: TemplatePrefillContext;
 }
 
 function renderBodyPreview(body: string, params: string[]): string {
@@ -82,6 +90,7 @@ export function TemplatePicker({
   open,
   onOpenChange,
   onSelect,
+  prefillContext,
 }: TemplatePickerProps) {
   const t = useTranslations('Inbox.templatePicker');
   const canEditSettings = useCan('edit-settings');
@@ -175,7 +184,56 @@ export function TemplatePicker({
       return;
     }
     setSelected(template);
-    setParams(new Array(slots.bodyVars.length).fill(''));
+    const bodyText = template.body_text || '';
+    const initialParams = slots.bodyVars.map((varIndex, pos) => {
+      if (!prefillContext) return '';
+      const marker = `{{${varIndex}}}`;
+      const idx = bodyText.indexOf(marker);
+      const before =
+        idx > 0 ? bodyText.slice(Math.max(0, idx - 48), idx).toLowerCase() : '';
+
+      if (
+        /\b(hi|hello|dear|namaste|hey|name|customer|lead)\b/.test(before) ||
+        (pos === 0 && !/location|area|property|price|budget/.test(before))
+      ) {
+        return prefillContext.contactName?.trim() || '';
+      }
+      if (/\b(price|budget|offer|amount|cost)\b|₹|inr/.test(before)) {
+        return prefillContext.price?.trim() || '';
+      }
+      if (/\b(location|area|locality|city|sector)\b/.test(before)) {
+        return (
+          prefillContext.location?.trim() ||
+          prefillContext.propertyTitle?.trim() ||
+          ''
+        );
+      }
+      if (
+        /\b(property|project|listing|home|flat|villa|bhk|project)\b/.test(
+          before
+        )
+      ) {
+        return (
+          prefillContext.propertyTitle?.trim() ||
+          prefillContext.location?.trim() ||
+          ''
+        );
+      }
+      if (pos === 1) {
+        return (
+          prefillContext.propertyTitle?.trim() ||
+          prefillContext.location?.trim() ||
+          ''
+        );
+      }
+      if (pos === 2) {
+        return (
+          prefillContext.location?.trim() || prefillContext.price?.trim() || ''
+        );
+      }
+      return '';
+    });
+    setParams(initialParams);
     setHeaderText('');
     setButtonParams({});
   }

@@ -13,7 +13,15 @@
  *  - Full 4-locale i18n parity, dark & light mode styling, and React 19 safety
  */
 
-import { useState, useCallback, useMemo } from 'react';
+import {
+  useState,
+  useCallback,
+  useMemo,
+  useEffect,
+  useRef,
+  Suspense,
+} from 'react';
+import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -62,6 +70,7 @@ import {
   formatConfiguration,
 } from '@/components/site-visits/schedule-visit-sheet';
 import { VisitDeleteDialog } from '@/components/site-visits/visit-delete-dialog';
+import { VisitOutcomeModal } from '@/components/site-visits/visit-outcome-modal';
 import { PullToRefresh } from '@/components/layout/pull-to-refresh';
 import { PageHeader } from '@/components/layout/page-header';
 import Link from 'next/link';
@@ -99,6 +108,7 @@ import {
   Trash2,
   User,
   AlertTriangle,
+  ClipboardCheck,
 } from 'lucide-react';
 
 export type VisitWithDetails = SiteVisit & {
@@ -188,6 +198,60 @@ function VisitStatusBadge({
   );
 }
 
+const OUTCOME_STYLE: Record<
+  string,
+  { bg: string; text: string; ring: string }
+> = {
+  hot: {
+    bg: 'bg-orange-500/15 dark:bg-orange-500/20',
+    text: 'text-orange-700 dark:text-orange-300',
+    ring: 'ring-orange-500/30',
+  },
+  warm: {
+    bg: 'bg-amber-500/15 dark:bg-amber-500/20',
+    text: 'text-amber-700 dark:text-amber-300',
+    ring: 'ring-amber-500/30',
+  },
+  cold: {
+    bg: 'bg-sky-500/15 dark:bg-sky-500/20',
+    text: 'text-sky-700 dark:text-sky-300',
+    ring: 'ring-sky-500/30',
+  },
+  not_interested: {
+    bg: 'bg-muted',
+    text: 'text-muted-foreground',
+    ring: 'ring-border',
+  },
+  no_show: {
+    bg: 'bg-destructive/10 dark:bg-destructive/20',
+    text: 'text-destructive',
+    ring: 'ring-destructive/30',
+  },
+};
+
+function VisitOutcomeBadge({
+  outcome,
+  label,
+}: {
+  outcome?: string | null;
+  label: string;
+}) {
+  if (!outcome) return null;
+  const cfg = OUTCOME_STYLE[outcome] ?? OUTCOME_STYLE.not_interested;
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ring-1',
+        cfg.bg,
+        cfg.text,
+        cfg.ring
+      )}
+    >
+      {label}
+    </span>
+  );
+}
+
 // ── WhatsApp Icon ────────────────────────────────────────────────────────────
 
 function WhatsAppIcon({ className }: { className?: string }) {
@@ -220,10 +284,12 @@ interface VisitCardProps {
   visit: VisitWithDetails;
   agent: Profile | null;
   onStatusChange: (id: string, status: string) => Promise<void>;
+  onLogOutcome: (visit: VisitWithDetails) => void;
   onEdit: (visit: VisitWithDetails) => void;
   onDelete: (visit: VisitWithDetails) => void;
   canEdit: boolean;
   statusLabels: Record<string, string>;
+  outcomeLabels: Record<string, string>;
   t: ReturnType<typeof useTranslations<'SiteVisits.page'>>;
 }
 
@@ -231,10 +297,12 @@ function VisitCard({
   visit,
   agent,
   onStatusChange,
+  onLogOutcome,
   onEdit,
   onDelete,
   canEdit,
   statusLabels,
+  outcomeLabels,
   t,
 }: VisitCardProps) {
   const dateObj = visit.scheduled_at ? new Date(visit.scheduled_at) : null;
@@ -383,6 +451,12 @@ function VisitCard({
         {/* Status + Actions */}
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
           <VisitStatusBadge status={visit.status} label={statusLabel} />
+          {visit.outcome && (
+            <VisitOutcomeBadge
+              outcome={visit.outcome}
+              label={outcomeLabels[visit.outcome] ?? visit.outcome}
+            />
+          )}
 
           {canEdit && canConfirm && (
             <button
@@ -434,6 +508,19 @@ function VisitCard({
             >
               <RefreshCw className="size-3" />
               {t('reschedule')}
+            </button>
+          )}
+          {canEdit && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onLogOutcome(visit);
+              }}
+              className="border-primary/30 text-primary hover:bg-primary/10 inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors"
+            >
+              <ClipboardCheck className="size-3" />
+              {visit.outcome ? t('updateOutcome') : t('logOutcome')}
             </button>
           )}
         </div>
@@ -512,10 +599,12 @@ function MobileVisitCard({
   visit,
   agent,
   onStatusChange,
+  onLogOutcome,
   onEdit,
   onDelete,
   canEdit,
   statusLabels,
+  outcomeLabels,
   t,
 }: VisitCardProps) {
   const dateObj = visit.scheduled_at ? new Date(visit.scheduled_at) : null;
@@ -562,7 +651,15 @@ function MobileVisitCard({
           </span>
           {isInFuture && dateObj && <CountdownLabel date={dateObj} />}
         </div>
-        <VisitStatusBadge status={visit.status} label={statusLabel} />
+        <div className="flex flex-wrap items-center gap-1.5">
+          <VisitStatusBadge status={visit.status} label={statusLabel} />
+          {visit.outcome && (
+            <VisitOutcomeBadge
+              outcome={visit.outcome}
+              label={outcomeLabels[visit.outcome] ?? visit.outcome}
+            />
+          )}
+        </div>
       </div>
 
       {/* Lead details */}
@@ -742,6 +839,13 @@ function MobileVisitCard({
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuItem
+                onClick={() => onLogOutcome(visit)}
+                className="text-primary gap-2 text-xs"
+              >
+                <ClipboardCheck className="size-3.5" />
+                {visit.outcome ? t('updateOutcome') : t('logOutcome')}
+              </DropdownMenuItem>
+              <DropdownMenuItem
                 onClick={() => onEdit(visit)}
                 className="gap-2 text-xs"
               >
@@ -773,8 +877,12 @@ function MobileVisitCard({
 
 const PAST_DEFAULT_COUNT = 5;
 
-export default function SiteVisitsPage() {
+function SiteVisitsContent() {
   const t = useTranslations('SiteVisits.page');
+  const tOutcome = useTranslations('SiteVisits.outcome');
+  const searchParams = useSearchParams();
+  const outcomeParam = searchParams.get('outcome');
+  const handledOutcomeParamRef = useRef<string | null>(null);
   const supabase = createClient();
   const { user, accountRole, accountId } = useAuth();
   const isManager = accountRole ? canManageMembers(accountRole) : false;
@@ -909,6 +1017,21 @@ export default function SiteVisitsPage() {
   const [deletingVisit, setDeletingVisit] = useState<VisitWithDetails | null>(
     null
   );
+  const [outcomeVisit, setOutcomeVisit] = useState<VisitWithDetails | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (!outcomeParam || handledOutcomeParamRef.current === outcomeParam)
+      return;
+    const match = visits.find((v) => v.id === outcomeParam);
+    if (!match) return;
+    handledOutcomeParamRef.current = outcomeParam;
+    const timer = setTimeout(() => {
+      setOutcomeVisit(match);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [outcomeParam, visits]);
 
   // Dual lookup maps for Profiles
   const profilesById = useMemo(() => {
@@ -929,6 +1052,12 @@ export default function SiteVisitsPage() {
 
   const getAgentForVisit = useCallback(
     (visit: VisitWithDetails): Profile | null => {
+      if (visit.assigned_agent_id) {
+        const direct =
+          profilesByUserId[visit.assigned_agent_id] ||
+          profilesById[visit.assigned_agent_id];
+        if (direct) return direct;
+      }
       const task = Array.isArray(visit.tasks) ? visit.tasks[0] : visit.tasks;
       if (task?.assigned_to) {
         return (
@@ -1035,6 +1164,14 @@ export default function SiteVisitsPage() {
     completed: t('statusCompleted'),
     no_show: t('statusNoShow'),
     rescheduled: t('statusRescheduled'),
+  };
+
+  const outcomeLabels: Record<string, string> = {
+    hot: tOutcome('outcomeHot'),
+    warm: tOutcome('outcomeWarm'),
+    cold: tOutcome('outcomeCold'),
+    not_interested: tOutcome('outcomeNotInterested'),
+    no_show: tOutcome('outcomeNoShow'),
   };
 
   // Role-based visit scoping: individual agents only see visits linked to their
@@ -1839,10 +1976,18 @@ export default function SiteVisitsPage() {
 
                           {/* Status Badge */}
                           <TableCell>
-                            <VisitStatusBadge
-                              status={v.status}
-                              label={statusLabel}
-                            />
+                            <div className="flex flex-wrap items-center gap-1">
+                              <VisitStatusBadge
+                                status={v.status}
+                                label={statusLabel}
+                              />
+                              {v.outcome && (
+                                <VisitOutcomeBadge
+                                  outcome={v.outcome}
+                                  label={outcomeLabels[v.outcome] ?? v.outcome}
+                                />
+                              )}
+                            </div>
                           </TableCell>
 
                           {/* Actions */}
@@ -1938,6 +2083,15 @@ export default function SiteVisitsPage() {
                                     </DropdownMenuGroup>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
+                                      onClick={() => setOutcomeVisit(v)}
+                                      className="text-primary gap-2 text-xs"
+                                    >
+                                      <ClipboardCheck className="size-3.5" />
+                                      {v.outcome
+                                        ? t('updateOutcome')
+                                        : t('logOutcome')}
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
                                       onClick={() => handleEdit(v)}
                                       className="gap-2 text-xs"
                                     >
@@ -1987,10 +2141,12 @@ export default function SiteVisitsPage() {
                           visit={v}
                           agent={getAgentForVisit(v)}
                           onStatusChange={updateStatus}
+                          onLogOutcome={setOutcomeVisit}
                           onEdit={handleEdit}
                           onDelete={handleDelete}
                           canEdit={canEdit}
                           statusLabels={statusLabels}
+                          outcomeLabels={outcomeLabels}
                           t={t}
                         />
                       ))}
@@ -2017,10 +2173,12 @@ export default function SiteVisitsPage() {
                           visit={v}
                           agent={getAgentForVisit(v)}
                           onStatusChange={updateStatus}
+                          onLogOutcome={setOutcomeVisit}
                           onEdit={handleEdit}
                           onDelete={handleDelete}
                           canEdit={canEdit}
                           statusLabels={statusLabels}
+                          outcomeLabels={outcomeLabels}
                           t={t}
                         />
                       ))}
@@ -2046,10 +2204,12 @@ export default function SiteVisitsPage() {
                           visit={v}
                           agent={getAgentForVisit(v)}
                           onStatusChange={updateStatus}
+                          onLogOutcome={setOutcomeVisit}
                           onEdit={handleEdit}
                           onDelete={handleDelete}
                           canEdit={canEdit}
                           statusLabels={statusLabels}
+                          outcomeLabels={outcomeLabels}
                           t={t}
                         />
                       ))}
@@ -2089,10 +2249,12 @@ export default function SiteVisitsPage() {
                   visit={v}
                   agent={getAgentForVisit(v)}
                   onStatusChange={updateStatus}
+                  onLogOutcome={setOutcomeVisit}
                   onEdit={handleEdit}
                   onDelete={handleDelete}
                   canEdit={canEdit}
                   statusLabels={statusLabels}
+                  outcomeLabels={outcomeLabels}
                   t={t}
                 />
               ))}
@@ -2120,7 +2282,27 @@ export default function SiteVisitsPage() {
             void queryClient.invalidateQueries({ queryKey: ['site-visits'] });
           }}
         />
+
+        {/* Post-Visit Outcome Modal */}
+        <VisitOutcomeModal
+          visit={outcomeVisit}
+          open={Boolean(outcomeVisit)}
+          onOpenChange={(open) => {
+            if (!open) setOutcomeVisit(null);
+          }}
+          onSuccess={() => {
+            void queryClient.invalidateQueries({ queryKey: ['site-visits'] });
+          }}
+        />
       </div>
     </PullToRefresh>
+  );
+}
+
+export default function SiteVisitsPage() {
+  return (
+    <Suspense fallback={null}>
+      <SiteVisitsContent />
+    </Suspense>
   );
 }

@@ -301,6 +301,10 @@
       "searchPlaceholder": "Search conversations...",
       "filterAll": "All",
       "filterUnread": "Unread",
+      "filterExpiring": "Expiring (<3h)",
+      "expiringWindowTitle": "24h WhatsApp reply window closes soon",
+      "expiringHoursLeft": "{hours}h left",
+      "expiringMinutesLeft": "{minutes}m left",
       "filterOpen": "Open",
       "filterPending": "Pending",
       "filterClosed": "Closed",
@@ -3063,7 +3067,30 @@
       "toastStatusError": "Failed to update visit status.",
       "gateScheduleVisits": "schedule visits",
       "errorLoadBanner": "Could not load site visits. Please try again.",
-      "retry": "Retry"
+      "retry": "Retry",
+      "logOutcome": "Log Outcome",
+      "updateOutcome": "Update Outcome"
+    },
+    "outcome": {
+      "title": "Log Site Visit Outcome",
+      "subtitle": "{contact} — {property}",
+      "selectOutcome": "Visit Outcome",
+      "outcomeHot": "Hot",
+      "outcomeWarm": "Warm",
+      "outcomeCold": "Cold",
+      "outcomeNotInterested": "Not Interested",
+      "outcomeNoShow": "No Show",
+      "feedbackLabel": "Client Feedback / Next Steps",
+      "feedbackPlaceholder": "e.g., Liked 3BHK east-facing unit, reviewing budget with family...",
+      "advanceDealLabel": "Advance deal to next stage",
+      "advanceDealHint": "Moves open deal forward toward Negotiation",
+      "defaultLead": "Lead",
+      "defaultProperty": "Property Showing",
+      "cancel": "Cancel",
+      "saveBtn": "Save Outcome",
+      "savedSuccess": "Visit outcome saved",
+      "savedAndAdvanced": "Visit outcome saved and deal advanced",
+      "saveError": "Failed to save visit outcome"
     },
     "schedule": {
       "title": "Schedule Visit",
@@ -4493,5 +4520,25 @@
     "openInMaps": "Open Location in Google Maps",
     "brochures": "Brochures & Floor Plans",
     "whatsappCta": "Book Site Visit / Chat on WhatsApp"
+  },
+  "PostCall": {
+    "title": "Log call with {contact}",
+    "outcomeLabel": "Call Outcome",
+    "outcomeSpoke": "Spoke",
+    "outcomeInterested": "Interested",
+    "outcomeCallback": "Call Back",
+    "outcomeNoAnswer": "No Answer",
+    "outcomeNotInterested": "Not Interested",
+    "notesLabel": "Quick Note",
+    "notesPlaceholder": "Budget, preferred configuration, or next step...",
+    "dictate": "Voice Note",
+    "stopVoice": "Stop",
+    "followUpLabel": "Schedule follow-up tomorrow",
+    "followUpHint": "Creates a task due at 10:00 AM tomorrow",
+    "openInbox": "Open WhatsApp Chat",
+    "skip": "Skip",
+    "saveBtn": "Save Log",
+    "savedSuccess": "Call logged",
+    "saveError": "Failed to save call log"
   }
 }

@@ -7,10 +7,20 @@ const h = vi.hoisted(() => ({
   admins: [] as Array<Record<string, unknown>>,
   insertedTasks: [] as Array<Record<string, unknown>>,
   insertedNotifs: [] as Array<Record<string, unknown>>,
+  updatedDeals: [] as Array<Record<string, unknown>>,
+  reEngageDeals: [] as Array<Record<string, unknown>>,
+  pushedUsers: [] as Array<string>,
 }));
 
 vi.mock('@/lib/cron/auth', () => ({
   verifyCronAuth: () => true,
+}));
+
+vi.mock('@/lib/push', () => ({
+  sendPushToUser: vi.fn((userId: string) => {
+    h.pushedUsers.push(userId);
+    return Promise.resolve();
+  }),
 }));
 
 vi.mock('@/lib/automations/admin-client', () => ({
@@ -30,6 +40,20 @@ vi.mock('@/lib/automations/admin-client', () => ({
             lt: () => ({
               in: () => Promise.resolve({ data: h.deals, error: null }),
             }),
+            eq: () => ({
+              lte: () => ({
+                is: () => ({
+                  limit: () =>
+                    Promise.resolve({ data: h.reEngageDeals, error: null }),
+                }),
+              }),
+            }),
+          }),
+          update: (patch: Record<string, unknown>) => ({
+            eq: (col: string, val: unknown) => {
+              h.updatedDeals.push({ patch, col, val });
+              return Promise.resolve({ error: null });
+            },
           }),
         };
       }
@@ -96,6 +120,9 @@ describe('GET /api/cron/stale-leads', () => {
     h.admins = [{ user_id: 'owner-1' }];
     h.insertedTasks = [];
     h.insertedNotifs = [];
+    h.updatedDeals = [];
+    h.reEngageDeals = [];
+    h.pushedUsers = [];
   });
 
   it('skips creating duplicate tasks & notifications when an open stale-lead task already exists for the contact', async () => {
@@ -145,6 +172,7 @@ describe('GET /api/cron/stale-leads', () => {
       processed: 3,
       stale: 1,
       skipped: 2,
+      reEngaged: 0,
     });
 
     expect(h.insertedTasks).toHaveLength(1);
@@ -154,5 +182,48 @@ describe('GET /api/cron/stale-leads', () => {
     });
     // 1 agent notification + 1 admin/owner notification
     expect(h.insertedNotifs).toHaveLength(2);
+  });
+
+  it('creates task, re_engage_due notification, push, and stamps re_engaged_at when lost deal re_engage_on is due', async () => {
+    h.reEngageDeals = [
+      {
+        id: 'deal-lost-1',
+        title: '3BHK Palm Meadows',
+        account_id: 'acc-1',
+        contact_id: 'contact-re-1',
+        assigned_to: 'prof-1',
+        assignee: { user_id: 'agent-1' },
+        contact: {
+          id: 'contact-re-1',
+          name: 'Rohan',
+          conversations: [{ assigned_agent_id: 'agent-1' }],
+        },
+      },
+    ];
+
+    const res = await GET(new Request('http://localhost/api/cron/stale-leads'));
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({
+      processed: 0,
+      stale: 0,
+      skipped: 0,
+      reEngaged: 1,
+    });
+
+    expect(h.insertedTasks).toHaveLength(1);
+    expect(h.insertedTasks[0]?.contact_id).toBe('contact-re-1');
+    expect(String(h.insertedTasks[0]?.title)).toContain('Re-engage: Rohan');
+
+    expect(h.insertedNotifs).toHaveLength(1);
+    expect(h.insertedNotifs[0]?.type).toBe('re_engage_due');
+    expect(h.insertedNotifs[0]?.user_id).toBe('agent-1');
+
+    expect(h.pushedUsers).toEqual(['agent-1']);
+    expect(h.updatedDeals).toHaveLength(1);
+    expect(h.updatedDeals[0]?.val).toBe('deal-lost-1');
+    expect(
+      typeof (h.updatedDeals[0]?.patch as Record<string, unknown> | undefined)
+        ?.re_engaged_at
+    ).toBe('string');
   });
 });

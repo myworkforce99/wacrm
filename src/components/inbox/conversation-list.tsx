@@ -13,7 +13,7 @@ import {
 } from '@/lib/inbox/conversations';
 import { cn } from '@/lib/utils';
 import type { Conversation, ConversationStatus, Tag } from '@/types';
-import { Search, ChevronDown, X } from 'lucide-react';
+import { Search, ChevronDown, X, Clock } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { useTranslations } from 'next-intl';
 import { useAuth } from '@/hooks/use-auth';
@@ -52,7 +52,21 @@ const STATUS_COLORS: Record<ConversationStatus, string> = {
   closed: 'bg-muted-foreground',
 };
 
-type InboxFilter = ConversationStatus | 'all' | 'unread';
+type InboxFilter = ConversationStatus | 'all' | 'unread' | 'expiring';
+
+function getExpiringMinutesLeft(
+  lastCustomerMessageAt: string | null | undefined,
+  nowMs: number
+): number | null {
+  if (!lastCustomerMessageAt || nowMs <= 0) return null;
+  const ts = new Date(lastCustomerMessageAt).getTime();
+  if (Number.isNaN(ts)) return null;
+  const ageMs = nowMs - ts;
+  const twentyFourHoursMs = 24 * 60 * 60 * 1000;
+  const twentyOneHoursMs = 21 * 60 * 60 * 1000;
+  if (ageMs < twentyOneHoursMs || ageMs >= twentyFourHoursMs) return null;
+  return Math.max(1, Math.ceil((twentyFourHoursMs - ageMs) / 60_000));
+}
 
 export function ConversationList({
   activeConversationId,
@@ -145,6 +159,7 @@ export function ConversationList({
     () => [
       { label: t('filterAll'), value: 'all' },
       { label: t('filterUnread'), value: 'unread' },
+      { label: t('filterExpiring'), value: 'expiring' },
       { label: t('filterOpen'), value: 'open' },
       { label: t('filterPending'), value: 'pending' },
       { label: t('filterClosed'), value: 'closed' },
@@ -155,6 +170,16 @@ export function ConversationList({
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<InboxFilter>('all');
   const [loading, setLoading] = useState(true);
+  const [nowMs, setNowMs] = useState(0);
+
+  useEffect(() => {
+    const init = setTimeout(() => setNowMs(Date.now()), 0);
+    const interval = setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => {
+      clearTimeout(init);
+      clearInterval(interval);
+    };
+  }, []);
   // Contact-based filters (issue #272). Tags use OR logic (a conversation
   // matches if its contact carries any selected tag), consistent with
   // Broadcast audience filtering. Company is an exact match on the field.
@@ -298,6 +323,11 @@ export function ConversationList({
 
     if (filter === 'unread') {
       result = result.filter((c) => c.unread_count > 0);
+    } else if (filter === 'expiring') {
+      result = result.filter(
+        (c) =>
+          getExpiringMinutesLeft(c.last_customer_message_at, nowMs) !== null
+      );
     } else if (filter !== 'all') {
       result = result.filter((c) => c.status === filter);
     }
@@ -335,6 +365,7 @@ export function ConversationList({
     effectiveAssigneeFilter,
     currentUserId,
     filter,
+    nowMs,
     search,
     selectedTagIds,
     selectedSource,
@@ -831,6 +862,7 @@ export function ConversationList({
                     conversation={conv}
                     isActive={conv.id === activeConversationId}
                     onSelect={handleSelect}
+                    nowMs={nowMs}
                     t={t}
                   />
                 </div>
@@ -847,6 +879,7 @@ interface ConversationItemProps {
   conversation: Conversation;
   isActive: boolean;
   onSelect: (conversation: Conversation) => void;
+  nowMs: number;
   t: ReturnType<typeof useTranslations>;
 }
 
@@ -854,8 +887,13 @@ function ConversationItem({
   conversation,
   isActive,
   onSelect,
+  nowMs,
   t,
 }: ConversationItemProps) {
+  const expiringMinutes = getExpiringMinutesLeft(
+    conversation.last_customer_message_at,
+    nowMs
+  );
   const contact = conversation.contact;
   const displayName = contact?.name || contact?.phone || t('unknown');
   const initials = displayName.charAt(0).toUpperCase();
@@ -899,6 +937,19 @@ function ConversationItem({
             {displayName}
           </span>
           <div className="flex shrink-0 items-center gap-1.5">
+            {expiringMinutes !== null && (
+              <span
+                className="inline-flex h-4 items-center gap-0.5 rounded-sm bg-amber-500/15 px-1.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"
+                title={t('expiringWindowTitle')}
+              >
+                <Clock className="size-2.5" />
+                {expiringMinutes >= 60
+                  ? t('expiringHoursLeft', {
+                      hours: Math.ceil(expiringMinutes / 60),
+                    })
+                  : t('expiringMinutesLeft', { minutes: expiringMinutes })}
+              </span>
+            )}
             {conversation.first_unanswered_at && (
               <SlaBadge
                 firstUnansweredAt={conversation.first_unanswered_at}

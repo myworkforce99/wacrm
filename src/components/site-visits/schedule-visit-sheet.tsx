@@ -405,6 +405,10 @@ export function ScheduleVisitSheet({
 
     setSaving(true);
     const scheduledAtISO = new Date(scheduledAt).toISOString();
+    // Guard assignment: only managers can reassign or unassign
+    const effectiveAgentId = isManager
+      ? assignedAgentId
+      : assignedAgentId || user?.id || '';
 
     const payload = {
       contact_id: selectedContactId,
@@ -414,6 +418,7 @@ export function ScheduleVisitSheet({
       notes: notes.trim() || null,
       pickup_required: pickupRequired,
       pickup_location: pickupRequired ? pickupLocation.trim() || null : null,
+      assigned_agent_id: effectiveAgentId || null,
     };
 
     let visitId = visit?.id;
@@ -457,11 +462,6 @@ export function ScheduleVisitSheet({
 
         const taskTitle = `Site Visit: ${selectedProperty?.title || selectedContact?.name || 'Property Showing'}`;
         const isCompleted = status === 'completed';
-
-        // Guard assignment: only managers can reassign or unassign
-        const effectiveAgentId = isManager
-          ? assignedAgentId
-          : assignedAgentId || user?.id || '';
 
         if (effectiveAgentId) {
           if (currentTask) {

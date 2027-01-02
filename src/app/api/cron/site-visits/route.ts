@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
 import { runAutomationsForTrigger } from '@/lib/automations/engine';
-import { sendPushToAccount } from '@/lib/push';
+import { sendPushToAccount, sendPushToUser } from '@/lib/push';
 import { verifyCronAuth } from '@/lib/cron/auth';
 import { isSubscriptionBlocked } from '@/lib/billing/entitlements';
 import {
@@ -89,7 +89,7 @@ export async function GET(request: Request) {
     }
   }
 
-  // 2. T-2h reminder with location (status: confirmed, reminded_2h: false)
+  // 2. T-2h reminder with location + Google Maps pin (status: confirmed, reminded_2h: false)
   const in2hStart = new Date();
   in2hStart.setHours(in2hStart.getHours() + 1);
   const in2hEnd = new Date();
@@ -115,6 +115,7 @@ export async function GET(request: Request) {
           vars: {
             visit_id: visit.id,
             property_title: visit.properties?.title || 'the property',
+            maps_url: visit.properties?.maps_url || '',
             scheduled_at: formatDateInTimezone(
               visit.scheduled_at,
               timezoneByAccount.get(visit.account_id),
@@ -142,13 +143,15 @@ export async function GET(request: Request) {
     }
   }
 
-  // 3. No-show recovery (status: pending, passed scheduled_at)
-  const now = new Date();
+  // 3. No-show recovery with 2h grace period (status: pending, passed scheduled_at + 2h)
+  const twoHoursAgoIso = new Date(
+    Date.now() - 2 * 60 * 60 * 1000
+  ).toISOString();
   const { data: noShows } = await admin
     .from('site_visits')
     .select('*, contacts(*), properties(*)')
     .eq('status', 'pending')
-    .lt('scheduled_at', now.toISOString());
+    .lt('scheduled_at', twoHoursAgoIso);
 
   if (noShows && noShows.length > 0) {
     for (const visit of noShows) {
@@ -183,10 +186,74 @@ export async function GET(request: Request) {
     }
   }
 
+  // 4. Post-visit outcome prompt (confirmed visits 2h+ past scheduled_at with no outcome logged yet)
+  let promptedOutcomes = 0;
+  try {
+    const { data: needOutcome } = await admin
+      .from('site_visits')
+      .select(
+        'id, account_id, contact_id, assigned_agent_id, contacts(name, phone), properties(title)'
+      )
+      .eq('status', 'confirmed')
+      .is('outcome_logged_at', null)
+      .is('outcome_prompted_at', null)
+      .lt('scheduled_at', twoHoursAgoIso)
+      .limit(50);
+
+    for (const visit of needOutcome ?? []) {
+      if (blockedAccountIds.has(visit.account_id)) continue;
+      const nowIso = new Date().toISOString();
+      await admin
+        .from('site_visits')
+        .update({ outcome_prompted_at: nowIso })
+        .eq('id', visit.id);
+
+      const contactRel = Array.isArray(visit.contacts)
+        ? visit.contacts[0]
+        : visit.contacts;
+      const propRel = Array.isArray(visit.properties)
+        ? visit.properties[0]
+        : visit.properties;
+      const contactLabel =
+        contactRel?.name || contactRel?.phone || 'your buyer';
+      const propLabel = propRel?.title || 'the site visit';
+
+      const title = `Log outcome: ${contactLabel}`;
+      const body = `How did the site visit at ${propLabel} go? Tap to log buyer interest.`;
+      const deepLink = `/site-visits?outcome=${visit.id}`;
+
+      if (visit.assigned_agent_id) {
+        await admin.from('notifications').insert({
+          account_id: visit.account_id,
+          user_id: visit.assigned_agent_id,
+          type: 'visit_outcome',
+          contact_id: visit.contact_id ?? null,
+          title,
+          body,
+        });
+        await sendPushToUser(visit.assigned_agent_id as string, {
+          title,
+          body,
+          url: deepLink,
+        });
+      } else {
+        await sendPushToAccount(visit.account_id, {
+          title,
+          body,
+          url: deepLink,
+        });
+      }
+      promptedOutcomes++;
+    }
+  } catch (err) {
+    console.warn('[cron/site-visits] outcome prompt warning:', err);
+  }
+
   return NextResponse.json({
     success: true,
     processed24h: visits24h?.length || 0,
     processed2h: visits2h?.length || 0,
     processedNoShows: noShows?.length || 0,
+    promptedOutcomes,
   });
 }

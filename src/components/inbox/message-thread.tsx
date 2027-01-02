@@ -32,6 +32,7 @@ import {
   User,
   Lock,
 } from 'lucide-react';
+import { formatINR } from '@/lib/currency';
 import {
   canManageLead,
   canClaimLead,
@@ -1544,6 +1545,33 @@ export function MessageThread({
         open={templateModalOpen}
         onOpenChange={setTemplateModalOpen}
         onSelect={handleSendTemplate}
+        prefillContext={{
+          contactName: contact?.name,
+          location: (
+            contact as {
+              lead_details?: {
+                location_preference?: string | null;
+                budget_max?: number | null;
+              } | null;
+            } | null
+          )?.lead_details?.location_preference,
+          price:
+            (
+              contact as {
+                lead_details?: {
+                  budget_max?: number | null;
+                } | null;
+              } | null
+            )?.lead_details?.budget_max != null
+              ? formatINR(
+                  (
+                    contact as {
+                      lead_details?: { budget_max?: number | null } | null;
+                    }
+                  ).lead_details!.budget_max!
+                )
+              : null,
+        }}
       />
 
       {/* Full-size viewer for the thread's images/videos. Renders nothing
