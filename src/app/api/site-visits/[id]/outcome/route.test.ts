@@ -301,4 +301,140 @@ describe('POST /api/site-visits/[id]/outcome', () => {
       })
     );
   });
+
+  it('backfills property_id, value, and commission_pct onto an existing unlinked open deal', async () => {
+    vi.mocked(requireRole).mockResolvedValue({
+      userId: 'agent-1',
+      accountId: 'acc-1',
+      role: 'agent',
+      supabase: {} as never,
+      account: {} as never,
+    });
+
+    const dealUpdateEq = vi.fn().mockResolvedValue({ error: null });
+    const dealUpdate = vi.fn(() => ({ eq: dealUpdateEq }));
+
+    const mockAdmin = {
+      from: vi.fn((table: string) => {
+        if (table === 'site_visits') {
+          return {
+            select: vi.fn().mockReturnThis(),
+            eq: vi.fn().mockReturnThis(),
+            maybeSingle: vi.fn().mockResolvedValue({
+              data: {
+                id: 'visit-3',
+                account_id: 'acc-1',
+                contact_id: 'contact-3',
+                property_id: 'prop-3',
+                assigned_agent_id: 'agent-1',
+                status: 'confirmed',
+              },
+              error: null,
+            }),
+            update: vi.fn(() => ({
+              eq: vi.fn(() => ({
+                select: vi.fn(() => ({
+                  single: vi.fn().mockResolvedValue({
+                    data: {
+                      id: 'visit-3',
+                      status: 'completed',
+                      outcome: 'warm',
+                    },
+                    error: null,
+                  }),
+                })),
+              })),
+            })),
+          };
+        }
+        if (table === 'tasks') {
+          return {
+            update: vi.fn(() => ({
+              eq: vi.fn(() => ({
+                eq: vi.fn().mockResolvedValue({ error: null }),
+              })),
+            })),
+            insert: vi.fn().mockResolvedValue({ error: null }),
+          };
+        }
+        if (table === 'contacts') {
+          return {
+            select: vi.fn().mockReturnThis(),
+            eq: vi.fn().mockReturnThis(),
+            maybeSingle: vi.fn().mockResolvedValue({
+              data: { name: 'Kabir', phone: '+919876500000' },
+              error: null,
+            }),
+          };
+        }
+        if (table === 'contact_notes') {
+          return { insert: vi.fn().mockResolvedValue({ error: null }) };
+        }
+        if (table === 'deals') {
+          return {
+            select: vi.fn().mockReturnThis(),
+            eq: vi.fn().mockReturnThis(),
+            order: vi.fn().mockReturnThis(),
+            limit: vi.fn().mockReturnThis(),
+            maybeSingle: vi.fn().mockResolvedValue({
+              data: {
+                id: 'deal-seed-1',
+                pipeline_id: 'pipe-1',
+                stage_id: 'st-neg',
+                property_id: null,
+                value: 0,
+                commission_pct: null,
+              },
+              error: null,
+            }),
+            update: dealUpdate,
+          };
+        }
+        if (table === 'properties') {
+          return {
+            select: vi.fn().mockReturnThis(),
+            eq: vi.fn().mockReturnThis(),
+            maybeSingle: vi.fn().mockResolvedValue({
+              data: { price: 12500000, commission_pct: 2.5 },
+              error: null,
+            }),
+          };
+        }
+        if (table === 'pipeline_stages') {
+          return {
+            select: vi.fn().mockReturnThis(),
+            eq: vi.fn().mockReturnThis(),
+            order: vi.fn().mockResolvedValue({
+              data: [{ id: 'st-neg', name: 'Negotiation', position: 3 }],
+              error: null,
+            }),
+          };
+        }
+        throw new Error(`Unexpected table ${table}`);
+      }),
+    };
+    vi.mocked(supabaseAdmin).mockReturnValue(mockAdmin as never);
+
+    const req = new Request(
+      'http://localhost/api/site-visits/visit-3/outcome',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          outcome: 'warm',
+          advance_deal: true,
+        }),
+      }
+    );
+
+    const res = await POST(req, { params: Promise.resolve({ id: 'visit-3' }) });
+    expect(res.status).toBe(200);
+    expect(dealUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        property_id: 'prop-3',
+        value: 12500000,
+        commission_pct: 2.5,
+      })
+    );
+  });
 });

@@ -433,13 +433,9 @@ export async function POST(
               ? parsedBudgetMax
               : (propPrice ?? 0);
 
-          await admin.from('deals').insert({
-            account_id: account.id,
+          const dealPayload = {
             user_id: assignedAgentUserId ?? auditUserId,
-            contact_id: contactId,
             property_id: parsed.data.property_id || null,
-            pipeline_id: pipeline.id,
-            stage_id: firstStage.id,
             title: propTitle
               ? `${parsed.data.lead_name} — ${propTitle}`
               : `${parsed.data.lead_name} (CP Lead)`,
@@ -447,9 +443,50 @@ export async function POST(
             commission_pct: propCommPct,
             channel_partner_name: cpPartnerLabel,
             assigned_to: assignedProfileId,
-            status: 'open',
             last_activity_at: new Date().toISOString(),
-          });
+          };
+
+          // `on_contact_created_lifecycle` trigger may already have seeded an
+          // initial open deal for this new contact; enrich it instead of duplicating.
+          const dealsTable = admin.from('deals') as unknown as {
+            select?: (...args: unknown[]) => {
+              eq: (...a: unknown[]) => unknown;
+            };
+            update?: (row: Record<string, unknown>) => {
+              eq: (col: string, val: string) => Promise<{ error?: unknown }>;
+            };
+            insert: (
+              row: Record<string, unknown>
+            ) => Promise<{ error?: unknown }>;
+          };
+
+          let existingOpenDealId: string | null = null;
+          if (typeof dealsTable.select === 'function') {
+            const { data: existingOpenDeal } = await admin
+              .from('deals')
+              .select('id')
+              .eq('account_id', account.id)
+              .eq('contact_id', contactId)
+              .eq('status', 'open')
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .maybeSingle();
+            existingOpenDealId =
+              (existingOpenDeal?.id as string | undefined) ?? null;
+          }
+
+          if (existingOpenDealId && typeof dealsTable.update === 'function') {
+            await dealsTable.update(dealPayload).eq('id', existingOpenDealId);
+          } else {
+            await admin.from('deals').insert({
+              account_id: account.id,
+              contact_id: contactId,
+              pipeline_id: pipeline.id,
+              stage_id: firstStage.id,
+              status: 'open',
+              ...dealPayload,
+            });
+          }
         }
       }
     } catch (loopErr) {

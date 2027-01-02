@@ -71,7 +71,7 @@ export function WorkspacePanel() {
       user_id: string;
       full_name: string | null;
       email: string | null;
-      account_role: string;
+      role: string;
     }>
   >([]);
   const [loadingTransferMembers, setLoadingTransferMembers] = useState(false);
@@ -89,12 +89,18 @@ export function WorkspacePanel() {
             user_id: string;
             full_name: string | null;
             email: string | null;
-            account_role: string;
+            role?: string;
+            account_role?: string;
           }>;
         };
-        const eligible = (json.members ?? []).filter(
-          (m) => m.account_role !== 'owner' && m.account_role !== 'viewer'
-        );
+        const eligible = (json.members ?? [])
+          .map((m) => ({
+            user_id: m.user_id,
+            full_name: m.full_name,
+            email: m.email,
+            role: m.role ?? m.account_role ?? 'member',
+          }))
+          .filter((m) => m.role !== 'owner' && m.role !== 'viewer');
         setTransferMembers(eligible);
       }
     } catch {
@@ -468,8 +474,7 @@ export function WorkspacePanel() {
                 <SelectContent>
                   {transferMembers.map((m) => (
                     <SelectItem key={m.user_id} value={m.user_id}>
-                      {(m.full_name || m.email || m.user_id) +
-                        ` (${m.account_role})`}
+                      {(m.full_name || m.email || m.user_id) + ` (${m.role})`}
                     </SelectItem>
                   ))}
                 </SelectContent>

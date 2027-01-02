@@ -10,6 +10,8 @@ const h = vi.hoisted(() => ({
   insertedRegs: [] as Array<Record<string, unknown>>,
   insertedNotifs: [] as Array<Record<string, unknown>>,
   insertedDeals: [] as Array<Record<string, unknown>>,
+  existingOpenDealId: null as string | null,
+  updatedDeals: [] as Array<{ id: string; patch: Record<string, unknown> }>,
   createdContactResult: { id: 'contact-new-1', created: true },
 }));
 
@@ -180,6 +182,31 @@ vi.mock('@/lib/automations/admin-client', () => ({
       }
       if (table === 'deals') {
         return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                eq: () => ({
+                  order: () => ({
+                    limit: () => ({
+                      maybeSingle: () =>
+                        Promise.resolve({
+                          data: h.existingOpenDealId
+                            ? { id: h.existingOpenDealId }
+                            : null,
+                          error: null,
+                        }),
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          }),
+          update: (patch: Record<string, unknown>) => ({
+            eq: (_col: string, id: string) => {
+              h.updatedDeals.push({ id, patch });
+              return Promise.resolve({ error: null });
+            },
+          }),
           insert: (row: Record<string, unknown>) => {
             h.insertedDeals.push(row);
             return Promise.resolve({ error: null });
@@ -220,6 +247,8 @@ describe('POST /api/public/cp/[slug]/register', () => {
     h.insertedRegs = [];
     h.insertedNotifs = [];
     h.insertedDeals = [];
+    h.existingOpenDealId = null;
+    h.updatedDeals = [];
     h.createdContactResult = { id: 'contact-new-1', created: true };
   });
 
@@ -319,5 +348,37 @@ describe('POST /api/public/cp/[slug]/register', () => {
     const json = (await res.json()) as Record<string, unknown>;
     expect(json.status).toBe('already_protected');
     expect(json.registrationId).toBe('reg-own');
+  });
+
+  it('enriches an auto-created open deal instead of inserting a duplicate deal', async () => {
+    h.existingOpenDealId = 'deal-auto-seeded-1';
+
+    const res = await POST(
+      new Request('https://example.com/api/public/cp/skyline/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cp_name: 'Vikram Mehta',
+          cp_phone: '9876543210',
+          cp_company: 'Mehta Estates',
+          lead_name: 'Ananya Verma',
+          lead_phone: '+919988776655',
+          budget_text: '1.5 Cr',
+        }),
+      }),
+      { params: Promise.resolve({ slug: 'skyline' }) }
+    );
+
+    expect(res.status).toBe(201);
+    expect(h.insertedDeals).toHaveLength(0);
+    expect(h.updatedDeals).toHaveLength(1);
+    expect(h.updatedDeals[0]).toMatchObject({
+      id: 'deal-auto-seeded-1',
+      patch: {
+        channel_partner_name: 'Vikram Mehta (Mehta Estates)',
+        assigned_to: 'prof-agent-routed-1',
+        value: 15_000_000,
+      },
+    });
   });
 });

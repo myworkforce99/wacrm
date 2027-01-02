@@ -196,7 +196,7 @@ export async function POST(
     ) {
       const { data: openDeal } = await admin
         .from('deals')
-        .select('id, pipeline_id, stage_id')
+        .select('id, pipeline_id, stage_id, property_id, value, commission_pct')
         .eq('account_id', ctx.accountId)
         .eq('contact_id', visit.contact_id)
         .eq('status', 'open')
@@ -205,6 +205,39 @@ export async function POST(
         .maybeSingle();
 
       if (openDeal) {
+        const dealUpdates: Record<string, unknown> = {};
+
+        // Backfill linked property / value / commission if the deal was auto-seeded
+        // on contact creation without a property attached yet.
+        if (
+          !(openDeal as { property_id?: string | null }).property_id &&
+          visit.property_id
+        ) {
+          dealUpdates.property_id = visit.property_id;
+          const { data: linkedProp } = await admin
+            .from('properties')
+            .select('price, commission_pct')
+            .eq('id', visit.property_id)
+            .maybeSingle();
+          const lp = linkedProp as {
+            price?: number | null;
+            commission_pct?: number | null;
+          } | null;
+          if (
+            lp?.price != null &&
+            !(Number((openDeal as { value?: number | null }).value) > 0)
+          ) {
+            dealUpdates.value = lp.price;
+          }
+          if (
+            lp?.commission_pct != null &&
+            (openDeal as { commission_pct?: number | null }).commission_pct ==
+              null
+          ) {
+            dealUpdates.commission_pct = lp.commission_pct;
+          }
+        }
+
         if (advance_deal) {
           const { data: stages } = await admin
             .from('pipeline_stages')
@@ -227,17 +260,16 @@ export async function POST(
                   : null;
 
             if (targetStage && targetStage.id !== openDeal.stage_id) {
-              await admin
-                .from('deals')
-                .update({
-                  stage_id: targetStage.id,
-                  last_activity_at: nowIso,
-                  updated_at: nowIso,
-                })
-                .eq('id', openDeal.id);
+              dealUpdates.stage_id = targetStage.id;
               dealAdvanced = true;
             }
           }
+        }
+
+        if (Object.keys(dealUpdates).length > 0) {
+          dealUpdates.last_activity_at = nowIso;
+          dealUpdates.updated_at = nowIso;
+          await admin.from('deals').update(dealUpdates).eq('id', openDeal.id);
         }
       } else if (outcome === 'hot' || outcome === 'warm') {
         try {
