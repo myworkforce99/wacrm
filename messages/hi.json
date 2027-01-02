@@ -194,6 +194,7 @@
       "editContact": "संपर्क संपादित करें",
       "wonDealsThisMonth": "क्लोज़्ड डील्स (30 दिन)",
       "wonDealsSubtitle": "{count} बुक • {lost} लॉस्ट",
+      "wonDealsWithCommissionSubtitle": "{count} बुक • {commission} कमीशन",
       "bookingConversion": "{rate}% जीत दर",
       "whatsappHealthConnected": "WhatsApp लाइव",
       "whatsappHealthDisconnected": "WhatsApp डिस्कनेक्टेड",
@@ -1096,7 +1097,10 @@
       "chatWhatsAppTooltip": "WhatsApp पर चैट करें",
       "callTooltip": "खरीदार को कॉल करें",
       "moveStageTooltip": "स्टेज बदलें",
-      "noPhone": "कोई फ़ोन नंबर नहीं"
+      "noPhone": "कोई फ़ोन नंबर नहीं",
+      "tokenBadge": "टोकन: {amount}",
+      "commissionReceivedBadge": "कमीशन प्राप्त",
+      "commissionInvoicedBadge": "कमीशन इनवॉइस"
     },
     "form": {
       "editDeal": "डील संपादित करें",
@@ -1151,7 +1155,16 @@
       "scheduleVisitForBuyer": "इस खरीदार के लिए साइट विज़िट शेड्यूल करें",
       "buyerPhone": "फ़ोन",
       "buyerLocation": "पसंदीदा लोकेशन",
-      "reassignManagerOnly": "केवल एडमिन और ओनर ही री-असाइन कर सकते हैं"
+      "reassignManagerOnly": "केवल एडमिन और ओनर ही री-असाइन कर सकते हैं",
+      "commissionSection": "टोकन और कमीशन",
+      "tokenAmountLabel": "प्राप्त टोकन राशि",
+      "commissionPctLabel": "कमीशन %",
+      "commissionStatusLabel": "कमीशन स्थिति",
+      "commPending": "लंबित",
+      "commInvoiced": "इनवॉइस जारी",
+      "commReceived": "प्राप्त",
+      "channelPartnerLabel": "चैनल पार्टनर / ब्रोकर",
+      "channelPartnerPlaceholder": "वैकल्पिक ब्रोकर या एजेंसी नाम"
     },
     "lostModal": {
       "title": "खोई हुई के रूप में चिह्नित करें",
@@ -2396,6 +2409,7 @@
       "routing": "लीड रूटिंग",
       "billing": "बिलिंग",
       "cost-sheet": "कॉस्ट शीट",
+      "channel-partners": "चैनल पार्टनर",
       "workspace": "वर्कस्पेस और ब्रांडिंग",
       "audit-logs": "ऑडिट लॉग"
     },
@@ -2745,6 +2759,43 @@
       "loadFailed": "ऑडिट लॉग लोड करने में विफल",
       "empty": "अभी तक कोई ऑडिट इवेंट रिकॉर्ड नहीं किया गया है।",
       "actor": "कर्ता"
+    },
+    "channelPartners": {
+      "title": "चैनल पार्टनर और सब-ब्रोकर",
+      "subtitle": "बाहरी ब्रोकर्स को टाइमस्टैम्प सुरक्षा विंडो के साथ ज़ीरो-PII लीड पंजीकरण लिंक दें।",
+      "portalCardTitle": "पब्लिक लीड सुरक्षा पोर्टल",
+      "portalCardDesc": "चैनल पार्टनर्स के साथ अपना /cp/[slug] URL या QR कोड शेयर करें ताकि उनकी लीड सीधे CRM में आएं।",
+      "slugLabel": "वर्कस्पेस पोर्टल स्लग",
+      "protectionDaysLabel": "सुरक्षा अवधि (दिन)",
+      "savePortalBtn": "सेटिंग्स सहेजें",
+      "saveSettingsSuccess": "पोर्टल सेटिंग्स सहेजी गईं।",
+      "saveSettingsError": "पोर्टल सेटिंग्स सहेजने में विफल।",
+      "copyLink": "लिंक कॉपी करें",
+      "linkCopied": "पोर्टल लिंक कॉपी हो गया।",
+      "downloadQr": "QR डाउनलोड करें",
+      "qrError": "QR कोड बनाने में विफल।",
+      "openPortal": "पोर्टल खोलें",
+      "partnersCardTitle": "पंजीकृत सब-ब्रोकर",
+      "partnersCardDesc": "सक्रिय सब-ब्रोकर्स जोड़ें या प्रबंधित करें। ब्रोकर को रोकने पर नई पोर्टल सबमिशन रुक जाएगी।",
+      "partnerNamePlaceholder": "ब्रोकर का नाम *",
+      "partnerPhonePlaceholder": "मोबाइल (+91...) *",
+      "partnerCompanyPlaceholder": "एजेंसी का नाम",
+      "partnerReraPlaceholder": "CP RERA ID",
+      "addPartnerBtn": "जोड़ें",
+      "addPartnerSuccess": "चैनल पार्टनर जोड़ा गया।",
+      "addPartnerError": "चैनल पार्टनर जोड़ने में विफल।",
+      "noPartners": "अभी कोई चैनल पार्टनर पंजीकृत नहीं है। पोर्टल सबमिशन भी यहां दिखेंगे।",
+      "active": "सक्रिय",
+      "paused": "रोका गया",
+      "updateError": "चैनल पार्टनर अपडेट करने में विफल।",
+      "statusUpdated": "पंजीकरण स्थिति अपडेट की गई।",
+      "registrationsCardTitle": "सुरक्षित लीड पंजीकरण",
+      "registrationsCardDesc": "डुप्लिकेट रोकथाम के साथ टाइमस्टैम्प सब-ब्रोकर लीड सबमिशन।",
+      "noRegistrations": "अभी कोई सुरक्षित CP लीड सबमिट नहीं हुई है।",
+      "submittedBy": "{partner}{company} द्वारा · {date} तक सुरक्षित",
+      "statusActive": "सक्रिय सुरक्षा",
+      "statusConverted": "रूपांतरित",
+      "statusExpired": "समाप्त"
     }
   },
   "SignupPage": {
@@ -3199,7 +3250,13 @@
       "retry": "फिर प्रयास करें",
       "askAdminAdd": "अपनी इन्वेंटरी में प्रॉपर्टी जोड़ने के लिए वर्कस्पेस एडमिन या ओनर से कहें।",
       "costSheetSetup": "कॉस्ट शीट",
-      "moreActions": "अधिक विकल्प"
+      "moreActions": "अधिक विकल्प",
+      "listingAvailable": "उपलब्ध",
+      "listingReserved": "आरक्षित",
+      "listingSold": "बिक चुका",
+      "unitsFraction": "{available}/{total} यूनिट्स",
+      "filterListingStatus": "उपलब्धता",
+      "allListingStatuses": "सभी स्थितियां"
     },
     "form": {
       "createTitle": "प्रॉपर्टी जोड़ें",
@@ -3263,7 +3320,15 @@
       "imageTooLarge": "\"{name}\" WhatsApp की 5 MB इमेज सीमा से अधिक है।",
       "invalidPdfType": "\"{name}\" एक PDF फ़ाइल होनी चाहिए।",
       "pdfTooLarge": "\"{name}\" 16 MB फ़ाइल आकार सीमा से अधिक है।",
-      "mediaUploadFailed": "अटैचमेंट अपलोड करने में विफल।"
+      "mediaUploadFailed": "अटैचमेंट अपलोड करने में विफल।",
+      "labelListingStatus": "उपलब्धता स्थिति",
+      "statusAvailable": "उपलब्ध",
+      "statusReserved": "आरक्षित",
+      "statusSold": "बिक चुका",
+      "labelUnitsAvailable": "उपलब्ध यूनिट्स",
+      "labelUnitsTotal": "कुल यूनिट्स",
+      "labelMapsUrl": "Google Maps पिन URL",
+      "labelCommissionPct": "कमीशन %"
     },
     "share": {
       "title": "WhatsApp पर प्रॉपर्टी शेयर करें",

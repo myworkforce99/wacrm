@@ -194,6 +194,7 @@
       "editContact": "Edit contact",
       "wonDealsThisMonth": "Won Deals (30d)",
       "wonDealsSubtitle": "{count} booked • {lost} lost",
+      "wonDealsWithCommissionSubtitle": "{count} booked • {commission} comm.",
       "bookingConversion": "{rate}% win rate",
       "whatsappHealthConnected": "WhatsApp Live",
       "whatsappHealthDisconnected": "WhatsApp Disconnected",
@@ -1096,7 +1097,10 @@
       "chatWhatsAppTooltip": "Chat on WhatsApp",
       "callTooltip": "Call Buyer",
       "moveStageTooltip": "Move Stage",
-      "noPhone": "No phone"
+      "noPhone": "No phone",
+      "tokenBadge": "Token: {amount}",
+      "commissionReceivedBadge": "Comm. Received",
+      "commissionInvoicedBadge": "Comm. Invoiced"
     },
     "form": {
       "editDeal": "Edit Deal",
@@ -1151,7 +1155,16 @@
       "scheduleVisitForBuyer": "Schedule Site Visit for this Buyer",
       "buyerPhone": "Phone",
       "buyerLocation": "Location Preference",
-      "reassignManagerOnly": "Only admins and owners can reassign"
+      "reassignManagerOnly": "Only admins and owners can reassign",
+      "commissionSection": "Token & Commission",
+      "tokenAmountLabel": "Token Received",
+      "commissionPctLabel": "Commission %",
+      "commissionStatusLabel": "Commission Status",
+      "commPending": "Pending",
+      "commInvoiced": "Invoiced",
+      "commReceived": "Received",
+      "channelPartnerLabel": "Channel Partner / Broker",
+      "channelPartnerPlaceholder": "Optional broker or agency name"
     },
     "lostModal": {
       "title": "Mark as Lost",
@@ -2396,6 +2409,7 @@
       "routing": "Lead Routing",
       "billing": "Billing",
       "cost-sheet": "Cost Sheet",
+      "channel-partners": "Channel Partners",
       "workspace": "Workspace & Branding",
       "audit-logs": "Audit Logs"
     },
@@ -2745,6 +2759,43 @@
       "loadFailed": "Failed to load audit logs",
       "empty": "No audit events recorded yet.",
       "actor": "Actor"
+    },
+    "channelPartners": {
+      "title": "Channel Partners & Sub-Brokers",
+      "subtitle": "Give external brokers a zero-PII lead registration link with timestamped protection windows.",
+      "portalCardTitle": "Public Lead Protection Portal",
+      "portalCardDesc": "Share your /cp/[slug] URL or QR code with channel partners so their leads flow directly into CRM.",
+      "slugLabel": "Workspace Portal Slug",
+      "protectionDaysLabel": "Protection Window (Days)",
+      "savePortalBtn": "Save Settings",
+      "saveSettingsSuccess": "Portal settings saved.",
+      "saveSettingsError": "Failed to save portal settings.",
+      "copyLink": "Copy Link",
+      "linkCopied": "Portal link copied.",
+      "downloadQr": "Download QR",
+      "qrError": "Failed to generate QR code.",
+      "openPortal": "Open Portal",
+      "partnersCardTitle": "Registered Sub-Brokers",
+      "partnersCardDesc": "Pre-add or manage active sub-brokers. Pausing a broker blocks new portal submissions.",
+      "partnerNamePlaceholder": "Broker Name *",
+      "partnerPhonePlaceholder": "Mobile (+91...) *",
+      "partnerCompanyPlaceholder": "Agency Name",
+      "partnerReraPlaceholder": "CP RERA ID",
+      "addPartnerBtn": "Add",
+      "addPartnerSuccess": "Channel partner added.",
+      "addPartnerError": "Failed to add channel partner.",
+      "noPartners": "No channel partners registered yet. Submissions via your portal will also appear here.",
+      "active": "Active",
+      "paused": "Paused",
+      "updateError": "Failed to update channel partner.",
+      "statusUpdated": "Registration status updated.",
+      "registrationsCardTitle": "Protected Lead Registrations",
+      "registrationsCardDesc": "Timestamped sub-broker lead submissions with duplicate-overlap prevention.",
+      "noRegistrations": "No protected CP leads submitted yet.",
+      "submittedBy": "By {partner}{company} · Protected until {date}",
+      "statusActive": "Active Protection",
+      "statusConverted": "Converted",
+      "statusExpired": "Expired"
     }
   },
   "SignupPage": {
@@ -3199,7 +3250,13 @@
       "retry": "Retry",
       "askAdminAdd": "Ask a workspace Admin or Owner to add properties to your inventory.",
       "costSheetSetup": "Cost Sheet",
-      "moreActions": "More actions"
+      "moreActions": "More actions",
+      "listingAvailable": "Available",
+      "listingReserved": "Reserved",
+      "listingSold": "Sold Out",
+      "unitsFraction": "{available}/{total} units",
+      "filterListingStatus": "Availability",
+      "allListingStatuses": "All statuses"
     },
     "form": {
       "createTitle": "Add Property",
@@ -3263,7 +3320,15 @@
       "imageTooLarge": "\"{name}\" exceeds the 5 MB WhatsApp image limit.",
       "invalidPdfType": "\"{name}\" must be a PDF file.",
       "pdfTooLarge": "\"{name}\" exceeds the 16 MB file size limit.",
-      "mediaUploadFailed": "Failed to upload attachment."
+      "mediaUploadFailed": "Failed to upload attachment.",
+      "labelListingStatus": "Availability Status",
+      "statusAvailable": "Available",
+      "statusReserved": "Reserved",
+      "statusSold": "Sold Out",
+      "labelUnitsAvailable": "Avail. Units",
+      "labelUnitsTotal": "Total Units",
+      "labelMapsUrl": "Google Maps Pin URL",
+      "labelCommissionPct": "Commission %"
     },
     "share": {
       "title": "Share Property via WhatsApp",

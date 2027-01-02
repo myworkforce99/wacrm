@@ -29,6 +29,7 @@ function getNotificationIcon(n: Notification) {
   const text = `${n.title} ${n.body || ''}`.toLowerCase();
   if (
     type === 'conversation_assigned' ||
+    type === 'cp_lead_registered' ||
     text.includes('assigned') ||
     text.includes('lead')
   ) {

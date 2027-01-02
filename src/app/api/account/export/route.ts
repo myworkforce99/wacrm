@@ -43,6 +43,9 @@ export async function GET(request: Request) {
       pipelinesRes,
       tasksRes,
       socialPostsRes,
+      shareLinksRes,
+      channelPartnersRes,
+      cpRegistrationsRes,
     ] = await Promise.all([
       admin
         .from('accounts')
@@ -92,6 +95,21 @@ export async function GET(request: Request) {
         )
         .eq('account_id', ctx.accountId)
         .order('created_at', { ascending: true }),
+      admin
+        .from('property_share_links')
+        .select('*')
+        .eq('account_id', ctx.accountId)
+        .order('created_at', { ascending: true }),
+      admin
+        .from('channel_partners')
+        .select('*')
+        .eq('account_id', ctx.accountId)
+        .order('created_at', { ascending: true }),
+      admin
+        .from('cp_registrations')
+        .select('*')
+        .eq('account_id', ctx.accountId)
+        .order('created_at', { ascending: true }),
     ]);
 
     const conversations = conversationsRes.data ?? [];
@@ -126,6 +144,9 @@ export async function GET(request: Request) {
         deals: (dealsRes.data ?? []).length,
         tasks: (tasksRes.data ?? []).length,
         social_posts: (socialPostsRes.data ?? []).length,
+        property_share_links: (shareLinksRes.data ?? []).length,
+        channel_partners: (channelPartnersRes.data ?? []).length,
+        cp_registrations: (cpRegistrationsRes.data ?? []).length,
       },
       data: {
         contacts: contactsRes.data ?? [],
@@ -137,6 +158,9 @@ export async function GET(request: Request) {
         pipelines: pipelinesRes.data ?? [],
         tasks: tasksRes.data ?? [],
         social_posts: socialPostsRes.data ?? [],
+        property_share_links: shareLinksRes.data ?? [],
+        channel_partners: channelPartnersRes.data ?? [],
+        cp_registrations: cpRegistrationsRes.data ?? [],
       },
     };
 

@@ -713,10 +713,23 @@ function DashboardPageInner() {
               iconBgClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
               backdropMotif="win-rate"
               href="/pipelines"
-              subtitle={t('wonDealsSubtitle', {
-                count: metrics?.wonDealsCount30d ?? 0,
-                lost: metrics?.lostDealsCount30d ?? 0,
-              })}
+              subtitle={
+                (metrics?.wonCommission30d ?? 0) > 0
+                  ? t('wonDealsWithCommissionSubtitle', {
+                      count: metrics?.wonDealsCount30d ?? 0,
+                      commission:
+                        defaultCurrency === 'INR'
+                          ? formatINR(metrics?.wonCommission30d ?? 0)
+                          : formatCurrency(
+                              metrics?.wonCommission30d ?? 0,
+                              defaultCurrency
+                            ),
+                    })
+                  : t('wonDealsSubtitle', {
+                      count: metrics?.wonDealsCount30d ?? 0,
+                      lost: metrics?.lostDealsCount30d ?? 0,
+                    })
+              }
               subtitleClassName={
                 (metrics?.wonDealsCount30d ?? 0) > 0
                   ? 'text-emerald-600 dark:text-emerald-400 font-medium'

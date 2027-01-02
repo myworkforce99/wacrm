@@ -22,6 +22,8 @@ export interface MetricsBundle {
   wonDealsValue30d: number;
   wonDealsCount30d: number;
   lostDealsCount30d: number;
+  wonCommission30d?: number;
+  pendingCommission?: number;
   whatsappConnected: boolean;
   whatsappFailed24h: number;
   messagesSentToday: MetricDelta;

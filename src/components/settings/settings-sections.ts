@@ -13,6 +13,7 @@ import {
   UsersRound,
   Zap,
   Route,
+  Handshake,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -39,6 +40,7 @@ export const SETTINGS_SECTIONS = [
   'routing',
   'billing',
   'cost-sheet',
+  'channel-partners',
   'workspace',
   'audit-logs',
 ] as const;
@@ -151,6 +153,13 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
     id: 'cost-sheet',
     label: 'Cost Sheet',
     icon: FileText,
+    group: 'workspace',
+    adminOnly: true,
+  },
+  'channel-partners': {
+    id: 'channel-partners',
+    label: 'Channel Partners',
+    icon: Handshake,
     group: 'workspace',
     adminOnly: true,
   },

@@ -22,6 +22,7 @@ import {
   type PropertyFormValues,
   type PropertyType,
   type PossessionStatus,
+  type PropertyListingStatusType,
   type FacingDirection,
   FACING_DIRECTIONS,
 } from '@/lib/schemas/property';
@@ -117,6 +118,11 @@ const DEFAULT_FORM_VALUES: PropertyFormValues = {
   rera_id: '',
   possession_status: 'ready_to_move',
   possession_date: '',
+  maps_url: '',
+  listing_status: 'available',
+  units_total: '',
+  units_available: '',
+  commission_pct: '',
 };
 
 export function PropertyFormModal({
@@ -163,6 +169,7 @@ export function PropertyFormModal({
   const priceInput = watch('price_input');
   const reraId = watch('rera_id') || '';
   const possessionStatus = watch('possession_status');
+  const listingStatus = watch('listing_status') || 'available';
 
   // Live parsed budget preview
   const parsedPrice = useMemo(() => {
@@ -206,6 +213,19 @@ export function PropertyFormModal({
         possession_status:
           (property.possession_status as PossessionStatus) || 'ready_to_move',
         possession_date: property.possession_date || '',
+        maps_url: property.maps_url || '',
+        listing_status:
+          (property.listing_status as PropertyListingStatusType) || 'available',
+        units_total:
+          property.units_total != null ? String(property.units_total) : '',
+        units_available:
+          property.units_available != null
+            ? String(property.units_available)
+            : '',
+        commission_pct:
+          property.commission_pct != null
+            ? String(property.commission_pct)
+            : '',
       });
       setTags(property.tags || []);
       setImages(Array.isArray(property.images) ? property.images : []);
@@ -388,6 +408,17 @@ export function PropertyFormModal({
       possession_status: values.possession_status,
       possession_date: values.possession_date
         ? values.possession_date.slice(0, 10)
+        : null,
+      maps_url: values.maps_url?.trim() || null,
+      listing_status: values.listing_status || 'available',
+      units_total: values.units_total?.trim()
+        ? parseInt(values.units_total.trim(), 10)
+        : null,
+      units_available: values.units_available?.trim()
+        ? parseInt(values.units_available.trim(), 10)
+        : null,
+      commission_pct: values.commission_pct?.trim()
+        ? parseFloat(values.commission_pct.trim())
         : null,
       tags: tags.length > 0 ? tags : null,
       images,
@@ -784,6 +815,112 @@ export function PropertyFormModal({
                       })
                     }
                     inputClassName="h-9 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label className="text-xs font-medium">
+                    {t('labelListingStatus')}
+                  </Label>
+                  <Select
+                    value={listingStatus}
+                    onValueChange={(val) =>
+                      setValue(
+                        'listing_status',
+                        (val as PropertyListingStatusType) || 'available'
+                      )
+                    }
+                  >
+                    <SelectTrigger className="h-9 w-full text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="available">
+                        {t('statusAvailable')}
+                      </SelectItem>
+                      <SelectItem value="reserved">
+                        {t('statusReserved')}
+                      </SelectItem>
+                      <SelectItem value="sold">{t('statusSold')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="prop-units-avail"
+                    className="text-xs font-medium"
+                  >
+                    {t('labelUnitsAvailable')}
+                  </Label>
+                  <Input
+                    id="prop-units-avail"
+                    type="number"
+                    min="0"
+                    {...register('units_available')}
+                    placeholder="e.g. 12"
+                    className="h-9 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="prop-units-total"
+                    className="text-xs font-medium"
+                  >
+                    {t('labelUnitsTotal')}
+                  </Label>
+                  <Input
+                    id="prop-units-total"
+                    type="number"
+                    min="0"
+                    {...register('units_total')}
+                    placeholder="e.g. 40"
+                    className="h-9 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label
+                    htmlFor="prop-maps-url"
+                    className="text-xs font-medium"
+                  >
+                    {t('labelMapsUrl')}
+                  </Label>
+                  <Input
+                    id="prop-maps-url"
+                    type="url"
+                    {...register('maps_url')}
+                    placeholder="https://maps.google.com/?q=..."
+                    className="h-9 text-xs"
+                  />
+                  {errors.maps_url && (
+                    <p className="text-destructive text-[11px]">
+                      {errors.maps_url.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="prop-comm-pct"
+                    className="text-xs font-medium"
+                  >
+                    {t('labelCommissionPct')}
+                  </Label>
+                  <Input
+                    id="prop-comm-pct"
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    max="100"
+                    {...register('commission_pct')}
+                    placeholder="e.g. 2.0"
+                    className="h-9 text-xs"
                   />
                 </div>
               </div>

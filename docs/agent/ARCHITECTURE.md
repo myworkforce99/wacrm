@@ -77,11 +77,13 @@ src/
       settings/page.tsx         # Account settings (Workspace, WhatsApp, Team, API keys, Deals, Billing, Audit logs, Appearance)
     super-admin/                # Platform Super Admin Console (analytics, tenants, plans & trials, WA/AI ops, queues, health, support, governance)
     join/[token]/page.tsx       # invite-acceptance flow, own layout.tsx
+    p/[token]/page.tsx          # public zero-PII property showcase microsite (no-referrer, noindex)
+    cp/[slug]/page.tsx          # public zero-PII channel partner lead protection portal (no-referrer, noindex)
     offline/page.tsx            # PWA offline fallback screen
     privacy/ / terms/ / data-deletion/ # Public compliance pages
     api/
-      account/…                 # account, members, invitations, availability, routing rules, targets, demo-seed, portal-connections (key & test), api-keys, audit-logs, export, locale
-      ai/…                      # autoreply, config, draft, knowledge, playground, usage, test
+      account/…                 # account, members, invitations, availability, routing rules, targets, demo-seed, portal-connections, channel-partners, api-keys, audit-logs, export, locale
+      ai/…                      # autoreply, config, draft, extract-lead, transcribe, knowledge, playground, usage, test
       auth/super-admin/…        # Super admin session verification
       automations/…             # execution triggers and logs
       billing/…                 # checkout, portal, sync, webhook (Stripe)
@@ -90,12 +92,14 @@ src/
       flows/…                   # visual builder execution
       health/…                  # healthcheck probe
       meta/…                    # Meta signed data-deletion webhook
+      public/…                  # public beacons/portals (`property-share/[token]/beacon`, `cp/[slug]/register`)
       platform/…                # cached public status & plan catalog (`/api/platform/status`, `/api/platform/plans`)
       super-admin/…             # operator APIs: analytics, tenants, billing-config, platform-settings, platform-config, admins, queues, crons, audit-logs
       contacts/[id]/tags/…      # contact tag actions
       deals/…                   # deal lifecycle updates and moves
       portal/…                  # inbound portal webhooks (POST/GET JSON & form-urlencoded)
-      properties/…              # property CRUD endpoints
+      properties/…              # property CRUD & share-links endpoints
+      site-visits/[id]/outcome/ # post-visit structured feedback & stage advancement
       site-visits/…             # site visit scheduling and logistics endpoints
       social/…                  # Meta OAuth connect (instagram, facebook, lead_ads), callback, disconnect, post publish, draft
       tags/…                    # account tag CRUD
@@ -193,6 +197,7 @@ Two parallel authentication paths, both documented in-code:
 - `canDeleteAccount` / `canTransferOwnership`: Owner only.
 - `canMoveDeal`: Agents can only move their own deals; Admins/Owners can move any deal.
 - `canCreateBroadcast`: Admin/Owner only.
+- `canManageChannelPartners`: Admin/Owner only (channel partner registry & `/cp/[slug]` portal configuration).
 - `canManageSocialPosts`: Agent, Admin, Owner (create draft posts, edit saved drafts).
 - `canPublishSocialPost`: Admin, Owner only (live publish, approve agent drafts, schedule future posts).
 - `canConnectSocialAccount`: Admin, Owner only (connect/disconnect Instagram and Facebook accounts).

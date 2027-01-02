@@ -130,11 +130,16 @@ export function DealForm({
       assigned_to: !isManager && profile?.id ? profile.id : '',
       expected_close_date: '',
       notes: '',
+      token_amount: '',
+      commission_pct: '',
+      commission_status: 'pending',
+      channel_partner_name: '',
     },
   });
 
   const contactId = useWatch({ control, name: 'contact_id' });
   const rawValue = useWatch({ control, name: 'value' });
+  const rawCommissionPct = useWatch({ control, name: 'commission_pct' });
   const currencyWatch = useWatch({ control, name: 'currency' });
   const currency = currencyWatch || defaultCurrency;
   const title = useWatch({ control, name: 'title' });
@@ -160,6 +165,12 @@ export function DealForm({
         assigned_to: deal.assigned_to ?? '',
         expected_close_date: deal.expected_close_date ?? '',
         notes: deal.notes ?? '',
+        token_amount:
+          deal.token_amount != null ? String(deal.token_amount) : '',
+        commission_pct:
+          deal.commission_pct != null ? String(deal.commission_pct) : '',
+        commission_status: deal.commission_status ?? 'pending',
+        channel_partner_name: deal.channel_partner_name ?? '',
       });
     } else {
       reset({
@@ -171,6 +182,10 @@ export function DealForm({
         assigned_to: !isManager && profile?.id ? profile.id : '',
         expected_close_date: '',
         notes: '',
+        token_amount: '',
+        commission_pct: '',
+        commission_status: 'pending',
+        channel_partner_name: '',
       });
     }
     return () => clearTimeout(timer);
@@ -295,9 +310,15 @@ export function DealForm({
     return isNaN(f) ? 0 : f;
   })();
 
+  const effectiveCommissionPct = (() => {
+    const parsed = rawCommissionPct ? parseFloat(rawCommissionPct) : NaN;
+    if (!isNaN(parsed) && parsed > 0) return parsed;
+    return brokeragePct;
+  })();
+
   const estimatedBrokerage =
-    parsedNumericVal > 0 && brokeragePct && brokeragePct > 0
-      ? Math.round((parsedNumericVal * brokeragePct) / 100)
+    parsedNumericVal > 0 && effectiveCommissionPct && effectiveCommissionPct > 0
+      ? Math.round((parsedNumericVal * effectiveCommissionPct) / 100)
       : null;
 
   function handleSuccessSaved() {
@@ -330,6 +351,31 @@ export function DealForm({
       }
     }
 
+    const strToken =
+      data.token_amount != null ? String(data.token_amount).trim() : '';
+    let numericToken: number | null = null;
+    if (strToken) {
+      const bTok = parseBudget(strToken);
+      if (bTok !== null && !isNaN(bTok)) {
+        numericToken = bTok;
+      } else {
+        const fTok = parseFloat(strToken);
+        numericToken = isNaN(fTok) ? null : fTok;
+      }
+    }
+
+    const parsedCommPct = data.commission_pct?.trim()
+      ? parseFloat(data.commission_pct.trim())
+      : NaN;
+    const numericCommPct =
+      !isNaN(parsedCommPct) && parsedCommPct >= 0 && parsedCommPct <= 100
+        ? parsedCommPct
+        : null;
+    const computedCommAmount =
+      numericCommPct !== null && numericVal > 0
+        ? Math.round((numericVal * numericCommPct) / 100)
+        : null;
+
     const payload = {
       title: data.title.trim(),
       value: numericVal,
@@ -340,6 +386,11 @@ export function DealForm({
       assigned_to: data.assigned_to || null,
       notes: data.notes?.trim() || null,
       expected_close_date: data.expected_close_date || null,
+      token_amount: numericToken,
+      commission_pct: numericCommPct,
+      commission_amount: computedCommAmount,
+      commission_status: data.commission_status ?? 'pending',
+      channel_partner_name: data.channel_partner_name?.trim() || null,
     };
 
     if (deal) {
@@ -705,7 +756,7 @@ export function DealForm({
                       {estimatedBrokerage !== null && (
                         <span className="rounded-md bg-purple-500/10 px-2 py-0.5 text-xs font-medium text-purple-600 dark:text-purple-400">
                           {t('estBrokerage', {
-                            pct: brokeragePct ?? 2,
+                            pct: effectiveCommissionPct ?? 2,
                             amount:
                               currency === 'INR'
                                 ? formatINR(estimatedBrokerage)
@@ -789,6 +840,68 @@ export function DealForm({
                     placeholder={t('notesPlaceholder')}
                     className="border-border bg-muted text-foreground min-h-[90px]"
                   />
+                </div>
+
+                {/* Token & Commission Tracking */}
+                <div className="border-border/60 bg-muted/20 space-y-3 rounded-lg border p-3">
+                  <p className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
+                    {t('commissionSection')}
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-1.5">
+                      <Label className="text-muted-foreground text-xs">
+                        {t('tokenAmountLabel')}
+                      </Label>
+                      <Input
+                        type="text"
+                        {...register('token_amount')}
+                        placeholder="e.g. 50000"
+                        className="border-border bg-muted text-foreground h-8 text-xs"
+                      />
+                    </div>
+                    <div className="grid gap-1.5">
+                      <Label className="text-muted-foreground text-xs">
+                        {t('commissionPctLabel')}
+                      </Label>
+                      <Input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        max="100"
+                        {...register('commission_pct')}
+                        placeholder={
+                          brokeragePct ? String(brokeragePct) : '2.0'
+                        }
+                        className="border-border bg-muted text-foreground h-8 text-xs"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-1.5">
+                      <Label className="text-muted-foreground text-xs">
+                        {t('commissionStatusLabel')}
+                      </Label>
+                      <select
+                        {...register('commission_status')}
+                        className="border-border bg-muted text-foreground focus:border-primary h-8 w-full rounded-md border px-2 text-xs outline-none"
+                      >
+                        <option value="pending">{t('commPending')}</option>
+                        <option value="invoiced">{t('commInvoiced')}</option>
+                        <option value="received">{t('commReceived')}</option>
+                      </select>
+                    </div>
+                    <div className="grid gap-1.5">
+                      <Label className="text-muted-foreground text-xs">
+                        {t('channelPartnerLabel')}
+                      </Label>
+                      <Input
+                        type="text"
+                        {...register('channel_partner_name')}
+                        placeholder={t('channelPartnerPlaceholder')}
+                        className="border-border bg-muted text-foreground h-8 text-xs"
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 {/* Status actions — only for existing open deals */}

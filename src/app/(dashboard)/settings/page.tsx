@@ -27,6 +27,7 @@ import { BillingTab } from '@/components/settings/billing-tab';
 import { CostSheetConfig } from '@/components/settings/cost-sheet-config';
 import { WorkspacePanel } from '@/components/settings/workspace-panel';
 import { AuditLogsPanel } from '@/components/settings/audit-logs-panel';
+import { ChannelPartnersTab } from '@/components/settings/channel-partners-tab';
 import {
   resolveSection,
   SECTION_META,
@@ -105,6 +106,7 @@ function SettingsPageInner() {
     routing: <RoutingSettings />,
     billing: <BillingTab />,
     'cost-sheet': <CostSheetConfig />,
+    'channel-partners': <ChannelPartnersTab />,
     workspace: <WorkspacePanel />,
     'audit-logs': <AuditLogsPanel />,
   };

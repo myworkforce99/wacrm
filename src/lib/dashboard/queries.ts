@@ -82,11 +82,15 @@ export async function loadMetrics(
     .lt('created_at', todayStart);
   let openDealsQ = db
     .from('deals')
-    .select('value, status')
+    .select(
+      'value, status, commission_pct, commission_amount, commission_status'
+    )
     .eq('status', 'open');
   let closedDealsQ = db
     .from('deals')
-    .select('value, won_value, status, closed_at, updated_at')
+    .select(
+      'value, won_value, status, closed_at, updated_at, commission_pct, commission_amount, commission_status'
+    )
     .in('status', ['won', 'lost'])
     .gte('updated_at', thirtyDaysAgo);
   let messagesTodayQ = db
@@ -155,7 +159,12 @@ export async function loadMetrics(
       .gte('created_at', twentyFourHoursAgo),
   ]);
 
-  const openDealsRows = (openDeals.data ?? []) as { value: number | null }[];
+  const openDealsRows = (openDeals.data ?? []) as Array<{
+    value: number | null;
+    commission_pct?: number | null;
+    commission_amount?: number | null;
+    commission_status?: string | null;
+  }>;
   const openDealsValue = openDealsRows.reduce(
     (sum, d) => sum + (d.value ?? 0),
     0
@@ -165,16 +174,44 @@ export async function loadMetrics(
     value: number | null;
     won_value: number | null;
     status: string;
+    commission_pct?: number | null;
+    commission_amount?: number | null;
+    commission_status?: string | null;
   }>;
   let wonDealsValue30d = 0;
   let wonDealsCount30d = 0;
   let lostDealsCount30d = 0;
+  let wonCommission30d = 0;
+  let pendingCommission = 0;
   for (const row of closedRows) {
     if (row.status === 'won') {
       wonDealsCount30d += 1;
-      wonDealsValue30d += Number(row.won_value ?? row.value ?? 0);
+      const val = Number(row.won_value ?? row.value ?? 0);
+      wonDealsValue30d += val;
+      const comm =
+        row.commission_amount != null
+          ? Number(row.commission_amount)
+          : row.commission_pct != null && val > 0
+            ? Math.round((val * Number(row.commission_pct)) / 100)
+            : 0;
+      wonCommission30d += comm;
+      if (comm > 0 && row.commission_status !== 'received') {
+        pendingCommission += comm;
+      }
     } else if (row.status === 'lost') {
       lostDealsCount30d += 1;
+    }
+  }
+  for (const row of openDealsRows) {
+    const val = Number(row.value ?? 0);
+    const comm =
+      row.commission_amount != null
+        ? Number(row.commission_amount)
+        : row.commission_pct != null && val > 0
+          ? Math.round((val * Number(row.commission_pct)) / 100)
+          : 0;
+    if (comm > 0 && row.commission_status !== 'received') {
+      pendingCommission += comm;
     }
   }
 
@@ -195,6 +232,8 @@ export async function loadMetrics(
     wonDealsValue30d,
     wonDealsCount30d,
     lostDealsCount30d,
+    wonCommission30d,
+    pendingCommission,
     whatsappConnected: waConfigRes.data?.status === 'connected',
     whatsappFailed24h: waFailedRes.count ?? 0,
     messagesSentToday: {

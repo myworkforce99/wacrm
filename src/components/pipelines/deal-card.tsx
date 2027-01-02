@@ -169,8 +169,34 @@ export function DealCard({
               </span>
               <BrokerageBadge
                 dealValue={deal.value}
-                brokeragePct={brokeragePct}
+                brokeragePct={deal.commission_pct ?? brokeragePct}
               />
+              {(deal.token_amount != null && deal.token_amount > 0) ||
+              deal.commission_status === 'received' ||
+              deal.commission_status === 'invoiced' ? (
+                <div className="flex flex-wrap items-center gap-1">
+                  {deal.token_amount != null && deal.token_amount > 0 && (
+                    <span className="rounded bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 dark:text-blue-300">
+                      {t('tokenBadge', {
+                        amount:
+                          deal.currency === 'INR'
+                            ? formatINR(deal.token_amount)
+                            : formatCurrency(deal.token_amount, deal.currency),
+                      })}
+                    </span>
+                  )}
+                  {deal.commission_status === 'received' && (
+                    <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                      {t('commissionReceivedBadge')}
+                    </span>
+                  )}
+                  {deal.commission_status === 'invoiced' && (
+                    <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                      {t('commissionInvoicedBadge')}
+                    </span>
+                  )}
+                </div>
+              ) : null}
             </div>
             {deal.expected_close_date && (
               <span

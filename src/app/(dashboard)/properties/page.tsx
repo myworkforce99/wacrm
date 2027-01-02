@@ -159,6 +159,7 @@ function PropertiesPageInner() {
   const [configFilter, setConfigFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [possessionFilter, setPossessionFilter] = useState('all');
+  const [listingStatusFilter, setListingStatusFilter] = useState('all');
   const [priceFilter, setPriceFilter] = useState('all');
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
 
@@ -251,6 +252,13 @@ function PropertiesPageInner() {
         }
       }
 
+      // 4b. Listing availability filter
+      if (listingStatusFilter !== 'all') {
+        if ((property.listing_status ?? 'available') !== listingStatusFilter) {
+          return false;
+        }
+      }
+
       // 5. Price Bracket filter
       if (priceFilter !== 'all') {
         const price = Number(property.price) || 0;
@@ -281,6 +289,7 @@ function PropertiesPageInner() {
     configFilter,
     typeFilter,
     possessionFilter,
+    listingStatusFilter,
     priceFilter,
   ]);
 
@@ -290,15 +299,24 @@ function PropertiesPageInner() {
     if (configFilter !== 'all') count++;
     if (typeFilter !== 'all') count++;
     if (possessionFilter !== 'all') count++;
+    if (listingStatusFilter !== 'all') count++;
     if (priceFilter !== 'all') count++;
     return count;
-  }, [search, configFilter, typeFilter, possessionFilter, priceFilter]);
+  }, [
+    search,
+    configFilter,
+    typeFilter,
+    possessionFilter,
+    listingStatusFilter,
+    priceFilter,
+  ]);
 
   function handleClearFilters() {
     setSearch('');
     setConfigFilter('all');
     setTypeFilter('all');
     setPossessionFilter('all');
+    setListingStatusFilter('all');
     setPriceFilter('all');
   }
 
@@ -337,6 +355,40 @@ function PropertiesPageInner() {
 
   function handlePropertyDeleted() {
     void queryClient.invalidateQueries({ queryKey: ['properties'] });
+  }
+
+  function renderListingStatusBadge(
+    listingStatus?: string | null,
+    unitsAvailable?: number | null,
+    unitsTotal?: number | null
+  ) {
+    const status = listingStatus ?? 'available';
+    const hasUnits =
+      unitsAvailable != null && unitsTotal != null && unitsTotal > 0;
+    if (status === 'available' && !hasUnits) return null;
+
+    if (status === 'sold') {
+      return (
+        <span className="bg-destructive/10 text-destructive ring-destructive/20 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1">
+          {t('listingSold')}
+        </span>
+      );
+    }
+    if (status === 'reserved') {
+      return (
+        <span className="inline-flex items-center rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-500/20 dark:text-amber-300">
+          {t('listingReserved')}
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300">
+        {t('unitsFraction', {
+          available: unitsAvailable ?? 0,
+          total: unitsTotal ?? 0,
+        })}
+      </span>
+    );
   }
 
   // Helper renderer for Possession Badge
@@ -692,6 +744,29 @@ function PropertiesPageInner() {
                 <SelectItem value="above_5cr">{t('priceAbove5Cr')}</SelectItem>
               </SelectContent>
             </Select>
+
+            {/* Listing Status */}
+            <Select
+              value={listingStatusFilter}
+              onValueChange={(val) => setListingStatusFilter(val || 'all')}
+            >
+              <SelectTrigger
+                label={t('filterListingStatus')}
+                className="bg-card h-9 min-w-[140px] text-xs"
+              >
+                <SelectValue placeholder={t('allListingStatuses')} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectLabel>{t('filterListingStatus')}</SelectLabel>
+                <SelectSeparator />
+                <SelectItem value="all">{t('allListingStatuses')}</SelectItem>
+                <SelectItem value="available">
+                  {t('listingAvailable')}
+                </SelectItem>
+                <SelectItem value="reserved">{t('listingReserved')}</SelectItem>
+                <SelectItem value="sold">{t('listingSold')}</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
@@ -910,10 +985,17 @@ function PropertiesPageInner() {
 
                         {/* Column 5: Possession */}
                         <TableCell className="py-3 align-top">
-                          {renderPossessionBadge(
-                            property.possession_status,
-                            property.possession_date
-                          )}
+                          <div className="flex flex-col items-start gap-1">
+                            {renderPossessionBadge(
+                              property.possession_status,
+                              property.possession_date
+                            )}
+                            {renderListingStatusBadge(
+                              property.listing_status,
+                              property.units_available,
+                              property.units_total
+                            )}
+                          </div>
                         </TableCell>
 
                         {/* Column 6: RERA */}
@@ -1051,10 +1133,15 @@ function PropertiesPageInner() {
                     )}
 
                     {/* Possession Badge overlay (top-left) */}
-                    <div className="absolute top-2.5 left-2.5 z-10">
+                    <div className="absolute top-2.5 left-2.5 z-10 flex flex-wrap gap-1">
                       {renderPossessionBadge(
                         property.possession_status,
                         property.possession_date
+                      )}
+                      {renderListingStatusBadge(
+                        property.listing_status,
+                        property.units_available,
+                        property.units_total
                       )}
                     </div>
 

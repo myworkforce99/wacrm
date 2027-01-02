@@ -66,7 +66,7 @@ export async function PATCH(
   const { data: deal, error: dealError } = await supabaseAdmin()
     .from('deals')
     .select(
-      'assigned_to, contact_id, stage_id, status, closed_at, reopened_count, assignee:profiles!deals_assigned_to_fkey(user_id)'
+      'assigned_to, contact_id, stage_id, status, closed_at, reopened_count, value, won_value, commission_pct, assignee:profiles!deals_assigned_to_fkey(user_id)'
     )
     .eq('id', id)
     .eq('account_id', ctx.accountId)
@@ -77,6 +77,9 @@ export async function PATCH(
       status: string | null;
       closed_at: string | null;
       reopened_count: number;
+      value: number | null;
+      won_value: number | null;
+      commission_pct: number | null;
       assignee: { user_id: string }[] | { user_id: string } | null;
     }>();
 
@@ -132,6 +135,11 @@ export async function PATCH(
     lost_note,
     re_engage_on,
     won_value,
+    token_amount,
+    commission_pct,
+    commission_amount,
+    commission_status,
+    channel_partner_name,
     // regular fields
     title,
     value,
@@ -190,6 +198,28 @@ export async function PATCH(
     updatePayload.assigned_to = assigned_to;
   }
   if (incomingStageId !== undefined) updatePayload.stage_id = incomingStageId;
+  if (token_amount !== undefined) updatePayload.token_amount = token_amount;
+  if (commission_pct !== undefined)
+    updatePayload.commission_pct = commission_pct;
+  if (commission_status !== undefined)
+    updatePayload.commission_status = commission_status;
+  if (channel_partner_name !== undefined)
+    updatePayload.channel_partner_name = channel_partner_name;
+  if (commission_amount !== undefined) {
+    updatePayload.commission_amount = commission_amount;
+  } else if (
+    commission_pct !== undefined ||
+    value !== undefined ||
+    won_value !== undefined
+  ) {
+    const effValue = Number(
+      won_value ?? value ?? deal.won_value ?? deal.value ?? 0
+    );
+    const effPct = Number(commission_pct ?? deal.commission_pct ?? 0);
+    if (effValue > 0 && effPct > 0) {
+      updatePayload.commission_amount = Math.round((effValue * effPct) / 100);
+    }
+  }
 
   // Status transition logic
   if (incomingStatus !== undefined) {
