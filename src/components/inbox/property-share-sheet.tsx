@@ -130,6 +130,7 @@ export function InboxPropertyShareSheet({
             .from('properties')
             .select('*')
             .eq('account_id', accountId)
+            .neq('listing_status', 'sold')
             .order('created_at', { ascending: false })
             .limit(100),
           contact?.id
@@ -225,6 +226,7 @@ export function InboxPropertyShareSheet({
           : brand.appDefaultAgencyName),
       poweredByName: brand.appName,
       agencyAddress: ws.business_address || undefined,
+      agencyLogoUrl: ws.logo_url || undefined,
       agencyReraNo: ws.rera_registration_no,
       currency: defaultCurrency,
       timezone: ws.timezone,

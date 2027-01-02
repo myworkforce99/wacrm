@@ -251,7 +251,7 @@ export function DealTable({
                       </span>
                       <BrokerageBadge
                         dealValue={deal.value}
-                        brokeragePct={brokeragePct}
+                        brokeragePct={deal.commission_pct ?? brokeragePct}
                       />
                     </div>
                   </TableCell>

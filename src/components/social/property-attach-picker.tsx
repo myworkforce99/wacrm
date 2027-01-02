@@ -20,7 +20,11 @@ interface PropertyAttachPickerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   accountId: string;
-  onSelectProperty: (propertyText: string, suggestedHashtags: string[]) => void;
+  onSelectProperty: (
+    propertyText: string,
+    suggestedHashtags: string[],
+    imageUrl?: string
+  ) => void;
 }
 
 export function PropertyAttachPicker({
@@ -46,6 +50,7 @@ export function PropertyAttachPicker({
           .from('properties')
           .select('*')
           .eq('account_id', accountId)
+          .neq('listing_status', 'sold')
           .order('created_at', { ascending: false })
           .limit(30);
 
@@ -105,7 +110,10 @@ export function PropertyAttachPicker({
       hashtags.push(`#${prop.project_name.replace(/\s+/g, '')}`);
     }
 
-    onSelectProperty(detailsText, hashtags);
+    const firstImgUrl = Array.isArray(prop.images)
+      ? (prop.images[0]?.url ?? undefined)
+      : undefined;
+    onSelectProperty(detailsText, hashtags, firstImgUrl);
     onOpenChange(false);
   };
 

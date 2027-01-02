@@ -9,7 +9,24 @@ const h = vi.hoisted(() => ({
   insertedPartners: [] as Array<Record<string, unknown>>,
   insertedRegs: [] as Array<Record<string, unknown>>,
   insertedNotifs: [] as Array<Record<string, unknown>>,
+  insertedDeals: [] as Array<Record<string, unknown>>,
   createdContactResult: { id: 'contact-new-1', created: true },
+}));
+
+vi.mock('@/lib/integrations/ingest-lead', () => ({
+  ensureConversationForContact: vi.fn(async () => ({
+    id: 'conv-cp-1',
+    assigned_agent_id: null,
+  })),
+  autoRouteIfConfigured: vi.fn(async () => 'agent-routed-1'),
+}));
+
+vi.mock('@/lib/automations/assignment-events', () => ({
+  dispatchConversationAssigned: vi.fn(async () => {}),
+}));
+
+vi.mock('@/lib/automations/engine', () => ({
+  runAutomationsForTrigger: vi.fn(async () => {}),
 }));
 
 vi.mock('@/lib/contacts/dedupe', async () => {
@@ -117,6 +134,13 @@ vi.mock('@/lib/automations/admin-client', () => ({
         return {
           select: () => ({
             eq: () => ({
+              eq: () => ({
+                maybeSingle: () =>
+                  Promise.resolve({
+                    data: { id: 'prof-agent-routed-1' },
+                    error: null,
+                  }),
+              }),
               in: () =>
                 Promise.resolve({
                   data: [{ user_id: 'owner-user-1' }],
@@ -124,6 +148,42 @@ vi.mock('@/lib/automations/admin-client', () => ({
                 }),
             }),
           }),
+        };
+      }
+      if (table === 'pipelines') {
+        return {
+          select: () => ({
+            eq: () => ({
+              order: () => ({
+                limit: () => ({
+                  maybeSingle: () =>
+                    Promise.resolve({ data: { id: 'pipe-1' }, error: null }),
+                }),
+              }),
+            }),
+          }),
+        };
+      }
+      if (table === 'pipeline_stages') {
+        return {
+          select: () => ({
+            eq: () => ({
+              order: () => ({
+                limit: () => ({
+                  maybeSingle: () =>
+                    Promise.resolve({ data: { id: 'stage-0' }, error: null }),
+                }),
+              }),
+            }),
+          }),
+        };
+      }
+      if (table === 'deals') {
+        return {
+          insert: (row: Record<string, unknown>) => {
+            h.insertedDeals.push(row);
+            return Promise.resolve({ error: null });
+          },
         };
       }
       if (table === 'notifications') {
@@ -159,6 +219,7 @@ describe('POST /api/public/cp/[slug]/register', () => {
     h.insertedPartners = [];
     h.insertedRegs = [];
     h.insertedNotifs = [];
+    h.insertedDeals = [];
     h.createdContactResult = { id: 'contact-new-1', created: true };
   });
 
@@ -188,6 +249,11 @@ describe('POST /api/public/cp/[slug]/register', () => {
     expect(h.insertedPartners).toHaveLength(1);
     expect(h.insertedRegs).toHaveLength(1);
     expect(h.insertedNotifs[0]?.type).toBe('cp_lead_registered');
+    expect(h.insertedDeals).toHaveLength(1);
+    expect(h.insertedDeals[0]).toMatchObject({
+      channel_partner_name: 'Vikram Mehta (Mehta Estates)',
+      assigned_to: 'prof-agent-routed-1',
+    });
   });
 
   it('rejects duplicate contacts with 409 and leaks zero PII', async () => {

@@ -1167,7 +1167,9 @@
       "commInvoiced": "इनवॉइस जारी",
       "commReceived": "प्राप्त",
       "channelPartnerLabel": "चैनल पार्टनर / ब्रोकर",
-      "channelPartnerPlaceholder": "वैकल्पिक ब्रोकर या एजेंसी नाम"
+      "channelPartnerPlaceholder": "वैकल्पिक ब्रोकर या एजेंसी नाम",
+      "propertyLabel": "Linked Property (Optional)",
+      "selectProperty": "Select property listing..."
     },
     "lostModal": {
       "title": "खोई हुई के रूप में चिह्नित करें",
@@ -3148,12 +3150,14 @@
       "reschedule": "पुनर्निर्धारित करें",
       "markCompleted": "पूर्ण",
       "markNoShow": "नो शो",
+      "markCancelled": "Cancel Visit",
       "cancel": "रद्द करें",
       "statusPending": "लंबित",
       "statusConfirmed": "कन्फर्म",
       "statusCompleted": "पूर्ण",
       "statusNoShow": "नो शो",
       "statusRescheduled": "पुनर्निर्धारित",
+      "statusCancelled": "Cancelled",
       "toastStatusUpdated": "विज़िट स्थिति अपडेट की गई।",
       "toastStatusError": "विज़िट स्थिति अपडेट करने में विफल।",
       "gateScheduleVisits": "विज़िट शेड्यूल करें",
@@ -3175,12 +3179,18 @@
       "feedbackPlaceholder": "जैसे: 3BHK ईस्ट-फेसिंग पसंद आया, परिवार के साथ बजट देख रहे हैं...",
       "advanceDealLabel": "डील को अगले चरण में बढ़ाएं",
       "advanceDealHint": "खुली डील को नेगोशिएशन की ओर आगे बढ़ाता है",
+      "followUpLabel": "Next Follow-up Task",
+      "followUpTomorrow": "Tomorrow",
+      "followUpThreeDays": "In 3 Days",
+      "followUpNextWeek": "Next Week",
+      "followUpNone": "None",
       "defaultLead": "लीड",
       "defaultProperty": "प्रॉपर्टी विज़िट",
       "cancel": "रद्द करें",
       "saveBtn": "परिणाम सहेजें",
       "savedSuccess": "विज़िट परिणाम सहेजा गया",
       "savedAndAdvanced": "विज़िट परिणाम सहेजा गया और डील आगे बढ़ाई गई",
+      "savedAndCreatedDeal": "Visit outcome saved and deal created",
       "saveError": "विज़िट परिणाम सहेजने में विफल"
     },
     "schedule": {
@@ -3406,7 +3416,8 @@
       "trackableCopiedFallback": "24 घंटे की विंडो समाप्त — ट्रैकेबल लिंक क्लिपबोर्ड पर कॉपी हो गया।",
       "trackableLinkFailed": "ट्रैकेबल शेयर लिंक बनाने में विफल।",
       "viewStats": "{views} बार देखा गया · {seconds} सेकंड पढ़ा गया",
-      "copyLink": "लिंक कॉपी करें"
+      "copyLink": "लिंक कॉपी करें",
+      "windowHint": "Direct PDF/link dispatch uses your connected WhatsApp API session (24h customer window). Use 'Open WhatsApp' or CRM Templates outside 24h."
     },
     "delete": {
       "title": "प्रॉपर्टी हटाएं",
@@ -3442,7 +3453,15 @@
       "qrCode": "WhatsApp QR",
       "notifyMatchingLeads": "मिलते-जुलते लीड्स को सूचित करें",
       "mapPin": "Google Maps पिन",
-      "openMaps": "मैप खोलें"
+      "openMaps": "मैप खोलें",
+      "edit": "Edit",
+      "delete": "Delete",
+      "scheduleVisit": "Schedule Visit",
+      "costSheet": "Cost Sheet",
+      "soldNoNotify": "Listing is sold out — mark available or reserved to notify matching leads.",
+      "metricsVisits": "Site Visits (Upcoming / Total)",
+      "metricsDeals": "Active Deals",
+      "metricsViews": "Brochure Views"
     },
     "qr": {
       "title": "साइट होर्डिंग और फ़्लायर WhatsApp QR",
@@ -3491,7 +3510,16 @@
     "noContactsFound": "कोई मेल खाता संपर्क नहीं मिला।",
     "changeContact": "बदलें",
     "searchPropertyPlaceholder": "शीर्षक, प्रोजेक्ट, स्थान से प्रॉपर्टी खोजें...",
-    "bestMatch": "सर्वोत्तम मिलान"
+    "bestMatch": "सर्वोत्तम मिलान",
+    "discount": "Discount",
+    "customizeCharges": "Customize Stamp Duty, GST & Discounts",
+    "hideOverrides": "Hide Custom Charges",
+    "stampDutyPctInput": "Stamp Duty (%)",
+    "gstPctInput": "GST (%)",
+    "parkingInput": "Parking (₹)",
+    "floorRiseInput": "Floor Rise (₹)",
+    "discountInput": "Discount (₹)",
+    "logQuoteToNotes": "Save quote summary to lead notes"
   },
   "Integrations": {
     "capture_email": {
@@ -3906,6 +3934,7 @@
       "publishDraft": "मंज़ूर करें और पब्लिश करें",
       "cancelSchedule": "शेड्यूल रद्द करें",
       "approveAndSchedule": "मंज़ूर करें और शेड्यूल करें",
+      "schedulePastDue": "Cannot approve: scheduled time is already in the past. Edit the post to pick a future time.",
       "scheduledFor": "{time} के लिए शेड्यूल्ड",
       "preview": "प्रीव्यू",
       "edit": "संपादित करें",
@@ -4624,7 +4653,9 @@
     "unitsAvailable": "उपलब्ध यूनिट्स",
     "openInMaps": "Google Maps में लोकेशन खोलें",
     "brochures": "ब्रोशर और फ़्लोर प्लान",
-    "whatsappCta": "साइट विज़िट बुक करें / WhatsApp पर चैट करें"
+    "whatsappCta": "साइट विज़िट बुक करें / WhatsApp पर चैट करें",
+    "similarCta": "Inquire for Similar Properties on WhatsApp",
+    "soldNotice": "This listing is currently marked Sold Out. Reach out on WhatsApp for similar available inventory."
   },
   "PostCall": {
     "title": "{contact} के साथ कॉल लॉग करें",

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
 import { SocialPost } from '@/types';
+import { deleteAccountMedia } from '@/lib/storage/upload-media';
 import {
   Dialog,
   DialogContent,
@@ -48,6 +49,12 @@ export function PostDeleteDialog({
         .eq('id', post.id);
 
       if (error) throw error;
+
+      if (post.media_storage_path) {
+        void deleteAccountMedia('social-media', post.media_storage_path).catch(
+          () => {}
+        );
+      }
 
       toast.success(t('success'));
       onOpenChange(false);

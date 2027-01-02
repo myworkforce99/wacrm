@@ -87,60 +87,65 @@ export function PropertyShareModal({
     onOpenChange(nextOpen);
   }
 
-  // Fetch recent contacts for quick WhatsApp dispatch
+  // Server-side debounced contact search (avoids loading only the first 50 alphabetically)
   useEffect(() => {
     if (!open) return;
     let isCancelled = false;
+    const trimmed = contactSearch.trim();
+    const delayMs = trimmed ? 220 : 0;
 
-    async function loadContacts() {
-      setLoadingContacts(true);
-      let query = supabase
-        .from('contacts')
-        .select('id, name, phone')
-        .order('name')
-        .limit(50);
+    const timer = setTimeout(() => {
+      void (async () => {
+        setLoadingContacts(true);
+        try {
+          let query = supabase
+            .from('contacts')
+            .select('id, name, phone')
+            .order('updated_at', { ascending: false })
+            .limit(25);
 
-      if (!isManager && user?.id) {
-        const assignedContactIds = await getAgentAssignedContactIds(
-          supabase,
-          user.id,
-          profile?.id
-        );
-        const filter = buildAgentContactFilter(
-          user.id,
-          profile?.id,
-          assignedContactIds
-        );
-        query = query.or(filter);
-      }
+          if (trimmed) {
+            const safe = trimmed.replace(/[%_(),]/g, '');
+            if (safe) {
+              query = query.or(`name.ilike.%${safe}%,phone.ilike.%${safe}%`);
+            }
+          }
 
-      const { data } = await query;
+          if (!isManager && user?.id) {
+            const assignedContactIds = await getAgentAssignedContactIds(
+              supabase,
+              user.id,
+              profile?.id
+            );
+            const filter = buildAgentContactFilter(
+              user.id,
+              profile?.id,
+              assignedContactIds
+            );
+            query = query.or(filter);
+          }
 
-      if (!isCancelled && data) {
-        setContacts(data as Contact[]);
-      }
-      if (!isCancelled) {
-        setLoadingContacts(false);
-      }
-    }
+          const { data } = await query;
+          if (!isCancelled && data) {
+            setContacts(data as Contact[]);
+          }
+        } finally {
+          if (!isCancelled) {
+            setLoadingContacts(false);
+          }
+        }
+      })();
+    }, delayMs);
 
-    loadContacts();
     return () => {
       isCancelled = true;
+      clearTimeout(timer);
     };
-  }, [open, supabase, isManager, user, profile]);
+  }, [open, contactSearch, supabase, isManager, user, profile]);
 
   const filteredContacts = useMemo(() => {
-    if (!contactSearch.trim()) return contacts.slice(0, 6);
-    const q = contactSearch.toLowerCase();
-    return contacts
-      .filter(
-        (c) =>
-          c.name?.toLowerCase().includes(q) ||
-          c.phone?.toLowerCase().includes(q)
-      )
-      .slice(0, 8);
-  }, [contacts, contactSearch]);
+    return contacts.slice(0, 12);
+  }, [contacts]);
 
   const formattedMessage = useMemo(() => {
     if (!property) return '';
@@ -269,6 +274,7 @@ export function PropertyShareModal({
             : brand.appDefaultAgencyName),
         poweredByName: brand.appName,
         agencyAddress: ws.business_address || undefined,
+        agencyLogoUrl: ws.logo_url || undefined,
         agencyReraNo: ws.rera_registration_no,
         currency: defaultCurrency,
         timezone: ws.timezone,
@@ -314,6 +320,7 @@ export function PropertyShareModal({
             : brand.appDefaultAgencyName),
         poweredByName: brand.appName,
         agencyAddress: ws.business_address || undefined,
+        agencyLogoUrl: ws.logo_url || undefined,
         agencyReraNo: ws.rera_registration_no,
         currency: defaultCurrency,
         timezone: ws.timezone,
@@ -566,6 +573,9 @@ export function PropertyShareModal({
                     {t('chatInCrm')}
                   </Button>
                 </div>
+                <p className="text-muted-foreground mt-2 text-[11px]">
+                  {t('windowHint')}
+                </p>
 
                 {/* Attached Property Media (Photos & PDFs) */}
                 {(attachedImages.length > 0 || attachedDocs.length > 0) && (

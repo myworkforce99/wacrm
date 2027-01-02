@@ -8,18 +8,22 @@ import {
   publishFacebookPost,
   publishInstagramPost,
 } from '@/lib/social/meta-api';
+import { sendPushToUser } from '@/lib/push';
 
 interface DuePostRow {
   id: string;
+  account_id?: string | null;
   caption: string | null;
   media_url: string | null;
   retry_count: number | null;
   account?:
     | {
+        owner_user_id?: string | null;
         subscription_status?: string | null;
         current_period_end?: string | null;
       }
     | Array<{
+        owner_user_id?: string | null;
         subscription_status?: string | null;
         current_period_end?: string | null;
       }>
@@ -64,7 +68,7 @@ export async function GET(request: Request) {
   const { data: duePosts, error: fetchErr } = await admin
     .from('social_posts')
     .select(
-      'id, caption, media_url, retry_count, account:accounts(subscription_status, current_period_end), social_account:social_accounts(platform, platform_user_id, access_token_enc, is_active)'
+      'id, account_id, caption, media_url, retry_count, account:accounts(owner_user_id, subscription_status, current_period_end), social_account:social_accounts(platform, platform_user_id, access_token_enc, is_active)'
     )
     .eq('status', 'scheduled')
     .lte('scheduled_at', nowIso)
@@ -187,18 +191,47 @@ export async function GET(request: Request) {
       published++;
     } else {
       const isPermanentAuthFailure = result.isAuthError === true;
+      const isFinalFailure =
+        isPermanentAuthFailure || nextRetry >= MAX_ATTEMPTS;
+      const failureReason = isPermanentAuthFailure
+        ? `Authorization expired or missing permissions — reconnect this account in Social Media (${result.error ?? 'Meta OAuth error'})`
+        : (result.error ?? 'Scheduled publish failed');
       await admin
         .from('social_posts')
         .update({
-          status:
-            isPermanentAuthFailure || nextRetry >= MAX_ATTEMPTS
-              ? 'failed'
-              : 'scheduled',
-          failure_reason: isPermanentAuthFailure
-            ? `Authorization expired or missing permissions — reconnect this account in Social Media (${result.error ?? 'Meta OAuth error'})`
-            : (result.error ?? 'Scheduled publish failed'),
+          status: isFinalFailure ? 'failed' : 'scheduled',
+          failure_reason: failureReason,
         })
         .eq('id', row.id);
+      if (isFinalFailure && row.account_id && tenantAccount?.owner_user_id) {
+        try {
+          const title = isPermanentAuthFailure
+            ? 'Social account authorization expired'
+            : 'Scheduled social post failed';
+          const notifTable = admin.from('notifications') as unknown as {
+            insert?: (
+              r: Record<string, unknown>
+            ) => Promise<{ error?: unknown }>;
+          };
+          if (typeof notifTable.insert === 'function') {
+            await notifTable.insert({
+              account_id: row.account_id,
+              user_id: tenantAccount.owner_user_id,
+              type: 'weekly_report',
+              action_url: '/social-media',
+              title,
+              body: failureReason,
+            });
+          }
+          await sendPushToUser(tenantAccount.owner_user_id, {
+            title,
+            body: failureReason,
+            url: '/social-media',
+          });
+        } catch (alertErr) {
+          console.warn('[social-posts-cron] failure alert warning:', alertErr);
+        }
+      }
       failed++;
     }
   }

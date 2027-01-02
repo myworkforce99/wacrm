@@ -9,6 +9,8 @@ const OutcomeSchema = z.object({
   outcome: SiteVisitOutcomeEnum,
   feedback: z.string().trim().max(2000).nullable().optional(),
   advance_deal: z.boolean().optional(),
+  create_deal: z.boolean().optional(),
+  follow_up_at: z.string().datetime({ offset: true }).nullable().optional(),
 });
 
 /**
@@ -35,7 +37,13 @@ export async function POST(
       );
     }
 
-    const { outcome, feedback = null, advance_deal = false } = parsed.data;
+    const {
+      outcome,
+      feedback = null,
+      advance_deal = false,
+      create_deal = false,
+      follow_up_at,
+    } = parsed.data;
     const admin = supabaseAdmin();
 
     const { data: visit, error: visitErr } = await admin
@@ -119,8 +127,73 @@ export async function POST(
       });
     }
 
+    // Create next follow-up task cleanly (explicit follow_up_at, or smart default on hot/warm/no_show)
+    let followUpTaskCreated = false;
+    if (visit.contact_id && follow_up_at !== null) {
+      const resolvedDueAt =
+        follow_up_at ??
+        (outcome === 'hot' || outcome === 'no_show'
+          ? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+          : outcome === 'warm'
+            ? new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString()
+            : null);
+
+      if (resolvedDueAt) {
+        try {
+          const { data: contactRow } = await admin
+            .from('contacts')
+            .select('name, phone')
+            .eq('id', visit.contact_id)
+            .maybeSingle();
+          const contactLabel =
+            (
+              contactRow as {
+                name?: string | null;
+                phone?: string | null;
+              } | null
+            )?.name ||
+            (contactRow as { phone?: string | null } | null)?.phone ||
+            'buyer';
+          const followTitle =
+            outcome === 'no_show'
+              ? `Re-schedule missed visit: ${contactLabel}`
+              : `Follow up post-visit (${outcome.replace(/_/g, ' ')}): ${contactLabel}`;
+
+          const tasksTable = admin.from('tasks') as unknown as {
+            insert?: (
+              row: Record<string, unknown>
+            ) => Promise<{ error?: unknown }>;
+          };
+          if (typeof tasksTable.insert === 'function') {
+            await tasksTable.insert({
+              account_id: ctx.accountId,
+              contact_id: visit.contact_id,
+              site_visit_id: visit.id,
+              title: followTitle,
+              due_at: resolvedDueAt,
+              assigned_to: assignedAgent ?? ctx.userId,
+              created_by: ctx.userId,
+              done: false,
+            });
+            followUpTaskCreated = true;
+          }
+        } catch (taskErr) {
+          console.warn(
+            '[site-visits/outcome] follow-up task warning:',
+            taskErr
+          );
+        }
+      }
+    }
+
     let dealAdvanced = false;
-    if (advance_deal && visit.contact_id && outcome !== 'no_show') {
+    let dealCreated = false;
+    if (
+      (advance_deal || create_deal) &&
+      visit.contact_id &&
+      outcome !== 'no_show' &&
+      outcome !== 'not_interested'
+    ) {
       const { data: openDeal } = await admin
         .from('deals')
         .select('id, pipeline_id, stage_id')
@@ -132,42 +205,138 @@ export async function POST(
         .maybeSingle();
 
       if (openDeal) {
-        const { data: stages } = await admin
-          .from('pipeline_stages')
-          .select('id, name, position')
-          .eq('pipeline_id', openDeal.pipeline_id)
-          .order('position', { ascending: true });
+        if (advance_deal) {
+          const { data: stages } = await admin
+            .from('pipeline_stages')
+            .select('id, name, position')
+            .eq('pipeline_id', openDeal.pipeline_id)
+            .order('position', { ascending: true });
 
-        if (stages && stages.length > 0) {
-          const curIdx = stages.findIndex((s) => s.id === openDeal.stage_id);
-          const negStage = stages.find((s) =>
-            String(s.name).toLowerCase().includes('negotiation')
-          );
-          const targetStage =
-            negStage &&
-            curIdx !== -1 &&
-            stages.findIndex((s) => s.id === negStage.id) > curIdx
-              ? negStage
-              : curIdx !== -1 && curIdx + 1 < stages.length
-                ? stages[curIdx + 1]
-                : null;
+          if (stages && stages.length > 0) {
+            const curIdx = stages.findIndex((s) => s.id === openDeal.stage_id);
+            const negStage = stages.find((s) =>
+              String(s.name).toLowerCase().includes('negotiation')
+            );
+            const targetStage =
+              negStage &&
+              curIdx !== -1 &&
+              stages.findIndex((s) => s.id === negStage.id) > curIdx
+                ? negStage
+                : curIdx !== -1 && curIdx + 1 < stages.length
+                  ? stages[curIdx + 1]
+                  : null;
 
-          if (targetStage && targetStage.id !== openDeal.stage_id) {
-            await admin
-              .from('deals')
-              .update({
-                stage_id: targetStage.id,
-                last_activity_at: nowIso,
-                updated_at: nowIso,
-              })
-              .eq('id', openDeal.id);
-            dealAdvanced = true;
+            if (targetStage && targetStage.id !== openDeal.stage_id) {
+              await admin
+                .from('deals')
+                .update({
+                  stage_id: targetStage.id,
+                  last_activity_at: nowIso,
+                  updated_at: nowIso,
+                })
+                .eq('id', openDeal.id);
+              dealAdvanced = true;
+            }
           }
+        }
+      } else if (outcome === 'hot' || outcome === 'warm') {
+        try {
+          const { data: pipeline } = await admin
+            .from('pipelines')
+            .select('id')
+            .eq('account_id', ctx.accountId)
+            .order('created_at', { ascending: true })
+            .limit(1)
+            .maybeSingle();
+
+          if (pipeline?.id) {
+            const { data: stages } = await admin
+              .from('pipeline_stages')
+              .select('id, name, position')
+              .eq('pipeline_id', pipeline.id)
+              .order('position', { ascending: true });
+
+            if (stages && stages.length > 0) {
+              const visitStage = stages.find((s) =>
+                /visit|negotiation|qualif/i.test(String(s.name))
+              );
+              const chosenStage = visitStage ?? stages[1] ?? stages[0];
+
+              const [propRes, contactRes, profileRes] = await Promise.all([
+                visit.property_id
+                  ? admin
+                      .from('properties')
+                      .select('title, price, commission_pct')
+                      .eq('id', visit.property_id)
+                      .maybeSingle()
+                  : Promise.resolve({ data: null }),
+                admin
+                  .from('contacts')
+                  .select('name, phone')
+                  .eq('id', visit.contact_id)
+                  .maybeSingle(),
+                admin
+                  .from('profiles')
+                  .select('id')
+                  .eq('account_id', ctx.accountId)
+                  .eq('user_id', assignedAgent ?? ctx.userId)
+                  .maybeSingle(),
+              ]);
+
+              const prop = propRes.data as {
+                title?: string | null;
+                price?: number | null;
+                commission_pct?: number | null;
+              } | null;
+              const contactRow = contactRes.data as {
+                name?: string | null;
+                phone?: string | null;
+              } | null;
+              const ownerLabel =
+                contactRow?.name || contactRow?.phone || 'Buyer';
+              const dealTitle = prop?.title
+                ? `${ownerLabel} — ${prop.title}`
+                : `Site Visit Deal — ${ownerLabel}`;
+
+              const dealsTable = admin.from('deals') as unknown as {
+                insert?: (
+                  row: Record<string, unknown>
+                ) => Promise<{ error?: unknown }>;
+              };
+              if (typeof dealsTable.insert === 'function') {
+                const { error: dealInsertErr } = await dealsTable.insert({
+                  account_id: ctx.accountId,
+                  user_id: assignedAgent ?? ctx.userId,
+                  contact_id: visit.contact_id,
+                  property_id: visit.property_id ?? null,
+                  pipeline_id: pipeline.id,
+                  stage_id: chosenStage.id,
+                  title: dealTitle,
+                  value: prop?.price ?? 0,
+                  commission_pct: prop?.commission_pct ?? null,
+                  assigned_to:
+                    (profileRes.data as { id?: string } | null)?.id ?? null,
+                  status: 'open',
+                  last_activity_at: nowIso,
+                });
+                if (!dealInsertErr) {
+                  dealCreated = true;
+                }
+              }
+            }
+          }
+        } catch (dealErr) {
+          console.warn('[site-visits/outcome] deal create warning:', dealErr);
         }
       }
     }
 
-    return NextResponse.json({ visit: updatedVisit, dealAdvanced });
+    return NextResponse.json({
+      visit: updatedVisit,
+      dealAdvanced,
+      dealCreated,
+      followUpTaskCreated,
+    });
   } catch (err) {
     return toErrorResponse(err);
   }

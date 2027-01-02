@@ -57,7 +57,33 @@ export const PropertyMediaItemSchema = z.object({
   size: z.number().nonnegative().optional(),
 });
 
-export const PropertyInputSchema = z.object({
+export function syncPropertyListingAvailability(args: {
+  listing_status?: 'available' | 'reserved' | 'sold' | null;
+  units_total?: number | null;
+  units_available?: number | null;
+}): {
+  listing_status: 'available' | 'reserved' | 'sold';
+  units_total: number | null | undefined;
+  units_available: number | null | undefined;
+} {
+  let listingStatus = args.listing_status ?? 'available';
+  let unitsAvailable = args.units_available;
+  const unitsTotal = args.units_total;
+
+  if (typeof unitsAvailable === 'number' && unitsAvailable === 0) {
+    listingStatus = 'sold';
+  } else if (listingStatus === 'sold') {
+    unitsAvailable = 0;
+  }
+
+  return {
+    listing_status: listingStatus,
+    units_total: unitsTotal,
+    units_available: unitsAvailable,
+  };
+}
+
+export const PropertyBaseSchema = z.object({
   title: z
     .string({
       required_error: "'title' is required",
@@ -136,7 +162,37 @@ export const PropertyInputSchema = z.object({
   documents: z.array(PropertyMediaItemSchema).nullable().optional(),
 });
 
-export const PropertyPatchSchema = PropertyInputSchema.partial();
+export const PropertyInputSchema = PropertyBaseSchema.superRefine(
+  (val, ctx) => {
+    if (
+      typeof val.units_available === 'number' &&
+      typeof val.units_total === 'number' &&
+      val.units_available > val.units_total
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['units_available'],
+        message: 'Available units cannot exceed total units',
+      });
+    }
+  }
+);
+
+export const PropertyPatchSchema = PropertyBaseSchema.partial().superRefine(
+  (val, ctx) => {
+    if (
+      typeof val.units_available === 'number' &&
+      typeof val.units_total === 'number' &&
+      val.units_available > val.units_total
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['units_available'],
+        message: 'Available units cannot exceed total units',
+      });
+    }
+  }
+);
 
 export type PropertyType = z.infer<typeof PropertyTypeEnum>;
 export type PossessionStatus = z.infer<typeof PossessionStatusEnum>;
@@ -146,35 +202,50 @@ export type PropertyListingStatusType = z.infer<
 export type PropertyInput = z.infer<typeof PropertyInputSchema>;
 export type PropertyPatch = z.infer<typeof PropertyPatchSchema>;
 
-export const PropertyFormSchema = z.object({
-  title: z
-    .string({ required_error: 'Title is required' })
-    .trim()
-    .min(1, 'Title is required')
-    .max(200, 'Title cannot exceed 200 characters'),
-  project_name: z.string().trim().optional(),
-  builder_name: z.string().trim().optional(),
-  location: z.string().trim().optional(),
-  property_type: PropertyTypeEnum.optional(),
-  configuration: z.string().optional(),
-  bedrooms: z.string().optional(),
-  carpet_area: z.string().trim().optional(),
-  facing: FacingDirectionEnum.optional(),
-  price_input: z.string().trim().optional(),
-  rera_id: z.string().trim().optional(),
-  possession_status: PossessionStatusEnum.optional(),
-  possession_date: z.string().optional(),
-  maps_url: z
-    .string()
-    .trim()
-    .refine((v) => !v || isSafeHttpUrl(v), {
-      message: 'Google Maps link must start with http:// or https://',
-    })
-    .optional(),
-  listing_status: PropertyListingStatusEnum.optional(),
-  units_total: z.string().trim().optional(),
-  units_available: z.string().trim().optional(),
-  commission_pct: z.string().trim().optional(),
-});
+export const PropertyFormSchema = z
+  .object({
+    title: z
+      .string({ required_error: 'Title is required' })
+      .trim()
+      .min(1, 'Title is required')
+      .max(200, 'Title cannot exceed 200 characters'),
+    project_name: z.string().trim().optional(),
+    builder_name: z.string().trim().optional(),
+    location: z.string().trim().optional(),
+    property_type: PropertyTypeEnum.optional(),
+    configuration: z.string().optional(),
+    bedrooms: z.string().optional(),
+    carpet_area: z.string().trim().optional(),
+    facing: FacingDirectionEnum.optional(),
+    price_input: z.string().trim().optional(),
+    rera_id: z.string().trim().optional(),
+    possession_status: PossessionStatusEnum.optional(),
+    possession_date: z.string().optional(),
+    maps_url: z
+      .string()
+      .trim()
+      .refine((v) => !v || isSafeHttpUrl(v), {
+        message: 'Google Maps link must start with http:// or https://',
+      })
+      .optional(),
+    listing_status: PropertyListingStatusEnum.optional(),
+    units_total: z.string().trim().optional(),
+    units_available: z.string().trim().optional(),
+    commission_pct: z.string().trim().optional(),
+  })
+  .superRefine((val, ctx) => {
+    const availStr = val.units_available?.trim();
+    const totalStr = val.units_total?.trim();
+    if (!availStr || !totalStr) return;
+    const avail = Number.parseInt(availStr, 10);
+    const total = Number.parseInt(totalStr, 10);
+    if (Number.isFinite(avail) && Number.isFinite(total) && avail > total) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['units_available'],
+        message: 'Available units cannot exceed total units',
+      });
+    }
+  });
 
 export type PropertyFormValues = z.infer<typeof PropertyFormSchema>;

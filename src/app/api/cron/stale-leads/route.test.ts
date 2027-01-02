@@ -9,11 +9,20 @@ const h = vi.hoisted(() => ({
   insertedNotifs: [] as Array<Record<string, unknown>>,
   updatedDeals: [] as Array<Record<string, unknown>>,
   reEngageDeals: [] as Array<Record<string, unknown>>,
+  expiredCpIds: [] as Array<string>,
   pushedUsers: [] as Array<string>,
+  automationCalls: [] as Array<Record<string, unknown>>,
 }));
 
 vi.mock('@/lib/cron/auth', () => ({
   verifyCronAuth: () => true,
+}));
+
+vi.mock('@/lib/automations/engine', () => ({
+  runAutomationsForTrigger: vi.fn((args: Record<string, unknown>) => {
+    h.automationCalls.push(args);
+    return Promise.resolve();
+  }),
 }));
 
 vi.mock('@/lib/push', () => ({
@@ -31,29 +40,52 @@ vi.mock('@/lib/automations/admin-client', () => ({
           select: () => ({
             in: () =>
               Promise.resolve({ data: [{ id: 'stage-new' }], error: null }),
+            or: () =>
+              Promise.resolve({ data: [{ id: 'stage-new' }], error: null }),
           }),
         };
       }
       if (table === 'deals') {
         return {
           select: () => ({
-            lt: () => ({
-              in: () => Promise.resolve({ data: h.deals, error: null }),
-            }),
-            eq: () => ({
-              lte: () => ({
-                is: () => ({
-                  limit: () =>
-                    Promise.resolve({ data: h.reEngageDeals, error: null }),
+            eq: (_col: string, statusVal: string) => {
+              if (statusVal === 'lost') {
+                return {
+                  lte: () => ({
+                    is: () => ({
+                      limit: () =>
+                        Promise.resolve({ data: h.reEngageDeals, error: null }),
+                    }),
+                  }),
+                };
+              }
+              return {
+                lt: () => ({
+                  in: () => Promise.resolve({ data: h.deals, error: null }),
                 }),
-              }),
-            }),
+              };
+            },
           }),
           update: (patch: Record<string, unknown>) => ({
             eq: (col: string, val: unknown) => {
               h.updatedDeals.push({ patch, col, val });
               return Promise.resolve({ error: null });
             },
+          }),
+        };
+      }
+      if (table === 'cp_registrations') {
+        return {
+          update: () => ({
+            eq: () => ({
+              lt: () => ({
+                select: () =>
+                  Promise.resolve({
+                    data: h.expiredCpIds.map((id) => ({ id })),
+                    error: null,
+                  }),
+              }),
+            }),
           }),
         };
       }
@@ -122,7 +154,9 @@ describe('GET /api/cron/stale-leads', () => {
     h.insertedNotifs = [];
     h.updatedDeals = [];
     h.reEngageDeals = [];
+    h.expiredCpIds = [];
     h.pushedUsers = [];
+    h.automationCalls = [];
   });
 
   it('skips creating duplicate tasks & notifications when an open stale-lead task already exists for the contact', async () => {
@@ -173,6 +207,7 @@ describe('GET /api/cron/stale-leads', () => {
       stale: 1,
       skipped: 2,
       reEngaged: 0,
+      expiredCpRegistrations: 0,
     });
 
     expect(h.insertedTasks).toHaveLength(1);
@@ -185,6 +220,7 @@ describe('GET /api/cron/stale-leads', () => {
   });
 
   it('creates task, re_engage_due notification, push, and stamps re_engaged_at when lost deal re_engage_on is due', async () => {
+    h.expiredCpIds = ['cp-reg-1'];
     h.reEngageDeals = [
       {
         id: 'deal-lost-1',
@@ -208,6 +244,7 @@ describe('GET /api/cron/stale-leads', () => {
       stale: 0,
       skipped: 0,
       reEngaged: 1,
+      expiredCpRegistrations: 1,
     });
 
     expect(h.insertedTasks).toHaveLength(1);

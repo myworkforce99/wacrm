@@ -18,6 +18,7 @@ import { useTranslations } from 'next-intl';
 import type { Property } from '@/types';
 import { formatCurrency, formatINR } from '@/lib/currency';
 import { formatConfiguration } from '@/lib/properties/format-configuration';
+import { propertyQrRefCode } from '@/lib/properties/qr';
 import { normalizePhone } from '@/lib/whatsapp/phone-utils';
 import { EmiCalculator } from '@/components/properties/emi-calculator';
 import { Badge } from '@/components/ui/badge';
@@ -115,12 +116,18 @@ export function PublicPropertyShowcase({
     };
   }, [token]);
 
+  const listingStatus = property.listing_status ?? 'available';
+
   const whatsappHref = useMemo(() => {
     const digits = whatsappPhone ? normalizePhone(whatsappPhone) : '';
     if (!digits) return null;
-    const text = `Hi, I viewed ${property.title} (REF:${property.id.slice(0, 8).toUpperCase()}) and would like to schedule a site visit.`;
+    const ref = propertyQrRefCode(property.id);
+    const text =
+      listingStatus === 'sold'
+        ? `Hi, I saw ${property.title} [REF:${ref}] is sold out. Could you share similar available properties?`
+        : `Hi, I viewed ${property.title} [REF:${ref}] and would like to schedule a site visit.`;
     return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
-  }, [whatsappPhone, property.id, property.title]);
+  }, [whatsappPhone, property.id, property.title, listingStatus]);
 
   const formattedPrice =
     typeof property.price === 'number' && property.price > 0
@@ -131,7 +138,6 @@ export function PublicPropertyShowcase({
 
   const images = property.images ?? [];
   const documents = property.documents ?? [];
-  const listingStatus = property.listing_status ?? 'available';
 
   return (
     <div className="mx-auto max-w-3xl px-4 pt-6 pb-28 sm:px-6 sm:pb-12">
@@ -348,12 +354,22 @@ export function PublicPropertyShowcase({
         </section>
       )}
 
-      {/* EMI Calculator */}
-      {typeof property.price === 'number' && property.price > 0 && (
-        <section className="mb-6">
-          <EmiCalculator propertyPrice={property.price} />
-        </section>
+      {/* Sold-out notice */}
+      {listingStatus === 'sold' && (
+        <div className="border-destructive/30 bg-destructive/10 text-destructive mb-6 flex items-start gap-2.5 rounded-xl border p-4 text-xs sm:text-sm">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+          <p>{t('soldNotice')}</p>
+        </div>
       )}
+
+      {/* EMI Calculator */}
+      {listingStatus !== 'sold' &&
+        typeof property.price === 'number' &&
+        property.price > 0 && (
+          <section className="mb-6">
+            <EmiCalculator propertyPrice={property.price} />
+          </section>
+        )}
 
       {/* Desktop CTA */}
       {whatsappHref && (
@@ -371,7 +387,7 @@ export function PublicPropertyShowcase({
             className="w-full gap-2 bg-emerald-600 text-white hover:bg-emerald-700"
           >
             <MessageCircle className="size-5" />
-            {t('whatsappCta')}
+            {listingStatus === 'sold' ? t('similarCta') : t('whatsappCta')}
           </Button>
         </div>
       )}
@@ -392,7 +408,7 @@ export function PublicPropertyShowcase({
             className="min-h-11 w-full gap-2 bg-emerald-600 text-white hover:bg-emerald-700"
           >
             <MessageCircle className="size-5" />
-            {t('whatsappCta')}
+            {listingStatus === 'sold' ? t('similarCta') : t('whatsappCta')}
           </Button>
         </div>
       )}

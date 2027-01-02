@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { sendPushToUser } from '@/lib/push';
+import { propertyQrRefCode } from '@/lib/properties/qr';
+import { addContactTagAndDispatch } from '@/lib/contacts/tag-events';
 
 export interface WhatsAppReferral {
   source_url?: string;
@@ -63,6 +65,163 @@ export async function captureCtwaReferral(args: {
     );
   } catch (err) {
     console.warn('[inbound-re-hooks] CTWA referral capture warning:', err);
+  }
+}
+
+export async function capturePropertyQrReferral(args: {
+  db: SupabaseClient;
+  accountId: string;
+  contactId: string;
+  conversationId?: string | null;
+  inboundText?: string | null;
+  fallbackUserId?: string | null;
+}): Promise<{
+  attributed: boolean;
+  propertyId?: string;
+  propertyTitle?: string;
+}> {
+  const { db, accountId, contactId, conversationId, inboundText } = args;
+  const match = (inboundText ?? '').match(/REF:\s*(?:PROP-)?([A-Z0-9]{6,12})/i);
+  if (!match?.[1]) return { attributed: false };
+
+  const prefix = match[1].toUpperCase();
+  try {
+    const { data: props } = await db
+      .from('properties')
+      .select('id, title, location')
+      .eq('account_id', accountId)
+      .limit(500);
+
+    const matched = (
+      (props ?? []) as Array<{
+        id: string;
+        title: string;
+        location?: string | null;
+      }>
+    ).find((p) => {
+      const code = propertyQrRefCode(p.id).replace(/^PROP-/, '');
+      const rawPrefix = p.id
+        .replace(/[^a-zA-Z0-9]/g, '')
+        .slice(0, prefix.length)
+        .toUpperCase();
+      return code === prefix || rawPrefix === prefix;
+    });
+
+    if (!matched) return { attributed: false };
+    const qrRef = propertyQrRefCode(matched.id);
+
+    const { data: existing } = await db
+      .from('lead_details')
+      .select('id, source, ad_attribution')
+      .eq('contact_id', contactId)
+      .maybeSingle();
+
+    const existingSource =
+      typeof existing?.source === 'string' && existing.source.trim()
+        ? existing.source.trim()
+        : null;
+
+    const attribution = {
+      ...(typeof existing?.ad_attribution === 'object' &&
+      existing.ad_attribution !== null
+        ? (existing.ad_attribution as Record<string, unknown>)
+        : {}),
+      qr_ref: qrRef,
+      qr_property_id: matched.id,
+      qr_property_title: matched.title,
+      qr_captured_at: new Date().toISOString(),
+    };
+
+    await db.from('lead_details').upsert(
+      {
+        account_id: accountId,
+        contact_id: contactId,
+        source: existingSource ?? 'Hoarding / QR',
+        ad_attribution: attribution,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'contact_id' }
+    );
+
+    try {
+      const { data: existingTag } = await db
+        .from('tags')
+        .select('id')
+        .eq('account_id', accountId)
+        .eq('name', 'Hoarding / QR')
+        .maybeSingle();
+
+      let tagId = (existingTag?.id as string | undefined) ?? null;
+      if (!tagId) {
+        const { data: createdTag } = await db
+          .from('tags')
+          .insert({
+            account_id: accountId,
+            name: 'Hoarding / QR',
+            color: '#8b5cf6',
+          })
+          .select('id')
+          .single();
+        tagId = (createdTag?.id as string | undefined) ?? null;
+      }
+
+      if (tagId) {
+        await addContactTagAndDispatch({
+          db,
+          accountId,
+          contactId,
+          tagId,
+          context: conversationId
+            ? { conversation_id: conversationId }
+            : undefined,
+        });
+      }
+    } catch (tagErr) {
+      console.warn('[inbound-re-hooks] QR tag attach warning:', tagErr);
+    }
+
+    try {
+      let noteUserId = args.fallbackUserId ?? null;
+      if (!noteUserId) {
+        const { data: acct } = await db
+          .from('accounts')
+          .select('owner_user_id')
+          .eq('id', accountId)
+          .maybeSingle();
+        noteUserId = (acct?.owner_user_id as string | undefined) ?? null;
+      }
+      if (noteUserId) {
+        const noteText = `[Hoarding / QR] Scanned QR for ${matched.title}${matched.location ? ` (${matched.location})` : ''} [REF:${qrRef}]`;
+        const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+        const { data: recentNote } = await db
+          .from('contact_notes')
+          .select('id')
+          .eq('contact_id', contactId)
+          .eq('note_text', noteText)
+          .gte('created_at', cutoff)
+          .maybeSingle();
+
+        if (!recentNote) {
+          await db.from('contact_notes').insert({
+            account_id: accountId,
+            contact_id: contactId,
+            user_id: noteUserId,
+            note_text: noteText,
+          });
+        }
+      }
+    } catch (noteErr) {
+      console.warn('[inbound-re-hooks] QR contact_notes warning:', noteErr);
+    }
+
+    return {
+      attributed: true,
+      propertyId: matched.id,
+      propertyTitle: matched.title,
+    };
+  } catch (err) {
+    console.warn('[inbound-re-hooks] QR referral capture warning:', err);
+    return { attributed: false };
   }
 }
 

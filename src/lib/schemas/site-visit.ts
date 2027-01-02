@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const SiteVisitStatusEnum = z.enum(
-  ['pending', 'confirmed', 'completed', 'no_show', 'rescheduled'],
+  ['pending', 'confirmed', 'completed', 'no_show', 'rescheduled', 'cancelled'],
   {
     errorMap: () => ({ message: 'Invalid status' }),
   }

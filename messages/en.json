@@ -1167,7 +1167,9 @@
       "commInvoiced": "Invoiced",
       "commReceived": "Received",
       "channelPartnerLabel": "Channel Partner / Broker",
-      "channelPartnerPlaceholder": "Optional broker or agency name"
+      "channelPartnerPlaceholder": "Optional broker or agency name",
+      "propertyLabel": "Linked Property (Optional)",
+      "selectProperty": "Select property listing..."
     },
     "lostModal": {
       "title": "Mark as Lost",
@@ -3148,12 +3150,14 @@
       "reschedule": "Reschedule",
       "markCompleted": "Complete",
       "markNoShow": "No Show",
+      "markCancelled": "Cancel Visit",
       "cancel": "Cancel",
       "statusPending": "Pending",
       "statusConfirmed": "Confirmed",
       "statusCompleted": "Completed",
       "statusNoShow": "No Show",
       "statusRescheduled": "Rescheduled",
+      "statusCancelled": "Cancelled",
       "toastStatusUpdated": "Visit status updated.",
       "toastStatusError": "Failed to update visit status.",
       "gateScheduleVisits": "schedule visits",
@@ -3173,14 +3177,20 @@
       "outcomeNoShow": "No Show",
       "feedbackLabel": "Client Feedback / Next Steps",
       "feedbackPlaceholder": "e.g., Liked 3BHK east-facing unit, reviewing budget with family...",
-      "advanceDealLabel": "Advance deal to next stage",
-      "advanceDealHint": "Moves open deal forward toward Negotiation",
+      "advanceDealLabel": "Advance or create pipeline deal",
+      "advanceDealHint": "Moves open deal forward toward Negotiation, or opens a deal on Hot/Warm leads",
+      "followUpLabel": "Next Follow-up Task",
+      "followUpTomorrow": "Tomorrow",
+      "followUpThreeDays": "In 3 Days",
+      "followUpNextWeek": "Next Week",
+      "followUpNone": "None",
       "defaultLead": "Lead",
       "defaultProperty": "Property Showing",
       "cancel": "Cancel",
       "saveBtn": "Save Outcome",
       "savedSuccess": "Visit outcome saved",
       "savedAndAdvanced": "Visit outcome saved and deal advanced",
+      "savedAndCreatedDeal": "Visit outcome saved and deal created",
       "saveError": "Failed to save visit outcome"
     },
     "schedule": {
@@ -3406,7 +3416,8 @@
       "trackableCopiedFallback": "24h window closed — trackable link copied to clipboard.",
       "trackableLinkFailed": "Failed to create trackable share link.",
       "viewStats": "Viewed {views}x · {seconds}s read",
-      "copyLink": "Copy link"
+      "copyLink": "Copy link",
+      "windowHint": "Direct PDF/link dispatch uses your connected WhatsApp API session (24h customer window). Use 'Open WhatsApp' or CRM Templates outside 24h."
     },
     "delete": {
       "title": "Delete Property",
@@ -3442,7 +3453,15 @@
       "qrCode": "WhatsApp QR",
       "notifyMatchingLeads": "Notify Matching Leads",
       "mapPin": "Google Maps Pin",
-      "openMaps": "Open Pin"
+      "openMaps": "Open Pin",
+      "edit": "Edit",
+      "delete": "Delete",
+      "scheduleVisit": "Schedule Visit",
+      "costSheet": "Cost Sheet",
+      "soldNoNotify": "Listing is sold out — mark available or reserved to notify matching leads.",
+      "metricsVisits": "Site Visits (Upcoming / Total)",
+      "metricsDeals": "Active Deals",
+      "metricsViews": "Brochure Views"
     },
     "qr": {
       "title": "Site Hoarding & Flyer WhatsApp QR",
@@ -3491,7 +3510,17 @@
     "noContactsFound": "No matching contacts found.",
     "changeContact": "Change",
     "searchPropertyPlaceholder": "Search properties by title, project, location...",
-    "bestMatch": "Best Match"
+    "bestMatch": "Best Match",
+    "floorRise": "Floor Rise Premium",
+    "discount": "Discount",
+    "customizeCharges": "Customize Stamp Duty, GST & Discounts",
+    "hideOverrides": "Hide Custom Charges",
+    "stampDutyPctInput": "Stamp Duty (%)",
+    "gstPctInput": "GST (%)",
+    "parkingInput": "Parking (₹)",
+    "floorRiseInput": "Floor Rise (₹)",
+    "discountInput": "Discount (₹)",
+    "logQuoteToNotes": "Save quote summary to lead notes"
   },
   "Integrations": {
     "capture_email": {
@@ -3906,6 +3935,7 @@
       "publishDraft": "Approve & Publish",
       "cancelSchedule": "Cancel Schedule",
       "approveAndSchedule": "Approve & Schedule",
+      "schedulePastDue": "Cannot approve: scheduled time is already in the past. Edit the post to pick a future time.",
       "scheduledFor": "Scheduled for {time}",
       "preview": "Preview",
       "edit": "Edit",
@@ -4624,7 +4654,9 @@
     "unitsAvailable": "Units Available",
     "openInMaps": "Open Location in Google Maps",
     "brochures": "Brochures & Floor Plans",
-    "whatsappCta": "Book Site Visit / Chat on WhatsApp"
+    "whatsappCta": "Book Site Visit / Chat on WhatsApp",
+    "similarCta": "Inquire for Similar Properties on WhatsApp",
+    "soldNotice": "This listing is currently marked Sold Out. Reach out on WhatsApp for similar available inventory."
   },
   "PostCall": {
     "title": "Log call with {contact}",

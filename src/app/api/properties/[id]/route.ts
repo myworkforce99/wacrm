@@ -9,6 +9,7 @@
 import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { recordAuditLog } from '@/lib/audit/log';
+import { supabaseAdmin } from '@/lib/automations/admin-client';
 
 export async function DELETE(
   request: Request,
@@ -30,7 +31,7 @@ export async function DELETE(
       .delete()
       .eq('id', id)
       .eq('account_id', ctx.accountId)
-      .select('id, title')
+      .select('id, title, images, documents')
       .maybeSingle();
 
     if (error) {
@@ -46,6 +47,50 @@ export async function DELETE(
         { error: 'Property not found' },
         { status: 404 }
       );
+    }
+
+    const extractPaths = (items: unknown): string[] => {
+      if (!Array.isArray(items)) return [];
+      return items
+        .map((item) =>
+          item &&
+          typeof item === 'object' &&
+          typeof (item as { path?: unknown }).path === 'string'
+            ? ((item as { path: string }).path as string)
+            : null
+        )
+        .filter((p): p is string => Boolean(p));
+    };
+
+    const mediaPaths = Array.from(
+      new Set([
+        ...extractPaths((deleted as { images?: unknown }).images),
+        ...extractPaths((deleted as { documents?: unknown }).documents),
+      ])
+    );
+
+    if (mediaPaths.length > 0) {
+      try {
+        const storageClient =
+          ctx.supabase.storage &&
+          typeof ctx.supabase.storage.from === 'function'
+            ? ctx.supabase
+            : supabaseAdmin();
+        const { error: storageErr } = await storageClient.storage
+          .from('property-media')
+          .remove(mediaPaths);
+        if (storageErr) {
+          console.warn(
+            '[DELETE /api/properties/[id]] property-media cleanup warning:',
+            storageErr.message
+          );
+        }
+      } catch (storageErr) {
+        console.warn(
+          '[DELETE /api/properties/[id]] property-media cleanup error:',
+          storageErr
+        );
+      }
     }
 
     await recordAuditLog({

@@ -31,24 +31,37 @@ import { useTranslations } from 'next-intl';
 import { ErrorIllustration } from '@/components/visuals';
 import { useAuth } from '@/hooks/use-auth';
 import { useCan } from '@/hooks/use-can';
+import { canManageMembers } from '@/lib/auth/roles';
 import { formatCurrency, formatINR } from '@/lib/currency';
 import { formatConfiguration } from '@/lib/properties/format-configuration';
 
 import { EmiCalculator } from '@/components/properties/emi-calculator';
 import { PropertyShareModal } from '@/components/properties/property-share-modal';
 import { PropertyQrDialog } from '@/components/properties/property-qr-dialog';
+import { PropertyFormModal } from '@/components/properties/property-form-modal';
+import { PropertyDeleteDialog } from '@/components/properties/property-delete-dialog';
+import { ScheduleVisitSheet } from '@/components/site-visits/schedule-visit-sheet';
+import { CostSheetModal } from '@/components/contacts/cost-sheet-modal';
+import { Pencil, Trash2, CalendarPlus, FileSpreadsheet } from 'lucide-react';
 
 export default function PropertyDetailPage() {
   const t = useTranslations('Properties.detail');
   const params = useParams();
   const router = useRouter();
   const supabase = createClient();
-  const { account } = useAuth();
+  const { account, accountRole } = useAuth();
   const canShare = useCan('send-messages');
   const canCreateBroadcast = useCan('create-broadcast');
+  const canManageInventory = accountRole
+    ? canManageMembers(accountRole)
+    : false;
   const defaultCurrency = account?.default_currency || 'INR';
   const [shareOpen, setShareOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [visitOpen, setVisitOpen] = useState(false);
+  const [costSheetOpen, setCostSheetOpen] = useState(false);
 
   const propertyId = params?.id as string | undefined;
 
@@ -69,6 +82,42 @@ export default function PropertyDetailPage() {
 
       if (error) throw error;
       return data as Property | null;
+    },
+    enabled: !!propertyId,
+  });
+
+  const { data: metrics } = useQuery({
+    queryKey: ['property-metrics', propertyId],
+    queryFn: async () => {
+      if (!propertyId) return null;
+      const [visitsRes, dealsRes, linksRes] = await Promise.all([
+        supabase
+          .from('site_visits')
+          .select('id, status')
+          .eq('property_id', propertyId),
+        supabase
+          .from('deals')
+          .select('id, status')
+          .eq('property_id', propertyId)
+          .eq('status', 'open'),
+        supabase
+          .from('property_share_links')
+          .select('view_count')
+          .eq('property_id', propertyId),
+      ]);
+      const visitsList = (visitsRes.data ?? []) as Array<{ status?: string }>;
+      const upcomingVisits = visitsList.filter(
+        (v) => v.status === 'pending' || v.status === 'confirmed'
+      ).length;
+      const totalViews = (
+        (linksRes.data ?? []) as Array<{ view_count?: number }>
+      ).reduce((sum, row) => sum + (row.view_count ?? 0), 0);
+      return {
+        upcomingVisits,
+        totalVisits: visitsList.length,
+        openDeals: (dealsRes.data ?? []).length,
+        totalViews,
+      };
     },
     enabled: !!propertyId,
   });
@@ -183,6 +232,50 @@ export default function PropertyDetailPage() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {canManageInventory && (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setEditOpen(true)}
+                className="min-h-11 gap-1.5 lg:min-h-0"
+              >
+                <Pencil className="size-4" />
+                {t('edit')}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setDeleteOpen(true)}
+                className="text-destructive hover:bg-destructive/10 min-h-11 gap-1.5 lg:min-h-0"
+              >
+                <Trash2 className="size-4" />
+                {t('delete')}
+              </Button>
+            </>
+          )}
+          {canShare && property.listing_status !== 'sold' && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setVisitOpen(true)}
+              className="min-h-11 gap-1.5 lg:min-h-0"
+            >
+              <CalendarPlus className="size-4" />
+              {t('scheduleVisit')}
+            </Button>
+          )}
+          {canShare && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCostSheetOpen(true)}
+              className="min-h-11 gap-1.5 lg:min-h-0"
+            >
+              <FileSpreadsheet className="size-4" />
+              {t('costSheet')}
+            </Button>
+          )}
           {canShare && (
             <>
               <Button
@@ -205,39 +298,79 @@ export default function PropertyDetailPage() {
               </Button>
             </>
           )}
-          {canCreateBroadcast && (
-            <Button
-              variant="secondary"
-              size="sm"
-              nativeButton={false}
-              render={
-                <Link
-                  href={(() => {
-                    const params = new URLSearchParams({
-                      audience: 'lead_segment',
-                      propertyTitle: property.title,
-                    });
-                    if (property.configuration)
-                      params.set('config', property.configuration);
-                    if (property.location)
-                      params.set('location', property.location);
-                    if (property.price && property.price > 0)
-                      params.set(
-                        'minBudget',
-                        String(Math.round(property.price * 0.8))
-                      );
-                    return `/broadcasts/new?${params.toString()}`;
-                  })()}
-                />
-              }
-              className="min-h-11 gap-1.5 lg:min-h-0"
-            >
-              <Megaphone className="size-4" />
-              {t('notifyMatchingLeads')}
-            </Button>
-          )}
+          {canCreateBroadcast &&
+            (property.listing_status === 'sold' ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled
+                title={t('soldNoNotify')}
+                className="min-h-11 gap-1.5 opacity-60 lg:min-h-0"
+              >
+                <Megaphone className="size-4" />
+                {t('notifyMatchingLeads')}
+              </Button>
+            ) : (
+              <Button
+                variant="secondary"
+                size="sm"
+                nativeButton={false}
+                render={
+                  <Link
+                    href={(() => {
+                      const params = new URLSearchParams({
+                        audience: 'lead_segment',
+                        propertyTitle: property.title,
+                      });
+                      if (property.configuration)
+                        params.set('config', property.configuration);
+                      if (property.location)
+                        params.set('location', property.location);
+                      if (property.price && property.price > 0)
+                        params.set(
+                          'minBudget',
+                          String(Math.round(property.price * 0.8))
+                        );
+                      return `/broadcasts/new?${params.toString()}`;
+                    })()}
+                  />
+                }
+                className="min-h-11 gap-1.5 lg:min-h-0"
+              >
+                <Megaphone className="size-4" />
+                {t('notifyMatchingLeads')}
+              </Button>
+            ))}
         </div>
       </div>
+
+      {metrics && (
+        <div className="grid grid-cols-3 gap-3">
+          <div className="bg-card border-border/80 rounded-xl border px-4 py-3">
+            <p className="text-muted-foreground text-xs">
+              {t('metricsVisits')}
+            </p>
+            <p className="text-foreground mt-0.5 text-lg font-bold">
+              {metrics.upcomingVisits}{' '}
+              <span className="text-muted-foreground text-xs font-normal">
+                / {metrics.totalVisits}
+              </span>
+            </p>
+          </div>
+          <div className="bg-card border-border/80 rounded-xl border px-4 py-3">
+            <p className="text-muted-foreground text-xs">{t('metricsDeals')}</p>
+            <p className="text-foreground mt-0.5 text-lg font-bold">
+              {metrics.openDeals}
+            </p>
+          </div>
+          <div className="bg-card border-border/80 rounded-xl border px-4 py-3">
+            <p className="text-muted-foreground text-xs">{t('metricsViews')}</p>
+            <p className="text-foreground mt-0.5 text-lg font-bold">
+              {metrics.totalViews}
+            </p>
+          </div>
+        </div>
+      )}
 
       <Card>
         <CardContent className="p-6">
@@ -456,6 +589,33 @@ export default function PropertyDetailPage() {
         open={qrOpen}
         onOpenChange={setQrOpen}
         property={property}
+      />
+
+      <PropertyFormModal
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        property={property}
+        onSaved={() => void refetch()}
+      />
+
+      <PropertyDeleteDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        property={property}
+        onDeleted={() => router.push('/properties')}
+      />
+
+      <ScheduleVisitSheet
+        open={visitOpen}
+        onOpenChange={setVisitOpen}
+        defaultPropertyId={property.id}
+        onSuccess={() => void refetch()}
+      />
+
+      <CostSheetModal
+        open={costSheetOpen}
+        onOpenChange={setCostSheetOpen}
+        propertyId={property.id}
       />
     </div>
   );

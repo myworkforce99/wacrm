@@ -11,6 +11,7 @@ import {
   PropertyError,
 } from '@/lib/api/v1/properties';
 import { PropertyInputSchema } from '@/lib/schemas';
+import { syncPropertyListingAvailability } from '@/lib/schemas/property';
 
 export async function GET(request: Request) {
   try {
@@ -93,6 +94,26 @@ export async function POST(request: Request) {
       insertData.possession_date = val.possession_date;
     if (val.carpet_area !== undefined) insertData.carpet_area = val.carpet_area;
     if (val.facing !== undefined) insertData.facing = val.facing;
+    if (val.maps_url !== undefined) insertData.maps_url = val.maps_url;
+    if (val.commission_pct !== undefined)
+      insertData.commission_pct = val.commission_pct;
+    if (val.images !== undefined) insertData.images = val.images;
+    if (val.documents !== undefined) insertData.documents = val.documents;
+
+    const synced = syncPropertyListingAvailability({
+      listing_status: val.listing_status,
+      units_total: val.units_total,
+      units_available: val.units_available,
+    });
+    if (val.listing_status !== undefined || val.units_available === 0) {
+      insertData.listing_status = synced.listing_status;
+    }
+    if (synced.units_total !== undefined) {
+      insertData.units_total = synced.units_total;
+    }
+    if (synced.units_available !== undefined) {
+      insertData.units_available = synced.units_available;
+    }
 
     const { data, error } = await ctx.supabase
       .from('properties')

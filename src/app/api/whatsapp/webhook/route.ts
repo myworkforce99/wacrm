@@ -27,6 +27,7 @@ import {
 import { sendPushToAccount } from '@/lib/push';
 import {
   captureCtwaReferral,
+  capturePropertyQrReferral,
   handleSiteVisitInboundReply,
   type WhatsAppReferral,
 } from '@/lib/whatsapp/inbound-re-hooks';
@@ -955,6 +956,18 @@ async function processMessage(
       referral: message.referral,
     });
   }
+
+  await capturePropertyQrReferral({
+    db: supabaseAdmin(),
+    accountId,
+    contactId: contactRecord.id,
+    conversationId: conversation.id,
+    inboundText: contentText ?? message.text?.body ?? '',
+    fallbackUserId:
+      (conversation.assigned_agent_id as string | null) ??
+      (contactRecord.user_id as string | null) ??
+      null,
+  });
 
   await handleSiteVisitInboundReply({
     db: supabaseAdmin(),

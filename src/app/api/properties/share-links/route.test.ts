@@ -211,4 +211,71 @@ describe('/api/properties/share-links', () => {
     expect(json.links).toHaveLength(1);
     expect(json.links[0].url).toContain('/p/abcdef1234567890abcdef1234567890');
   });
+
+  it('includes links for leads currently assigned to an agent even when created by another teammate', async () => {
+    const orMock = vi.fn().mockReturnThis();
+    const chain = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      or: orMock,
+      order: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockResolvedValue({
+        data: [
+          {
+            id: 'link-reassigned',
+            token: 'fedcba0987654321fedcba0987654321',
+            created_by: 'other-agent',
+            contact_id: CONTACT_ID,
+            view_count: 1,
+            total_seconds: 40,
+          },
+        ],
+        error: null,
+      }),
+    };
+
+    const mockAdmin = {
+      from: vi.fn((table: string) => {
+        if (table === 'conversations') {
+          return {
+            select: vi.fn().mockReturnThis(),
+            eq: vi.fn().mockReturnThis(),
+            limit: vi.fn().mockResolvedValue({
+              data: [{ contact_id: CONTACT_ID }],
+              error: null,
+            }),
+          };
+        }
+        if (table === 'contacts') {
+          return {
+            select: vi.fn().mockReturnThis(),
+            eq: vi.fn().mockReturnThis(),
+            limit: vi.fn().mockResolvedValue({ data: [], error: null }),
+          };
+        }
+        throw new Error(`Unexpected admin table ${table}`);
+      }),
+    };
+    vi.mocked(supabaseAdmin).mockReturnValue(mockAdmin as never);
+
+    vi.mocked(requireRole).mockResolvedValue({
+      userId: 'agent-1',
+      accountId: ACCOUNT_ID,
+      role: 'agent',
+      supabase: { from: vi.fn(() => chain) } as never,
+      account: {} as never,
+    });
+
+    const req = new Request(
+      `https://app.example.com/api/properties/share-links?contact_id=${CONTACT_ID}`
+    );
+    const res = await GET(req);
+    expect(res.status).toBe(200);
+    expect(orMock).toHaveBeenCalledWith(
+      `created_by.eq.agent-1,contact_id.in.(${CONTACT_ID})`
+    );
+    const json = await res.json();
+    expect(json.links).toHaveLength(1);
+    expect(json.links[0].id).toBe('link-reassigned');
+  });
 });

@@ -13,6 +13,7 @@ export interface CostSheetCalculation {
   baseRatePerSqFt: number;
   floorRiseAmount: number;
   parkingCost: number;
+  discountAmount?: number;
   subtotal: number;
   gstPercent: number;
   gstAmount: number;
@@ -25,6 +26,7 @@ export interface CostSheetCalculation {
 
 export interface CostSheetProps {
   agencyName?: string;
+  agencyLogoUrl?: string | null;
   agencyPhone?: string;
   agencyEmail?: string;
   agencyAddress?: string;
@@ -51,6 +53,7 @@ export interface CostSheetProps {
   baseRate?: number | null;
   floorRise?: number | null;
   parkingCost?: number | null;
+  discount?: number | null;
   gstPercent?: number | null;
   stampDutyPercent?: number | null;
   registrationFee?: number | null;
@@ -62,6 +65,7 @@ export interface CostSheetProps {
 
 export interface PropertyBrochureProps {
   agencyName?: string;
+  agencyLogoUrl?: string | null;
   agencyPhone?: string;
   agencyEmail?: string;
   agencyAddress?: string;
@@ -98,6 +102,7 @@ export function calculateCostSheet(params: {
   baseRate?: number | null;
   floorRise?: number | null;
   parkingCost?: number | null;
+  discount?: number | null;
   gstPercent?: number | null;
   stampDutyPercent?: number | null;
   registrationFee?: number | null;
@@ -129,8 +134,12 @@ export function calculateCostSheet(params: {
     params.parkingCost !== undefined && params.parkingCost !== null
       ? Number(params.parkingCost)
       : 400000; // Standard 1 covered car park (₹4 Lakhs)
+  const discountAmount = Math.max(0, Number(params.discount) || 0);
 
-  const subtotal = agreementValue + floorRiseAmount + parkingCost;
+  const subtotal = Math.max(
+    0,
+    agreementValue + floorRiseAmount + parkingCost - discountAmount
+  );
 
   // Ready-to-move projects with Occupancy Certificate (OC) attract 0% GST in India
   const isReadyToMove =
@@ -178,6 +187,14 @@ export function calculateCostSheet(params: {
     });
   }
 
+  if (discountAmount > 0) {
+    items.push({
+      label: 'Negotiated / Special Discount',
+      amount: -discountAmount,
+      rateDescription: 'Applied to total consideration',
+    });
+  }
+
   items.push(
     {
       label: 'Covered Car Parking',
@@ -214,6 +231,7 @@ export function calculateCostSheet(params: {
     baseRatePerSqFt,
     floorRiseAmount,
     parkingCost,
+    ...(discountAmount > 0 ? { discountAmount } : {}),
     subtotal,
     gstPercent,
     gstAmount,

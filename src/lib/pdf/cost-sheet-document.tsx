@@ -1,5 +1,12 @@
 import React from 'react';
-import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
+import {
+  Document,
+  Page,
+  Text,
+  View,
+  Image,
+  StyleSheet,
+} from '@react-pdf/renderer';
 import { calculateCostSheet, type CostSheetProps } from './types';
 import { registerPdfFonts } from './register-fonts';
 import { formatConfiguration } from '@/lib/properties/format-configuration';
@@ -329,11 +336,18 @@ export function CostSheetDocument(props: CostSheetProps) {
     baseRate: props.baseRate,
     floorRise: props.floorRise,
     parkingCost: props.parkingCost,
+    discount: props.discount,
     gstPercent: props.gstPercent,
     stampDutyPercent: props.stampDutyPercent,
     registrationFee: props.registrationFee,
     possessionStatus: props.possessionStatus,
   });
+  const safeLogoUrl =
+    typeof props.agencyLogoUrl === 'string' &&
+    /^https?:\/\//i.test(props.agencyLogoUrl) &&
+    !/\.svg($|\?)/i.test(props.agencyLogoUrl)
+      ? props.agencyLogoUrl
+      : null;
 
   const formattedDate =
     props.documentDate || formatDateInTimezone(new Date(), props.timezone);
@@ -361,9 +375,23 @@ export function CostSheetDocument(props: CostSheetProps) {
       <Page size="A4" style={styles.page}>
         {/* Header */}
         <View style={styles.header}>
-          <View style={styles.headerLeft}>
-            <Text style={styles.agencyTitle}>{agencyName}</Text>
-            <Text style={styles.agencySubtitle}>{agencySubtitle}</Text>
+          <View
+            style={[
+              styles.headerLeft,
+              { flexDirection: 'row', alignItems: 'center', gap: 8 },
+            ]}
+          >
+            {safeLogoUrl && (
+              // eslint-disable-next-line jsx-a11y/alt-text
+              <Image
+                src={safeLogoUrl}
+                style={{ width: 28, height: 28, borderRadius: 4 }}
+              />
+            )}
+            <View style={{ flexDirection: 'column', flex: 1 }}>
+              <Text style={styles.agencyTitle}>{agencyName}</Text>
+              <Text style={styles.agencySubtitle}>{agencySubtitle}</Text>
+            </View>
           </View>
           <View style={styles.headerRight}>
             <View style={styles.docTypeBadge}>

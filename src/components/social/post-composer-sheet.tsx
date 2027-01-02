@@ -273,9 +273,14 @@ export function PostComposerSheet({
 
   const handleSelectProperty = (
     propertyText: string,
-    suggestedHashtags: string[]
+    suggestedHashtags: string[],
+    imageUrl?: string
   ) => {
     setPropertyDetails(propertyText);
+    if (!mediaUrl && imageUrl) {
+      setMediaUrl(imageUrl);
+      setMediaStoragePath(null);
+    }
     setShowAiAssist(true);
     void handleGenerateCaption(propertyText, suggestedHashtags);
   };

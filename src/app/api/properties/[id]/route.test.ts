@@ -76,4 +76,49 @@ describe('DELETE /api/properties/[id]', () => {
       })
     );
   });
+
+  it('removes attached property-media files from storage on delete', async () => {
+    const removeMock = vi.fn().mockResolvedValue({ error: null });
+    maybeSingleMock.mockResolvedValueOnce({
+      data: {
+        id: 'prop-2',
+        title: 'Skyline Villa',
+        images: [{ path: 'acc-1/img1.jpg', url: 'https://cdn/img1.jpg' }],
+        documents: [{ path: 'acc-1/doc1.pdf', url: 'https://cdn/doc1.pdf' }],
+      },
+      error: null,
+    });
+
+    requireRoleMock.mockResolvedValueOnce({
+      userId: 'u-admin',
+      accountId: 'acc-1',
+      role: 'admin',
+      supabase: {
+        from: () => ({
+          delete: () => ({
+            eq: () => ({
+              eq: () => ({
+                select: () => ({ maybeSingle: maybeSingleMock }),
+              }),
+            }),
+          }),
+        }),
+        storage: {
+          from: () => ({ remove: removeMock }),
+        },
+      },
+    });
+
+    const res = await DELETE(
+      new Request('https://example.com/api/properties/prop-2', {
+        method: 'DELETE',
+      }),
+      { params: Promise.resolve({ id: 'prop-2' }) }
+    );
+    expect(res.status).toBe(200);
+    expect(removeMock).toHaveBeenCalledWith([
+      'acc-1/img1.jpg',
+      'acc-1/doc1.pdf',
+    ]);
+  });
 });

@@ -180,14 +180,16 @@ function PropertiesPageInner() {
     string | undefined
   >(undefined);
 
-  // KPI Calculations
+  // KPI Calculations (active/non-sold inventory only)
   const stats = useMemo(() => {
-    const totalUnits = properties.length;
+    let totalUnits = 0;
     let readyToMove = 0;
     let underConstruction = 0;
     let portfolioValue = 0;
 
     for (const p of properties) {
+      if (p.listing_status === 'sold') continue;
+      totalUnits++;
       if (p.possession_status === 'ready_to_move') {
         readyToMove++;
       } else if (

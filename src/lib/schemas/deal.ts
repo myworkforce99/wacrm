@@ -85,6 +85,12 @@ const DealBaseSchema = z.object({
     .optional(),
   commission_status: DealCommissionStatusEnum.optional(),
   channel_partner_name: z.string().trim().max(150).nullable().optional(),
+  property_id: z
+    .string()
+    .uuid('property_id must be a valid UUID')
+    .nullable()
+    .optional()
+    .or(z.literal('').transform(() => null)),
 });
 
 /**
@@ -135,6 +141,7 @@ export const DealFormSchema = z.object({
   commission_pct: z.string().trim().optional(),
   commission_status: DealCommissionStatusEnum.optional(),
   channel_partner_name: z.string().trim().max(150).optional(),
+  property_id: z.string().optional(),
 });
 
 export type DealStatus = z.infer<typeof DealStatusEnum>;

@@ -2,6 +2,7 @@ import { requireApiKey } from '@/lib/auth/api-context';
 import { ok, fail, toApiErrorResponse } from '@/lib/api/v1/respond';
 import { getPropertyById, PropertyError } from '@/lib/api/v1/properties';
 import { PropertyPatchSchema } from '@/lib/schemas';
+import { syncPropertyListingAvailability } from '@/lib/schemas/property';
 
 export async function GET(
   request: Request,
@@ -66,6 +67,56 @@ export async function PATCH(
       updates.possession_date = val.possession_date;
     if (val.carpet_area !== undefined) updates.carpet_area = val.carpet_area;
     if (val.facing !== undefined) updates.facing = val.facing;
+    if (val.maps_url !== undefined) updates.maps_url = val.maps_url;
+    if (val.commission_pct !== undefined)
+      updates.commission_pct = val.commission_pct;
+    if (val.images !== undefined) updates.images = val.images;
+    if (val.documents !== undefined) updates.documents = val.documents;
+
+    const effectiveTotal =
+      val.units_total !== undefined ? val.units_total : existing.units_total;
+    const effectiveAvail =
+      val.units_available !== undefined
+        ? val.units_available
+        : existing.units_available;
+    if (
+      typeof effectiveAvail === 'number' &&
+      typeof effectiveTotal === 'number' &&
+      effectiveAvail > effectiveTotal
+    ) {
+      return fail(
+        'bad_request',
+        'Available units cannot exceed total units',
+        400
+      );
+    }
+
+    if (
+      val.listing_status !== undefined ||
+      val.units_total !== undefined ||
+      val.units_available !== undefined
+    ) {
+      const synced = syncPropertyListingAvailability({
+        listing_status:
+          val.listing_status !== undefined
+            ? val.listing_status
+            : existing.listing_status,
+        units_total: val.units_total,
+        units_available:
+          val.units_available !== undefined
+            ? val.units_available
+            : existing.units_available,
+      });
+      if (val.listing_status !== undefined || val.units_available === 0) {
+        updates.listing_status = synced.listing_status;
+      }
+      if (val.units_total !== undefined) {
+        updates.units_total = synced.units_total;
+      }
+      if (val.units_available !== undefined || val.listing_status === 'sold') {
+        updates.units_available = synced.units_available;
+      }
+    }
 
     if (Object.keys(updates).length > 0) {
       updates.updated_at = new Date().toISOString();

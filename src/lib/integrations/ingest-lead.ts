@@ -35,7 +35,7 @@ export function resolvePortalConnectionKey(source: string): string {
   return source.trim() || 'CustomWebhooks';
 }
 
-async function ensureConversationForContact(
+export async function ensureConversationForContact(
   db: SupabaseClient,
   accountId: string,
   contactId: string,
@@ -176,7 +176,7 @@ async function recordPortalInquiryNote(args: {
   }
 }
 
-async function autoRouteIfConfigured(args: {
+export async function autoRouteIfConfigured(args: {
   db: SupabaseClient;
   accountId: string;
   contactId: string;

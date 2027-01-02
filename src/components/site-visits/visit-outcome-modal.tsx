@@ -98,6 +98,13 @@ function VisitOutcomeForm({
     visit.outcome ?? 'hot'
   );
   const [feedback, setFeedback] = useState(visit.outcome_feedback ?? '');
+  const [followUpPreset, setFollowUpPreset] = useState<
+    '1d' | '3d' | '7d' | 'none'
+  >(
+    visit.outcome === 'cold' || visit.outcome === 'not_interested'
+      ? 'none'
+      : '1d'
+  );
   const [advanceDeal, setAdvanceDeal] = useState(
     (visit.outcome ?? 'hot') === 'hot'
   );
@@ -112,6 +119,20 @@ function VisitOutcomeForm({
     e.preventDefault();
     setSaving(true);
     try {
+      const followUpAt =
+        followUpPreset === 'none'
+          ? null
+          : new Date(
+              Date.now() +
+                (followUpPreset === '1d'
+                  ? 24
+                  : followUpPreset === '3d'
+                    ? 72
+                    : 168) *
+                  60 *
+                  60 *
+                  1000
+            ).toISOString();
       const res = await fetch(`/api/site-visits/${visit.id}/outcome`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -119,21 +140,28 @@ function VisitOutcomeForm({
           outcome,
           feedback: feedback.trim() || null,
           advance_deal: canAdvance && advanceDeal,
+          follow_up_at: followUpAt,
         }),
       });
       const json = (await res.json().catch(() => ({}))) as {
         error?: string;
         dealAdvanced?: boolean;
+        dealCreated?: boolean;
       };
       if (!res.ok) {
         throw new Error(json.error || t('saveError'));
       }
       toast.success(
-        json.dealAdvanced ? t('savedAndAdvanced') : t('savedSuccess')
+        json.dealAdvanced
+          ? t('savedAndAdvanced')
+          : json.dealCreated
+            ? t('savedAndCreatedDeal')
+            : t('savedSuccess')
       );
       void queryClient.invalidateQueries({ queryKey: ['site-visits'] });
       void queryClient.invalidateQueries({ queryKey: ['deals'] });
       void queryClient.invalidateQueries({ queryKey: ['contacts'] });
+      void queryClient.invalidateQueries({ queryKey: ['tasks'] });
       onSuccess?.();
       onOpenChange(false);
     } catch (err) {
@@ -166,11 +194,15 @@ function VisitOutcomeForm({
                   setOutcome(opt.value);
                   if (opt.value === 'hot') {
                     setAdvanceDeal(true);
-                  } else if (
-                    opt.value === 'no_show' ||
-                    opt.value === 'not_interested'
-                  ) {
+                    setFollowUpPreset('1d');
+                  } else if (opt.value === 'warm') {
+                    setFollowUpPreset('3d');
+                  } else if (opt.value === 'no_show') {
                     setAdvanceDeal(false);
+                    setFollowUpPreset('1d');
+                  } else {
+                    setAdvanceDeal(false);
+                    setFollowUpPreset('none');
                   }
                 }}
                 className={cn(
@@ -204,6 +236,34 @@ function VisitOutcomeForm({
           maxLength={2000}
           className="text-xs"
         />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label className="text-xs font-semibold">{t('followUpLabel')}</Label>
+        <div className="grid grid-cols-4 gap-1.5">
+          {(
+            [
+              ['1d', 'followUpTomorrow'],
+              ['3d', 'followUpThreeDays'],
+              ['7d', 'followUpNextWeek'],
+              ['none', 'followUpNone'],
+            ] as const
+          ).map(([key, labelKey]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setFollowUpPreset(key)}
+              className={cn(
+                'rounded-md border px-2 py-1.5 text-[11px] font-medium transition-colors',
+                followUpPreset === key
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'border-border bg-card text-muted-foreground hover:bg-muted/60'
+              )}
+            >
+              {t(labelKey)}
+            </button>
+          ))}
+        </div>
       </div>
 
       {canAdvance && (

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   AlertTriangle,
   Building2,
@@ -14,6 +14,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { formatINR } from '@/lib/currency';
+import {
+  normalizePhone,
+  parseInternationalPhone,
+} from '@/lib/whatsapp/phone-utils';
 
 interface PortalPropertyOption {
   id: string;
@@ -61,8 +65,50 @@ export function CpRegisterForm({
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<SubmissionResult | null>(null);
 
+  const storageKey = `cp_partner_profile:${slug}`;
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as {
+        cpName?: string;
+        cpPhone?: string;
+        cpCompany?: string;
+        cpReraId?: string;
+      };
+      if (saved.cpName) setCpName(saved.cpName);
+      if (saved.cpPhone) setCpPhone(saved.cpPhone);
+      if (saved.cpCompany) setCpCompany(saved.cpCompany);
+      if (saved.cpReraId) setCpReraId(saved.cpReraId);
+    } catch {
+      // ignore storage unavailability
+    }
+  }, [storageKey]);
+
+  const formatPhoneOnBlur = (raw: string): string => {
+    const trimmed = raw.trim();
+    if (!trimmed) return trimmed;
+    const digits = normalizePhone(trimmed);
+    if (!trimmed.startsWith('+') && /^[6-9]\d{9}$/.test(digits)) {
+      return parseInternationalPhone(`+91${digits}`) || trimmed;
+    }
+    if (trimmed.startsWith('+')) {
+      return parseInternationalPhone(trimmed) || trimmed;
+    }
+    return trimmed;
+  };
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    try {
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({ cpName, cpPhone, cpCompany, cpReraId })
+      );
+    } catch {
+      // non-fatal
+    }
     setSubmitting(true);
     setResult(null);
 
@@ -259,6 +305,7 @@ export function CpRegisterForm({
                 type="tel"
                 value={cpPhone}
                 onChange={(e) => setCpPhone(e.target.value)}
+                onBlur={() => setCpPhone((v) => formatPhoneOnBlur(v))}
                 placeholder="+91 98765 43210"
                 className="text-sm"
               />
@@ -319,6 +366,7 @@ export function CpRegisterForm({
                 type="tel"
                 value={leadPhone}
                 onChange={(e) => setLeadPhone(e.target.value)}
+                onBlur={() => setLeadPhone((v) => formatPhoneOnBlur(v))}
                 placeholder="+91 98111 22333"
                 className="text-sm"
               />

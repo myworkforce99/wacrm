@@ -20,14 +20,12 @@ export async function GET(request: Request) {
       Date.now() - 48 * 60 * 60 * 1000
     ).toISOString();
 
-    // Step 1: Resolve stage IDs for 'New' and 'Contacted'.
-    // Cannot use .in('stage.name', ...) on a joined column — PostgREST
-    // ignores that filter silently (audit QUALITY-01). Filter on the
-    // scalar stage_id FK instead.
+    // Step 1: Resolve early-stage IDs (position <= 1 or standard New/Contacted names
+    // so renamed custom pipeline stages still participate in stale-lead checks).
     const { data: earlyStages, error: stageErr } = await db
       .from('pipeline_stages')
-      .select('id')
-      .in('name', ['New', 'Contacted']);
+      .select('id, name, position')
+      .or('position.lte.1,name.in.(New,Contacted,"New Lead")');
 
     if (stageErr) {
       console.error('[cron/stale-leads] Failed to fetch stage ids', stageErr);
@@ -39,11 +37,7 @@ export async function GET(request: Request) {
 
     const earlyStageIds = (earlyStages || []).map((s: { id: string }) => s.id);
 
-    // Step 2: Fetch deals in early stages not updated in 48h.
-    // Include deals.assigned_to so we can escalate even when no
-    // WhatsApp conversation exists yet (manually-added leads).
-    // Join the assignee profile to resolve profiles.id → user_id,
-    // since tasks.assigned_to and notifications.user_id expect user_id.
+    // Step 2: Fetch OPEN deals in early stages with no activity for 48h+.
     const { data: staleDeals, error: dealsErr } =
       earlyStageIds.length > 0
         ? await db
@@ -51,7 +45,8 @@ export async function GET(request: Request) {
             .select(
               'id, title, account_id, contact_id, stage_id, assigned_to, assignee:profiles!deals_assigned_to_fkey(user_id), contact:contacts(id, name, conversations(assigned_agent_id))'
             )
-            .lt('updated_at', fortyEightHoursAgo)
+            .eq('status', 'open')
+            .lt('last_activity_at', fortyEightHoursAgo)
             .in('stage_id', earlyStageIds)
         : { data: [], error: null };
 
@@ -398,7 +393,33 @@ export async function GET(request: Request) {
       console.warn('[cron/stale-leads] re-engagement pass warning:', reErr);
     }
 
-    return NextResponse.json({ processed, stale, skipped, reEngaged });
+    // Step 4: Expire overdue channel partner protection windows.
+    let expiredCpRegistrations = 0;
+    try {
+      const nowIso = new Date().toISOString();
+      const { data: expiredRows } = await db
+        .from('cp_registrations')
+        .update({ status: 'expired' })
+        .eq('status', 'active')
+        .lt('protection_expires_at', nowIso)
+        .select('id');
+      expiredCpRegistrations = Array.isArray(expiredRows)
+        ? expiredRows.length
+        : 0;
+    } catch (cpErr) {
+      console.warn(
+        '[cron/stale-leads] cp_registrations expiry warning:',
+        cpErr
+      );
+    }
+
+    return NextResponse.json({
+      processed,
+      stale,
+      skipped,
+      reEngaged,
+      expiredCpRegistrations,
+    });
   } catch (error) {
     console.error('[cron/stale-leads] Error:', error);
     return NextResponse.json({ error: String(error) }, { status: 500 });

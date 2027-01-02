@@ -382,7 +382,10 @@ export function ContactDetailView({
       .maybeSingle();
 
     if (detailData) {
-      let query = supabase.from('properties').select('*');
+      let query = supabase
+        .from('properties')
+        .select('*')
+        .neq('listing_status', 'sold');
 
       if (detailData.location_preference) {
         query = query.ilike('location', `%${detailData.location_preference}%`);
@@ -636,7 +639,7 @@ export function ContactDetailView({
         body: JSON.stringify({
           contact_id: contactId,
           message_type: 'text',
-          text: `Hi ${contact.name || 'there'}, we found a property that matches your preferences: ${property.title} located at ${property.location}. Price: ${property.price ? (defaultCurrency === 'INR' ? formatINR(property.price) : formatCurrency(property.price, defaultCurrency)) : 'TBD'}. Let us know if you'd like to schedule a visit!`,
+          content_text: `Hi ${contact.name || 'there'}, we found a property that matches your preferences: ${property.title} located at ${property.location}. Price: ${property.price ? (defaultCurrency === 'INR' ? formatINR(property.price) : formatCurrency(property.price, defaultCurrency)) : 'TBD'}. Let us know if you'd like to schedule a visit!`,
         }),
       });
 
@@ -1649,25 +1652,15 @@ export function ContactDetailView({
                     </Button>
                   )}
                   {canWrite && (
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger
-                          onClick={() => {
-                            if (hasCostSheet) setCostSheetModalOpen(true);
-                          }}
-                          disabled={!hasCostSheet}
-                          className="border-input bg-background hover:bg-accent hover:text-accent-foreground inline-flex h-7.5 items-center justify-center rounded-md border px-2.5 text-xs font-medium shadow-xs transition-colors disabled:pointer-events-none disabled:opacity-50"
-                        >
-                          <Zap className="mr-1 size-3.5 text-emerald-500" />
-                          {t('costSheetLabel')}
-                        </TooltipTrigger>
-                        {!hasCostSheet && (
-                          <TooltipContent>
-                            {t('costSheetSetupHint')}
-                          </TooltipContent>
-                        )}
-                      </Tooltip>
-                    </TooltipProvider>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCostSheetModalOpen(true)}
+                      className="h-7.5 px-2.5 text-xs"
+                    >
+                      <Zap className="mr-1 size-3.5 text-emerald-500" />
+                      {t('costSheetLabel')}
+                    </Button>
                   )}
                 </div>
               </SheetHeader>

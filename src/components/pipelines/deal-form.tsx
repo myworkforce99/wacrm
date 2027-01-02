@@ -34,6 +34,7 @@ import type {
   DealStatus,
   PipelineStage,
   Profile,
+  Property,
 } from '@/types';
 import {
   Sheet,
@@ -100,6 +101,7 @@ export function DealForm({
   const [brokeragePct, setBrokeragePct] = useState<number | null>(null);
   const [contacts, setContacts] = useState<ExtendedContact[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [properties, setProperties] = useState<Property[]>([]);
   const [linkedConversation, setLinkedConversation] =
     useState<Conversation | null>(null);
 
@@ -134,15 +136,21 @@ export function DealForm({
       commission_pct: '',
       commission_status: 'pending',
       channel_partner_name: '',
+      property_id: '',
     },
   });
 
   const contactId = useWatch({ control, name: 'contact_id' });
+  const propertyId = useWatch({ control, name: 'property_id' });
   const rawValue = useWatch({ control, name: 'value' });
   const rawCommissionPct = useWatch({ control, name: 'commission_pct' });
   const commissionStatusWatch = useWatch({
     control,
     name: 'commission_status',
+  });
+  const channelPartnerNameWatch = useWatch({
+    control,
+    name: 'channel_partner_name',
   });
   const currencyWatch = useWatch({ control, name: 'currency' });
   const currency = currencyWatch || defaultCurrency;
@@ -176,6 +184,7 @@ export function DealForm({
           deal.commission_pct != null ? String(deal.commission_pct) : '',
         commission_status: deal.commission_status ?? 'pending',
         channel_partner_name: deal.channel_partner_name ?? '',
+        property_id: deal.property_id ?? '',
       });
     } else {
       reset({
@@ -191,6 +200,7 @@ export function DealForm({
         commission_pct: '',
         commission_status: 'pending',
         channel_partner_name: '',
+        property_id: '',
       });
     }
     return () => clearTimeout(timer);
@@ -260,22 +270,44 @@ export function DealForm({
             .order('name');
         }
 
-        const [c, p] = await Promise.all([
+        const propertiesQuery = (
+          deal?.property_id
+            ? supabase
+                .from('properties')
+                .select('*')
+                .or(`listing_status.neq.sold,id.eq.${deal.property_id}`)
+            : supabase
+                .from('properties')
+                .select('*')
+                .neq('listing_status', 'sold')
+        ).order('title');
+
+        const [c, p, propsRes] = await Promise.all([
           contactsPromise,
           supabase.from('profiles').select('*').order('full_name'),
+          propertiesQuery,
         ]);
         if (cancelled) return;
         setContacts((c.data ?? []) as ExtendedContact[]);
         setProfiles((p.data ?? []) as Profile[]);
+        setProperties((propsRes.data ?? []) as Property[]);
       })();
     }, 0);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [open, supabase, accountRole, user, profile, deal?.contact_id]);
+  }, [
+    open,
+    supabase,
+    accountRole,
+    user,
+    profile,
+    deal?.contact_id,
+    deal?.property_id,
+  ]);
 
-  // Fetch linked conversation for the selected contact
+  // Fetch linked conversation & active channel partner registration for selected contact
   useEffect(() => {
     if (!open || !contactId) {
       const timer = setTimeout(() => {
@@ -286,22 +318,57 @@ export function DealForm({
     let cancelled = false;
     const timer = setTimeout(() => {
       void (async () => {
-        const { data } = await supabase
-          .from('conversations')
-          .select('*')
-          .eq('contact_id', contactId)
-          .order('last_message_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
+        const [{ data }, { data: cpReg }] = await Promise.all([
+          supabase
+            .from('conversations')
+            .select('*')
+            .eq('contact_id', contactId)
+            .order('last_message_at', { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+          supabase
+            .from('cp_registrations')
+            .select('property_id, partner:channel_partners(name)')
+            .eq('contact_id', contactId)
+            .eq('status', 'active')
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+        ]);
         if (cancelled) return;
         setLinkedConversation((data as Conversation | null) ?? null);
+        const partnerRel = (
+          cpReg as {
+            partner?: { name?: string } | Array<{ name?: string }> | null;
+            property_id?: string | null;
+          } | null
+        )?.partner;
+        const partnerName = Array.isArray(partnerRel)
+          ? partnerRel[0]?.name
+          : partnerRel?.name;
+        if (partnerName && !channelPartnerNameWatch?.trim()) {
+          setValue('channel_partner_name', partnerName, { shouldDirty: false });
+        }
+        const cpPropId = (cpReg as { property_id?: string | null } | null)
+          ?.property_id;
+        if (cpPropId && !propertyId && !deal) {
+          setValue('property_id', cpPropId, { shouldDirty: false });
+        }
       })();
     }, 0);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [open, contactId, supabase]);
+  }, [
+    open,
+    contactId,
+    supabase,
+    channelPartnerNameWatch,
+    propertyId,
+    deal,
+    setValue,
+  ]);
 
   const selectedContact = contacts.find((c) => c.id === contactId);
 
@@ -375,7 +442,9 @@ export function DealForm({
     const numericCommPct =
       !isNaN(parsedCommPct) && parsedCommPct >= 0 && parsedCommPct <= 100
         ? parsedCommPct
-        : null;
+        : !deal && brokeragePct != null && brokeragePct > 0
+          ? brokeragePct
+          : null;
     const computedCommAmount =
       numericCommPct !== null && numericVal > 0
         ? Math.round((numericVal * numericCommPct) / 100)
@@ -386,6 +455,7 @@ export function DealForm({
       value: numericVal,
       currency: data.currency,
       contact_id: data.contact_id,
+      property_id: data.property_id || null,
       pipeline_id: pipelineId,
       stage_id: data.stage_id,
       assigned_to: data.assigned_to || null,
@@ -719,6 +789,55 @@ export function DealForm({
                     </div>
                   )}
                 </div>
+
+                {/* Linked Property */}
+                {properties.length > 0 && (
+                  <div className="grid gap-2">
+                    <Label className="text-muted-foreground">
+                      {t('propertyLabel')}
+                    </Label>
+                    <select
+                      value={propertyId ?? ''}
+                      onChange={(e) => {
+                        const nextId = e.target.value;
+                        setValue('property_id', nextId, {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        });
+                        const prop = properties.find((p) => p.id === nextId);
+                        if (prop) {
+                          if (!rawValue || !String(rawValue).trim()) {
+                            if (prop.price && prop.price > 0) {
+                              setValue('value', String(prop.price), {
+                                shouldDirty: true,
+                                shouldValidate: true,
+                              });
+                            }
+                          }
+                          if (!rawCommissionPct?.trim()) {
+                            if (prop.commission_pct != null) {
+                              setValue(
+                                'commission_pct',
+                                String(prop.commission_pct),
+                                { shouldDirty: true, shouldValidate: true }
+                              );
+                            }
+                          }
+                        }
+                      }}
+                      className="border-border bg-muted text-foreground focus:border-primary h-9 w-full rounded-lg border px-2.5 text-sm outline-none"
+                    >
+                      <option value="">{t('selectProperty')}</option>
+                      {properties.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.title}
+                          {p.location ? ` (${p.location})` : ''}
+                          {p.price ? ` — ${formatINR(p.price)}` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
                 {/* Value with Live INR and Brokerage Preview */}
                 <div className="space-y-1.5">

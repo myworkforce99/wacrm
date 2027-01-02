@@ -1,5 +1,12 @@
 import React from 'react';
-import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
+import {
+  Document,
+  Page,
+  Text,
+  View,
+  Image,
+  StyleSheet,
+} from '@react-pdf/renderer';
 import type { PropertyBrochureProps } from './types';
 import { registerPdfFonts } from './register-fonts';
 import { formatConfiguration } from '@/lib/properties/format-configuration';
@@ -295,14 +302,30 @@ export function PropertyBrochureDocument(props: PropertyBrochureProps) {
           ? 'Nearing Possession'
           : props.possessionStatus || 'Immediate';
 
+  const safeLogoUrl =
+    typeof props.agencyLogoUrl === 'string' &&
+    /^https?:\/\//i.test(props.agencyLogoUrl) &&
+    !/\.svg($|\?)/i.test(props.agencyLogoUrl)
+      ? props.agencyLogoUrl
+      : null;
+
   return (
     <Document title={`Property Brochure - ${props.propertyTitle}`}>
       <Page size="A4" style={styles.page}>
         {/* Header */}
         <View style={styles.header}>
-          <View>
-            <Text style={styles.agencyTitle}>{agencyName}</Text>
-            <Text style={styles.agencySubtitle}>{agencySubtitle}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {safeLogoUrl && (
+              // eslint-disable-next-line jsx-a11y/alt-text
+              <Image
+                src={safeLogoUrl}
+                style={{ width: 28, height: 28, borderRadius: 4 }}
+              />
+            )}
+            <View>
+              <Text style={styles.agencyTitle}>{agencyName}</Text>
+              <Text style={styles.agencySubtitle}>{agencySubtitle}</Text>
+            </View>
           </View>
           <View>
             <View style={styles.brochureBadge}>

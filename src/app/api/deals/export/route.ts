@@ -12,9 +12,18 @@ export async function GET() {
         id,
         title,
         value,
+        won_value,
         currency,
         status,
         expected_close_date,
+        closed_at,
+        re_engage_on,
+        token_amount,
+        commission_pct,
+        commission_amount,
+        commission_status,
+        channel_partner_name,
+        property_id,
         pipeline_stages!deals_stage_id_fkey ( name ),
         contacts ( name, email, phone )
       `
@@ -25,7 +34,7 @@ export async function GET() {
     if (error) throw error;
 
     const csvRows = [
-      'ID,Title,Value,Currency,Status,Stage,Expected Close,Contact Name,Contact Email,Contact Phone',
+      'ID,Title,Value,Won Value,Currency,Status,Stage,Expected Close,Closed At,Token Amount,Commission %,Commission Amount,Commission Status,Channel Partner,Property ID,Re-engage On,Contact Name,Contact Email,Contact Phone',
     ];
 
     for (const deal of deals || []) {
@@ -41,10 +50,19 @@ export async function GET() {
           deal.id,
           `"${deal.title?.replace(/"/g, '""') || ''}"`,
           deal.value || 0,
+          deal.won_value ?? '',
           deal.currency || '',
           deal.status || '',
           `"${String(stage || '').replace(/"/g, '""')}"`,
           deal.expected_close_date || '',
+          deal.closed_at || '',
+          deal.token_amount ?? '',
+          deal.commission_pct ?? '',
+          deal.commission_amount ?? '',
+          deal.commission_status || '',
+          `"${String(deal.channel_partner_name || '').replace(/"/g, '""')}"`,
+          deal.property_id || '',
+          deal.re_engage_on || '',
           `"${String(contact?.name || '').replace(/"/g, '""')}"`,
           `"${String(contact?.email || '').replace(/"/g, '""')}"`,
           `"${String(contact?.phone || '').replace(/"/g, '""')}"`,

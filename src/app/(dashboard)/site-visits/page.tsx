@@ -143,7 +143,12 @@ export type VisitWithDetails = SiteVisit & {
 // ── Status badge ────────────────────────────────────────────────────────────
 
 type StatusKey =
-  'pending' | 'confirmed' | 'completed' | 'no_show' | 'rescheduled';
+  | 'pending'
+  | 'confirmed'
+  | 'completed'
+  | 'no_show'
+  | 'rescheduled'
+  | 'cancelled';
 
 const STATUS_STYLE: Record<
   StatusKey,
@@ -168,6 +173,11 @@ const STATUS_STYLE: Record<
     bg: 'bg-blue-500/10 dark:bg-blue-500/20',
     text: 'text-blue-700 dark:text-blue-400',
     ring: 'ring-blue-400/30',
+  },
+  cancelled: {
+    bg: 'bg-muted/70',
+    text: 'text-muted-foreground',
+    ring: 'ring-border',
   },
   completed: {
     bg: 'bg-muted dark:bg-muted/80',
@@ -476,7 +486,7 @@ function VisitCard({
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                onStatusChange(visit.id, 'completed');
+                onLogOutcome(visit);
               }}
               className="text-muted-foreground hover:text-foreground border-border hover:bg-muted inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors"
             >
@@ -819,7 +829,7 @@ function MobileVisitCard({
                 {(visit.status === 'confirmed' ||
                   visit.status === 'pending') && (
                   <DropdownMenuItem
-                    onClick={() => onStatusChange(visit.id, 'completed')}
+                    onClick={() => onLogOutcome(visit)}
                     className="gap-2 text-xs"
                   >
                     <CheckCircle2 className="size-3.5" />
@@ -834,6 +844,17 @@ function MobileVisitCard({
                   >
                     <XCircle className="size-3.5" />
                     {t('markNoShow')}
+                  </DropdownMenuItem>
+                )}
+                {(visit.status === 'confirmed' ||
+                  visit.status === 'pending' ||
+                  visit.status === 'rescheduled') && (
+                  <DropdownMenuItem
+                    onClick={() => onStatusChange(visit.id, 'cancelled')}
+                    className="text-muted-foreground gap-2 text-xs"
+                  >
+                    <XCircle className="size-3.5" />
+                    {t('markCancelled')}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuGroup>
@@ -908,6 +929,7 @@ function SiteVisitsContent() {
               *,
               contact:contacts(
                 id,
+                user_id,
                 name,
                 phone,
                 email,
@@ -1096,7 +1118,10 @@ function SiteVisitsContent() {
 
     // Synchronize linked task in `tasks` table
     try {
-      const isCompleted = newStatus === 'completed';
+      const isCompleted =
+        newStatus === 'completed' ||
+        newStatus === 'no_show' ||
+        newStatus === 'cancelled';
       await supabase
         .from('tasks')
         .update({
@@ -1164,6 +1189,7 @@ function SiteVisitsContent() {
     completed: t('statusCompleted'),
     no_show: t('statusNoShow'),
     rescheduled: t('statusRescheduled'),
+    cancelled: t('statusCancelled'),
   };
 
   const outcomeLabels: Record<string, string> = {
@@ -1585,6 +1611,9 @@ function SiteVisitsContent() {
                 <SelectItem value="no_show">{t('statusNoShow')}</SelectItem>
                 <SelectItem value="rescheduled">
                   {t('statusRescheduled')}
+                </SelectItem>
+                <SelectItem value="cancelled">
+                  {t('statusCancelled')}
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -2059,9 +2088,7 @@ function SiteVisitsContent() {
                                       {(v.status === 'confirmed' ||
                                         v.status === 'pending') && (
                                         <DropdownMenuItem
-                                          onClick={() =>
-                                            updateStatus(v.id, 'completed')
-                                          }
+                                          onClick={() => setOutcomeVisit(v)}
                                           className="gap-2 text-xs"
                                         >
                                           <CheckCircle2 className="size-3.5" />
@@ -2078,6 +2105,19 @@ function SiteVisitsContent() {
                                         >
                                           <XCircle className="size-3.5" />
                                           {t('markNoShow')}
+                                        </DropdownMenuItem>
+                                      )}
+                                      {(v.status === 'confirmed' ||
+                                        v.status === 'pending' ||
+                                        v.status === 'rescheduled') && (
+                                        <DropdownMenuItem
+                                          onClick={() =>
+                                            updateStatus(v.id, 'cancelled')
+                                          }
+                                          className="text-muted-foreground gap-2 text-xs"
+                                        >
+                                          <XCircle className="size-3.5" />
+                                          {t('markCancelled')}
                                         </DropdownMenuItem>
                                       )}
                                     </DropdownMenuGroup>

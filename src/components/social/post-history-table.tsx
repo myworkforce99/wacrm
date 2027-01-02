@@ -102,6 +102,14 @@ export function PostHistoryTable({
   };
 
   const handleApproveAndSchedule = async (postId: string) => {
+    const target = posts.find((p) => p.id === postId);
+    if (
+      target?.scheduled_at &&
+      new Date(target.scheduled_at).getTime() <= Date.now()
+    ) {
+      toast.error(t('table.schedulePastDue'));
+      return;
+    }
     setActionLoadingId(postId);
     try {
       const supabase = createClient();

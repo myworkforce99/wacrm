@@ -66,13 +66,15 @@ export async function PATCH(
   const { data: deal, error: dealError } = await supabaseAdmin()
     .from('deals')
     .select(
-      'assigned_to, contact_id, stage_id, status, closed_at, reopened_count, value, won_value, commission_pct, assignee:profiles!deals_assigned_to_fkey(user_id)'
+      'assigned_to, contact_id, property_id, title, stage_id, status, closed_at, reopened_count, value, won_value, commission_pct, commission_amount, commission_status, assignee:profiles!deals_assigned_to_fkey(user_id)'
     )
     .eq('id', id)
     .eq('account_id', ctx.accountId)
     .single<{
       assigned_to: string | null;
       contact_id: string | null;
+      property_id: string | null;
+      title: string;
       stage_id: string;
       status: string | null;
       closed_at: string | null;
@@ -80,6 +82,8 @@ export async function PATCH(
       value: number | null;
       won_value: number | null;
       commission_pct: number | null;
+      commission_amount: number | null;
+      commission_status: string | null;
       assignee: { user_id: string }[] | { user_id: string } | null;
     }>();
 
@@ -140,6 +144,7 @@ export async function PATCH(
     commission_amount,
     commission_status,
     channel_partner_name,
+    property_id,
     // regular fields
     title,
     value,
@@ -198,6 +203,7 @@ export async function PATCH(
     updatePayload.assigned_to = assigned_to;
   }
   if (incomingStageId !== undefined) updatePayload.stage_id = incomingStageId;
+  if (property_id !== undefined) updatePayload.property_id = property_id;
   if (token_amount !== undefined) updatePayload.token_amount = token_amount;
   if (commission_pct !== undefined)
     updatePayload.commission_pct = commission_pct;
@@ -268,6 +274,140 @@ export async function PATCH(
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  // Closed-loop actions on Deal Won transition
+  if (incomingStatus === 'won' && currentStatus !== 'won') {
+    const admin = supabaseAdmin();
+    const targetPropertyId =
+      property_id !== undefined ? property_id : (deal.property_id ?? null);
+
+    // 1. Decrement linked property inventory & mark Sold Out at 0
+    if (targetPropertyId) {
+      try {
+        const propTable = admin.from('properties') as unknown as {
+          select?: (cols: string) => {
+            eq: (
+              c: string,
+              v: string
+            ) => {
+              eq: (
+                c2: string,
+                v2: string
+              ) => {
+                maybeSingle: () => Promise<{
+                  data: {
+                    id: string;
+                    units_available?: number | null;
+                  } | null;
+                }>;
+              };
+            };
+          };
+          update?: (patch: Record<string, unknown>) => {
+            eq: (c: string, v: string) => Promise<{ error?: unknown }>;
+          };
+        };
+        if (
+          propTable &&
+          typeof propTable.select === 'function' &&
+          typeof propTable.update === 'function'
+        ) {
+          const { data: prop } = await propTable
+            .select('id, units_available, listing_status')
+            .eq('id', targetPropertyId)
+            .eq('account_id', ctx.accountId)
+            .maybeSingle();
+          if (
+            prop &&
+            typeof prop.units_available === 'number' &&
+            prop.units_available > 0
+          ) {
+            const nextUnits = prop.units_available - 1;
+            const propPatch: Record<string, unknown> = {
+              units_available: nextUnits,
+              updated_at: new Date().toISOString(),
+            };
+            if (nextUnits === 0) {
+              propPatch.listing_status = 'sold';
+            }
+            await propTable.update(propPatch).eq('id', prop.id);
+          }
+        }
+      } catch (propErr) {
+        console.warn('[PATCH /api/deals] property unit sync warning:', propErr);
+      }
+    }
+
+    // 2. Convert active Channel Partner registrations on this buyer
+    if (deal.contact_id) {
+      try {
+        const cpTable = admin.from('cp_registrations') as unknown as {
+          update?: (patch: Record<string, unknown>) => {
+            eq: (
+              c: string,
+              v: string
+            ) => {
+              eq: (
+                c2: string,
+                v2: string
+              ) => {
+                eq: (c3: string, v3: string) => Promise<{ error?: unknown }>;
+              };
+            };
+          };
+        };
+        if (cpTable && typeof cpTable.update === 'function') {
+          await cpTable
+            .update({ status: 'converted' })
+            .eq('account_id', ctx.accountId)
+            .eq('contact_id', deal.contact_id)
+            .eq('status', 'active');
+        }
+      } catch (cpErr) {
+        console.warn('[PATCH /api/deals] cp conversion warning:', cpErr);
+      }
+    }
+
+    // 3. Create brokerage invoice follow-up task when commission > 0 and pending
+    try {
+      const effValue = Number(
+        won_value ?? value ?? deal.won_value ?? deal.value ?? 0
+      );
+      const effPct = Number(commission_pct ?? deal.commission_pct ?? 0);
+      const effCommAmount = Number(
+        updatePayload.commission_amount ??
+          deal.commission_amount ??
+          (effValue > 0 && effPct > 0
+            ? Math.round((effValue * effPct) / 100)
+            : 0)
+      );
+      const effCommStatus =
+        commission_status ?? deal.commission_status ?? 'pending';
+
+      if (effCommStatus === 'pending' && effCommAmount > 0) {
+        const tasksTable = admin.from('tasks') as unknown as {
+          insert?: (
+            row: Record<string, unknown>
+          ) => Promise<{ error?: unknown }>;
+        };
+        if (tasksTable && typeof tasksTable.insert === 'function') {
+          const assigneeUid =
+            dealAssigneeUserId ?? conv?.assigned_agent_id ?? ctx.userId;
+          await tasksTable.insert({
+            account_id: ctx.accountId,
+            contact_id: deal.contact_id ?? null,
+            title: `Raise Brokerage Invoice: ${title ?? deal.title}`,
+            due_at: new Date().toISOString(),
+            assigned_to: assigneeUid,
+            created_by: ctx.userId,
+            done: false,
+          });
+        }
+      }
+    } catch (taskErr) {
+      console.warn('[PATCH /api/deals] brokerage task warning:', taskErr);
+    }
   }
 
   return NextResponse.json({ ok: true });

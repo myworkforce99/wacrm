@@ -226,12 +226,20 @@ export function ScheduleVisitSheet({
       { data: profilesData },
     ] = await Promise.all([
       contactsPromise,
-      supabase
-        .from('properties')
-        .select(
-          'id, title, project_name, builder_name, location, configuration, bedrooms, price'
-        )
-        .order('title'),
+      (visit?.property_id
+        ? supabase
+            .from('properties')
+            .select(
+              'id, title, project_name, builder_name, location, configuration, bedrooms, price'
+            )
+            .or(`listing_status.neq.sold,id.eq.${visit.property_id}`)
+        : supabase
+            .from('properties')
+            .select(
+              'id, title, project_name, builder_name, location, configuration, bedrooms, price'
+            )
+            .neq('listing_status', 'sold')
+      ).order('title'),
       supabase
         .from('profiles')
         .select('id, user_id, full_name, email, avatar_url')
@@ -383,6 +391,7 @@ export function ScheduleVisitSheet({
     completed: tPage('statusCompleted'),
     no_show: tPage('statusNoShow'),
     rescheduled: tPage('statusRescheduled'),
+    cancelled: tPage('statusCancelled'),
   };
 
   async function handleSubmit(e: React.FormEvent) {
@@ -424,9 +433,23 @@ export function ScheduleVisitSheet({
     let visitId = visit?.id;
 
     if (isEditMode && visit) {
+      const scheduledChanged =
+        visit.scheduled_at &&
+        new Date(visit.scheduled_at).getTime() !==
+          new Date(scheduledAtISO).getTime();
       const { error } = await supabase
         .from('site_visits')
-        .update({ ...payload, updated_at: new Date().toISOString() })
+        .update({
+          ...payload,
+          ...(scheduledChanged
+            ? {
+                reminded_24h: false,
+                reminded_2h: false,
+                outcome_prompted_at: null,
+              }
+            : {}),
+          updated_at: new Date().toISOString(),
+        })
         .eq('id', visit.id);
       if (error) {
         setSaving(false);
@@ -461,7 +484,10 @@ export function ScheduleVisitSheet({
           .maybeSingle();
 
         const taskTitle = `Site Visit: ${selectedProperty?.title || selectedContact?.name || 'Property Showing'}`;
-        const isCompleted = status === 'completed';
+        const isCompleted =
+          status === 'completed' ||
+          status === 'no_show' ||
+          status === 'cancelled';
 
         if (effectiveAgentId) {
           if (currentTask) {
@@ -902,6 +928,7 @@ export function ScheduleVisitSheet({
                           'completed',
                           'rescheduled',
                           'no_show',
+                          'cancelled',
                         ] as const
                       ).map((s) => (
                         <button
@@ -919,7 +946,9 @@ export function ScheduleVisitSheet({
                                     ? 'border-foreground/30 bg-muted text-foreground font-bold shadow-xs'
                                     : s === 'rescheduled'
                                       ? 'border-blue-500 bg-blue-500/15 text-blue-600 shadow-xs dark:text-blue-400'
-                                      : 'border-destructive bg-destructive/15 text-destructive shadow-xs'
+                                      : s === 'cancelled'
+                                        ? 'border-muted-foreground/40 bg-muted/60 text-muted-foreground shadow-xs'
+                                        : 'border-destructive bg-destructive/15 text-destructive shadow-xs'
                               : 'border-border/80 bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground'
                           )}
                         >

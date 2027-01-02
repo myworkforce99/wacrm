@@ -161,8 +161,8 @@ export async function POST(
         'A prospective buyer';
       const convId = (convRes.data?.id as string | undefined) ?? null;
       const recipientUserId =
-        (link.created_by as string | null) ||
         (convRes.data?.assigned_agent_id as string | null) ||
+        (link.created_by as string | null) ||
         (account.owner_user_id as string | null);
 
       if (recipientUserId) {

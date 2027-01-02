@@ -36,7 +36,40 @@ export async function GET(request: Request) {
     if (propertyId) query = query.eq('property_id', propertyId);
     if (contactId) query = query.eq('contact_id', contactId);
     if (ctx.role === 'agent') {
-      query = query.eq('created_by', ctx.userId);
+      const adminDb = supabaseAdmin();
+      const [convRes, ownedRes] = await Promise.all([
+        adminDb
+          .from('conversations')
+          .select('contact_id')
+          .eq('account_id', ctx.accountId)
+          .eq('assigned_agent_id', ctx.userId)
+          .limit(500),
+        adminDb
+          .from('contacts')
+          .select('id')
+          .eq('account_id', ctx.accountId)
+          .eq('user_id', ctx.userId)
+          .limit(500),
+      ]);
+      const assignedIds = Array.from(
+        new Set(
+          [
+            ...((convRes.data ?? []) as Array<{ contact_id?: string | null }>)
+              .map((r) => r.contact_id)
+              .filter((id): id is string => Boolean(id)),
+            ...((ownedRes.data ?? []) as Array<{ id?: string | null }>)
+              .map((r) => r.id)
+              .filter((id): id is string => Boolean(id)),
+          ].slice(0, 200)
+        )
+      );
+      if (assignedIds.length > 0) {
+        query = query.or(
+          `created_by.eq.${ctx.userId},contact_id.in.(${assignedIds.join(',')})`
+        );
+      } else {
+        query = query.eq('created_by', ctx.userId);
+      }
     }
 
     const { data, error } = await query

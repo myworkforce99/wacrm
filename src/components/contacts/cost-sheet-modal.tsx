@@ -91,6 +91,13 @@ export function CostSheetModal({
   const [contactSearch, setContactSearch] = useState('');
   const [agentDetails, setAgentDetails] = useState({ name: '', phone: '' });
   const [agencyName, setAgencyName] = useState(brand.appDefaultAgencyName);
+  const [showOverrides, setShowOverrides] = useState(false);
+  const [stampDutyInput, setStampDutyInput] = useState('');
+  const [gstInput, setGstInput] = useState('');
+  const [parkingInput, setParkingInput] = useState('');
+  const [floorRiseInput, setFloorRiseInput] = useState('');
+  const [discountInput, setDiscountInput] = useState('');
+  const [logQuoteNote, setLogQuoteNote] = useState(true);
 
   // 1. Fetch contacts if no initialContactId provided
   useEffect(() => {
@@ -170,9 +177,13 @@ export function CostSheetModal({
             .select('*, lead_details(*)')
             .eq('id', selectedContactId)
             .single(),
-          db
-            .from('properties')
-            .select('*')
+          (propertyId
+            ? db
+                .from('properties')
+                .select('*')
+                .or(`listing_status.neq.sold,id.eq.${propertyId}`)
+            : db.from('properties').select('*').neq('listing_status', 'sold')
+          )
             .order('created_at', { ascending: false })
             .limit(100),
         ]);
@@ -194,7 +205,9 @@ export function CostSheetModal({
         const agentName =
           profile?.full_name || accountData.account?.name || 'Agent';
         const agentPhone =
-          (accountData.account?.phone as string | undefined) || '';
+          (accountData.account?.phone as string | undefined) ||
+          user?.phone ||
+          '';
         setAgencyName(resolvedAgency);
         setAgentDetails({ name: agentName, phone: agentPhone });
 
@@ -296,14 +309,31 @@ export function CostSheetModal({
     return matchingProperties.find((p) => p.id === selectedPropertyId);
   }, [matchingProperties, selectedPropertyId]);
 
+  const parsedOverrides = useMemo(() => {
+    const num = (v: string) => {
+      const t = v.trim();
+      if (!t) return undefined;
+      const n = Number(t);
+      return Number.isFinite(n) && n >= 0 ? n : undefined;
+    };
+    return {
+      stampDutyPercent: num(stampDutyInput),
+      gstPercent: num(gstInput),
+      parkingCost: num(parkingInput),
+      floorRise: num(floorRiseInput),
+      discount: num(discountInput),
+    };
+  }, [stampDutyInput, gstInput, parkingInput, floorRiseInput, discountInput]);
+
   const calculation = useMemo(() => {
     if (!selectedProperty) return null;
     return calculateCostSheet({
       price: selectedProperty.price,
       carpetArea: selectedProperty.carpet_area,
       possessionStatus: selectedProperty.possession_status,
+      ...parsedOverrides,
     });
-  }, [selectedProperty]);
+  }, [selectedProperty, parsedOverrides]);
 
   const filledTemplate = useMemo(() => {
     if (!templateContent) return '';
@@ -370,12 +400,13 @@ export function CostSheetModal({
     const ws = extractWorkspaceSettings(account?.settings);
     return {
       agencyName,
+      agencyLogoUrl: ws.logo_url || undefined,
       agencyAddress: ws.business_address || undefined,
       agencyReraNo: ws.rera_registration_no,
       currency: defaultCurrency,
       timezone: ws.timezone,
       agentName: agentDetails.name,
-      agentPhone: agentDetails.phone || undefined,
+      agentPhone: agentDetails.phone || user?.phone || undefined,
       clientName: contactData?.name || undefined,
       clientPhone: contactData?.phone || undefined,
       propertyTitle: selectedProperty.title,
@@ -390,6 +421,7 @@ export function CostSheetModal({
       possessionDate: selectedProperty.possession_date,
       reraId: selectedProperty.rera_id,
       basePrice: selectedProperty.price,
+      ...parsedOverrides,
       poweredByName: brand.appName,
     };
   };
@@ -411,6 +443,29 @@ export function CostSheetModal({
       toast.error('Failed to generate Cost Sheet PDF');
     } finally {
       setGeneratingPdf(false);
+    }
+  };
+
+  const saveQuoteNoteIfEnabled = async () => {
+    if (
+      !logQuoteNote ||
+      !selectedContactId ||
+      !selectedProperty ||
+      !calculation
+    )
+      return;
+    if (!account?.id || !user?.id) return;
+    try {
+      const db = createClient();
+      const noteText = `[Cost Sheet Quote] ${selectedProperty.title} — All-inclusive: ${formatINR(calculation.totalAllInclusive)} (GST ${calculation.gstPercent}%, Stamp Duty ${calculation.stampDutyPercent}%)`;
+      await db.from('contact_notes').insert({
+        account_id: account.id,
+        contact_id: selectedContactId,
+        user_id: user.id,
+        note_text: noteText,
+      });
+    } catch {
+      // non-fatal note audit
     }
   };
 
@@ -447,6 +502,7 @@ export function CostSheetModal({
         throw new Error(data.error || 'Failed to dispatch PDF via WhatsApp');
       }
 
+      await saveQuoteNoteIfEnabled();
       toast.success(t('pdfSentSuccess'));
       onOpenChange(false);
     } catch (err: unknown) {
@@ -476,6 +532,7 @@ export function CostSheetModal({
         throw new Error(data.error || 'Failed to send WhatsApp message');
       }
 
+      await saveQuoteNoteIfEnabled();
       toast.success(t('textSentSuccess'));
       onOpenChange(false);
     } catch (err: unknown) {
@@ -690,6 +747,23 @@ export function CostSheetModal({
                         {formatINR(calculation.parkingCost)}
                       </span>
                     </div>
+                    {calculation.floorRiseAmount > 0 && (
+                      <div className="text-muted-foreground flex justify-between">
+                        <span>{t('floorRise')}</span>
+                        <span className="text-foreground font-medium">
+                          {formatINR(calculation.floorRiseAmount)}
+                        </span>
+                      </div>
+                    )}
+                    {calculation.discountAmount &&
+                    calculation.discountAmount > 0 ? (
+                      <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                        <span>{t('discount')}</span>
+                        <span className="font-medium">
+                          -{formatINR(calculation.discountAmount)}
+                        </span>
+                      </div>
+                    ) : null}
                     <div className="text-muted-foreground flex justify-between">
                       <span>
                         {t('gst')} ({calculation.gstPercent}%)
@@ -718,6 +792,109 @@ export function CostSheetModal({
                         {formatINR(calculation.totalAllInclusive)}
                       </span>
                     </div>
+                  </div>
+
+                  {/* Collapsible Overrides & Quote Audit Toggle */}
+                  <div className="border-border/60 border-t pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowOverrides((v) => !v)}
+                      className="text-primary text-[11px] font-medium hover:underline"
+                    >
+                      {showOverrides
+                        ? t('hideOverrides')
+                        : t('customizeCharges')}
+                    </button>
+                    {showOverrides && (
+                      <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        <div className="space-y-1">
+                          <Label className="text-[10px]">
+                            {t('stampDutyPctInput')}
+                          </Label>
+                          <Input
+                            type="number"
+                            step="0.5"
+                            min="0"
+                            value={stampDutyInput}
+                            onChange={(e) => setStampDutyInput(e.target.value)}
+                            placeholder="6"
+                            className="h-7 text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-[10px]">
+                            {t('gstPctInput')}
+                          </Label>
+                          <Input
+                            type="number"
+                            step="0.5"
+                            min="0"
+                            value={gstInput}
+                            onChange={(e) => setGstInput(e.target.value)}
+                            placeholder={
+                              selectedProperty?.possession_status ===
+                              'ready_to_move'
+                                ? '0'
+                                : '5'
+                            }
+                            className="h-7 text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-[10px]">
+                            {t('parkingInput')}
+                          </Label>
+                          <Input
+                            type="number"
+                            step="50000"
+                            min="0"
+                            value={parkingInput}
+                            onChange={(e) => setParkingInput(e.target.value)}
+                            placeholder="400000"
+                            className="h-7 text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-[10px]">
+                            {t('floorRiseInput')}
+                          </Label>
+                          <Input
+                            type="number"
+                            step="25000"
+                            min="0"
+                            value={floorRiseInput}
+                            onChange={(e) => setFloorRiseInput(e.target.value)}
+                            placeholder="0"
+                            className="h-7 text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-[10px]">
+                            {t('discountInput')}
+                          </Label>
+                          <Input
+                            type="number"
+                            step="25000"
+                            min="0"
+                            value={discountInput}
+                            onChange={(e) => setDiscountInput(e.target.value)}
+                            placeholder="0"
+                            className="h-7 text-xs"
+                          />
+                        </div>
+                      </div>
+                    )}
+                    {selectedContactId && (
+                      <label className="text-muted-foreground mt-2 flex cursor-pointer items-center gap-1.5 text-[11px]">
+                        <input
+                          type="checkbox"
+                          checked={logQuoteNote}
+                          onChange={(e) => setLogQuoteNote(e.target.checked)}
+                          className="accent-primary rounded"
+                        />
+                        {t('logQuoteToNotes')}
+                      </label>
+                    )}
                   </div>
                 </div>
               )}

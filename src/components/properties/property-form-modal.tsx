@@ -19,6 +19,7 @@ import {
 } from '@/lib/storage/upload-media';
 import {
   PropertyFormSchema,
+  syncPropertyListingAvailability,
   type PropertyFormValues,
   type PropertyType,
   type PossessionStatus,
@@ -453,6 +454,18 @@ export function PropertyFormModal({
       values.property_type === 'Plot' || values.property_type === 'Commercial';
     const computedPrice = parseBudget(values.price_input || '');
 
+    const parsedTotal = values.units_total?.trim()
+      ? parseInt(values.units_total.trim(), 10)
+      : null;
+    const parsedAvailable = values.units_available?.trim()
+      ? parseInt(values.units_available.trim(), 10)
+      : null;
+    const syncedAvailability = syncPropertyListingAvailability({
+      listing_status: values.listing_status || 'available',
+      units_total: parsedTotal,
+      units_available: parsedAvailable,
+    });
+
     const payload = {
       title: values.title.trim(),
       project_name: values.project_name?.trim() || null,
@@ -476,13 +489,9 @@ export function PropertyFormModal({
         ? values.possession_date.slice(0, 10)
         : null,
       maps_url: values.maps_url?.trim() || null,
-      listing_status: values.listing_status || 'available',
-      units_total: values.units_total?.trim()
-        ? parseInt(values.units_total.trim(), 10)
-        : null,
-      units_available: values.units_available?.trim()
-        ? parseInt(values.units_available.trim(), 10)
-        : null,
+      listing_status: syncedAvailability.listing_status,
+      units_total: syncedAvailability.units_total ?? null,
+      units_available: syncedAvailability.units_available ?? null,
       commission_pct: values.commission_pct?.trim()
         ? parseFloat(values.commission_pct.trim())
         : null,
@@ -899,12 +908,28 @@ export function PropertyFormModal({
                   </Label>
                   <Select
                     value={listingStatus}
-                    onValueChange={(val) =>
-                      setValue(
-                        'listing_status',
-                        (val as PropertyListingStatusType) || 'available'
-                      )
-                    }
+                    onValueChange={(val) => {
+                      const next =
+                        (val as PropertyListingStatusType) || 'available';
+                      setValue('listing_status', next, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      });
+                      if (next === 'sold') {
+                        setValue('units_available', '0', {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        });
+                      } else if (
+                        next === 'available' &&
+                        watch('units_available')?.trim() === '0'
+                      ) {
+                        setValue('units_available', '', {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        });
+                      }
+                    }}
                   >
                     <SelectTrigger className="h-9 w-full text-xs">
                       <SelectValue />
@@ -932,10 +957,32 @@ export function PropertyFormModal({
                     id="prop-units-avail"
                     type="number"
                     min="0"
-                    {...register('units_available')}
+                    {...register('units_available', {
+                      onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+                        const raw = e.target.value.trim();
+                        if (raw === '0') {
+                          setValue('listing_status', 'sold', {
+                            shouldDirty: true,
+                          });
+                        } else if (
+                          raw &&
+                          Number.parseInt(raw, 10) > 0 &&
+                          listingStatus === 'sold'
+                        ) {
+                          setValue('listing_status', 'available', {
+                            shouldDirty: true,
+                          });
+                        }
+                      },
+                    })}
                     placeholder="e.g. 12"
                     className="h-9 text-xs"
                   />
+                  {errors.units_available && (
+                    <p className="text-destructive text-[11px]">
+                      {errors.units_available.message}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">

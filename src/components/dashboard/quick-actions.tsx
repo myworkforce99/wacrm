@@ -120,44 +120,20 @@ export function QuickActions() {
       })}
 
       {/* Cost Sheet Quick Action */}
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger
-            onClick={() => {
-              if (hasCostSheet) setCostSheetOpen(true);
-            }}
-            disabled={!hasCostSheet}
-            className={`group border-border flex min-h-11 w-full items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all sm:px-3 sm:py-2.5 ${
-              hasCostSheet
-                ? 'bg-card hover:border-primary/40 hover:bg-muted/50 cursor-pointer hover:shadow-sm'
-                : 'bg-muted/20 cursor-not-allowed opacity-75'
-            }`}
-          >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-500/10 text-teal-600 transition-transform group-hover:scale-105 dark:text-teal-400">
-              <FileSpreadsheet className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <span className="text-foreground block text-xs leading-tight font-medium">
-                {t('sendCostSheet')}
-              </span>
-              {!hasCostSheet && (
-                <span className="text-muted-foreground mt-0.5 block text-[11px] leading-tight">
-                  {canEditSettings
-                    ? t('costSheetNotConfigured')
-                    : t('costSheetAskAdmin')}
-                </span>
-              )}
-            </div>
-          </TooltipTrigger>
-          {!hasCostSheet && (
-            <TooltipContent>
-              {canEditSettings
-                ? t('costSheetTooltipDisabled')
-                : t('costSheetAskAdmin')}
-            </TooltipContent>
-          )}
-        </Tooltip>
-      </TooltipProvider>
+      <button
+        type="button"
+        onClick={() => setCostSheetOpen(true)}
+        className="group border-border bg-card hover:border-primary/40 hover:bg-muted/50 flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all hover:shadow-sm sm:px-3 sm:py-2.5"
+      >
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-500/10 text-teal-600 transition-transform group-hover:scale-105 dark:text-teal-400">
+          <FileSpreadsheet className="h-4 w-4" />
+        </div>
+        <div className="min-w-0">
+          <span className="text-foreground block text-xs leading-tight font-medium">
+            {t('sendCostSheet')}
+          </span>
+        </div>
+      </button>
 
       <CostSheetModal open={costSheetOpen} onOpenChange={setCostSheetOpen} />
     </div>

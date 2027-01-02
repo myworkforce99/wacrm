@@ -6,6 +6,12 @@ import { isSubscriptionBlocked } from '@/lib/billing/entitlements';
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe';
 import { parseBudget } from '@/lib/contacts/parse-budget';
 import { sendPushToUser } from '@/lib/push';
+import { runAutomationsForTrigger } from '@/lib/automations/engine';
+import { dispatchConversationAssigned } from '@/lib/automations/assignment-events';
+import {
+  autoRouteIfConfigured,
+  ensureConversationForContact,
+} from '@/lib/integrations/ingest-lead';
 import {
   checkRateLimit,
   rateLimitResponse,
@@ -318,6 +324,136 @@ export async function POST(
         { error: 'Failed to create protection record' },
         { status: 500 }
       );
+    }
+
+    const cpPartnerLabel = `${parsed.data.cp_name}${parsed.data.cp_company ? ` (${parsed.data.cp_company})` : ''}`;
+
+    // Ensure an open CRM conversation exists, auto-route via active rules,
+    // trigger `new_contact_created` automations, and seed an open CP-attributed deal
+    let conversationId: string | null = null;
+    let assignedAgentUserId: string | null = null;
+    try {
+      const conv = await ensureConversationForContact(
+        admin,
+        account.id,
+        contactId,
+        auditUserId
+      );
+      conversationId = conv?.id ?? null;
+      assignedAgentUserId = conv?.assigned_agent_id ?? null;
+      const wasUnassigned = !assignedAgentUserId;
+
+      if (created && conversationId && !assignedAgentUserId) {
+        assignedAgentUserId = await autoRouteIfConfigured({
+          db: admin,
+          accountId: account.id,
+          contactId,
+          conversationId,
+        });
+      }
+
+      if (wasUnassigned && assignedAgentUserId && conversationId) {
+        await dispatchConversationAssigned({
+          accountId: account.id,
+          contactId,
+          conversationId,
+          previousAgentId: null,
+          nextAgentId: assignedAgentUserId,
+          vars: {
+            name: parsed.data.lead_name,
+            source: 'Channel Partner',
+          },
+        });
+      }
+
+      if (created) {
+        await runAutomationsForTrigger({
+          accountId: account.id,
+          triggerType: 'new_contact_created',
+          contactId,
+          context: {
+            conversation_id: conversationId ?? undefined,
+            vars: {
+              name: parsed.data.lead_name,
+              phone: leadE164,
+              source: 'Channel Partner',
+              channel_partner: cpPartnerLabel,
+            },
+          },
+        });
+      }
+
+      const { data: pipeline } = await admin
+        .from('pipelines')
+        .select('id')
+        .eq('account_id', account.id)
+        .order('created_at', { ascending: true })
+        .limit(1)
+        .maybeSingle();
+
+      if (pipeline?.id) {
+        const { data: firstStage } = await admin
+          .from('pipeline_stages')
+          .select('id')
+          .eq('pipeline_id', pipeline.id)
+          .order('position', { ascending: true })
+          .limit(1)
+          .maybeSingle();
+
+        if (firstStage?.id) {
+          let propTitle: string | null = null;
+          let propPrice: number | null = null;
+          let propCommPct: number | null = null;
+          if (parsed.data.property_id) {
+            const { data: pRow } = await admin
+              .from('properties')
+              .select('title, price, commission_pct')
+              .eq('id', parsed.data.property_id)
+              .maybeSingle();
+            if (pRow) {
+              propTitle = (pRow.title as string | null) ?? null;
+              propPrice = (pRow.price as number | null) ?? null;
+              propCommPct = (pRow.commission_pct as number | null) ?? null;
+            }
+          }
+
+          let assignedProfileId: string | null = null;
+          if (assignedAgentUserId) {
+            const { data: prof } = await admin
+              .from('profiles')
+              .select('id')
+              .eq('account_id', account.id)
+              .eq('user_id', assignedAgentUserId)
+              .maybeSingle();
+            assignedProfileId = (prof?.id as string | undefined) ?? null;
+          }
+
+          const dealVal =
+            parsedBudgetMax && !Number.isNaN(parsedBudgetMax)
+              ? parsedBudgetMax
+              : (propPrice ?? 0);
+
+          await admin.from('deals').insert({
+            account_id: account.id,
+            user_id: assignedAgentUserId ?? auditUserId,
+            contact_id: contactId,
+            property_id: parsed.data.property_id || null,
+            pipeline_id: pipeline.id,
+            stage_id: firstStage.id,
+            title: propTitle
+              ? `${parsed.data.lead_name} — ${propTitle}`
+              : `${parsed.data.lead_name} (CP Lead)`,
+            value: dealVal,
+            commission_pct: propCommPct,
+            channel_partner_name: cpPartnerLabel,
+            assigned_to: assignedProfileId,
+            status: 'open',
+            last_activity_at: new Date().toISOString(),
+          });
+        }
+      }
+    } catch (loopErr) {
+      console.warn('[public/cp/register] post-register loop warning:', loopErr);
     }
 
     // Notify workspace owner/admins (best-effort)

@@ -44,6 +44,7 @@ const TENANT_STORAGE_BUCKETS = [
   'chat-media',
   'social-media',
   'flow-media',
+  'property-media',
 ] as const;
 
 async function collectBucketPaths(

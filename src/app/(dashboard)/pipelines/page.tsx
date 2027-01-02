@@ -94,6 +94,7 @@ const SPEC_DEFAULT_STAGES = [
 ];
 
 import { KNOWN_LEAD_SOURCES } from '@/lib/contacts/sources';
+import { LostReasonModal } from '@/components/pipelines/lost-reason-modal';
 
 type StatusFilter = 'open' | 'won' | 'lost' | 'all';
 type ViewMode = 'kanban' | 'table';
@@ -152,6 +153,10 @@ export default function PipelinesPage() {
 
   // Move deal bottom sheet
   const [moveDealId, setMoveDealId] = useState<string | null>(null);
+  const [lostInterceptDealId, setLostInterceptDealId] = useState<string | null>(
+    null
+  );
+  const [lostInterceptLoading, setLostInterceptLoading] = useState(false);
 
   // Guard against double-seeding
   const seedAttempted = useRef(false);
@@ -350,6 +355,11 @@ export default function PipelinesPage() {
   const handleDealMoved = useCallback(
     async (dealId: string, newStageId: string) => {
       if (!canCreateDeals) return;
+      const targetStage = stages.find((s) => s.id === newStageId);
+      if (targetStage?.name.toLowerCase().includes('lost')) {
+        setLostInterceptDealId(dealId);
+        return;
+      }
       // Optimistic update
       setDeals((prev) =>
         prev.map((d) => (d.id === dealId ? { ...d, stage_id: newStageId } : d))
@@ -379,8 +389,49 @@ export default function PipelinesPage() {
         refreshDeals();
       }
     },
-    [canCreateDeals, refreshDeals, t]
+    [canCreateDeals, refreshDeals, stages, t]
   );
+
+  async function handleLostConfirmed({
+    lost_reason_id,
+    lost_note,
+    re_engage_on,
+  }: {
+    lost_reason_id: string;
+    lost_note?: string;
+    re_engage_on?: string;
+  }) {
+    if (!lostInterceptDealId) return;
+    setLostInterceptLoading(true);
+    try {
+      const res = await fetch(`/api/deals/${lostInterceptDealId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status: 'lost',
+          lost_reason_id,
+          lost_note: lost_note || null,
+          re_engage_on: re_engage_on || null,
+        }),
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (res.ok) {
+        toast.success(tBoard('markedLost'));
+        await refreshDeals();
+      } else {
+        const body = await res.json().catch(() => ({}));
+        toast.error(
+          body?.error === 'DEAL_NOT_YOURS'
+            ? tBoard('dealNotYours')
+            : (body?.error ?? t('toastFailedMoveDeal'))
+        );
+      }
+    } catch {
+      toast.error(t('toastFailedMoveDeal'));
+    } finally {
+      setLostInterceptLoading(false);
+      setLostInterceptDealId(null);
+    }
+  }
 
   const handleAddDeal = useCallback(
     (stageId?: string) => {
@@ -1148,6 +1199,17 @@ export default function PipelinesPage() {
             </div>
           </SheetContent>
         </Sheet>
+
+        <LostReasonModal
+          open={!!lostInterceptDealId}
+          onOpenChange={(open) => {
+            if (!open && !lostInterceptLoading) {
+              setLostInterceptDealId(null);
+            }
+          }}
+          onConfirm={handleLostConfirmed}
+          loading={lostInterceptLoading}
+        />
       </div>
     </PullToRefresh>
   );
