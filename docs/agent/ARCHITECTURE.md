@@ -15,22 +15,22 @@ grows.
 
 ## 1. Stack (exact versions, from `package.json`)
 
-| Layer               | Choice                                                                                                                                             |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Framework           | Next.js 16.3.5, App Router, Turbopack dev server                                                                                                   |
-| UI runtime          | React 19.2.4                                                                                                                                       |
-| Language            | TypeScript ^6, `tsc --noEmit` for typecheck                                                                                                        |
-| Styling             | Tailwind CSS v4 (`@tailwindcss/postcss`)                                                                                                           |
-| Component kit       | shadcn (`style: "base-nova"`) on top of **`@base-ui/react`** — not Radix. Check an existing `components/ui/*.tsx` file before assuming Radix APIs. |
-| Icons               | `lucide-react`                                                                                                                                     |
-| DB / Auth / Storage | Supabase (`@supabase/ssr`, `@supabase/supabase-js`)                                                                                                |
-| Drag & drop         | `@dnd-kit/core` + `@dnd-kit/sortable` (used by the pipeline kanban board)                                                                          |
-| Flow builder canvas | `@xyflow/react` + `@dagrejs/dagre` for auto-layout                                                                                                 |
-| i18n                | `next-intl` — see §5, strict 2-locale parity required (`en`, `hi`)                                                                                 |
-| Charts              | `recharts`, plus a local `components/tremor/*` chart wrapper set                                                                                   |
-| Forms/validation    | Native controlled state / FormData patterns, plus `date-fns`, `xlsx` for spreadsheet parsing, `web-push`, and `stripe`                             |
-| Toasts              | `sonner`, wrapped by `components/themed-toaster.tsx`                                                                                               |
-| Tests               | `vitest` (`npm run test`, `npm run test:watch`) — 222+ test files, 1,650+ tests                                                                    |
+| Layer               | Choice                                                                                                                                                               |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework           | Next.js 16.3.5, App Router, Turbopack dev server                                                                                                                     |
+| UI runtime          | React 19.2.4                                                                                                                                                         |
+| Language            | TypeScript ^6, `tsc --noEmit` for typecheck                                                                                                                          |
+| Styling             | Tailwind CSS v4 (`@tailwindcss/postcss`)                                                                                                                             |
+| Component kit       | shadcn (`style: "base-nova"`) on top of **`@base-ui/react`** — not Radix. Check an existing `components/ui/*.tsx` file before assuming Radix APIs.                   |
+| Icons               | `lucide-react`                                                                                                                                                       |
+| DB / Auth / Storage | Supabase (`@supabase/ssr`, `@supabase/supabase-js`)                                                                                                                  |
+| Drag & drop         | `@dnd-kit/core` + `@dnd-kit/sortable` (used by the pipeline kanban board)                                                                                            |
+| Flow builder canvas | `@xyflow/react` + `@dagrejs/dagre` for auto-layout                                                                                                                   |
+| i18n                | `next-intl` — see §5, strict 2-locale parity required (`en`, `hi`)                                                                                                   |
+| Charts              | `recharts`, plus a local `components/tremor/*` chart wrapper set                                                                                                     |
+| Forms/validation    | Native controlled state / `react-hook-form` / `zod`, plus `date-fns`, `xlsx`, `@react-pdf/renderer`, `libphonenumber-js`, `web-push`, `@sentry/nextjs`, and `stripe` |
+| Toasts              | `sonner`, wrapped by `components/themed-toaster.tsx`                                                                                                                 |
+| Tests               | `vitest` (`npm run test`, `npm run test:watch`) — 230 test files, 1,683 tests                                                                                        |
 
 **Node:** `>=20.0.0`. **Package manager:** npm (`packageManager: npm@10.9.9` — do not switch to pnpm/yarn).
 
@@ -59,20 +59,20 @@ src/
   app/
     (auth)/                     # billing, forgot-password, login, reset-password, signup — route group, shared layout.tsx
     auth/callback/              # Supabase PKCE auth code exchange route
-    (dashboard)/                # authenticated dashboard views — route group, shared layout.tsx + dashboard-shell.tsx
-      dashboard/page.tsx        # Overview analytics, recent leads, today's visits/tasks
-      contacts/page.tsx         # Leads directory (table, mobile cards, filters, bulk reassign)
+    (dashboard)/                # authenticated dashboard views — route group, shared layout.tsx + dashboard-shell.tsx + loading.tsx + not-found.tsx
+      dashboard/page.tsx        # Overview analytics, Lead Source ROI, recent leads, today's visits/tasks
+      contacts/                 # Leads directory (table, mobile cards, filters, bulk reassign) + import/
       inbox/page.tsx            # WhatsApp shared chat workspace (Mine, Unassigned, All)
       pipelines/page.tsx        # Deals Kanban & table view, loss tracking modal
-      properties/page.tsx       # Inventory listings, RERA compliance, specs, brochure share
+      properties/               # Inventory listings, [id]/ detail, RERA compliance, media/brochure share
       site-visits/page.tsx      # Scheduled field visits, pickup logistics, status tracking
       social-media/page.tsx     # Multi-channel marketing (table, monthly calendar, 3x3 grid, composer)
       team/page.tsx             # Manager Command Center, targets, agent availability, unassigned pool
-      automations/              # Trigger-action rules (list, new, [id]/edit, [id]/logs)
-      flows/                    # Visual qualifier flow builder (list, [id], [id]/runs)
-      broadcasts/               # Template broadcast campaign wizard (list, new, [id])
-      integrations/page.tsx     # Portal & social lead integrations (99acres, MagicBricks, Housing, NoBroker, JustDial, Meta Lead Ads, Gmail, WhatsApp, Instagram)
-      agents/page.tsx           # AI playground, knowledge base dropzone, prompt editor
+      automations/              # Trigger-action rules (list, new, [id]/edit, [id]/logs) — hidden from agent role
+      flows/                    # Visual qualifier flow builder (list, [id], [id]/runs) — hidden from agent role
+      broadcasts/               # Template broadcast campaign wizard (list, new, [id]) — hidden from agent role
+      integrations/page.tsx     # Portal & social lead integrations (admin+ SSR gated)
+      agents/page.tsx           # AI playground, knowledge base dropzone, prompt editor — hidden from agent role
       notifications/page.tsx    # Notification center
       settings/page.tsx         # Account settings (Workspace, WhatsApp, Team, API keys, Deals, Billing, Audit logs, Appearance)
     super-admin/                # Platform Super Admin Console (analytics, tenants, plans & trials, WA/AI ops, queues, health, support, governance)
@@ -80,11 +80,13 @@ src/
     offline/page.tsx            # PWA offline fallback screen
     privacy/ / terms/ / data-deletion/ # Public compliance pages
     api/
-      account/…                 # account, members, invitations, availability, routing rules, portal-connections (key & test), api-keys, audit-logs, export, locale
+      account/…                 # account, members, invitations, availability, routing rules, targets, demo-seed, portal-connections (key & test), api-keys, audit-logs, export, locale
       ai/…                      # autoreply, config, draft, knowledge, playground, usage, test
+      auth/super-admin/…        # Super admin session verification
       automations/…             # execution triggers and logs
       billing/…                 # checkout, portal, sync, webhook (Stripe)
       cron/…                    # scheduled cron triggers (site-visits, social-posts, stale-leads, weekly-report)
+      dashboard/pipeline-funnel/ # Team/dashboard pipeline funnel metrics
       flows/…                   # visual builder execution
       health/…                  # healthcheck probe
       meta/…                    # Meta signed data-deletion webhook
@@ -96,11 +98,12 @@ src/
       properties/…              # property CRUD endpoints
       site-visits/…             # site visit scheduling and logistics endpoints
       social/…                  # Meta OAuth connect (instagram, facebook, lead_ads), callback, disconnect, post publish, draft
+      tags/…                    # account tag CRUD
       tasks/…                   # agent tasks management
       invitations/[token]/…     # invitation token verification and redemption
       quick-replies/…           # canned response endpoints
       webhooks/…                # inbound-email parser webhook and native Meta Lead Ads (meta-leads) webhook
-      whatsapp/…                # config, webhook, send, broadcast, media, templates (submit/sync/seed-starters), react, embedded-signup
+      whatsapp/…                # config, webhook, send, broadcast (incl. [id] DELETE & resume), media, templates (submit/sync/seed-starters), react, embedded-signup
       v1/…                      # the PUBLIC REST API (scoped strictly by account_id via API key) — see §4
     layout.tsx / page.tsx / icon.tsx / globals.css
   components/
@@ -122,11 +125,18 @@ src/
     interactive/    # WhatsApp interactive-message builder/preview
     presence/       # presence-dot, presence-heartbeat
     tremor/         # local chart wrapper components (not the npm `tremor` package)
-  hooks/            # use-auth, use-brand, use-realtime, use-presence, use-can, use-theme, use-total-unread, use-plan-catalog, …
-  i18n/             # next-intl request.ts + message-safety tests
+    auth/           # signup-wizard (email + Google OAuth)
+    legal/          # legal-page-shell.tsx
+    notifications/  # notification-center components
+    onboarding/     # agency-launch-checklist
+    providers/      # brand-provider, query-provider
+    visuals/        # card-backdrop, page-banner, brand SVG art (locked to 'chat' visual set)
+  hooks/            # use-auth (with Sentry.setUser), use-brand, use-realtime, use-presence, use-online-status, use-can, use-theme, use-total-unread, use-plan-catalog, use-visual-set, …
+  i18n/             # next-intl request.ts + locales.ts + messages.test.ts + icu-safety.test.ts
   lib/
     supabase/       # client.ts (browser), server.ts (SSR/server components)
-    auth/           # account.ts, api-context.ts, roles.ts, invitations.ts, super-admin.ts — see §3
+    account/        # account lookup & cleanup helpers
+    auth/           # account.ts, api-context.ts, roles.ts, growth-tools-guard.ts, invitations.ts, super-admin.ts — see §3
     audit/          # log.ts (tenant security/compliance audit log writer)
     billing/        # plans.ts (INR defaults & formatters), catalog.ts (live plan_configs + trial loader), entitlements.ts, stripe.ts, sub-cookie.ts
     platform/       # status.ts (cached kill-switches & maintenance banner), config.ts & secrets.ts (cached runtime config + encrypted secrets)
@@ -134,9 +144,20 @@ src/
     workspace/      # branding.ts (Asia/Kolkata & workspace currency formatters)
     api/v1/         # shared helpers for the public API — pagination.ts, respond.ts, contacts.ts, conversations.ts, properties.ts, site-visits.ts
     api-keys/       # keys.ts (hash/format), scopes.ts, store.ts
+    conversations/  # shared conversation helpers
+    cron/           # cron auth & runner helpers
     currency.ts     # formatINR(), formatINRRange(), formatCurrency()
+    http/           # origin.ts
+    inbox/          # inbox formatting/filter helpers
+    legal/          # compliance-docs.ts
+    media/          # blob-cache, filename, gallery helpers
     meta/           # constants.ts (central Graph API version and endpoint constants)
-    whatsapp/       # Meta Cloud API, send-message.ts, fb-sdk.ts, templates-provision.ts, webhook handling, templates, encryption, phone-utils, …
+    navigation/     # deep-links, page-titles, role-badge
+    notifications/  # browser-notify helpers
+    pdf/            # @react-pdf/renderer cost sheet & property brochure PDFs
+    push/           # Web Push notification sender
+    storage/        # upload-media helpers
+    whatsapp/       # Meta Cloud API, send-message.ts, fb-sdk.ts, phone-input.ts, templates-provision.ts, webhook handling, templates, encryption, phone-utils, …
     integrations/   # ingest-lead.ts (unified portal, inbound-email, and Meta Lead Ads ingestion core)
     inbound-email/  # parser.ts (regex + Gemini/OpenAI/Anthropic extraction & Gmail confirmation detection)
     social/         # meta-api.ts (Graph API v21.0 + leadgen), scheduler.ts, accounts.ts, templates.ts, encryption.ts
@@ -179,6 +200,10 @@ Two parallel authentication paths, both documented in-code:
 - `canClaimLead`: Agents and Admins can claim unassigned leads.
 - `canReassignLead`: Admin/Owner only.
 - `canReleaseLead`: Agents can release their own lead back to the unassigned pool; Admins can release any lead.
+- `canManageBilling`: Owner only (Stripe checkout, customer portal, subscription sync).
+- `canAccessGrowthTools`: Owner, Admin, Viewer (`role !== 'agent'`; hides Broadcasts, Automations, Flows, and AI Agents from `agent` while preserving read-only audit access for `viewer`).
+
+**Observability (`@sentry/nextjs`)**: Client initialization lives in `src/instrumentation-client.ts` (server/edge in `instrumentation.ts`), and `hooks/use-auth.tsx` sets opaque `Sentry.setUser({ id: user.id })` on auth resolution and clears it on sign-out.
 
 **`middleware.ts`** handles session refresh and auth-page redirects. It carries an explicit comment about a prior production bug (#288: refreshed cookies not propagating on redirect responses, causing wedged sessions after idling) and the fix pattern (`withRefreshedCookies`). Any new redirect branch added to this file must go through that same helper — copy the pattern, don't bypass it.
 
