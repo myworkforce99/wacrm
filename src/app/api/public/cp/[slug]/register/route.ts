@@ -262,7 +262,7 @@ export async function POST(
       ? parseBudget(parsed.data.budget_text)
       : null;
 
-    await admin.from('lead_details').upsert(
+    const { error: ldErr } = await admin.from('lead_details').upsert(
       {
         account_id: account.id,
         contact_id: contactId,
@@ -271,10 +271,15 @@ export async function POST(
           parsedBudgetMax && !Number.isNaN(parsedBudgetMax)
             ? parsedBudgetMax
             : null,
-        notes: parsed.data.notes || null,
       },
       { onConflict: 'contact_id' }
     );
+    if (ldErr) {
+      console.warn(
+        '[public/cp/register] lead_details upsert warning:',
+        ldErr.message
+      );
+    }
 
     if (parsed.data.notes) {
       await admin.from('contact_notes').insert({

@@ -102,10 +102,19 @@ export async function extractAndApplyLeadProfile(args: {
     'Never guess values not mentioned in the conversation. Use null when unknown.',
   ].join('\n');
 
+  const transcript = messages
+    .map((m) => `${m.role === 'user' ? 'Buyer' : 'Agent'}: ${m.content}`)
+    .join('\n');
+
   const { text, usage } = await generateReply({
     config,
     systemPrompt,
-    messages,
+    messages: [
+      {
+        role: 'user',
+        content: `Extract structured buyer requirements and summary bullets from this WhatsApp conversation:\n\n${transcript}`,
+      },
+    ],
   });
 
   void logAiUsage(adminDb, {

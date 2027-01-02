@@ -44,6 +44,13 @@ export async function generateGemini(
     role: m.role === 'assistant' ? 'model' : 'user',
     parts: [{ text: m.content }],
   }));
+  // Google Gemini generateContent rejects requests whose final turn has role 'model'.
+  if (contents.length > 0 && contents[contents.length - 1].role === 'model') {
+    contents.push({
+      role: 'user',
+      parts: [{ text: 'Suggest the next helpful follow-up reply.' }],
+    });
+  }
 
   const payload: Record<string, unknown> = {
     contents,

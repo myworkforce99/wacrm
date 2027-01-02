@@ -129,10 +129,22 @@ export async function POST(request: Request) {
       inventory,
     });
 
+    const promptMessages =
+      messages[messages.length - 1]?.role === 'user'
+        ? messages
+        : [
+            ...messages,
+            {
+              role: 'user' as const,
+              content:
+                'Draft a concise, helpful WhatsApp follow-up message for the agent to send next.',
+            },
+          ];
+
     const { text, usage } = await generateReply({
       config,
       systemPrompt,
-      messages,
+      messages: promptMessages,
     });
 
     // Record spend on the account's BYO key. Best-effort + via the

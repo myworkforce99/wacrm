@@ -22,6 +22,7 @@ import { addContactTag, deleteContactTag } from '@/lib/contacts/tag-api';
 import { useAuth } from '@/hooks/use-auth';
 import { useQueryClient } from '@tanstack/react-query';
 import { formatCurrency, formatINR, formatINRRange } from '@/lib/currency';
+import { formatConfiguration } from '@/lib/properties/format-configuration';
 import { formatPhoneDisplay } from '@/lib/whatsapp/phone-utils';
 import { formatDateTime } from '@/lib/date';
 import { toast } from 'sonner';
@@ -960,10 +961,10 @@ export function ContactDetailView({
                 {v.property && (
                   <div className="border-border/50 bg-muted/40 flex flex-wrap items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs">
                     <span className="text-foreground font-medium">
-                      {v.property.configuration ||
-                        (v.property.bedrooms
-                          ? `${v.property.bedrooms} BHK`
-                          : '')}
+                      {formatConfiguration(
+                        v.property.configuration,
+                        v.property.bedrooms
+                      )}
                     </span>
                     {v.property.price && (
                       <span className="text-primary font-bold">

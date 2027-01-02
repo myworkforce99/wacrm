@@ -80,12 +80,14 @@ export async function retrieveMatchingInventory(
 
     const scored = properties.map((p) => {
       let score = 0;
+      const formattedConfig = formatConfiguration(p.configuration, p.bedrooms);
       const haystack = [
         p.title,
         p.project_name,
         p.location,
         p.property_type,
         p.configuration,
+        formattedConfig,
       ]
         .filter(Boolean)
         .join(' ')
@@ -95,7 +97,9 @@ export async function retrieveMatchingInventory(
         if (haystack.includes(token)) score += 2;
       }
 
-      const normCfg = (p.configuration || '').toLowerCase().replace(/\s+/g, '');
+      const normCfg = (formattedConfig || p.configuration || '')
+        .toLowerCase()
+        .replace(/\s+/g, '');
       for (const cfg of detectedConfigs) {
         if (normCfg.includes(cfg) || haystack.includes(cfg)) score += 4;
       }

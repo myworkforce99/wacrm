@@ -104,6 +104,65 @@ const SUGGESTED_AMENITIES = [
   'Children Play Area',
 ];
 
+function normalizePropertyType(raw?: string | null): PropertyType {
+  const lower = (raw || '').trim().toLowerCase();
+  if (lower === 'villa') return 'Villa';
+  if (lower === 'plot' || lower === 'land') return 'Plot';
+  if (lower === 'commercial' || lower === 'office' || lower === 'retail')
+    return 'Commercial';
+  if (lower === 'penthouse') return 'Penthouse';
+  if (lower === 'builder floor' || lower === 'builder_floor')
+    return 'Builder Floor';
+  return 'Apartment';
+}
+
+function normalizeFacingDirection(raw?: string | null): FacingDirection {
+  const match = FACING_DIRECTIONS.find(
+    (d) => d.toLowerCase() === (raw || '').trim().toLowerCase()
+  );
+  return match ?? 'East';
+}
+
+function parseLegacyPropertySpecs(property: Property): {
+  config: string;
+  bedrooms: string;
+  carpetArea: string;
+} {
+  let cfg = property.configuration || '';
+  let beds = property.bedrooms;
+  let area = property.carpet_area;
+
+  if (cfg.trim().startsWith('{')) {
+    try {
+      const parsed = JSON.parse(cfg) as {
+        bedrooms?: number;
+        area_sqft?: number;
+      };
+      if (beds == null && typeof parsed.bedrooms === 'number') {
+        beds = parsed.bedrooms;
+      }
+      if (area == null && typeof parsed.area_sqft === 'number') {
+        area = parsed.area_sqft;
+      }
+      cfg = '';
+    } catch {
+      // keep non-JSON string
+    }
+  }
+
+  if (!cfg && typeof beds === 'number' && beds >= 0) {
+    if (beds === 0) cfg = 'Studio';
+    else if (beds >= 5) cfg = '5+ BHK';
+    else cfg = `${beds}BHK`;
+  }
+
+  return {
+    config: cfg || '2BHK',
+    bedrooms: beds != null ? String(beds) : '2',
+    carpetArea: area != null ? String(area) : '',
+  };
+}
+
 const DEFAULT_FORM_VALUES: PropertyFormValues = {
   title: '',
   project_name: '',
@@ -197,17 +256,24 @@ export function PropertyFormModal({
     if (!open) return;
 
     if (property) {
+      const normalizedType = normalizePropertyType(property.property_type);
+      const legacySpecs = parseLegacyPropertySpecs(property);
       reset({
         title: property.title || '',
         project_name: property.project_name || '',
         builder_name: property.builder_name || '',
         location: property.location || '',
-        property_type: (property.property_type as PropertyType) || 'Apartment',
-        configuration: property.configuration || '2BHK',
-        bedrooms: property.bedrooms != null ? String(property.bedrooms) : '2',
-        carpet_area:
-          property.carpet_area != null ? String(property.carpet_area) : '',
-        facing: (property.facing as FacingDirection) || 'East',
+        property_type: normalizedType,
+        configuration:
+          normalizedType === 'Plot' || normalizedType === 'Commercial'
+            ? normalizedType
+            : legacySpecs.config,
+        bedrooms:
+          normalizedType === 'Plot' || normalizedType === 'Commercial'
+            ? ''
+            : legacySpecs.bedrooms,
+        carpet_area: legacySpecs.carpetArea,
+        facing: normalizeFacingDirection(property.facing),
         price_input: property.price != null ? String(property.price) : '',
         rera_id: property.rera_id || '',
         possession_status:
@@ -476,6 +542,13 @@ export function PropertyFormModal({
     }
   }
 
+  function onFormInvalid(fieldErrors: Record<string, { message?: string }>) {
+    const firstError = Object.values(fieldErrors).find((e) => e?.message);
+    if (firstError?.message) {
+      toast.error(firstError.message);
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent className="flex max-h-[90vh] w-full max-w-[95vw] flex-col overflow-hidden p-0 sm:max-w-2xl">
@@ -490,7 +563,7 @@ export function PropertyFormModal({
         </DialogHeader>
 
         <form
-          onSubmit={handleSubmit(onFormSubmit)}
+          onSubmit={handleSubmit(onFormSubmit, onFormInvalid)}
           className="flex min-h-0 flex-1 flex-col overflow-hidden"
         >
           <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-6">

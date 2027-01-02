@@ -146,4 +146,35 @@ describe('generateGemini', () => {
       status: 502,
     });
   });
+
+  it('appends a user turn when conversation history ends on a model turn', async () => {
+    let capturedBody!: {
+      contents: { role: string; parts: { text: string }[] }[];
+    };
+    global.fetch = vi
+      .fn()
+      .mockImplementation(async (_url: string, init?: RequestInit) => {
+        capturedBody = JSON.parse(init?.body as string);
+        return new Response(
+          JSON.stringify({
+            candidates: [{ content: { parts: [{ text: 'Follow-up' }] } }],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      });
+
+    const res = await generateGemini({
+      apiKey: 'test-key',
+      model: 'gemini-2.5-flash',
+      systemPrompt: 'Helpful advisor',
+      messages: [
+        { role: 'user', content: 'Share 3BHK details' },
+        { role: 'assistant', content: 'Sent brochure for Skyline Heights' },
+      ],
+      timeoutMs: 5000,
+    });
+
+    expect(res.text).toBe('Follow-up');
+    expect(capturedBody.contents.at(-1)?.role).toBe('user');
+  });
 });

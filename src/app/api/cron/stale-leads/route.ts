@@ -289,8 +289,12 @@ export async function GET(request: Request) {
           )?.assigned_agent_id;
           const agentId = dealAgentUserId ?? convAgentId ?? null;
 
+          const taskTitle = `Re-engage: ${contactName} — scheduled follow-up`;
+          const pushUrl = deal.contact_id
+            ? `/contacts?contactId=${deal.contact_id}`
+            : '/pipelines';
+
           if (agentId) {
-            const taskTitle = `Re-engage: ${contactName} — scheduled follow-up`;
             await db.from('tasks').insert({
               account_id: deal.account_id,
               contact_id: deal.contact_id,
@@ -310,10 +314,46 @@ export async function GET(request: Request) {
             await sendPushToUser(agentId, {
               title: taskTitle,
               body: `Deal: ${deal.title}`,
-              url: deal.contact_id
-                ? `/contacts?id=${deal.contact_id}`
-                : '/pipelines',
+              url: pushUrl,
             });
+          } else {
+            const { data: reAdmins } = await db
+              .from('profiles')
+              .select('user_id')
+              .eq('account_id', deal.account_id)
+              .in('account_role', ['owner', 'admin']);
+            const adminUserIds = (reAdmins ?? [])
+              .map((a: { user_id?: string | null }) => a.user_id)
+              .filter((id): id is string => Boolean(id));
+            if (adminUserIds.length > 0) {
+              await db.from('tasks').insert({
+                account_id: deal.account_id,
+                contact_id: deal.contact_id,
+                title: taskTitle,
+                due_at: new Date().toISOString(),
+                assigned_to: adminUserIds[0],
+                created_by: adminUserIds[0],
+              });
+              await db.from('notifications').insert(
+                adminUserIds.map((uid) => ({
+                  account_id: deal.account_id,
+                  user_id: uid,
+                  type: 're_engage_due' as const,
+                  contact_id: deal.contact_id,
+                  title: taskTitle,
+                  body: `Scheduled re-engagement due today for ${deal.title}`,
+                }))
+              );
+              await Promise.allSettled(
+                adminUserIds.map((uid) =>
+                  sendPushToUser(uid, {
+                    title: taskTitle,
+                    body: `Deal: ${deal.title}`,
+                    url: pushUrl,
+                  })
+                )
+              );
+            }
           }
 
           await db

@@ -140,10 +140,15 @@ export function DealForm({
   const contactId = useWatch({ control, name: 'contact_id' });
   const rawValue = useWatch({ control, name: 'value' });
   const rawCommissionPct = useWatch({ control, name: 'commission_pct' });
+  const commissionStatusWatch = useWatch({
+    control,
+    name: 'commission_status',
+  });
   const currencyWatch = useWatch({ control, name: 'currency' });
   const currency = currencyWatch || defaultCurrency;
   const title = useWatch({ control, name: 'title' });
   const stageId = useWatch({ control, name: 'stage_id' });
+  const assignedToWatch = useWatch({ control, name: 'assigned_to' });
   const expectedCloseDate = useWatch({
     control,
     name: 'expected_close_date',
@@ -643,7 +648,13 @@ export function DealForm({
                     {t('contact')}
                   </Label>
                   <select
-                    {...register('contact_id')}
+                    value={contactId ?? ''}
+                    onChange={(e) =>
+                      setValue('contact_id', e.target.value, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }
                     className="border-border bg-muted text-foreground focus:border-primary focus:ring-primary h-9 w-full rounded-lg border px-2.5 text-sm outline-none focus:ring-1"
                   >
                     <option value="">{t('selectContact')}</option>
@@ -731,7 +742,13 @@ export function DealForm({
                         {t('currency')}
                       </Label>
                       <select
-                        {...register('currency')}
+                        value={currencyWatch || defaultCurrency}
+                        onChange={(e) =>
+                          setValue('currency', e.target.value, {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                          })
+                        }
                         className="border-border bg-muted text-foreground focus:border-primary h-9 w-full rounded-lg border px-2.5 text-sm outline-none"
                       >
                         {CURRENCIES.map((c) => (
@@ -789,7 +806,13 @@ export function DealForm({
                 <div className="grid gap-2">
                   <Label className="text-muted-foreground">{t('stage')}</Label>
                   <select
-                    {...register('stage_id')}
+                    value={stageId ?? ''}
+                    onChange={(e) =>
+                      setValue('stage_id', e.target.value, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }
                     className="border-border bg-muted text-foreground focus:border-primary h-9 w-full rounded-lg border px-2.5 text-sm outline-none"
                   >
                     {stages.map((s) => (
@@ -820,7 +843,13 @@ export function DealForm({
                   </div>
                   <select
                     disabled={!isManager}
-                    {...register('assigned_to')}
+                    value={assignedToWatch ?? ''}
+                    onChange={(e) =>
+                      setValue('assigned_to', e.target.value || null, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }
                     className="border-border bg-muted text-foreground focus:border-primary h-9 w-full rounded-lg border px-2.5 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-75"
                   >
                     <option value="">{t('unassigned')}</option>
@@ -882,7 +911,15 @@ export function DealForm({
                         {t('commissionStatusLabel')}
                       </Label>
                       <select
-                        {...register('commission_status')}
+                        value={commissionStatusWatch ?? 'pending'}
+                        onChange={(e) =>
+                          setValue(
+                            'commission_status',
+                            e.target.value as
+                              'pending' | 'invoiced' | 'received',
+                            { shouldDirty: true, shouldValidate: true }
+                          )
+                        }
                         className="border-border bg-muted text-foreground focus:border-primary h-8 w-full rounded-md border px-2 text-xs outline-none"
                       >
                         <option value="pending">{t('commPending')}</option>

@@ -185,6 +185,7 @@ export function TemplatePicker({
     }
     setSelected(template);
     const bodyText = template.body_text || '';
+    const usedFallbacks = new Set<string>();
     const initialParams = slots.bodyVars.map((varIndex, pos) => {
       if (!prefillContext) return '';
       const marker = `{{${varIndex}}}`;
@@ -201,37 +202,34 @@ export function TemplatePicker({
       if (/\b(price|budget|offer|amount|cost)\b|₹|inr/.test(before)) {
         return prefillContext.price?.trim() || '';
       }
-      if (/\b(location|area|locality|city|sector)\b/.test(before)) {
-        return (
+      if (/\b(location|area|locality|city|sector|search in)\b/.test(before)) {
+        const val =
           prefillContext.location?.trim() ||
           prefillContext.propertyTitle?.trim() ||
-          ''
-        );
+          '';
+        if (val) usedFallbacks.add(val);
+        return val;
       }
       if (
-        /\b(property|project|listing|home|flat|villa|bhk|project)\b/.test(
+        /\b(property|project|listing|home|flat|villa|bhk|visiting)\b/.test(
           before
         )
       ) {
-        return (
+        const val =
           prefillContext.propertyTitle?.trim() ||
           prefillContext.location?.trim() ||
-          ''
-        );
+          '';
+        if (val) usedFallbacks.add(val);
+        return val;
       }
-      if (pos === 1) {
-        return (
-          prefillContext.propertyTitle?.trim() ||
-          prefillContext.location?.trim() ||
-          ''
-        );
-      }
-      if (pos === 2) {
-        return (
-          prefillContext.location?.trim() || prefillContext.price?.trim() || ''
-        );
-      }
-      return '';
+      const candidates = [
+        prefillContext.propertyTitle?.trim(),
+        prefillContext.location?.trim(),
+        prefillContext.price?.trim(),
+      ].filter((v): v is string => Boolean(v));
+      const next = candidates.find((v) => !usedFallbacks.has(v)) ?? '';
+      if (next) usedFallbacks.add(next);
+      return pos > 0 ? next : '';
     });
     setParams(initialParams);
     setHeaderText('');

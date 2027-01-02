@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
 import { Property } from '@/types';
 import { formatINR } from '@/lib/currency';
+import { formatConfiguration } from '@/lib/properties/format-configuration';
 import {
   Dialog,
   DialogContent,
@@ -76,8 +77,12 @@ export function PropertyAttachPicker({
 
   const handleSelect = (prop: Property) => {
     // Generate real estate prompt details
+    const formattedConfig = formatConfiguration(
+      prop.configuration,
+      prop.bedrooms
+    );
     const parts: string[] = [prop.title];
-    if (prop.configuration) parts.push(prop.configuration);
+    if (formattedConfig) parts.push(formattedConfig);
     if (prop.location) parts.push(`in ${prop.location}`);
     if (prop.price) parts.push(`priced at ${formatINR(prop.price)}`);
     if (prop.possession_status) {
@@ -89,8 +94,8 @@ export function PropertyAttachPicker({
 
     // Generate hashtag seeds
     const hashtags: string[] = ['#RealEstate', '#PropertyListing'];
-    if (prop.configuration) {
-      hashtags.push(`#${prop.configuration.replace(/\s+/g, '')}`);
+    if (formattedConfig) {
+      hashtags.push(`#${formattedConfig.replace(/\s+/g, '')}`);
     }
     if (prop.location) {
       const locClean = prop.location.split(',')[0].trim().replace(/\s+/g, '');
@@ -148,9 +153,9 @@ export function PropertyAttachPicker({
                     <h4 className="text-foreground group-hover:text-primary truncate text-sm font-semibold">
                       {prop.title}
                     </h4>
-                    {prop.configuration && (
+                    {formatConfiguration(prop.configuration, prop.bedrooms) && (
                       <span className="border-border bg-muted text-muted-foreground shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-medium">
-                        {prop.configuration}
+                        {formatConfiguration(prop.configuration, prop.bedrooms)}
                       </span>
                     )}
                   </div>
