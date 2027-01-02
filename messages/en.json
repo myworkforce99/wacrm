@@ -591,7 +591,12 @@
       "pdfSent": "Brochure PDF sent! ✓",
       "textSent": "Property details sent! ✓",
       "mediaSent": "Sent \"{name}\"! ✓",
-      "sendFailed": "Failed to send via WhatsApp."
+      "sendFailed": "Failed to send via WhatsApp.",
+      "sendTrackableLink": "Send Trackable Property Link",
+      "copyTrackableLink": "Copy Trackable Property Link",
+      "trackableMessagePrefix": "View full specs, RERA details, photos & EMI calculator:",
+      "trackableSent": "Trackable property link sent! ✓",
+      "trackableCopied": "24h window expired — trackable link copied to clipboard."
     }
   },
   "Contacts": {
@@ -3251,7 +3256,14 @@
       "sendPhoto": "Send Photo",
       "sendDocument": "Send PDF",
       "mediaSentSuccess": "Sent \"{name}\" via WhatsApp! ✓",
-      "mediaSendFailed": "Failed to send attachment via WhatsApp."
+      "mediaSendFailed": "Failed to send attachment via WhatsApp.",
+      "sendTrackableLink": "Send Trackable Brochure Link",
+      "trackableMessagePrefix": "View full specs, RERA details, photos & EMI calculator:",
+      "trackableSent": "Trackable brochure link sent on WhatsApp!",
+      "trackableCopiedFallback": "24h window closed — trackable link copied to clipboard.",
+      "trackableLinkFailed": "Failed to create trackable share link.",
+      "viewStats": "Viewed {views}x · {seconds}s read",
+      "copyLink": "Copy link"
     },
     "delete": {
       "title": "Delete Property",
@@ -3278,7 +3290,31 @@
       "reraMissingBanner": "RERA ID missing — required under RERA Act 2016",
       "location": "Location",
       "possessionStatus": "Possession Status",
-      "carpetArea": "Carpet Area"
+      "carpetArea": "Carpet Area",
+      "listingStatus": {
+        "available": "Available",
+        "reserved": "Reserved",
+        "sold": "Sold Out"
+      },
+      "qrCode": "WhatsApp QR",
+      "notifyMatchingLeads": "Notify Matching Leads",
+      "mapPin": "Google Maps Pin",
+      "openMaps": "Open Pin"
+    },
+    "qr": {
+      "title": "Site Hoarding & Flyer WhatsApp QR",
+      "description": "Print this QR code on hoardings, standees, or flyers so walk-in buyers open WhatsApp pre-tagged with this listing.",
+      "phoneLabel": "WhatsApp Business Number",
+      "refHint": "Auto-tags inbound chat with REF:{code}",
+      "enterPhonePrompt": "Enter your WhatsApp Business number above to generate the QR code.",
+      "downloadPng": "Download PNG",
+      "downloadSvg": "Download SVG",
+      "copyLink": "Copy Link",
+      "copied": "Copied",
+      "copyFailed": "Failed to copy QR link.",
+      "downloaded": "QR code downloaded.",
+      "downloadFailed": "Failed to download QR code.",
+      "testLink": "Test Link"
     }
   },
   "CostSheet": {
@@ -4431,5 +4467,20 @@
       "step4Desc": "Assign leads & track site visits across agents.",
       "doneBadge": "Done"
     }
+  },
+  "PublicProperty": {
+    "status": {
+      "available": "Available",
+      "reserved": "Reserved",
+      "sold": "Sold Out"
+    },
+    "reraPending": "RERA Details Pending",
+    "carpetArea": "Carpet Area",
+    "facing": "Facing",
+    "possession": "Possession",
+    "unitsAvailable": "Units Available",
+    "openInMaps": "Open Location in Google Maps",
+    "brochures": "Brochures & Floor Plans",
+    "whatsappCta": "Book Site Visit / Chat on WhatsApp"
   }
 }

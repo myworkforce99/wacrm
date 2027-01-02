@@ -23,7 +23,10 @@ import {
   Image as ImageIcon,
   ExternalLink,
   Share2,
+  QrCode,
+  Megaphone,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { ErrorIllustration } from '@/components/visuals';
 import { useAuth } from '@/hooks/use-auth';
@@ -33,6 +36,7 @@ import { formatConfiguration } from '@/lib/properties/format-configuration';
 
 import { EmiCalculator } from '@/components/properties/emi-calculator';
 import { PropertyShareModal } from '@/components/properties/property-share-modal';
+import { PropertyQrDialog } from '@/components/properties/property-qr-dialog';
 
 export default function PropertyDetailPage() {
   const t = useTranslations('Properties.detail');
@@ -41,8 +45,10 @@ export default function PropertyDetailPage() {
   const supabase = createClient();
   const { account } = useAuth();
   const canShare = useCan('send-messages');
+  const canCreateBroadcast = useCan('create-broadcast');
   const defaultCurrency = account?.default_currency || 'INR';
   const [shareOpen, setShareOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
 
   const propertyId = params?.id as string | undefined;
 
@@ -138,7 +144,24 @@ export default function PropertyDetailPage() {
                 </Badge>
               )}
             </div>
-            <div className="mt-2">
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {property.listing_status && (
+                <Badge
+                  variant="outline"
+                  className={
+                    property.listing_status === 'available'
+                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                      : property.listing_status === 'reserved'
+                        ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                        : 'border-destructive/30 bg-destructive/10 text-destructive'
+                  }
+                >
+                  {t(`listingStatus.${property.listing_status}`)}
+                  {typeof property.units_available === 'number'
+                    ? ` (${property.units_available})`
+                    : ''}
+                </Badge>
+              )}
               {property.rera_id ? (
                 <Badge
                   variant="outline"
@@ -159,17 +182,61 @@ export default function PropertyDetailPage() {
             </div>
           </div>
         </div>
-        {canShare && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setShareOpen(true)}
-            className="min-h-11 gap-1.5 lg:min-h-0"
-          >
-            <Share2 className="size-4" />
-            {t('shareProperty')}
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {canShare && (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setQrOpen(true)}
+                className="min-h-11 gap-1.5 lg:min-h-0"
+              >
+                <QrCode className="size-4" />
+                {t('qrCode')}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShareOpen(true)}
+                className="min-h-11 gap-1.5 lg:min-h-0"
+              >
+                <Share2 className="size-4" />
+                {t('shareProperty')}
+              </Button>
+            </>
+          )}
+          {canCreateBroadcast && (
+            <Button
+              variant="secondary"
+              size="sm"
+              nativeButton={false}
+              render={
+                <Link
+                  href={(() => {
+                    const params = new URLSearchParams({
+                      audience: 'lead_segment',
+                      propertyTitle: property.title,
+                    });
+                    if (property.configuration)
+                      params.set('config', property.configuration);
+                    if (property.location)
+                      params.set('location', property.location);
+                    if (property.price && property.price > 0)
+                      params.set(
+                        'minBudget',
+                        String(Math.round(property.price * 0.8))
+                      );
+                    return `/broadcasts/new?${params.toString()}`;
+                  })()}
+                />
+              }
+              className="min-h-11 gap-1.5 lg:min-h-0"
+            >
+              <Megaphone className="size-4" />
+              {t('notifyMatchingLeads')}
+            </Button>
+          )}
+        </div>
       </div>
 
       <Card>
@@ -268,6 +335,28 @@ export default function PropertyDetailPage() {
                 </div>
               </div>
             )}
+
+            {property.maps_url && (
+              <div className="flex items-center gap-3">
+                <div className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-full">
+                  <MapPin className="size-5" />
+                </div>
+                <div>
+                  <p className="text-muted-foreground text-sm font-medium">
+                    {t('mapPin')}
+                  </p>
+                  <a
+                    href={property.maps_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary inline-flex items-center gap-1 text-sm font-semibold hover:underline"
+                  >
+                    {t('openMaps')}
+                    <ExternalLink className="size-3.5" />
+                  </a>
+                </div>
+              </div>
+            )}
           </div>
 
           {property.tags && property.tags.length > 0 && (
@@ -360,6 +449,12 @@ export default function PropertyDetailPage() {
       <PropertyShareModal
         open={shareOpen}
         onOpenChange={setShareOpen}
+        property={property}
+      />
+
+      <PropertyQrDialog
+        open={qrOpen}
+        onOpenChange={setQrOpen}
         property={property}
       />
     </div>

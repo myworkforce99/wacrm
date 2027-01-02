@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { toast } from 'sonner';
@@ -26,7 +26,16 @@ const steps = [
 ] as const;
 
 export default function NewBroadcastPage() {
+  return (
+    <Suspense fallback={null}>
+      <NewBroadcastPageInner />
+    </Suspense>
+  );
+}
+
+function NewBroadcastPageInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const t = useTranslations('Broadcasts.new');
   const { accountId, profileLoading } = useAuth();
   const { createAndSendBroadcast, isProcessing, progress } =
@@ -39,14 +48,67 @@ export default function NewBroadcastPage() {
     }
   }, [profileLoading, canCreate, router]);
 
+  const initialAudienceFromQuery = (): AudienceConfig => {
+    if (searchParams.get('audience') !== 'lead_segment') {
+      return { type: 'all' };
+    }
+    const filters: {
+      field: string;
+      operator: 'contains' | 'equals' | 'gte';
+      value: string;
+    }[] = [];
+    const cfg = searchParams.get('config')?.trim();
+    const loc = searchParams.get('location')?.trim();
+    const propType = searchParams.get('propertyType')?.trim();
+    const minBudget = searchParams.get('minBudget')?.trim();
+
+    if (cfg) {
+      filters.push({
+        field: 'configuration_preference',
+        operator: 'contains',
+        value: cfg,
+      });
+    }
+    if (loc) {
+      filters.push({
+        field: 'location_preference',
+        operator: 'contains',
+        value: loc,
+      });
+    }
+    if (propType) {
+      filters.push({
+        field: 'property_type',
+        operator: 'equals',
+        value: propType,
+      });
+    }
+    if (minBudget) {
+      filters.push({
+        field: 'budget_max',
+        operator: 'gte',
+        value: minBudget,
+      });
+    }
+
+    return filters.length > 0
+      ? { type: 'lead_segment', leadSegment: { filters: filters.slice(0, 3) } }
+      : { type: 'lead_segment', leadSegment: { filters: [] } };
+  };
+
   const [currentStep, setCurrentStep] = useState(0);
   const [template, setTemplate] = useState<MessageTemplate | null>(null);
-  const [audience, setAudience] = useState<AudienceConfig>({ type: 'all' });
+  const [audience, setAudience] = useState<AudienceConfig>(
+    initialAudienceFromQuery
+  );
   const [variables, setVariables] = useState<
     Record<string, { type: 'static' | 'field' | 'custom_field'; value: string }>
   >({});
   const [headerMediaUrl, setHeaderMediaUrl] = useState('');
-  const [name, setName] = useState('');
+  const [name, setName] = useState(() => {
+    const title = searchParams.get('propertyTitle')?.trim();
+    return title ? `${title} — Matching Leads` : '';
+  });
 
   async function handleSend() {
     if (!template) return;

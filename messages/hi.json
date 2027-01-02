@@ -591,7 +591,12 @@
       "pdfSent": "ब्रोशर PDF भेजा गया! ✓",
       "textSent": "प्रॉपर्टी विवरण भेजा गया! ✓",
       "mediaSent": "\"{name}\" भेजा गया! ✓",
-      "sendFailed": "WhatsApp पर भेजने में विफल।"
+      "sendFailed": "WhatsApp पर भेजने में विफल।",
+      "sendTrackableLink": "ट्रैकेबल प्रॉपर्टी लिंक भेजें",
+      "copyTrackableLink": "ट्रैकेबल प्रॉपर्टी लिंक कॉपी करें",
+      "trackableMessagePrefix": "पूरा विवरण, RERA जानकारी, फ़ोटो और EMI कैलकुलेटर देखें:",
+      "trackableSent": "ट्रैकेबल प्रॉपर्टी लिंक भेजा गया! ✓",
+      "trackableCopied": "24 घंटे की विंडो समाप्त — ट्रैकेबल लिंक क्लिपबोर्ड पर कॉपी हो गया।"
     }
   },
   "Contacts": {
@@ -3251,7 +3256,14 @@
       "sendPhoto": "फ़ोटो भेजें",
       "sendDocument": "PDF भेजें",
       "mediaSentSuccess": "WhatsApp पर \"{name}\" भेजा गया! ✓",
-      "mediaSendFailed": "WhatsApp पर अटैचमेंट भेजने में विफल।"
+      "mediaSendFailed": "WhatsApp पर अटैचमेंट भेजने में विफल।",
+      "sendTrackableLink": "ट्रैकेबल ब्रोशर लिंक भेजें",
+      "trackableMessagePrefix": "पूरा विवरण, RERA जानकारी, फ़ोटो और EMI कैलकुलेटर देखें:",
+      "trackableSent": "ट्रैकेबल ब्रोशर लिंक WhatsApp पर भेजा गया!",
+      "trackableCopiedFallback": "24 घंटे की विंडो समाप्त — ट्रैकेबल लिंक क्लिपबोर्ड पर कॉपी हो गया।",
+      "trackableLinkFailed": "ट्रैकेबल शेयर लिंक बनाने में विफल।",
+      "viewStats": "{views} बार देखा गया · {seconds} सेकंड पढ़ा गया",
+      "copyLink": "लिंक कॉपी करें"
     },
     "delete": {
       "title": "प्रॉपर्टी हटाएं",
@@ -3278,7 +3290,31 @@
       "reraMissingBanner": "RERA आईडी उपलब्ध नहीं — RERA अधिनियम 2016 के तहत अनिवार्य",
       "location": "लोकेशन",
       "possessionStatus": "पज़ेशन स्थिति",
-      "carpetArea": "कार्पेट एरिया"
+      "carpetArea": "कार्पेट एरिया",
+      "listingStatus": {
+        "available": "उपलब्ध",
+        "reserved": "आरक्षित",
+        "sold": "बिक चुका"
+      },
+      "qrCode": "WhatsApp QR",
+      "notifyMatchingLeads": "मिलते-जुलते लीड्स को सूचित करें",
+      "mapPin": "Google Maps पिन",
+      "openMaps": "मैप खोलें"
+    },
+    "qr": {
+      "title": "साइट होर्डिंग और फ़्लायर WhatsApp QR",
+      "description": "इस QR कोड को होर्डिंग, स्टैंडी या फ़्लायर पर प्रिंट करें ताकि ग्राहक सीधे इस प्रॉपर्टी के टैग के साथ WhatsApp चैट शुरू कर सकें।",
+      "phoneLabel": "WhatsApp बिज़नेस नंबर",
+      "refHint": "इनबाउंड चैट को REF:{code} के साथ ऑटो-टैग करता है",
+      "enterPhonePrompt": "QR कोड जनरेट करने के लिए ऊपर अपना WhatsApp बिज़नेस नंबर दर्ज करें।",
+      "downloadPng": "PNG डाउनलोड करें",
+      "downloadSvg": "SVG डाउनलोड करें",
+      "copyLink": "लिंक कॉपी करें",
+      "copied": "कॉपी हो गया",
+      "copyFailed": "QR लिंक कॉपी करने में विफल।",
+      "downloaded": "QR कोड डाउनलोड हो गया।",
+      "downloadFailed": "QR कोड डाउनलोड करने में विफल।",
+      "testLink": "लिंक जांचें"
     }
   },
   "CostSheet": {
@@ -4431,5 +4467,20 @@
       "step4Desc": "एजेंट्स को लीड्स असाइन करें और साइट विज़िट ट्रैक करें।",
       "doneBadge": "पूर्ण"
     }
+  },
+  "PublicProperty": {
+    "status": {
+      "available": "उपलब्ध",
+      "reserved": "आरक्षित",
+      "sold": "बिक चुका"
+    },
+    "reraPending": "RERA विवरण लंबित",
+    "carpetArea": "कार्पेट एरिया",
+    "facing": "फेसिंग",
+    "possession": "पज़ेशन",
+    "unitsAvailable": "उपलब्ध यूनिट्स",
+    "openInMaps": "Google Maps में लोकेशन खोलें",
+    "brochures": "ब्रोशर और फ़्लोर प्लान",
+    "whatsappCta": "साइट विज़िट बुक करें / WhatsApp पर चैट करें"
   }
 }

@@ -40,6 +40,8 @@ import {
   Loader2,
   Image as ImageIcon,
   Send,
+  Link2,
+  Eye,
 } from 'lucide-react';
 import { generatePropertyBrochurePdf, downloadPdfBlob } from '@/lib/pdf';
 import { uploadAccountMedia } from '@/lib/storage/upload-media';
@@ -66,6 +68,12 @@ export function PropertyShareModal({
   const [generatingPdf, setGeneratingPdf] = useState(false);
   const [sendingBrochurePdf, setSendingBrochurePdf] = useState(false);
   const [sendingMediaPath, setSendingMediaPath] = useState<string | null>(null);
+  const [sendingTrackable, setSendingTrackable] = useState(false);
+  const [shareStats, setShareStats] = useState<{
+    view_count: number;
+    total_seconds: number;
+    url: string;
+  } | null>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [loadingContacts, setLoadingContacts] = useState(false);
   const [contactSearch, setContactSearch] = useState('');
@@ -139,6 +147,37 @@ export function PropertyShareModal({
     return formatPropertyShareMessage(property);
   }, [property]);
 
+  useEffect(() => {
+    if (!open || !property?.id || !selectedContact?.id) {
+      const tClear = setTimeout(() => setShareStats(null), 0);
+      return () => clearTimeout(tClear);
+    }
+    let cancelled = false;
+    fetch(
+      `/api/properties/share-links?property_id=${encodeURIComponent(property.id)}&contact_id=${encodeURIComponent(selectedContact.id)}`
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        const first = data?.links?.[0];
+        if (first) {
+          setShareStats({
+            view_count: first.view_count ?? 0,
+            total_seconds: first.total_seconds ?? 0,
+            url: first.url,
+          });
+        } else {
+          setShareStats(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setShareStats(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, property?.id, selectedContact?.id]);
+
   if (!property) return null;
 
   async function handleCopy() {
@@ -155,6 +194,50 @@ export function PropertyShareModal({
   function handleShareWhatsAppGeneric() {
     const url = `https://wa.me/?text=${encodeURIComponent(formattedMessage)}`;
     window.open(url, '_blank');
+  }
+
+  async function handleSendTrackableLink(contact: Contact) {
+    if (!property || !contact.id) return;
+    setSendingTrackable(true);
+    try {
+      const res = await fetch('/api/properties/share-links', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          property_id: property.id,
+          contact_id: contact.id,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.url) {
+        throw new Error(data.error || t('trackableLinkFailed'));
+      }
+      const url = data.url as string;
+      const bodyText = `${property.title}${property.location ? ` (${property.location})` : ''}\n${t('trackableMessagePrefix')}\n${url}`;
+
+      const sendRes = await fetch('/api/whatsapp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contact_id: contact.id,
+          message_type: 'text',
+          content_text: bodyText,
+        }),
+      });
+      if (!sendRes.ok) {
+        await navigator.clipboard?.writeText(url).catch(() => {});
+        toast.info(t('trackableCopiedFallback'));
+      } else {
+        toast.success(t('trackableSent'));
+        onOpenChange(false);
+      }
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error ? err.message : t('trackableLinkFailed')
+      );
+    } finally {
+      setSendingTrackable(false);
+    }
   }
 
   function handleSendToContact(contact: Contact) {
@@ -415,7 +498,42 @@ export function PropertyShareModal({
                 </div>
 
                 {/* Primary Actions for Selected Contact */}
+                {shareStats && (
+                  <div className="border-border bg-background/80 mt-2.5 flex items-center justify-between rounded-md border px-2.5 py-1.5 text-[11px]">
+                    <span className="text-muted-foreground flex items-center gap-1.5">
+                      <Eye className="text-primary size-3.5" />
+                      {t('viewStats', {
+                        views: shareStats.view_count,
+                        seconds: shareStats.total_seconds,
+                      })}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(shareStats.url);
+                        toast.success(t('toastCopied'));
+                      }}
+                      className="text-primary font-medium hover:underline"
+                    >
+                      {t('copyLink')}
+                    </button>
+                  </div>
+                )}
+
                 <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <Button
+                    type="button"
+                    onClick={() => handleSendTrackableLink(selectedContact)}
+                    disabled={!selectedContact.phone || sendingTrackable}
+                    className="bg-primary text-primary-foreground hover:bg-primary/90 h-10 gap-2 text-xs font-medium sm:col-span-2"
+                  >
+                    {sendingTrackable ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Link2 className="size-4" />
+                    )}
+                    {t('sendTrackableLink')}
+                  </Button>
                   <Button
                     type="button"
                     onClick={() => handleSendPdfToContact(selectedContact)}

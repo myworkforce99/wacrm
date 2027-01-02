@@ -17,6 +17,8 @@ import {
   Send,
   Sparkles,
   AlertCircle,
+  Link2,
+  Eye,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
@@ -80,6 +82,40 @@ export function InboxPropertyShareSheet({
   const [sendingPdf, setSendingPdf] = useState(false);
   const [sendingText, setSendingText] = useState(false);
   const [sendingMediaPath, setSendingMediaPath] = useState<string | null>(null);
+  const [sendingTrackable, setSendingTrackable] = useState(false);
+  const [trackableMap, setTrackableMap] = useState<
+    Record<string, { view_count: number; total_seconds: number; url: string }>
+  >({});
+
+  useEffect(() => {
+    if (!open || !contact?.id) return;
+    let cancelled = false;
+    fetch(
+      `/api/properties/share-links?contact_id=${encodeURIComponent(contact.id)}`
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !Array.isArray(data?.links)) return;
+        const map: Record<
+          string,
+          { view_count: number; total_seconds: number; url: string }
+        > = {};
+        for (const l of data.links) {
+          if (l.property_id) {
+            map[l.property_id as string] = {
+              view_count: (l.view_count as number) ?? 0,
+              total_seconds: (l.total_seconds as number) ?? 0,
+              url: l.url as string,
+            };
+          }
+        }
+        setTrackableMap(map);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [open, contact?.id]);
 
   useEffect(() => {
     if (!open || !accountId) return;
@@ -237,6 +273,61 @@ export function InboxPropertyShareSheet({
       toast.error(t('pdfFailed'));
     } finally {
       setGeneratingPdf(false);
+    }
+  };
+
+  const handleSendTrackableLink = async () => {
+    if (!selectedProperty) return;
+    setSendingTrackable(true);
+    try {
+      const res = await fetch('/api/properties/share-links', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          property_id: selectedProperty.id,
+          contact_id: contact?.id ?? null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.url) {
+        throw new Error(data.error || t('sendFailed'));
+      }
+      const shareUrl = data.url as string;
+      const msg = `${selectedProperty.title}${selectedProperty.location ? ` (${selectedProperty.location})` : ''}\n${t('trackableMessagePrefix')}\n${shareUrl}`;
+
+      if (sessionExpired) {
+        await navigator.clipboard?.writeText(shareUrl).catch(() => {});
+        toast.info(t('trackableCopied'));
+        return;
+      }
+
+      if (onSendText) {
+        onSendText(msg);
+        toast.success(t('trackableSent'));
+        onOpenChange(false);
+        return;
+      }
+
+      if (!contact?.id) return;
+      const sendRes = await fetch('/api/whatsapp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contact_id: contact.id,
+          message_type: 'text',
+          content_text: msg,
+        }),
+      });
+      if (!sendRes.ok) {
+        const errData = await sendRes.json().catch(() => ({}));
+        throw new Error(errData.error || t('sendFailed'));
+      }
+      toast.success(t('trackableSent'));
+      onOpenChange(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('sendFailed'));
+    } finally {
+      setSendingTrackable(false);
     }
   };
 
@@ -518,6 +609,12 @@ export function InboxPropertyShareSheet({
                                 {docCount} PDF
                               </span>
                             )}
+                            {trackableMap[p.id] && (
+                              <span className="text-primary inline-flex items-center gap-0.5 text-[10px] font-medium">
+                                <Eye className="size-2.5" />
+                                {trackableMap[p.id].view_count}x
+                              </span>
+                            )}
                           </div>
                         </div>
                       </button>
@@ -652,6 +749,20 @@ export function InboxPropertyShareSheet({
 
         <SheetFooter className="border-border/50 bg-popover shrink-0 border-t px-5 py-4">
           <div className="w-full space-y-2">
+            <Button
+              type="button"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 w-full gap-2 text-xs font-semibold"
+              disabled={!selectedProperty || sendingTrackable || sendingPdf}
+              onClick={handleSendTrackableLink}
+            >
+              {sendingTrackable ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Link2 className="size-4" />
+              )}
+              {sessionExpired ? t('copyTrackableLink') : t('sendTrackableLink')}
+            </Button>
+
             <Button
               type="button"
               className="w-full gap-2 bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-700"
