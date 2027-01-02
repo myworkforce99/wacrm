@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { Loader2, Target, Calendar } from 'lucide-react';
 import { formatDate } from '@/lib/date';
+import { AGENT_TARGET_PRESETS } from '@/lib/constants/real-estate';
 import type { AgentPerformance } from '@/lib/dashboard/types';
 
 interface AgentTargetModalProps {
@@ -108,6 +109,27 @@ export function AgentTargetModal({
               <span className="text-foreground font-semibold">
                 {currentMonthName}
               </span>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="text-muted-foreground text-[11px] font-medium">
+                Quick presets (visits / bookings)
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {AGENT_TARGET_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      setVisits(preset.visits);
+                      setBookings(preset.bookings);
+                    }}
+                    className="border-border bg-muted/40 text-foreground hover:border-primary/50 hover:bg-primary/10 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="space-y-1.5">

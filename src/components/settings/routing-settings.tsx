@@ -22,6 +22,10 @@ import { Switch } from '@/components/ui/switch';
 import { RequireRole } from '@/components/auth/require-role';
 
 import { SettingsPanelHead } from './settings-panel-head';
+import {
+  ROUTING_RULE_PRESETS,
+  type RoutingRulePreset,
+} from '@/lib/constants/real-estate';
 import type { AccountMember, LeadRoutingRule } from '@/types';
 import {
   Select,
@@ -83,6 +87,37 @@ export function RoutingSettings() {
     }
     return map;
   }, [members]);
+
+  async function handleQuickAddPreset(preset: RoutingRulePreset) {
+    const exists = rules.some(
+      (r) =>
+        r.condition_type === preset.condition_type &&
+        r.condition_value.toLowerCase() === preset.condition_value.toLowerCase()
+    );
+    if (exists) {
+      toast.info(`"${preset.label}" already exists`);
+      return;
+    }
+    try {
+      const res = await fetch('/api/account/routing-rules', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          priority: preset.priority,
+          condition_type: preset.condition_type,
+          condition_value: preset.condition_value,
+          action_type: preset.action_type,
+          action_value: preset.action_value,
+          is_active: true,
+        }),
+      });
+      if (!res.ok) throw new Error('Failed to create preset rule');
+      toast.success(`Added rule: ${preset.label}`);
+      await load();
+    } catch {
+      toast.error('Could not add preset rule');
+    }
+  }
 
   async function handleToggleAutoRoundRobin(checked: boolean) {
     setSavingAutoRR(true);
@@ -227,6 +262,24 @@ export function RoutingSettings() {
           </RequireRole>
         </CardContent>
       </Card>
+
+      <RequireRole min="admin">
+        <div className="mb-4 flex flex-wrap items-center gap-1.5">
+          <span className="text-muted-foreground mr-1 text-xs font-medium">
+            Quick-add rule:
+          </span>
+          {ROUTING_RULE_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => void handleQuickAddPreset(preset)}
+              className="border-border bg-muted/40 text-foreground hover:border-primary/50 hover:bg-primary/10 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors"
+            >
+              + {preset.label}
+            </button>
+          ))}
+        </div>
+      </RequireRole>
 
       {rules.length === 0 ? (
         <Card>

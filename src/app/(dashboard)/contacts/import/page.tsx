@@ -43,19 +43,46 @@ const CRM_FIELD_IDS = [
 function smartMapHeader(header: string): string {
   const h = header.toLowerCase().replace(/[^a-z]/g, '');
   if (h.includes('name')) return 'name';
-  if (h.includes('phone') || h.includes('mobile') || h.includes('contact'))
+  if (
+    h.includes('phone') ||
+    h.includes('mobile') ||
+    h.includes('contact') ||
+    h.includes('whatsapp') ||
+    h === 'number' ||
+    h === 'ph'
+  )
     return 'phone';
   if (h.includes('email')) return 'email';
-  if (h.includes('source')) return 'source';
+  if (
+    h.includes('source') ||
+    h.includes('campaign') ||
+    h.includes('platform') ||
+    h.includes('channel')
+  )
+    return 'source';
   if (h.includes('min') && h.includes('budget')) return 'budget_min';
   if (h.includes('max') && h.includes('budget')) return 'budget_max';
   if (h.includes('budget')) return 'budget_min'; // fallback
-  if (h.includes('location') || h.includes('city') || h.includes('area'))
+  if (
+    h.includes('location') ||
+    h.includes('city') ||
+    h.includes('area') ||
+    h.includes('locality') ||
+    h.includes('project')
+  )
     return 'location';
   if (h.includes('bhk') || h.includes('type') || h.includes('config'))
     return 'bhk_config';
   if (h.includes('stage') || h.includes('status')) return 'stage';
-  if (h.includes('note')) return 'notes';
+  if (
+    h.includes('note') ||
+    h.includes('remark') ||
+    h.includes('comment') ||
+    h.includes('query') ||
+    h.includes('requirement')
+  )
+    return 'notes';
+  if (h.includes('tag') || h.includes('label')) return 'tags';
   return 'ignore';
 }
 
@@ -309,12 +336,38 @@ export default function ImportLeadsPage() {
           <p className="text-muted-foreground mb-6 text-sm">
             {tImport('supportedFormats')}
           </p>
-          <Button
-            onClick={() => fileInputRef.current?.click()}
-            className="min-h-[44px] rounded-full px-6"
-          >
-            {tImport('browseFiles')}
-          </Button>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Button
+              onClick={() => fileInputRef.current?.click()}
+              className="min-h-[44px] rounded-full px-6"
+            >
+              {tImport('browseFiles')}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-[44px] rounded-full px-5"
+              onClick={(e) => {
+                e.stopPropagation();
+                const sampleCsv = [
+                  'name,phone,email,source,budget_min,budget_max,location,bhk_config,notes,tags',
+                  'Rahul Verma,+919876543210,rahul@example.in,99acres,90L,1.4Cr,"Whitefield, Bengaluru",3BHK,"Looking for ready-to-move","🔥 Hot, 99acres"',
+                  'Anita Desai,+919812345678,anita@example.in,MagicBricks,60L,85L,"Powai, Mumbai",2BHK,"Needs home loan","🟡 Warm, Loan Inquiry"',
+                ].join('\n');
+                const blob = new Blob([sampleCsv], {
+                  type: 'text/csv;charset=utf-8;',
+                });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'wacrm-leads-sample.csv';
+                link.click();
+                URL.revokeObjectURL(url);
+              }}
+            >
+              Download sample CSV
+            </Button>
+          </div>
         </div>
       )}
 

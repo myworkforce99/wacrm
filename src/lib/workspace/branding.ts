@@ -33,7 +33,25 @@ export interface WorkspaceSettings {
   timezone: string;
   logo_url: string | null;
   rera_registration_no: string | null;
+  rera_portal_url: string | null;
   business_address: string | null;
+}
+
+function normalizeSafeHttpUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString().replace(/\/$/, '') === trimmed
+        ? trimmed
+        : parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 export function isValidIanaTimezone(tz: string): boolean {
@@ -66,6 +84,8 @@ export function extractWorkspaceSettings(
       ? raw.rera_registration_no.trim()
       : null;
 
+  const reraPortalUrl = normalizeSafeHttpUrl(raw?.rera_portal_url);
+
   const address =
     typeof raw?.business_address === 'string' && raw.business_address.trim()
       ? raw.business_address.trim()
@@ -75,6 +95,7 @@ export function extractWorkspaceSettings(
     timezone: tz,
     logo_url: logoUrl,
     rera_registration_no: reraNo,
+    rera_portal_url: reraPortalUrl,
     business_address: address,
   };
 }

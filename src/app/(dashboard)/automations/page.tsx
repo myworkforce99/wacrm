@@ -65,6 +65,11 @@ const TEMPLATE_ORDER: TemplateSlug[] = [
   'out_of_office',
   'lead_qualifier',
   'follow_up_reminder',
+  'new_lead_team_alert',
+  'ctwa_instant_welcome',
+  'brochure_keyword_reply',
+  'agent_assigned_notice',
+  'hot_lead_escalation',
   'sla_breach_notify',
   'stale_lead_notify',
 ];
@@ -76,6 +81,11 @@ const TEMPLATE_ICON: Record<TemplateSlug, typeof Zap> = {
   follow_up_reminder: PhoneCall,
   sla_breach_notify: Bell,
   stale_lead_notify: Clock,
+  new_lead_team_alert: Bell,
+  ctwa_instant_welcome: Zap,
+  hot_lead_escalation: Bell,
+  agent_assigned_notice: Users,
+  brochure_keyword_reply: FileText,
 };
 
 export default function AutomationsPage() {

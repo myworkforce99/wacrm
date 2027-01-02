@@ -11,6 +11,9 @@ import {
   BookOpen,
   UploadCloud,
   CheckCircle2,
+  Sparkles,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,6 +29,7 @@ import {
 import { useTranslations } from 'next-intl';
 import { EmptyIllustration } from '@/components/visuals';
 import { formatDate } from '@/lib/date';
+import { AI_KNOWLEDGE_STARTER_SNIPPETS } from '@/lib/constants/real-estate';
 
 interface DocSummary {
   id: string;
@@ -54,6 +58,7 @@ export function AiKnowledgeCard({
   const [reindexing, setReindexing] = useState(false);
   const [extracting, setExtracting] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  const [snippetsOpen, setSnippetsOpen] = useState<boolean | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const loadedAccountIdRef = useRef<string | null>(null);
   const t = useTranslations('Settings.aiKnowledge');
@@ -292,6 +297,55 @@ export function AiKnowledgeCard({
       </CardHeader>
 
       <CardContent className="space-y-5">
+        {/* Starter FAQ Templates (Opt-in, never auto-saved) */}
+        {canEdit && editing === null && (
+          <div className="border-border bg-muted/20 rounded-xl border p-3">
+            <button
+              type="button"
+              onClick={() =>
+                setSnippetsOpen((prev) =>
+                  prev === null ? docs.length > 0 : !prev
+                )
+              }
+              className="flex w-full items-center justify-between gap-2 text-left"
+            >
+              <span className="text-foreground flex items-center gap-1.5 text-xs font-semibold">
+                <Sparkles className="text-primary size-3.5" />
+                Starter FAQ templates
+                <span className="text-muted-foreground font-normal">
+                  (click to customize before saving)
+                </span>
+              </span>
+              {(snippetsOpen ?? docs.length === 0) ? (
+                <ChevronUp className="text-muted-foreground size-4" />
+              ) : (
+                <ChevronDown className="text-muted-foreground size-4" />
+              )}
+            </button>
+            {(snippetsOpen ?? docs.length === 0) && (
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {AI_KNOWLEDGE_STARTER_SNIPPETS.map((snippet) => (
+                  <Button
+                    key={snippet.id}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setEditing('new');
+                      setTitle(snippet.title);
+                      setContent(snippet.content);
+                    }}
+                    className="h-7 px-2.5 text-[11px]"
+                  >
+                    <Plus className="mr-1 size-3" />
+                    {snippet.label}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Document Upload Dropzone */}
         {canEdit && editing === null && (
           <div

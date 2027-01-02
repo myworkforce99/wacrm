@@ -19,6 +19,7 @@ describe('workspace branding helpers', () => {
       timezone: DEFAULT_TIMEZONE,
       logo_url: null,
       rera_registration_no: null,
+      rera_portal_url: null,
       business_address: null,
     });
 
@@ -27,14 +28,22 @@ describe('workspace branding helpers', () => {
         timezone: 'Not/A_Zone',
         logo_url: 'https://cdn.example.com/logo.png',
         rera_registration_no: 'PRM/KA/RERA/1251/446',
+        rera_portal_url: 'https://rera.karnataka.gov.in',
         business_address: 'MG Road, Bengaluru',
       })
     ).toEqual({
       timezone: DEFAULT_TIMEZONE,
       logo_url: 'https://cdn.example.com/logo.png',
       rera_registration_no: 'PRM/KA/RERA/1251/446',
+      rera_portal_url: 'https://rera.karnataka.gov.in',
       business_address: 'MG Road, Bengaluru',
     });
+
+    expect(
+      extractWorkspaceSettings({
+        rera_portal_url: 'javascript:alert(1)',
+      }).rera_portal_url
+    ).toBeNull();
   });
 
   it('formats dates in the requested workspace timezone', () => {

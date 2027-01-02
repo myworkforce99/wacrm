@@ -18,6 +18,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { VISIT_FEEDBACK_CHIPS } from '@/lib/constants/real-estate';
 import type { SiteVisitOutcome } from '@/types';
 
 interface VisitOutcomeModalVisit {
@@ -236,6 +237,34 @@ function VisitOutcomeForm({
           maxLength={2000}
           className="text-xs"
         />
+        <div className="flex flex-wrap gap-1.5 pt-0.5">
+          {VISIT_FEEDBACK_CHIPS.map((chip) => {
+            const active = feedback.toLowerCase().includes(chip.toLowerCase());
+            return (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => {
+                  setFeedback((prev) => {
+                    const trimmed = prev.trim();
+                    if (trimmed.toLowerCase().includes(chip.toLowerCase())) {
+                      return prev;
+                    }
+                    return trimmed ? `${trimmed}; ${chip}` : chip;
+                  });
+                }}
+                className={cn(
+                  'rounded-full border px-2 py-0.5 text-[11px] transition-colors',
+                  active
+                    ? 'border-primary/60 bg-primary/10 text-primary'
+                    : 'border-border bg-muted/40 text-muted-foreground hover:text-foreground'
+                )}
+              >
+                + {chip}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="space-y-1.5">

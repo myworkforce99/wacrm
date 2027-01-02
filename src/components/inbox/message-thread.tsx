@@ -1605,6 +1605,10 @@ export function MessageThread({
           agentName: profile?.full_name || user?.email?.split('@')[0],
           contactName: contact?.name || undefined,
           agencyName: account?.name || undefined,
+          reraPortalUrl:
+            typeof account?.settings?.rera_portal_url === 'string'
+              ? account.settings.rera_portal_url
+              : undefined,
         }}
       />
 

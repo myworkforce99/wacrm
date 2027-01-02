@@ -27,6 +27,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { useAuth } from '@/hooks/use-auth';
 import { generatePropertyQrDataUrl } from '@/lib/properties/qr';
 import type { ChannelPartner, CpRegistration } from '@/types';
 
@@ -57,6 +58,7 @@ interface PortalResponse {
 
 export function ChannelPartnersTab() {
   const t = useTranslations('Settings.channelPartners');
+  const { account } = useAuth();
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery<PortalResponse>({
@@ -83,11 +85,20 @@ export function ChannelPartnersTab() {
   useEffect(() => {
     if (!data) return;
     const timer = setTimeout(() => {
-      setSlugInput(data.slug ?? '');
+      const suggestedSlug =
+        data.slug ??
+        (account?.name
+          ? account.name
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, '-')
+              .replace(/^-+|-+$/g, '')
+              .slice(0, 48)
+          : '');
+      setSlugInput(suggestedSlug);
       setProtectionDays(String(data.cp_protection_days ?? 45));
     }, 0);
     return () => clearTimeout(timer);
-  }, [data]);
+  }, [data, account?.name]);
 
   const savedSlug = data?.slug ?? null;
 
@@ -254,15 +265,33 @@ export function ChannelPartnersTab() {
                   <Label htmlFor="cp-days" className="text-xs font-medium">
                     {t('protectionDaysLabel')}
                   </Label>
-                  <Input
-                    id="cp-days"
-                    type="number"
-                    min="1"
-                    max="365"
-                    value={protectionDays}
-                    onChange={(e) => setProtectionDays(e.target.value)}
-                    className="h-9 text-xs"
-                  />
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id="cp-days"
+                      type="number"
+                      min="1"
+                      max="365"
+                      value={protectionDays}
+                      onChange={(e) => setProtectionDays(e.target.value)}
+                      className="h-9 w-24 text-xs"
+                    />
+                    <div className="flex flex-wrap gap-1">
+                      {['30', '45', '60', '90'].map((d) => (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => setProtectionDays(d)}
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                            protectionDays === d
+                              ? 'border-primary bg-primary/10 text-primary'
+                              : 'border-border bg-muted/40 text-muted-foreground hover:text-foreground'
+                          }`}
+                        >
+                          {d}d
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
 
                 <Button

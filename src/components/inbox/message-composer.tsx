@@ -130,6 +130,7 @@ interface MessageComposerProps {
     agentName?: string;
     contactName?: string;
     agencyName?: string;
+    reraPortalUrl?: string;
   };
 }
 
@@ -412,6 +413,7 @@ export function MessageComposer({
         agent_name: quickReplyVars?.agentName?.trim() || undefined,
         contact_name: quickReplyVars?.contactName?.trim() || undefined,
         agency_name: quickReplyVars?.agencyName?.trim() || undefined,
+        rera_portal_url: quickReplyVars?.reraPortalUrl?.trim() || undefined,
       };
       const body = raw.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, key: string) => {
         const val = resolvedMap[key];

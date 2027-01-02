@@ -103,6 +103,35 @@ export const STARTER_TEMPLATES: TemplatePayload[] = [
       body: ['Rahul', 'Skyline Residency', 'Tower B 3BHK'],
     },
   },
+  {
+    name: 'site_visit_confirmed',
+    category: 'Utility',
+    language: 'en_US',
+    body_text:
+      'Hi {{1}}, your site visit to {{2}} is confirmed for {{3}}. Location pin: {{4}}. Please tap below if you need to make changes.',
+    buttons: [
+      { type: 'QUICK_REPLY', text: 'Confirm' },
+      { type: 'QUICK_REPLY', text: 'Reschedule' },
+    ],
+    sample_values: {
+      body: [
+        'Rahul',
+        'Skyline Residency',
+        'Saturday at 11:00 AM',
+        'https://maps.google.com/?q=Sector+62+Noida',
+      ],
+    },
+  },
+  {
+    name: 'booking_token_confirmation',
+    category: 'Utility',
+    language: 'en_US',
+    body_text:
+      'Hi {{1}}, thank you! We have received your booking token of {{2}} for {{3}} at {{4}}. Our team will share the allotment receipt shortly.',
+    sample_values: {
+      body: ['Rahul', 'Rs. 1,00,000', 'Tower B Unit 1204', 'Skyline Residency'],
+    },
+  },
 ];
 
 /**
@@ -144,6 +173,78 @@ export const HINDI_STARTER_TEMPLATES: TemplatePayload[] = [
       '{{2}} विज़िट करने के लिए धन्यवाद, {{1}}! {{3}} के फ़्लोर प्लान या पेमेंट प्लान की जानकारी के लिए हमें रिप्लाई करें।',
     sample_values: {
       body: ['राहुल', 'स्काईलाइन रेजीडेंसी', 'टावर B 3BHK'],
+    },
+  },
+  {
+    name: 'property_brochure_followup',
+    category: 'Utility',
+    language: 'hi',
+    body_text:
+      'नमस्ते {{1}}, {{2}} ({{3}}) की माँगी गई जानकारी साझा कर रहे हैं। यदि आप फ़्लोर प्लान या कीमत देखना चाहते हैं तो कृपया बताएं।',
+    sample_values: {
+      body: ['राहुल', 'स्काईलाइन रेजीडेंसी', '3 BHK, सेक्टर 62'],
+    },
+  },
+  {
+    name: 'new_project_launch',
+    category: 'Marketing',
+    language: 'hi',
+    body_text:
+      'नमस्ते {{1}}, {{3}} में {{2}} की प्रायोरिटी बुकिंग अब {{4}} से शुरू हो चुकी है। साइट विज़िट बुक करने के लिए YES लिखें।',
+    footer_text: 'ऑप्ट-आउट के लिए STOP लिखें',
+    sample_values: {
+      body: ['राहुल', 'स्काईलाइन रेजीडेंसी', 'नोएडा सेक्टर 62', '₹85 लाख'],
+    },
+  },
+  {
+    name: 're_engage_checkin',
+    category: 'Marketing',
+    language: 'hi',
+    body_text:
+      'नमस्ते {{1}}, {{2}} में आपकी प्रॉपर्टी खोज के बारे में जानकारी ले रहे थे। {{3}} में नए यूनिट उपलब्ध हैं। अपडेटेड कीमत के लिए YES लिखें।',
+    footer_text: 'ऑप्ट-आउट के लिए STOP लिखें',
+    sample_values: {
+      body: ['राहुल', 'नोएडा सेक्टर 62', 'स्काईलाइन रेजीडेंसी'],
+    },
+  },
+  {
+    name: 'price_drop_alert',
+    category: 'Marketing',
+    language: 'hi',
+    body_text:
+      'नमस्ते {{1}}, {{2}} ({{3}}) के लिए नया प्राइस अपडेट: अब {{4}} से शुरू। कॉस्ट शीट या साइट विज़िट के लिए YES लिखें।',
+    footer_text: 'ऑप्ट-आउट के लिए STOP लिखें',
+    sample_values: {
+      body: ['राहुल', 'स्काईलाइन रेजीडेंसी', '3 BHK, सेक्टर 62', '₹92 लाख'],
+    },
+  },
+  {
+    name: 'site_visit_confirmed',
+    category: 'Utility',
+    language: 'hi',
+    body_text:
+      'नमस्ते {{1}}, {{2}} की आपकी साइट विज़िट {{3}} के लिए कन्फ़र्म है। लोकेशन पिन: {{4}}। बदलाव के लिए नीचे बटन दबाएं।',
+    buttons: [
+      { type: 'QUICK_REPLY', text: 'Confirm' },
+      { type: 'QUICK_REPLY', text: 'Reschedule' },
+    ],
+    sample_values: {
+      body: [
+        'राहुल',
+        'स्काईलाइन रेजीडेंसी',
+        'शनिवार सुबह 11:00 बजे',
+        'https://maps.google.com/?q=Sector+62+Noida',
+      ],
+    },
+  },
+  {
+    name: 'booking_token_confirmation',
+    category: 'Utility',
+    language: 'hi',
+    body_text:
+      'नमस्ते {{1}}, धन्यवाद! {{4}} में {{3}} के लिए आपका {{2}} का बुकिंग टोकन प्राप्त हो गया है। हमारी टीम जल्द ही रसीद साझा करेगी।',
+    sample_values: {
+      body: ['राहुल', '₹1,00,000', 'टावर B यूनिट 1204', 'स्काईलाइन रेजीडेंसी'],
     },
   },
 ];

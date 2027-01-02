@@ -3,6 +3,7 @@ import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
 import { canMoveDeal, canManageMembers } from '@/lib/auth/roles';
 import { DealPatchSchema } from '@/lib/schemas/deal';
+import { dispatchWebhookEvent } from '@/lib/webhooks/deliver';
 import type { DealStatus } from '@/types';
 
 /**
@@ -408,6 +409,24 @@ export async function PATCH(
     } catch (taskErr) {
       console.warn('[PATCH /api/deals] brokerage task warning:', taskErr);
     }
+  }
+
+  if (
+    (incomingStatus === 'won' || incomingStatus === 'lost') &&
+    currentStatus !== incomingStatus
+  ) {
+    const eventName = incomingStatus === 'won' ? 'deal.won' : 'deal.lost';
+    void dispatchWebhookEvent(supabaseAdmin(), ctx.accountId, eventName, {
+      deal_id: id,
+      title: title ?? deal.title,
+      contact_id: deal.contact_id,
+      property_id:
+        property_id !== undefined ? property_id : (deal.property_id ?? null),
+      value: won_value ?? value ?? deal.won_value ?? deal.value ?? null,
+      lost_reason_id:
+        incomingStatus === 'lost' ? (lost_reason_id ?? null) : null,
+      closed_at: updatePayload.closed_at ?? new Date().toISOString(),
+    }).catch(() => {});
   }
 
   return NextResponse.json({ ok: true });

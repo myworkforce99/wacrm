@@ -10,12 +10,14 @@ import {
   Download,
   Globe2,
   Loader2,
+  Sparkles,
   Trash2,
   UserCog,
 } from 'lucide-react';
 
 import { useAuth } from '@/hooks/use-auth';
 import { CURRENCIES } from '@/lib/currency';
+import { RERA_PORTAL_PRESETS } from '@/lib/constants/real-estate';
 import {
   extractWorkspaceSettings,
   WORKSPACE_TIMEZONES,
@@ -57,8 +59,10 @@ export function WorkspacePanel() {
   const [currency, setCurrency] = useState(defaultCurrency);
   const [logoUrl, setLogoUrl] = useState('');
   const [reraNo, setReraNo] = useState('');
+  const [reraPortalUrl, setReraPortalUrl] = useState('');
   const [businessAddress, setBusinessAddress] = useState('');
   const [saving, setSaving] = useState(false);
+  const [installingPresets, setInstallingPresets] = useState(false);
 
   const [exporting, setExporting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -143,6 +147,7 @@ export function WorkspacePanel() {
     setCurrency(account.default_currency || defaultCurrency);
     setLogoUrl(ws.logo_url || '');
     setReraNo(ws.rera_registration_no || '');
+    setReraPortalUrl(ws.rera_portal_url || '');
     setBusinessAddress(ws.business_address || '');
   }, [account, defaultCurrency]);
 
@@ -167,6 +172,7 @@ export function WorkspacePanel() {
             timezone,
             logo_url: logoUrl.trim() || null,
             rera_registration_no: reraNo.trim() || null,
+            rera_portal_url: reraPortalUrl.trim() || null,
             business_address: businessAddress.trim() || null,
           },
         }),
@@ -183,6 +189,43 @@ export function WorkspacePanel() {
       toast.error(err instanceof Error ? err.message : t('saveFailed'));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleInstallPresets = async () => {
+    if (!canEditSettings) return;
+    setInstallingPresets(true);
+    try {
+      const res = await fetch('/api/account/install-presets', {
+        method: 'POST',
+      });
+      const body = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+        counts?: {
+          tags: number;
+          custom_fields: number;
+          quick_replies: number;
+          automations: number;
+          lost_reasons: number;
+        };
+      } | null;
+      if (!res.ok || !body?.ok) {
+        throw new Error(body?.error || 'Failed to install missing presets');
+      }
+      await refreshProfile();
+      const c = body.counts;
+      toast.success(
+        c
+          ? `Presets synced: ${c.tags} tags, ${c.quick_replies} quick replies, ${c.automations} automations, ${c.lost_reasons} lost reasons.`
+          : 'Missing default presets installed.'
+      );
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to install missing presets'
+      );
+    } finally {
+      setInstallingPresets(false);
     }
   };
 
@@ -296,6 +339,37 @@ export function WorkspacePanel() {
             </div>
 
             <div className="grid gap-2">
+              <Label htmlFor="ws-rera-portal">State RERA Portal URL</Label>
+              <Input
+                id="ws-rera-portal"
+                type="url"
+                value={reraPortalUrl}
+                onChange={(e) => setReraPortalUrl(e.target.value)}
+                placeholder="https://rera.gov.in"
+                disabled={!canEditSettings || saving}
+                maxLength={240}
+              />
+              {canEditSettings && (
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {RERA_PORTAL_PRESETS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => setReraPortalUrl(preset.url)}
+                      className="border-border bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground rounded-md border px-2 py-0.5 text-[11px] transition-colors"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <p className="text-muted-foreground text-[11px]">
+                Available in quick replies via{' '}
+                <code className="font-mono">{'{{rera_portal_url}}'}</code>.
+              </p>
+            </div>
+
+            <div className="grid gap-2">
               <Label htmlFor="ws-address">{t('businessAddress')}</Label>
               <Input
                 id="ws-address"
@@ -375,6 +449,41 @@ export function WorkspacePanel() {
           </div>
         )}
       </form>
+
+      {/* Default Real Estate Presets Recovery (Admin+) */}
+      {canEditSettings && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Sparkles className="text-primary size-4" />
+              Default Real Estate Presets
+            </CardTitle>
+            <CardDescription>
+              Safely install any missing starter tags, interactive quick
+              replies, cost-sheet templates, visit automations, and lost
+              reasons. Existing customizations are never overwritten.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void handleInstallPresets()}
+              disabled={installingPresets}
+              className="gap-2"
+            >
+              {installingPresets ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Sparkles className="size-4" />
+              )}
+              {installingPresets
+                ? 'Installing presets…'
+                : 'Install Missing Default Presets'}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Data Portability / Export */}
       <Card>

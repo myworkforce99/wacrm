@@ -4,6 +4,7 @@ import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { canManageLead } from '@/lib/auth/roles';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
 import { SiteVisitOutcomeEnum } from '@/lib/schemas/site-visit';
+import { dispatchWebhookEvent } from '@/lib/webhooks/deliver';
 
 const OutcomeSchema = z.object({
   outcome: SiteVisitOutcomeEnum,
@@ -362,6 +363,23 @@ export async function POST(
         }
       }
     }
+
+    void dispatchWebhookEvent(
+      admin,
+      ctx.accountId,
+      'site_visit.outcome_logged',
+      {
+        site_visit_id: visit.id,
+        contact_id: visit.contact_id,
+        property_id: visit.property_id,
+        outcome,
+        feedback: feedback || null,
+        status: nextStatus,
+        deal_advanced: dealAdvanced,
+        deal_created: dealCreated,
+        outcome_logged_at: nowIso,
+      }
+    ).catch(() => {});
 
     return NextResponse.json({
       visit: updatedVisit,

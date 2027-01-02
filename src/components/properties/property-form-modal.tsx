@@ -74,7 +74,10 @@ interface PropertyFormModalProps {
   onSaved: (property: Property) => void;
 }
 
-import { PROPERTY_TYPES as CANONICAL_PROPERTY_TYPES } from '@/lib/constants/real-estate';
+import {
+  PROPERTY_TYPES as CANONICAL_PROPERTY_TYPES,
+  EXTENDED_PROPERTY_AMENITIES,
+} from '@/lib/constants/real-estate';
 
 const PROPERTY_TYPES: PropertyType[] = [...CANONICAL_PROPERTY_TYPES];
 
@@ -87,18 +90,7 @@ const RESIDENTIAL_CONFIGURATIONS = [
   '5+ BHK',
 ];
 
-const SUGGESTED_AMENITIES = [
-  'Swimming Pool',
-  'Clubhouse',
-  'Gym',
-  'Gated Security',
-  'Power Backup',
-  'Vastu Compliant',
-  'Corner Unit',
-  'Metro Connectivity',
-  'Covered Parking',
-  'Children Play Area',
-];
+const SUGGESTED_AMENITIES = [...EXTENDED_PROPERTY_AMENITIES];
 
 function normalizePropertyType(raw?: string | null): PropertyType {
   const lower = (raw || '').trim().toLowerCase();

@@ -7,6 +7,7 @@ import {
 import { isUniqueViolation } from '@/lib/contacts/dedupe';
 import { runAutomationsForTrigger } from '@/lib/automations/engine';
 import { dispatchConversationAssigned } from '@/lib/automations/assignment-events';
+import { dispatchWebhookEvent } from '@/lib/webhooks/deliver';
 import { resolveRoundRobinAgent } from '@/lib/routing/round-robin';
 import type { NormalizedPortalLead } from '@/lib/schemas/portal-lead';
 
@@ -401,6 +402,18 @@ export async function ingestPortalLead(args: {
     }).catch((err) =>
       console.warn('[ingest-lead] automation dispatch warning:', err)
     );
+
+    void dispatchWebhookEvent(db, accountId, 'contact.created', {
+      contact_id: contactId,
+      conversation_id: conversationId,
+      name: lead.name || null,
+      phone: lead.phone,
+      email: lead.email || null,
+      source: lead.source,
+      location_preference: lead.location_preference || null,
+      configuration: lead.configuration || null,
+      assigned_agent_id: assignedAgentId,
+    }).catch(() => {});
   }
 
   return {

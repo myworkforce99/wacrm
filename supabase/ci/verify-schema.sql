@@ -366,6 +366,10 @@ BEGIN
      OR has_function_privilege('authenticated', 'public.seed_re_presets_for_account(uuid, uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'seed_re_presets_for_account must remain service_role-only — migration 156 did not preserve grants';
   END IF;
+  IF pg_get_functiondef('public.seed_re_presets_for_account(uuid, uuid)'::regprocedure)
+       NOT LIKE '%Quick Requirements Poll%' THEN
+    RAISE EXCEPTION 'seed_re_presets_for_account is missing interactive quick reply presets — migration 157 did not apply';
+  END IF;
 
   RAISE NOTICE 'schema verification passed';
 END

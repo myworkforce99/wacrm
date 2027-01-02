@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { formatDistanceToNow, isToday, format } from 'date-fns';
 import { useTranslations } from 'next-intl';
 import { EmptyIllustration } from '@/components/visuals';
+import { TASK_QUICK_PRESETS } from '@/lib/constants/real-estate';
 import { CheckSquare2, Plus } from 'lucide-react';
 
 interface TasksWidgetProps {
@@ -281,6 +282,27 @@ export function TasksWidget({
           onSubmit={handleCreate}
           className="border-border mt-3 flex flex-col gap-2 border-t pt-3"
         >
+          <div className="flex flex-wrap gap-1.5">
+            {TASK_QUICK_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => {
+                  setNewTaskTitle(preset.title);
+                  const d = new Date(
+                    Date.now() + preset.hoursOffset * 3600_000
+                  );
+                  const pad = (n: number) => String(n).padStart(2, '0');
+                  setDueDate(
+                    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+                  );
+                }}
+                className="border-border bg-muted/40 text-muted-foreground hover:border-primary/40 hover:text-foreground rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors"
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
           <Input
             value={newTaskTitle}
             onChange={(e) => setNewTaskTitle(e.target.value)}

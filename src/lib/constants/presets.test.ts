@@ -6,11 +6,22 @@ import {
   normalizeBuyerIntent,
   normalizeConfigurationToken,
   CANONICAL_RE_PIPELINE_STAGES,
+  PIPELINE_TEMPLATES,
+  BROADCAST_SEGMENT_PRESETS,
+  ROUTING_RULE_PRESETS,
+  AGENT_TARGET_PRESETS,
+  VISIT_FEEDBACK_CHIPS,
+  TASK_QUICK_PRESETS,
+  EXTENDED_PROPERTY_AMENITIES,
+  AI_KNOWLEDGE_STARTER_SNIPPETS,
+  RERA_PORTAL_PRESETS,
 } from './real-estate';
 import {
   STARTER_TEMPLATES,
   HINDI_STARTER_TEMPLATES,
 } from '@/lib/whatsapp/templates-provision';
+import { validateInteractivePayload } from '@/lib/whatsapp/interactive';
+import { SOCIAL_POST_TEMPLATES } from '@/lib/social/templates';
 import {
   TEMPLATE_LIMITS,
   validateTemplatePayload,
@@ -199,5 +210,63 @@ describe('cost sheet defaults & migration 156 invariants', () => {
     expect(sql).toContain('auto_round_robin_on_ingest');
     expect(sql).toContain('fallback_template_name');
     expect(sql).not.toContain('[HI] ');
+  });
+});
+
+describe('Wave 2 presets & interactive quick replies', () => {
+  it('defines valid pipeline templates with >=2 stages, unique positions, and hex colors', () => {
+    expect(PIPELINE_TEMPLATES.length).toBeGreaterThanOrEqual(4);
+    for (const tpl of PIPELINE_TEMPLATES) {
+      expect(tpl.stages.length).toBeGreaterThanOrEqual(2);
+      const positions = new Set<number>();
+      for (const s of tpl.stages) {
+        expect(s.name.trim().length).toBeGreaterThan(0);
+        expect(s.color).toMatch(/^#[0-9a-fA-F]{6}$/);
+        expect(positions.has(s.position)).toBe(false);
+        positions.add(s.position);
+      }
+    }
+  });
+
+  it('validates all interactive quick reply JSON payloads inside migration 157', () => {
+    const sql = readFileSync(
+      resolve(
+        process.cwd(),
+        'supabase/migrations/157_wave2_presets_and_plan_copy.sql'
+      ),
+      'utf8'
+    );
+    const jsonMatches = [
+      ...sql.matchAll(/'(\{"kind":"buttons".*?\})'::jsonb/g),
+    ];
+    expect(jsonMatches.length).toBe(3);
+    for (const m of jsonMatches) {
+      const parsed = JSON.parse(m[1]) as unknown;
+      expect(validateInteractivePayload(parsed)).toEqual({ ok: true });
+    }
+    expect(sql).toContain(
+      'REVOKE ALL ON FUNCTION public.seed_re_presets_for_account'
+    );
+    expect(sql).toContain('TO service_role');
+  });
+
+  it('keeps Wave 2 starter collections non-empty and well-formed', () => {
+    expect(STARTER_TEMPLATES.length).toBe(9);
+    expect(HINDI_STARTER_TEMPLATES.length).toBe(9);
+    expect(BROADCAST_SEGMENT_PRESETS.length).toBeGreaterThanOrEqual(4);
+    for (const p of BROADCAST_SEGMENT_PRESETS) {
+      expect(p.filters.length).toBeGreaterThan(0);
+    }
+    expect(ROUTING_RULE_PRESETS.length).toBeGreaterThanOrEqual(4);
+    expect(AGENT_TARGET_PRESETS.length).toBe(3);
+    expect(VISIT_FEEDBACK_CHIPS.length).toBeGreaterThanOrEqual(5);
+    expect(TASK_QUICK_PRESETS.length).toBeGreaterThanOrEqual(5);
+    expect(EXTENDED_PROPERTY_AMENITIES.length).toBeGreaterThanOrEqual(15);
+    expect(AI_KNOWLEDGE_STARTER_SNIPPETS.length).toBe(4);
+    expect(RERA_PORTAL_PRESETS.length).toBeGreaterThanOrEqual(4);
+    expect(SOCIAL_POST_TEMPLATES.length).toBeGreaterThanOrEqual(10);
+    for (const preset of RERA_PORTAL_PRESETS) {
+      expect(preset.url).toMatch(/^https:\/\//);
+    }
   });
 });

@@ -5,6 +5,13 @@ import { createClient } from '@/lib/supabase/client';
 import { estimateBroadcastReach } from '@/lib/broadcasts/audience-estimate';
 import { parseBroadcastCsv } from '@/lib/broadcast-csv';
 import { CustomField, Tag } from '@/types';
+import {
+  BROADCAST_SEGMENT_PRESETS,
+  BUYER_INTENTS,
+  KNOWN_LEAD_SOURCES,
+  PROPERTY_CONFIGURATIONS,
+  PROPERTY_TYPES,
+} from '@/lib/constants/real-estate';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import {
@@ -468,88 +475,149 @@ export function Step2SelectAudience({
 
       {audience.type === 'lead_segment' && (
         <div className="border-border bg-card/50 space-y-3 rounded-xl border p-4">
-          <p className="text-foreground text-sm font-medium">
-            Lead Details Segment
-          </p>
-          <div className="space-y-2">
-            {(audience.leadSegment?.filters ?? []).map((filter, index) => (
-              <div key={index} className="flex items-center gap-2">
-                <select
-                  value={filter.field}
-                  onChange={(e) => {
-                    const newFilters = [
-                      ...(audience.leadSegment?.filters ?? []),
-                    ];
-                    newFilters[index].field = e.target.value;
-                    onUpdate({
-                      ...audience,
-                      leadSegment: { filters: newFilters },
-                    });
-                  }}
-                  className="border-border bg-muted text-foreground focus:border-primary focus:ring-primary h-9 rounded-lg border px-2.5 text-sm outline-none focus:ring-1"
-                >
-                  <option value="">Select field...</option>
-                  <option value="configuration_preference">
-                    BHK / Configuration
-                  </option>
-                  <option value="location_preference">Location</option>
-                  <option value="budget_min">Min Budget</option>
-                  <option value="budget_max">Max Budget</option>
-                  <option value="source">Lead Source</option>
-                  <option value="intent">Intent</option>
-                  <option value="property_type">Property Type</option>
-                </select>
-                <select
-                  value={filter.operator}
-                  onChange={(e) => {
-                    const newFilters = [
-                      ...(audience.leadSegment?.filters ?? []),
-                    ];
-                    newFilters[index].operator = e.target.value as
-                      'contains' | 'equals' | 'gte';
-                    onUpdate({
-                      ...audience,
-                      leadSegment: { filters: newFilters },
-                    });
-                  }}
-                  className="border-border bg-muted text-foreground focus:border-primary focus:ring-primary h-9 rounded-lg border px-2.5 text-sm outline-none focus:ring-1"
-                >
-                  <option value="equals">Equals</option>
-                  <option value="contains">Contains</option>
-                  <option value="gte">Greater than or equal (&gt;=)</option>
-                </select>
-                <input
-                  type="text"
-                  value={filter.value}
-                  onChange={(e) => {
-                    const newFilters = [
-                      ...(audience.leadSegment?.filters ?? []),
-                    ];
-                    newFilters[index].value = e.target.value;
-                    onUpdate({
-                      ...audience,
-                      leadSegment: { filters: newFilters },
-                    });
-                  }}
-                  placeholder="Value..."
-                  className="border-border bg-muted text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary h-9 flex-1 rounded-lg border px-2.5 text-sm outline-none focus:ring-1"
-                />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-foreground text-sm font-medium">
+              Lead Details Segment
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {BROADCAST_SEGMENT_PRESETS.map((preset) => (
                 <button
-                  onClick={() => {
-                    const newFilters = audience.leadSegment?.filters.filter(
-                      (_, i) => i !== index
-                    );
+                  key={preset.id}
+                  type="button"
+                  onClick={() =>
                     onUpdate({
                       ...audience,
-                      leadSegment: { filters: newFilters || [] },
-                    });
-                  }}
-                  className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 hover:border-destructive/20 flex h-9 w-9 items-center justify-center rounded-lg border border-transparent transition-colors"
+                      leadSegment: {
+                        filters: preset.filters.map((f) => ({ ...f })),
+                      },
+                    })
+                  }
+                  className="border-border bg-muted/50 text-foreground hover:border-primary/50 hover:bg-primary/10 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors"
                 >
-                  <Trash2 className="h-4 w-4" />
+                  {preset.label}
                 </button>
-              </div>
-            ))}
+              ))}
+            </div>
+          </div>
+          <div className="space-y-2">
+            {(audience.leadSegment?.filters ?? []).map((filter, index) => {
+              const dropdownOptions: readonly string[] | null =
+                filter.field === 'configuration_preference'
+                  ? PROPERTY_CONFIGURATIONS
+                  : filter.field === 'source'
+                    ? KNOWN_LEAD_SOURCES
+                    : filter.field === 'intent'
+                      ? BUYER_INTENTS
+                      : filter.field === 'property_type'
+                        ? PROPERTY_TYPES
+                        : null;
+              return (
+                <div key={index} className="flex items-center gap-2">
+                  <select
+                    value={filter.field}
+                    onChange={(e) => {
+                      const newFilters = [
+                        ...(audience.leadSegment?.filters ?? []),
+                      ];
+                      newFilters[index] = {
+                        ...newFilters[index],
+                        field: e.target.value,
+                        value: '',
+                      };
+                      onUpdate({
+                        ...audience,
+                        leadSegment: { filters: newFilters },
+                      });
+                    }}
+                    className="border-border bg-muted text-foreground focus:border-primary focus:ring-primary h-9 rounded-lg border px-2.5 text-sm outline-none focus:ring-1"
+                  >
+                    <option value="">Select field...</option>
+                    <option value="configuration_preference">
+                      BHK / Configuration
+                    </option>
+                    <option value="location_preference">Location</option>
+                    <option value="budget_min">Min Budget</option>
+                    <option value="budget_max">Max Budget</option>
+                    <option value="source">Lead Source</option>
+                    <option value="intent">Intent</option>
+                    <option value="property_type">Property Type</option>
+                  </select>
+                  <select
+                    value={filter.operator}
+                    onChange={(e) => {
+                      const newFilters = [
+                        ...(audience.leadSegment?.filters ?? []),
+                      ];
+                      newFilters[index].operator = e.target.value as
+                        'contains' | 'equals' | 'gte';
+                      onUpdate({
+                        ...audience,
+                        leadSegment: { filters: newFilters },
+                      });
+                    }}
+                    className="border-border bg-muted text-foreground focus:border-primary focus:ring-primary h-9 rounded-lg border px-2.5 text-sm outline-none focus:ring-1"
+                  >
+                    <option value="equals">Equals</option>
+                    <option value="contains">Contains</option>
+                    <option value="gte">Greater than or equal (&gt;=)</option>
+                  </select>
+                  {dropdownOptions ? (
+                    <select
+                      value={filter.value}
+                      onChange={(e) => {
+                        const newFilters = [
+                          ...(audience.leadSegment?.filters ?? []),
+                        ];
+                        newFilters[index].value = e.target.value;
+                        onUpdate({
+                          ...audience,
+                          leadSegment: { filters: newFilters },
+                        });
+                      }}
+                      className="border-border bg-muted text-foreground focus:border-primary focus:ring-primary h-9 flex-1 rounded-lg border px-2.5 text-sm outline-none focus:ring-1"
+                    >
+                      <option value="">Select value...</option>
+                      {dropdownOptions.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      value={filter.value}
+                      onChange={(e) => {
+                        const newFilters = [
+                          ...(audience.leadSegment?.filters ?? []),
+                        ];
+                        newFilters[index].value = e.target.value;
+                        onUpdate({
+                          ...audience,
+                          leadSegment: { filters: newFilters },
+                        });
+                      }}
+                      placeholder="Value..."
+                      className="border-border bg-muted text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary h-9 flex-1 rounded-lg border px-2.5 text-sm outline-none focus:ring-1"
+                    />
+                  )}
+                  <button
+                    onClick={() => {
+                      const newFilters = audience.leadSegment?.filters.filter(
+                        (_, i) => i !== index
+                      );
+                      onUpdate({
+                        ...audience,
+                        leadSegment: { filters: newFilters || [] },
+                      });
+                    }}
+                    className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 hover:border-destructive/20 flex h-9 w-9 items-center justify-center rounded-lg border border-transparent transition-colors"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              );
+            })}
             {(audience.leadSegment?.filters?.length ?? 0) < 3 && (
               <Button
                 variant="outline"

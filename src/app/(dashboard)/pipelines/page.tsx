@@ -84,7 +84,10 @@ import { canManageMembers } from '@/lib/auth/roles';
 import { GatedButton } from '@/components/ui/gated-button';
 import { useTranslations } from 'next-intl';
 
-import { CANONICAL_RE_PIPELINE_STAGES } from '@/lib/constants/real-estate';
+import {
+  CANONICAL_RE_PIPELINE_STAGES,
+  PIPELINE_TEMPLATES,
+} from '@/lib/constants/real-estate';
 
 // Default stage seeding specification (aligned with handle_new_user / seed_re_presets_for_account)
 const SPEC_DEFAULT_STAGES = CANONICAL_RE_PIPELINE_STAGES;
@@ -133,6 +136,8 @@ export default function PipelinesPage() {
   // Dialog / Sheet states
   const [newPipelineOpen, setNewPipelineOpen] = useState(false);
   const [newPipelineName, setNewPipelineName] = useState('');
+  const [newPipelineTemplateId, setNewPipelineTemplateId] =
+    useState<string>('residential_sales');
   const [creating, setCreating] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -486,7 +491,11 @@ export default function PipelinesPage() {
       return;
     }
 
-    const stagesPayload = SPEC_DEFAULT_STAGES.map((s) => ({
+    const selectedTemplate = PIPELINE_TEMPLATES.find(
+      (tpl) => tpl.id === newPipelineTemplateId
+    );
+    const stagesSource = selectedTemplate?.stages ?? SPEC_DEFAULT_STAGES;
+    const stagesPayload = stagesSource.map((s) => ({
       pipeline_id: pipeline.id,
       name: s.name,
       color: s.color,
@@ -500,6 +509,7 @@ export default function PipelinesPage() {
     }
 
     setNewPipelineName('');
+    setNewPipelineTemplateId('residential_sales');
     setNewPipelineOpen(false);
     setSelectedPipelineId(pipeline.id);
     await refreshPipelines();
@@ -1067,22 +1077,50 @@ export default function PipelinesPage() {
                 {t('newPipeline')}
               </DialogTitle>
             </DialogHeader>
-            <div className="py-2">
-              <Label className="text-muted-foreground">
-                {t('pipelineName')}
-              </Label>
-              <Input
-                value={newPipelineName}
-                onChange={(e) => setNewPipelineName(e.target.value)}
-                placeholder={t('pipelineNamePlaceholder')}
-                className="bg-muted border-border text-foreground mt-2"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleCreatePipeline();
-                }}
-              />
-              <p className="text-muted-foreground mt-2 text-xs">
-                {t('defaultStagesDesc')}
-              </p>
+            <div className="space-y-3 py-2">
+              <div>
+                <Label className="text-muted-foreground">
+                  {t('pipelineName')}
+                </Label>
+                <Input
+                  value={newPipelineName}
+                  onChange={(e) => setNewPipelineName(e.target.value)}
+                  placeholder={t('pipelineNamePlaceholder')}
+                  className="bg-muted border-border text-foreground mt-2"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleCreatePipeline();
+                  }}
+                />
+              </div>
+              <div>
+                <Label className="text-muted-foreground">Stage Template</Label>
+                <Select
+                  value={newPipelineTemplateId}
+                  onValueChange={(v) => {
+                    if (v) setNewPipelineTemplateId(v);
+                  }}
+                >
+                  <SelectTrigger className="bg-muted border-border text-foreground mt-2">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-popover border-border">
+                    {PIPELINE_TEMPLATES.map((tpl) => (
+                      <SelectItem key={tpl.id} value={tpl.id}>
+                        {tpl.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-muted-foreground mt-1.5 text-[11px]">
+                  {(
+                    PIPELINE_TEMPLATES.find(
+                      (tpl) => tpl.id === newPipelineTemplateId
+                    ) ?? PIPELINE_TEMPLATES[0]
+                  ).stages
+                    .map((s) => s.name)
+                    .join(' → ')}
+                </p>
+              </div>
             </div>
             <DialogFooter className="bg-popover/50 border-border">
               <Button

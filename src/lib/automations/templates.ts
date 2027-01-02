@@ -11,7 +11,12 @@ export type TemplateSlug =
   | 'lead_qualifier'
   | 'follow_up_reminder'
   | 'sla_breach_notify'
-  | 'stale_lead_notify';
+  | 'stale_lead_notify'
+  | 'new_lead_team_alert'
+  | 'ctwa_instant_welcome'
+  | 'hot_lead_escalation'
+  | 'agent_assigned_notice'
+  | 'brochure_keyword_reply';
 
 export interface TemplateStepSeed {
   step_type: AutomationStepType;
@@ -168,6 +173,102 @@ export const AUTOMATION_TEMPLATES: Record<
           title: 'Stale lead: {{contact_name}} (48h+ no activity)',
           body: 'Follow up with {{contact_name}} before the lead goes cold.',
           create_task: true,
+        },
+      },
+    ],
+  },
+  new_lead_team_alert: {
+    slug: 'new_lead_team_alert',
+    name: 'New Lead Team Alert (Internal)',
+    description:
+      'Alert the assigned agent and create a quick follow-up task whenever a new lead enters the CRM.',
+    trigger_type: 'new_contact_created',
+    trigger_config: {},
+    steps: [
+      {
+        step_type: 'notify_team',
+        step_config: {
+          target: 'assigned_agent',
+          title: 'New lead: {{contact_name}}',
+          body: 'Reach out promptly while buyer intent is fresh.',
+          create_task: true,
+        },
+      },
+    ],
+  },
+  ctwa_instant_welcome: {
+    slug: 'ctwa_instant_welcome',
+    name: 'Instant Ad / Portal Lead Welcome',
+    description:
+      'Immediately greet newly created leads from portals or Meta ads with a welcome template fallback.',
+    trigger_type: 'new_contact_created',
+    trigger_config: {},
+    steps: [
+      {
+        step_type: 'send_message',
+        step_config: {
+          text: 'Hi! Thank you for your property inquiry. Could you share your preferred BHK configuration and budget range so our advisor can send matching options?',
+          fallback_template_name: 'lead_welcome_followup',
+          fallback_template_language: 'en_US',
+        },
+      },
+    ],
+  },
+  hot_lead_escalation: {
+    slug: 'hot_lead_escalation',
+    name: 'Hot Lead Admin Escalation (Internal)',
+    description:
+      'Notify admins and create a high-priority task when a lead receives a hot/VIP tag. Select the trigger tag before activating.',
+    trigger_type: 'tag_added',
+    trigger_config: {},
+    steps: [
+      {
+        step_type: 'notify_team',
+        step_config: {
+          target: 'admins',
+          title: 'Hot lead flagged: {{contact_name}}',
+          body: 'Check budget and assign a senior advisor immediately.',
+          create_task: true,
+        },
+      },
+    ],
+  },
+  agent_assigned_notice: {
+    slug: 'agent_assigned_notice',
+    name: 'Agent Assignment Notice (Internal)',
+    description:
+      'Notify the assigned agent with a follow-up task whenever a conversation is assigned to them.',
+    trigger_type: 'conversation_assigned',
+    trigger_config: {},
+    steps: [
+      {
+        step_type: 'notify_team',
+        step_config: {
+          target: 'assigned_agent',
+          title: 'Conversation assigned: {{contact_name}}',
+          body: 'Please open the inbox and respond within SLA.',
+          create_task: true,
+        },
+      },
+    ],
+  },
+  brochure_keyword_reply: {
+    slug: 'brochure_keyword_reply',
+    name: 'Brochure / RERA Keyword Reply',
+    description:
+      'Auto-reply when a buyer asks for brochure, floorplan, or RERA details.',
+    trigger_type: 'keyword_match',
+    trigger_config: {
+      keywords: ['brochure', 'floorplan', 'rera'],
+      match_type: 'contains',
+    },
+    steps: [
+      {
+        step_type: 'send_message',
+        step_config: {
+          text: 'Sure! Sharing our latest project brochure, floor plans, and RERA details shortly. Let us know which configuration you prefer (e.g. 2BHK, 3BHK).',
+          fallback_template_name: 'property_brochure_followup',
+          fallback_template_language: 'en_US',
         },
       },
     ],

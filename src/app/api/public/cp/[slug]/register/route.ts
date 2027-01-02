@@ -8,6 +8,7 @@ import { parseBudget } from '@/lib/contacts/parse-budget';
 import { sendPushToUser } from '@/lib/push';
 import { runAutomationsForTrigger } from '@/lib/automations/engine';
 import { dispatchConversationAssigned } from '@/lib/automations/assignment-events';
+import { dispatchWebhookEvent } from '@/lib/webhooks/deliver';
 import {
   autoRouteIfConfigured,
   ensureConversationForContact,
@@ -528,6 +529,16 @@ export async function POST(
     } catch (notifyErr) {
       console.warn('[public/cp/register] notify warning:', notifyErr);
     }
+
+    void dispatchWebhookEvent(admin, account.id, 'cp.lead_registered', {
+      registration_id: reg.id,
+      contact_id: contactId,
+      channel_partner_id: partner.id,
+      channel_partner_name: parsed.data.cp_name,
+      channel_partner_company: parsed.data.cp_company || null,
+      property_id: parsed.data.property_id || null,
+      protected_until: reg.protection_expires_at,
+    }).catch(() => {});
 
     return NextResponse.json(
       {

@@ -61,6 +61,61 @@ export const SOCIAL_POST_TEMPLATES: SocialPostTemplate[] = [
       'Project construction milestone update. Build trust and excitement.',
     suggestedHashtags: ['#ConstructionUpdate', '#Progress', '#YourDreamHome'],
   },
+  {
+    id: 'open-house',
+    title: 'Open House Weekend',
+    category: 'site_visit',
+    promptSeed:
+      'Weekend open house event inviting families to tour sample flats with complimentary pickup and on-the-spot pricing.',
+    suggestedHashtags: [
+      '#OpenHouse',
+      '#WeekendVisit',
+      '#SampleFlat',
+      '#RealEstateIndia',
+    ],
+  },
+  {
+    id: 'just-sold',
+    title: 'Just Sold / Handover',
+    category: 'testimonial',
+    promptSeed:
+      'Celebrating a recent unit booking or key handover. Emphasize trust, RERA transparency, and remaining inventory.',
+    suggestedHashtags: ['#JustSold', '#KeyHandover', '#DreamHome', '#Verified'],
+  },
+  {
+    id: 'price-drop',
+    title: 'Price Drop / Last Units',
+    category: 'offer',
+    promptSeed:
+      'Limited last units remaining or exclusive developer price revision. Clear CTA to request the updated cost sheet.',
+    suggestedHashtags: ['#PriceDrop', '#LastUnits', '#CostSheet', '#ActFast'],
+  },
+  {
+    id: 'festive-offer',
+    title: 'Festive Offer (Diwali / Akshaya Tritiya)',
+    category: 'offer',
+    promptSeed:
+      'Festive season home-buying offer with waived stamp duty, gold coin, or flexible payment plan.',
+    suggestedHashtags: [
+      '#FestiveOffer',
+      '#DiwaliHomes',
+      '#AuspiciousStart',
+      '#IndianRealty',
+    ],
+  },
+  {
+    id: 'nri-investment',
+    title: 'NRI / Investment Spotlight',
+    category: 'property_launch',
+    promptSeed:
+      'High-yield investment property spotlight tailored for NRIs and investors. Highlight rental yield, appreciation corridor, and RERA registration.',
+    suggestedHashtags: [
+      '#NRIInvestment',
+      '#RentalYield',
+      '#PropertyInvestment',
+      '#RERARegistered',
+    ],
+  },
 ];
 
 export function getTemplatesByCategory(
