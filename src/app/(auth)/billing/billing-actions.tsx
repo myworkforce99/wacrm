@@ -155,7 +155,7 @@ export default function BillingActions({
                       {active && <Check className="text-primary size-3.5" />}
                     </div>
                     <p className="text-foreground mt-0.5 text-xs font-medium">
-                      {formatPlanPrice(plan.monthlyPriceUsd, plan.currency)}/mo
+                      {formatPlanPrice(plan.monthlyPrice, plan.currency)}/mo
                     </p>
                     <p className="text-muted-foreground mt-1 text-[11px]">
                       {t('seatsSummary', {

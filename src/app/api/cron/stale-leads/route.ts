@@ -189,7 +189,7 @@ export async function GET(request: Request) {
           await db.from('notifications').insert({
             account_id: deal.account_id,
             user_id: agentId,
-            type: 'conversation_assigned',
+            type: 'stale_lead',
             contact_id: deal.contact_id,
             title: `Follow up: ${contactName} — no activity for 2+ days`,
             body: `Deal: ${deal.title}`,
@@ -208,7 +208,7 @@ export async function GET(request: Request) {
               .map((a: { user_id: string }) => ({
                 account_id: deal.account_id,
                 user_id: a.user_id,
-                type: 'conversation_assigned' as const,
+                type: 'stale_lead' as const,
                 contact_id: deal.contact_id,
                 title: `Stale Lead Alert: ${contactName}`,
                 body: `No activity for 2+ days. Deal: ${deal.title}`,

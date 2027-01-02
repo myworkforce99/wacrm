@@ -74,9 +74,14 @@ export async function POST() {
           price: 14500000,
           property_type: 'Apartment',
           bedrooms: 3,
-          configuration: '3 BHK',
+          configuration: '3BHK',
           carpet_area: 1420,
           possession_status: 'ready_to_move',
+          listing_status: 'available',
+          units_total: 12,
+          units_available: 4,
+          commission_pct: 2,
+          maps_url: 'https://maps.google.com/?q=12.9569,77.7497',
           rera_id: 'PRM/KA/RERA/1251/446/PR/171015/000394',
           tags: ['Sample Data', 'Ready to Move', 'Clubhouse'],
         },
@@ -89,9 +94,14 @@ export async function POST() {
           price: 42000000,
           property_type: 'Apartment',
           bedrooms: 4,
-          configuration: '4 BHK',
+          configuration: '4BHK',
           carpet_area: 1980,
           possession_status: 'nearing_possession',
+          listing_status: 'available',
+          units_total: 8,
+          units_available: 2,
+          commission_pct: 2,
+          maps_url: 'https://maps.google.com/?q=19.0005,72.8260',
           rera_id: 'P51900001339',
           tags: ['Sample Data', 'Luxury', 'Sea View'],
         },
@@ -263,53 +273,89 @@ export async function POST() {
       const stageNegotiation = stages[Math.min(3, stages.length - 1)].id;
       const stageBooking = stages[stages.length - 1].id;
 
-      const { data: insertedDeals, error: dealsErr } = await supabase
-        .from('deals')
-        .insert([
-          {
-            account_id: accountId,
-            user_id: userId,
-            pipeline_id: firstPipeline.id,
-            stage_id: stageSiteVisit,
-            contact_id: contactIds[0],
-            assigned_to: profileRow?.id ?? null,
-            title: 'Aarav Mehta — Prestige Lakeside 3BHK',
-            value: 14500000,
-            currency: 'INR',
-            status: 'open',
-          },
-          {
-            account_id: accountId,
-            user_id: userId,
-            pipeline_id: firstPipeline.id,
-            stage_id: stageNegotiation,
-            contact_id: contactIds[2],
-            assigned_to: profileRow?.id ?? null,
-            title: 'Vikram Deshmukh — Lodha Park 4BHK',
-            value: 42000000,
-            currency: 'INR',
-            status: 'open',
-          },
-          {
-            account_id: accountId,
-            user_id: userId,
-            pipeline_id: firstPipeline.id,
-            stage_id: stageBooking,
-            contact_id: contactIds[1],
-            assigned_to: profileRow?.id ?? null,
-            title: 'Priya Nair — Token Paid (Sample Booking)',
-            value: 11500000,
-            won_value: 11500000,
-            currency: 'INR',
-            status: 'won',
-            closed_at: new Date().toISOString(),
-          },
-        ])
-        .select('id');
-      if (dealsErr) {
-        console.error('[demo-seed] deals insert failed:', dealsErr);
+      // Enrich the trigger-created deals (from migration 127's
+      // contact_created_lifecycle_trigger) instead of inserting duplicates,
+      // and attach `property_id` so demo pipelines showcase 5 clean deals.
+      const dealUpdates = [
+        {
+          contactId: contactIds[0],
+          stageId: stageSiteVisit,
+          propertyId: propertyIds[0] ?? null,
+          title: 'Aarav Mehta — Prestige Lakeside 3BHK',
+          value: 14500000,
+          status: 'open',
+        },
+        {
+          contactId: contactIds[2],
+          stageId: stageNegotiation,
+          propertyId: propertyIds[1] ?? propertyIds[0] ?? null,
+          title: 'Vikram Deshmukh — Lodha Park 4BHK',
+          value: 42000000,
+          status: 'open',
+        },
+        {
+          contactId: contactIds[1],
+          stageId: stageBooking,
+          propertyId: propertyIds[0] ?? null,
+          title: 'Priya Nair — Token Paid (Sample Booking)',
+          value: 11500000,
+          wonValue: 11500000,
+          status: 'won',
+          closedAt: new Date().toISOString(),
+        },
+      ];
+
+      for (const spec of dealUpdates) {
+        const { data: existingDeal } = await supabase
+          .from('deals')
+          .select('id')
+          .eq('account_id', accountId)
+          .eq('contact_id', spec.contactId)
+          .order('created_at', { ascending: true })
+          .limit(1)
+          .maybeSingle();
+
+        const patch: Record<string, unknown> = {
+          pipeline_id: firstPipeline.id,
+          stage_id: spec.stageId,
+          assigned_to: profileRow?.id ?? null,
+          property_id: spec.propertyId,
+          title: spec.title,
+          value: spec.value,
+          currency: 'INR',
+          status: spec.status,
+          ...(spec.wonValue !== undefined ? { won_value: spec.wonValue } : {}),
+          ...(spec.closedAt ? { closed_at: spec.closedAt } : {}),
+        };
+
+        if (existingDeal?.id) {
+          const { error: updErr } = await supabase
+            .from('deals')
+            .update(patch)
+            .eq('id', existingDeal.id);
+          if (updErr) {
+            console.error('[demo-seed] deal update failed:', updErr);
+          } else {
+            dealIdSet.add(existingDeal.id);
+          }
+        } else {
+          const { data: insertedDeal, error: insErr } = await supabase
+            .from('deals')
+            .insert({
+              account_id: accountId,
+              user_id: userId,
+              contact_id: spec.contactId,
+              ...patch,
+            })
+            .select('id')
+            .single();
+          if (insErr) {
+            console.error('[demo-seed] deal insert failed:', insErr);
+          } else if (insertedDeal?.id) {
+            dealIdSet.add(insertedDeal.id);
+          }
+        }
       }
-      for (const d of insertedDeals ?? []) dealIdSet.add(d.id);
     }
 
     if (contactIds.length > 0) {

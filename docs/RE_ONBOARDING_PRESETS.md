@@ -1,40 +1,36 @@
 # Real Estate Onboarding Presets — Tracking Document
 
 > **Purpose:** Single source of truth for every default/preset configuration automatically
-> seeded into a new real estate account on signup. Update this file whenever a new
-> preset is added, modified, or removed via a migration.
->
-> **Convention:** Each section maps to a migration file. Presets are grouped by the
-> entity they populate. The **Status** column reflects whether the preset is live in
-> the current `handle_new_user` trigger.
+> seeded into a new real estate account on signup. Updated through **migration `156_preset_modernization.sql`**.
 
 ---
 
 ## How Presets Work
 
-Every new account is bootstrapped by the `handle_new_user` Postgres trigger
-(`auth.users → INSERT`). Migrations progressively extended this trigger function.
-As of migration `126`, the trigger calls a dedicated helper function
-`seed_re_presets_for_account(account_id, user_id)` which can also be used in
-backfill `DO $$ ... $$` blocks to apply new presets to existing accounts.
+Every new account is bootstrapped by the minimal `handle_new_user()` trigger (`auth.users → INSERT`), which handles OAuth name fallback, `platform_settings` trial/seat defaults, `INR` currency, `Asia/Kolkata` timezone, and `auto_round_robin_on_ingest: true`, and delegates **all** domain presets to `public.seed_re_presets_for_account(account_id, user_id)`.
 
 ```
 New user signup
-    └─▶ handle_new_user() trigger
-            ├─ accounts + profiles rows      (017, trial/INR/IST defaults via 141/142)
-            ├─ Real Estate pipeline + stages (100, 'Booking / Token Paid' stage via 129)
-            ├─ Site-visit automations        (115)
-            ├─ Qualification flow            (118/123)
-            └─ RE presets & lost_reasons     (126, 129)
+    └─▶ handle_new_user() trigger (156)
+            ├─ accounts + profiles rows (INR, Asia/Kolkata, trial/seats, auto_round_robin_on_ingest=true)
+            └─ seed_re_presets_for_account(account_id, user_id)
+                    ├─ Real Estate pipeline + 5 canonical stages
+                    ├─ 3 site-visit automations (with 24h fallback template, CONFIRM/RESCHEDULE, maps_url)
+                    ├─ 2 inactive internal escalation recipes (sla_breach, stale_lead via notify_team)
+                    ├─ Real Estate Qualifier (Auto) draft flow (first_inbound_message)
+                    ├─ 25 lead/channel/persona tags (aligned with KNOWN_LEAD_SOURCES)
+                    ├─ 3 custom fields (Loan Pre-approval, Decision Timeline, Alternate Contact)
+                    ├─ 10 quick replies + default cost_sheet quick reply (linked to accounts.cost_sheet_template_id)
+                    └─ 8 deal lost_reasons
 ```
 
 ---
 
-## Preset Registry
+## Preset Registry (Migration `156`)
 
 ### A. Pipeline & Stages
 
-**Migration:** `100_real_estate_schema.sql` | **Status:** ✅ Live
+Canonical constant: `CANONICAL_RE_PIPELINE_STAGES` (`src/lib/constants/real-estate.ts`).
 
 | Stage                | Position | Colour              |
 | -------------------- | -------- | ------------------- |
@@ -44,221 +40,71 @@ New user signup
 | Negotiation          | 3        | `#f59e0b` (amber)   |
 | Booking / Token Paid | 4        | `#10b981` (emerald) |
 
-**Reasoning:** Mirrors the screenshot from Zakell.com demo and the canonical Indian
-real estate sales motion (lead → contact → visit → negotiate → book).
+### B. Automations
 
----
+| Automation                                  | Trigger Type         | Default State | Step / Fallback                                                                        |
+| ------------------------------------------- | -------------------- | ------------- | -------------------------------------------------------------------------------------- |
+| T-24h Visit Confirmation                    | `visit_reminder_24h` | Active        | `send_message` (`CONFIRM`/`RESCHEDULE` prompt) + `site_visit_reminder` 24h fallback    |
+| T-2h Visit Reminder                         | `visit_reminder_2h`  | Active        | `send_message` (`maps_url` + fixed `pickup_required`) + `site_visit_reminder` fallback |
+| No-show Recovery                            | `visit_no_show`      | Active        | `send_message` + `lead_welcome_followup` 24h fallback                                  |
+| No WhatsApp reply in 30 min → notify admins | `sla_breach`         | Inactive      | `notify_team` (internal admins only — never messages the buyer)                        |
+| Lead inactive for 48h → escalate            | `stale_lead`         | Inactive      | `notify_team` (agent + admins, `create_task: true`)                                    |
 
-### B. Automations (Site Visit)
+### C. Default Qualifier Flow
 
-**Migration:** `115_india_localization.sql` (extended in `118`, `123`) | **Status:** ✅ Live
+- **Name:** `Real Estate Qualifier (Auto)`
+- **Status:** `draft`
+- **Trigger:** `first_inbound_message` (Meta 24h-window compliant)
+- **Steps:** Budget (`85L, 1.5 Cr` wording) → `update_contact_field` (`budget_max`) → `1BHK / 2BHK / 3BHK` buttons → `update_contact_field` (`configuration_preference`) → Location → `update_contact_field` (`location_preference`) → Closing message → `handoff`.
 
-| Automation                                   | Trigger Type         | Default State | Purpose                                        |
-| -------------------------------------------- | -------------------- | ------------- | ---------------------------------------------- |
-| T-24h Visit Confirmation                     | `visit_reminder_24h` | Active        | Confirms visit the day before                  |
-| T-2h Visit Reminder                          | `visit_reminder_2h`  | Active        | Last-minute reminder + pickup info             |
-| No-show Recovery                             | `visit_no_show`      | Active        | Re-engages missed-visit leads                  |
-| No WhatsApp reply in 30 min → notify manager | `sla_breach`         | **Inactive**  | Escalation — must be configured by owner       |
-| Lead in New stage for 48h → escalate         | `stale_lead`         | **Inactive**  | Stale-lead alert — must be configured by owner |
+### D. Tags (25)
 
-> SLA and stale-lead automations are seeded as **inactive** because they require
-> an admin-configured target agent/number before they make sense.
+- **Priority (3):** `🔥 Hot`, `🟡 Warm`, `🔵 Cold`
+- **Sources (15, aligned with `KNOWN_LEAD_SOURCES`):** `99acres`, `MagicBricks`, `Housing.com`, `NoBroker`, `JustDial`, `MetaLeadAds`, `Meta CTWA`, `Channel Partner`, `Hoarding / QR`, `Gmail`, `Walk-in`, `Referral`, `Meta Ads`, `Google Ads`, `Manual Entry`
+- **Stage / Persona (7):** `Site Visit Done`, `Docs Requested`, `Loan Inquiry`, `Not Responding`, `Not Interested`, `Investor`, `NRI`
 
----
+### E. Custom Fields (3 for New Signups)
 
-### C. Qualification Flow (Inbox Bot)
+| Field Name        | Type     | Options                                                                |
+| ----------------- | -------- | ---------------------------------------------------------------------- |
+| Loan Pre-approval | `select` | `Not Applied`, `Applied`, `Pre-approved`, `Sanctioned`, `Not Required` |
+| Decision Timeline | `select` | `Immediate (0-30 days)`, `1-3 Months`, `3-6 Months`, `6+ Months`       |
+| Alternate Contact | `text`   | —                                                                      |
 
-**Migration:** `118_re_qualifier_flow.sql` (fixed in `123`) | **Status:** ✅ Live (seeded as `draft`)
+> Existing workspaces retain any previously seeded custom fields (`Last Site Visit Date`, `Follow-up Priority`).
 
-**Flow name:** _Real Estate Qualifier (Auto)_  
-**Trigger:** `new_contact_created`  
-**Default state:** `draft` — owner must activate it after reviewing.
+### F. Quick Replies & Default Cost Sheet
 
-| Node             | Type                 | Purpose                                        |
-| ---------------- | -------------------- | ---------------------------------------------- |
-| start            | start                | Entry point                                    |
-| welcome          | collect_input        | Asks for budget (free-text number)             |
-| capture_budget   | update_contact_field | Writes `lead_details.budget_max`               |
-| ask_bhk          | send_buttons         | 1 BHK / 2 BHK / 3+ BHK                         |
-| capture_bhk      | update_contact_field | Writes `lead_details.configuration_preference` |
-| ask_location     | collect_input        | Asks for preferred location                    |
-| capture_location | update_contact_field | Writes `lead_details.location_preference`      |
-| routing          | assign_conversation  | Round-robin assignment to team                 |
-| end              | end                  | Terminal node                                  |
+- **10 inbox text snippets** (safe variable resolution in `MessageComposer` substitutes `{{agent_name}}`, `{{contact_name}}`, `{{agency_name}}`, converting unresolved tokens into editable `[placeholder]` text).
+- **1 `cost_sheet` quick reply** (`Default Cost Sheet`) automatically linked via `accounts.cost_sheet_template_id`. PDF statutory defaults (`gst_percent`, `stamp_duty_percent`, `registration_fee`, `parking_cost`, `bank_partners`) are configurable under **Settings → Cost Sheet**.
 
----
+### G. Deal Lost Reasons (8)
 
-### D. Tags
+`Budget mismatch`, `Bought elsewhere`, `Not responding`, `Location / property mismatch`, `Loan rejected`, `Just browsing`, `Project delayed`, `Other` (editable by admins under **Settings → Deals**).
 
-**Migration:** `126_re_onboarding_presets.sql` | **Status:** ✅ Live
+### H. WhatsApp Template Catalogs
 
-Tags are `user_id`-scoped (seeded against the account owner's `user_id`).
-
-#### Priority Signal Tags
-
-| Tag     | Colour    | Purpose                                |
-| ------- | --------- | -------------------------------------- |
-| 🔥 Hot  | `#ef4444` | High-intent, needs immediate follow-up |
-| 🟡 Warm | `#f59e0b` | Engaged but not urgent                 |
-| 🔵 Cold | `#3b82f6` | Early-stage / low intent               |
-
-#### Lead Source Tags
-
-| Tag          | Colour    | Maps to Portal           |
-| ------------ | --------- | ------------------------ |
-| 99acres      | `#16a34a` | 99acres.com portal       |
-| MagicBricks  | `#dc2626` | MagicBricks portal       |
-| Housing.com  | `#7c3aed` | Housing.com portal       |
-| NoBroker     | `#0284c7` | NoBroker.com portal      |
-| Walk-in      | `#0d9488` | Physical office walk-in  |
-| Referral     | `#d97706` | Word-of-mouth / referral |
-| Meta Ads     | `#2563eb` | Facebook/Instagram Ads   |
-| Google Ads   | `#16a34a` | Google Ads / Search      |
-| Manual Entry | `#6b7280` | Manually imported        |
-
-#### Intent/Status Tags
-
-| Tag             | Colour    | Purpose                           |
-| --------------- | --------- | --------------------------------- |
-| Site Visit Done | `#10b981` | Completed at least one site visit |
-| Docs Requested  | `#8b5cf6` | Booking docs requested            |
-| Loan Inquiry    | `#f97316` | Exploring home loan options       |
-| Not Responding  | `#991b1b` | Multiple follow-ups, no reply     |
-| Not Interested  | `#374151` | Closed as lost                    |
-
-> The source tags are intentionally consistent with the `portal_connections` JSONB
-> column (migration 120) and the `lead_details.source` column (migration 105).
-> Agents should apply one source tag at the time of lead import for easy filtering.
-
----
-
-### E. Contact Custom Fields
-
-**Migration:** `126_re_onboarding_presets.sql` | **Status:** ✅ Live
-
-Custom fields are `user_id`-scoped, displayed in the Contact Detail panel.
-
-| Field Name           | Type   | Options / Notes                                                                                           |
-| -------------------- | ------ | --------------------------------------------------------------------------------------------------------- |
-| Lead Source          | select | 99acres, MagicBricks, Housing.com, NoBroker, Walk-in, Referral, Meta Ads, Google Ads, Manual Entry, Other |
-| Budget Range         | select | Under ₹25L → ₹5Cr+ (human-readable labels; numeric data lives in `lead_details`)                          |
-| Property Interest    | select | Apartment, Villa, Plot, Commercial, Row House, Penthouse                                                  |
-| Possession Timeline  | select | Immediate → 2+ years                                                                                      |
-| Loan Pre-approval    | select | Not Applied, Applied, Pre-approved, Sanctioned, Not Required                                              |
-| Last Site Visit Date | text   | Free-text date string (e.g. "07 Oct 2026")                                                                |
-| Follow-up Priority   | select | High, Medium, Low, On Hold                                                                                |
-| Alternate Contact    | text   | Secondary phone or email                                                                                  |
-
-> These fields complement `lead_details` (structured qualification data) with
-> CRM workflow state. `lead_details.budget_min/max` holds the precise numeric
-> values; "Budget Range" is a human-readable label for quick scanning.
-
----
-
-### F. Quick Replies (Inbox Canned Responses)
-
-**Migration:** `126_re_onboarding_presets.sql` | **Status:** ✅ Live
-
-Quick replies are `account_id`-scoped and visible to all team members.
-
-| Title                        | When to Use                                  |
-| ---------------------------- | -------------------------------------------- |
-| 👋 Welcome – intro           | First response to a new inbound lead         |
-| 📅 Schedule Site Visit       | Proposing a site visit to an interested lead |
-| ✅ Site Visit Confirmed      | Confirming a booked site visit               |
-| 🔁 Post-Visit Follow-up      | Following up after a completed visit         |
-| 💰 Negotiate / Best Price    | Handling budget negotiation                  |
-| 📋 Document Checklist        | Sending booking document requirements        |
-| 🏦 Home Loan Assistance      | Referring to loan advisor                    |
-| 💤 Keep in Touch (Not Ready) | Nurturing a not-yet-ready lead               |
-| 🔄 Reschedule Site Visit     | Re-engaging a no-show lead                   |
-| ⚖️ RERA & Legal Info         | Answering legal/RERA queries                 |
-
----
-
-### G. Broadcast Templates (Global Read-only Library)
-
-**Migration:** `117_re_broadcast_templates.sql` | **Status:** ✅ Live
-
-Stored in `broadcast_templates` (global, no `account_id`, readable by all accounts).
-
-| Template Name         | Category  | Language |
-| --------------------- | --------- | -------- |
-| Diwali Offer 🪔       | Marketing | en_US    |
-| New Project Launch 🏠 | Marketing | en_US    |
-| Price Drop Alert 📉   | Marketing | en_US    |
-
-> These are **library templates**, not WhatsApp-approved Meta templates.
-> Agents select these as a starting point when creating a broadcast; they must
-> still submit them through the WhatsApp template approval workflow.
-
----
-
-## Integrations Reference (Not Yet Auto-configured)
-
-Inspired by the Zakell.com Integrations screenshot, the following portals are
-**identified targets** for `portal_connections` (already in `accounts.portal_connections JSONB`
-from migration 120). They must be connected manually by the account owner.
-
-| Portal                        | Status          | Connection Method                                         |
-| ----------------------------- | --------------- | --------------------------------------------------------- |
-| 99acres                       | 🔧 Manual       | CC lead notification email to `leads.{account}@wacrm.app` |
-| MagicBricks                   | 🔧 Manual       | CC lead notification email                                |
-| Housing.com                   | 🔧 Manual       | CC lead notification email                                |
-| NoBroker                      | 🔧 Manual       | CC lead notification email                                |
-| Gmail                         | 🔧 Manual       | OAuth (planned)                                           |
-| WhatsApp Business             | ✅ Core Feature | Meta WABA connection in Settings                          |
-| Meta Ads (Facebook/Instagram) | 🚧 Planned      | Meta Lead Ads webhook                                     |
-| Google Ads                    | 🚧 Planned      | Google Lead Form webhook                                  |
-| Instagram                     | 🚧 Planned      | Meta Graph API                                            |
-
-> Do not attempt to auto-connect portals in the `handle_new_user` trigger —
-> these require the user's own portal credentials. The source tags (Section D)
-> are the current lightweight substitute: agents manually tag leads by source.
-
----
-
-## Lead Routing Rules (Not Yet Seeded)
-
-**Migration:** `113_lead_routing_rules.sql` | **Status:** 🚧 Planned Preset
-
-The `lead_routing_rules` table exists but no default rules are seeded at signup.
-
-**Proposed default rules for a future migration (`127`):**
-
-| Priority | Condition                       | Action                  | Rationale                            |
-| -------- | ------------------------------- | ----------------------- | ------------------------------------ |
-| 10       | `source = 'Walk-in'`            | `assign_to_role: admin` | Walk-ins need senior agent attention |
-| 20       | `budget_gte = 10000000` (₹1Cr+) | `assign_to_role: admin` | High-value leads → senior agent      |
-| 30       | `configuration = '3bhk_plus'`   | `assign_to_role: agent` | Standard round-robin                 |
-
-> Deferred to a future migration so the rule engine can be validated first.
+- **`STARTER_TEMPLATES` (`src/lib/whatsapp/templates-provision.ts`):** 7 English (`en_US`) templates (`re_engage_checkin` classified as `Marketing`; `site_visit_reminder` includes `Confirm Visit` / `Reschedule` quick-reply buttons).
+- **`HINDI_STARTER_TEMPLATES`:** 3 Hindi (`hi`) companion templates (`lead_welcome_followup`, `site_visit_reminder`, `post_visit_thankyou`), auto-included when `accounts.preferred_language IN ('hi', 'hi-en')` or `includeHindi: true`.
+- **`broadcast_templates` (DB table):** 5 global blueprints normalized in migration `156` to Meta-valid `snake_case` names with real Indian `sample_values`, `footer_text`, and accurate categories.
 
 ---
 
 ## Change Log
 
-| Migration                         | Date       | What was added                                                                                     |
-| --------------------------------- | ---------- | -------------------------------------------------------------------------------------------------- |
-| `100_real_estate_schema.sql`      | —          | Initial RE pipeline + stages seeded at signup                                                      |
-| `103_seed_qualification_flow.sql` | —          | Default qualification flow added to signup trigger                                                 |
-| `105_lead_source.sql`             | —          | `lead_details.source` column added                                                                 |
-| `115_india_localization.sql`      | —          | Site-visit automations, INR currency, SLA escalations added to signup trigger                      |
-| `117_re_broadcast_templates.sql`  | —          | Global broadcast template library created                                                          |
-| `118_re_qualifier_flow.sql`       | —          | Qualifier flow improved (BHK + location nodes) + backfilled to existing accounts                   |
-| `123_fix_handle_new_user.sql`     | —          | Trigger restored after Supabase Studio overwrite                                                   |
-| `126_re_onboarding_presets.sql`   | 2026-10-07 | Tags (17), Custom Fields (8), Quick Replies (10) seeded at signup + backfill for existing accounts |
-
----
-
-## Adding New Presets — Checklist
-
-When adding a new preset to the onboarding flow:
-
-- [ ] Create a new migration file (`127_description.sql`) — never edit existing files
-- [ ] Add the preset to `seed_re_presets_for_account()` **or** update `handle_new_user()` if it needs a new variable
-- [ ] Include a `DO $$ ... $$` backfill block for existing accounts with a guard to prevent double-seeding
-- [ ] Update this document's registry and change log
-- [ ] Update `docs/agent/SCHEMA_REFERENCE.md` if any new table/column was created
-- [ ] Run `npm run typecheck && npm run lint && npm run format:check && npm run test`
-- [ ] Apply locally with `supabase db reset --local --no-seed` and verify in the UI
+| Migration                         | Summary                                                                                                                                                                                                                                              |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `100_real_estate_schema.sql`      | Initial RE pipeline + stages seeded at signup                                                                                                                                                                                                        |
+| `103_seed_qualification_flow.sql` | Initial qualification flow                                                                                                                                                                                                                           |
+| `114_escalation_recipes.sql`      | Added inactive `sla_breach` / `stale_lead` recipes (later dropped in `118`)                                                                                                                                                                          |
+| `115_india_localization.sql`      | INR defaults, pickup fields, T-2h conditional                                                                                                                                                                                                        |
+| `117_re_broadcast_templates.sql`  | Created global `broadcast_templates` table                                                                                                                                                                                                           |
+| `118_re_qualifier_flow.sql`       | Updated qualifier flow (accidentally overwrote `handle_new_user()`)                                                                                                                                                                                  |
+| `123_fix_handle_new_user.sql`     | Restored INR & qualifier flow                                                                                                                                                                                                                        |
+| `126_re_onboarding_presets.sql`   | Added `seed_re_presets_for_account` (17 tags, 4 custom fields, 10 quick replies)                                                                                                                                                                     |
+| `129_deal_lifecycle_fields.sql`   | Added `lost_reasons` (8 defaults) and renamed final stage to `Booking / Token Paid`                                                                                                                                                                  |
+| `141_trial_and_plan_catalog.sql`  | Read live trial & seat defaults from `platform_settings` / `plan_configs`                                                                                                                                                                            |
+| `142_india_default_formats.sql`   | Default currency `INR`, plans `₹2,499 / ₹5,999 / ₹14,999`, timezone `Asia/Kolkata`                                                                                                                                                                   |
+| `147_hindi_and_oauth_signup.sql`  | Added `'hi'` locale + OAuth `name` fallback                                                                                                                                                                                                          |
+| `154_re_starter_templates.sql`    | Added 2 starter rows to `broadcast_templates`                                                                                                                                                                                                        |
+| `156_preset_modernization.sql`    | Unified domain presets inside `seed_re_presets_for_account`, normalized `broadcast_templates`, added `sla_breach`/`stale_lead` `notify_team` recipes + `notifications_type_check`, default cost sheet, synced tags, and `auto_round_robin_on_ingest` |

@@ -326,15 +326,25 @@ export function CostSheetModal({
     };
   }, [stampDutyInput, gstInput, parkingInput, floorRiseInput, discountInput]);
 
+  const costSheetDefaults = useMemo(() => {
+    const raw = (account?.settings as Record<string, unknown> | undefined)
+      ?.cost_sheet_defaults;
+    return raw && typeof raw === 'object'
+      ? (raw as import('@/lib/pdf').CostSheetDefaults)
+      : null;
+  }, [account?.settings]);
+
   const calculation = useMemo(() => {
     if (!selectedProperty) return null;
     return calculateCostSheet({
       price: selectedProperty.price,
       carpetArea: selectedProperty.carpet_area,
       possessionStatus: selectedProperty.possession_status,
+      propertyType: selectedProperty.property_type,
+      defaults: costSheetDefaults,
       ...parsedOverrides,
     });
-  }, [selectedProperty, parsedOverrides]);
+  }, [selectedProperty, parsedOverrides, costSheetDefaults]);
 
   const filledTemplate = useMemo(() => {
     if (!templateContent) return '';
@@ -411,6 +421,7 @@ export function CostSheetModal({
       clientName: contactData?.name || undefined,
       clientPhone: contactData?.phone || undefined,
       propertyTitle: selectedProperty.title,
+      propertyType: selectedProperty.property_type,
       projectName: selectedProperty.project_name,
       builderName: selectedProperty.builder_name,
       location: selectedProperty.location,
@@ -422,6 +433,8 @@ export function CostSheetModal({
       possessionDate: selectedProperty.possession_date,
       reraId: selectedProperty.rera_id,
       basePrice: selectedProperty.price,
+      defaults: costSheetDefaults,
+      bankPartners: costSheetDefaults?.bank_partners ?? undefined,
       ...parsedOverrides,
       poweredByName: brand.appName,
     };

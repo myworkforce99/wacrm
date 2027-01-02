@@ -81,21 +81,16 @@ import {
   FileText,
 } from 'lucide-react';
 import type { Property } from '@/types';
-import { PROPERTY_CONFIGURATIONS } from '@/types';
+import {
+  PROPERTY_CONFIGURATIONS,
+  PROPERTY_TYPES,
+  normalizeConfigurationToken,
+} from '@/lib/constants/real-estate';
 import { PropertyFormModal } from '@/components/properties/property-form-modal';
 import { PropertyShareModal } from '@/components/properties/property-share-modal';
 import { PropertyDeleteDialog } from '@/components/properties/property-delete-dialog';
 import { ScheduleVisitSheet } from '@/components/site-visits/schedule-visit-sheet';
 import { cn } from '@/lib/utils';
-
-const PROPERTY_TYPES = [
-  'Apartment',
-  'Villa',
-  'Plot',
-  'Commercial',
-  'Penthouse',
-  'Builder Floor',
-];
 
 export default function PropertiesPage() {
   return (
@@ -233,9 +228,12 @@ function PropertiesPageInner() {
         }
       }
 
-      // 2. Configuration filter
+      // 2. Configuration filter (normalized so legacy '3 BHK' matches '3BHK')
       if (configFilter !== 'all') {
-        if (property.configuration !== configFilter) {
+        if (
+          normalizeConfigurationToken(property.configuration) !==
+          normalizeConfigurationToken(configFilter)
+        ) {
           return false;
         }
       }

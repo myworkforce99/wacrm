@@ -705,7 +705,7 @@ describe('send_buttons / send_list interpolate {{vars.*}} (#553)', () => {
     expect(h.state.upserts).toContainEqual(
       expect.objectContaining({
         table: 'lead_details',
-        row: expect.objectContaining({ configuration_preference: ['3BHK+'] }),
+        row: expect.objectContaining({ configuration_preference: ['3BHK'] }),
       })
     );
     expect(h.state.updates).toContainEqual(

@@ -335,6 +335,38 @@ BEGIN
     RAISE EXCEPTION 'redeem_invitation must not be executable by anon — migration 155 did not preserve grants';
   END IF;
 
+  -- Preset modernization invariants (156)
+  IF (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'broadcast_templates'
+      AND column_name IN ('sample_values', 'buttons', 'footer_text')
+  ) <> 3 THEN
+    RAISE EXCEPTION 'broadcast_templates Meta blueprint columns missing — migration 156 did not apply';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.broadcast_templates
+    WHERE name !~ '^[a-z0-9_]+$' OR length(name) > 512
+  ) THEN
+    RAISE EXCEPTION 'broadcast_templates contains non-Meta-valid template names — migration 156 did not normalize them';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.notifications'::regclass
+      AND conname = 'notifications_type_check'
+      AND pg_get_constraintdef(oid) LIKE '%sla_breach%'
+      AND pg_get_constraintdef(oid) LIKE '%stale_lead%'
+  ) THEN
+    RAISE EXCEPTION 'notifications_type_check missing sla_breach/stale_lead — migration 156 did not apply';
+  END IF;
+  IF pg_get_functiondef('public.handle_new_user()'::regprocedure)
+       NOT LIKE '%seed_re_presets_for_account%' THEN
+    RAISE EXCEPTION 'handle_new_user() does not delegate to seed_re_presets_for_account — migration 156 did not apply';
+  END IF;
+  IF has_function_privilege('anon', 'public.seed_re_presets_for_account(uuid, uuid)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.seed_re_presets_for_account(uuid, uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'seed_re_presets_for_account must remain service_role-only — migration 156 did not preserve grants';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

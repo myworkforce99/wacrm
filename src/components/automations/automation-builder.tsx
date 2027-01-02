@@ -26,6 +26,7 @@ import {
   Hourglass,
   GitBranch,
   Webhook,
+  Bell,
   CircleSlash,
   Zap,
   Loader2,
@@ -157,6 +158,11 @@ const STEP_META: Record<AutomationStepType, StepMeta> = {
     icon: Webhook,
     border: 'border-l-primary',
   },
+  notify_team: {
+    label: 'notify_team',
+    icon: Bell,
+    border: 'border-l-amber-500',
+  },
   close_conversation: {
     label: 'close_conversation',
     icon: CircleSlash,
@@ -177,6 +183,7 @@ const ADDABLE_STEPS: AutomationStepType[] = [
   'wait',
   'condition',
   'send_webhook',
+  'notify_team',
   'close_conversation',
 ];
 
@@ -244,6 +251,8 @@ function blankConfig(type: AutomationStepType): Record<string, unknown> {
       return { subject: 'tag_presence', operand: '', value: '' };
     case 'send_webhook':
       return { url: '', headers: {}, body_template: '' };
+    case 'notify_team':
+      return { target: 'admins', title: '', body: '', create_task: false };
     case 'close_conversation':
       return {};
     default:
@@ -1567,14 +1576,43 @@ function StepEditor({
   switch (step.step_type) {
     case 'send_message':
       return (
-        <FieldBlock label={t('config.messageText')}>
-          <Textarea
-            value={(cfg.text as string) ?? (cfg.body as string) ?? ''}
-            onChange={(e) => set({ text: e.target.value })}
-            placeholder={t('config.placeholderMessageText')}
-            className="bg-muted text-foreground min-h-24"
-          />
-        </FieldBlock>
+        <div className="space-y-3">
+          <FieldBlock label={t('config.messageText')}>
+            <Textarea
+              value={(cfg.text as string) ?? (cfg.body as string) ?? ''}
+              onChange={(e) => set({ text: e.target.value })}
+              placeholder={t('config.placeholderMessageText')}
+              className="bg-muted text-foreground min-h-24"
+            />
+          </FieldBlock>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <FieldBlock label="Fallback template (outside 24h window)">
+              <Input
+                value={(cfg.fallback_template_name as string) ?? ''}
+                onChange={(e) =>
+                  set({
+                    fallback_template_name: e.target.value.trim() || undefined,
+                  })
+                }
+                placeholder="e.g. site_visit_reminder"
+                className="bg-muted text-foreground font-mono text-xs"
+              />
+            </FieldBlock>
+            <FieldBlock label="Fallback language">
+              <Input
+                value={(cfg.fallback_template_language as string) ?? ''}
+                onChange={(e) =>
+                  set({
+                    fallback_template_language:
+                      e.target.value.trim() || undefined,
+                  })
+                }
+                placeholder="en_US"
+                className="bg-muted text-foreground text-xs"
+              />
+            </FieldBlock>
+          </div>
+        </div>
       );
     case 'send_buttons':
     case 'send_list':
@@ -1788,6 +1826,45 @@ function StepEditor({
       );
     case 'send_webhook':
       return <WebhookStepFields cfg={cfg} set={set} t={t} />;
+    case 'notify_team':
+      return (
+        <div className="space-y-3">
+          <FieldBlock label="Recipients">
+            <select
+              value={(cfg.target as string) ?? 'admins'}
+              onChange={(e) => set({ target: e.target.value })}
+              className="border-border bg-muted text-foreground w-full rounded-md border px-2 py-1.5 text-sm"
+            >
+              <option value="admins">Admins &amp; Owner</option>
+              <option value="assigned_agent">Assigned Agent</option>
+              <option value="both">Assigned Agent + Admins</option>
+            </select>
+          </FieldBlock>
+          <FieldBlock label="Alert Title">
+            <Input
+              value={(cfg.title as string) ?? ''}
+              onChange={(e) => set({ title: e.target.value })}
+              placeholder="e.g. SLA breach: {{contact_name}} waiting {{breach_minutes}} min"
+              className="bg-muted text-foreground text-sm"
+            />
+          </FieldBlock>
+          <FieldBlock label="Alert Details (optional)">
+            <Textarea
+              value={(cfg.body as string) ?? ''}
+              onChange={(e) => set({ body: e.target.value })}
+              placeholder="Internal note for your team — never sent to the buyer."
+              className="bg-muted text-foreground min-h-16 text-sm"
+            />
+          </FieldBlock>
+          <label className="text-muted-foreground flex cursor-pointer items-center gap-2 text-xs">
+            <Switch
+              checked={Boolean(cfg.create_task)}
+              onCheckedChange={(checked) => set({ create_task: checked })}
+            />
+            <span>Also create a follow-up task</span>
+          </label>
+        </div>
+      );
     case 'close_conversation':
       return (
         <p className="text-muted-foreground text-xs">
@@ -2072,6 +2149,8 @@ function previewFor(
         : '';
     case 'send_webhook':
       return (step.step_config.url as string) || t('previewEmptyUrl');
+    case 'notify_team':
+      return (step.step_config.title as string) || 'Internal alert';
     default:
       return '';
   }

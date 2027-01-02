@@ -695,6 +695,30 @@ function ConditionForm({
                 <SelectItem value="email">email</SelectItem>
                 <SelectItem value="phone">phone</SelectItem>
                 <SelectItem value="company">company</SelectItem>
+                <SelectItem value="lead_details.budget_min">
+                  lead_details.budget_min
+                </SelectItem>
+                <SelectItem value="lead_details.budget_max">
+                  lead_details.budget_max
+                </SelectItem>
+                <SelectItem value="lead_details.location_preference">
+                  lead_details.location_preference
+                </SelectItem>
+                <SelectItem value="lead_details.configuration_preference">
+                  lead_details.configuration_preference
+                </SelectItem>
+                <SelectItem value="lead_details.property_type">
+                  lead_details.property_type
+                </SelectItem>
+                <SelectItem value="lead_details.possession_preference">
+                  lead_details.possession_preference
+                </SelectItem>
+                <SelectItem value="lead_details.intent">
+                  lead_details.intent
+                </SelectItem>
+                <SelectItem value="lead_details.source">
+                  lead_details.source
+                </SelectItem>
               </SelectContent>
             </Select>
           ) : subject === 'tag' ? (

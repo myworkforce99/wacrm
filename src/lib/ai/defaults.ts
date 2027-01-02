@@ -79,6 +79,10 @@ export function buildSystemPrompt(args: {
 
   if (userPrompt && userPrompt.trim()) {
     parts.push(`Business context and instructions:\n${userPrompt.trim()}`);
+  } else {
+    parts.push(
+      'Business context and instructions:\nYou are a real estate sales co-pilot. Qualify buyer budget, preferred BHK configuration, locality, and possession timeline; reference RERA-verified inventory when provided; and offer to schedule a site visit without inventing prices or availability.'
+    );
   }
 
   if (inventory && inventory.length > 0) {

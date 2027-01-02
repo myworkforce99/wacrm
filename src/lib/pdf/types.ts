@@ -24,6 +24,15 @@ export interface CostSheetCalculation {
   items: CostSheetItem[];
 }
 
+export interface CostSheetDefaults {
+  base_rate?: number | null;
+  parking_cost?: number | null;
+  gst_percent?: number | null;
+  stamp_duty_percent?: number | null;
+  registration_fee?: number | null;
+  bank_partners?: string | null;
+}
+
 export interface CostSheetProps {
   agencyName?: string;
   agencyLogoUrl?: string | null;
@@ -39,6 +48,7 @@ export interface CostSheetProps {
   clientPhone?: string;
   clientEmail?: string;
   propertyTitle: string;
+  propertyType?: string | null;
   projectName?: string | null;
   builderName?: string | null;
   location?: string | null;
@@ -57,6 +67,8 @@ export interface CostSheetProps {
   gstPercent?: number | null;
   stampDutyPercent?: number | null;
   registrationFee?: number | null;
+  bankPartners?: string | null;
+  defaults?: CostSheetDefaults | null;
   documentDate?: string;
   validityDays?: number;
   notes?: string;
@@ -107,9 +119,16 @@ export function calculateCostSheet(params: {
   stampDutyPercent?: number | null;
   registrationFee?: number | null;
   possessionStatus?: string | null;
+  propertyType?: string | null;
+  defaults?: CostSheetDefaults | null;
 }): CostSheetCalculation {
+  const defaults = params.defaults ?? null;
+  const isPlot = params.propertyType?.trim().toLowerCase() === 'plot';
   const carpetArea = Number(params.carpetArea) || 1000;
-  const defaultBaseRate = 8500;
+  const defaultBaseRate =
+    defaults?.base_rate != null && Number.isFinite(Number(defaults.base_rate))
+      ? Number(defaults.base_rate)
+      : 8500;
   const baseRatePerSqFt = Number(params.baseRate) || defaultBaseRate;
 
   const hasFixedPrice =
@@ -130,10 +149,16 @@ export function calculateCostSheet(params: {
       : baseRatePerSqFt;
 
   const floorRiseAmount = Number(params.floorRise) || 0;
+  const defaultParking = isPlot
+    ? 0
+    : defaults?.parking_cost != null &&
+        Number.isFinite(Number(defaults.parking_cost))
+      ? Number(defaults.parking_cost)
+      : 400000; // Standard 1 covered car park (₹4 Lakhs)
   const parkingCost =
     params.parkingCost !== undefined && params.parkingCost !== null
       ? Number(params.parkingCost)
-      : 400000; // Standard 1 covered car park (₹4 Lakhs)
+      : defaultParking;
   const discountAmount = Math.max(0, Number(params.discount) || 0);
 
   const subtotal = Math.max(
@@ -141,10 +166,16 @@ export function calculateCostSheet(params: {
     agreementValue + floorRiseAmount + parkingCost - discountAmount
   );
 
-  // Ready-to-move projects with Occupancy Certificate (OC) attract 0% GST in India
+  // Ready-to-move projects with OC and open Plots attract 0% GST in India
   const isReadyToMove =
     params.possessionStatus?.toLowerCase() === 'ready_to_move';
-  const defaultGstPercent = isReadyToMove ? 0 : 5;
+  const isGstExempt = isReadyToMove || isPlot;
+  const defaultGstPercent = isGstExempt
+    ? 0
+    : defaults?.gst_percent != null &&
+        Number.isFinite(Number(defaults.gst_percent))
+      ? Number(defaults.gst_percent)
+      : 5;
   const gstPercent =
     params.gstPercent !== undefined && params.gstPercent !== null
       ? Number(params.gstPercent)
@@ -152,18 +183,28 @@ export function calculateCostSheet(params: {
 
   const gstAmount = Math.round((subtotal * gstPercent) / 100);
 
-  // Standard stamp duty is 6% in most major states (Maharashtra, Karnataka, etc.)
+  // Default stamp duty (overridable per state/workspace in Settings -> Cost Sheet)
+  const defaultStampDutyPercent =
+    defaults?.stamp_duty_percent != null &&
+    Number.isFinite(Number(defaults.stamp_duty_percent))
+      ? Number(defaults.stamp_duty_percent)
+      : 6;
   const stampDutyPercent =
     params.stampDutyPercent !== undefined && params.stampDutyPercent !== null
       ? Number(params.stampDutyPercent)
-      : 6;
+      : defaultStampDutyPercent;
   const stampDutyAmount = Math.round((agreementValue * stampDutyPercent) / 100);
 
-  // Standard flat registration fee + documentation
+  // Default registration fee (overridable per state/workspace)
+  const defaultRegistrationFee =
+    defaults?.registration_fee != null &&
+    Number.isFinite(Number(defaults.registration_fee))
+      ? Number(defaults.registration_fee)
+      : 30000;
   const registrationFee =
     params.registrationFee !== undefined && params.registrationFee !== null
       ? Number(params.registrationFee)
-      : 30000;
+      : defaultRegistrationFee;
 
   const totalAllInclusive =
     subtotal + gstAmount + stampDutyAmount + registrationFee;
@@ -204,9 +245,11 @@ export function calculateCostSheet(params: {
     {
       label: `Statutory GST (${gstPercent}%)`,
       amount: gstAmount,
-      rateDescription: isReadyToMove
-        ? 'Exempt (Ready-to-move with OC)'
-        : `${gstPercent}% on construction consideration`,
+      rateDescription: isPlot
+        ? 'Exempt (Open plot / land)'
+        : isReadyToMove
+          ? 'Exempt (Ready-to-move with OC)'
+          : `${gstPercent}% on construction consideration`,
     },
     {
       label: `Stamp Duty (${stampDutyPercent}%)`,

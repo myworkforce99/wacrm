@@ -84,14 +84,10 @@ import { canManageMembers } from '@/lib/auth/roles';
 import { GatedButton } from '@/components/ui/gated-button';
 import { useTranslations } from 'next-intl';
 
-// Default stage seeding specification
-const SPEC_DEFAULT_STAGES = [
-  { name: 'New Lead', color: '#3b82f6', position: 0 },
-  { name: 'Qualified', color: '#eab308', position: 1 },
-  { name: 'Proposal Sent', color: '#f97316', position: 2 },
-  { name: 'Negotiation', color: '#8b5cf6', position: 3 },
-  { name: 'Booking / Token Paid', color: '#22c55e', position: 4 },
-];
+import { CANONICAL_RE_PIPELINE_STAGES } from '@/lib/constants/real-estate';
+
+// Default stage seeding specification (aligned with handle_new_user / seed_re_presets_for_account)
+const SPEC_DEFAULT_STAGES = CANONICAL_RE_PIPELINE_STAGES;
 
 import { KNOWN_LEAD_SOURCES } from '@/lib/contacts/sources';
 import { LostReasonModal } from '@/components/pipelines/lost-reason-modal';

@@ -184,16 +184,36 @@ export async function autoRouteIfConfigured(args: {
 }): Promise<string | null> {
   const { db, accountId, contactId, conversationId } = args;
   try {
+    let shouldRoute = false;
+
     const rulesQuery = db.from('lead_routing_rules');
-    if (!rulesQuery || typeof rulesQuery.select !== 'function') return null;
+    if (rulesQuery && typeof rulesQuery.select === 'function') {
+      const { data: activeRules } = await rulesQuery
+        .select('id')
+        .eq('account_id', accountId)
+        .eq('is_active', true)
+        .limit(1);
 
-    const { data: activeRules } = await rulesQuery
-      .select('id')
-      .eq('account_id', accountId)
-      .eq('is_active', true)
-      .limit(1);
+      if (activeRules && activeRules.length > 0) {
+        shouldRoute = true;
+      }
+    }
 
-    if (!activeRules || activeRules.length === 0) return null;
+    if (!shouldRoute) {
+      const accQuery = db.from('accounts');
+      if (accQuery && typeof accQuery.select === 'function') {
+        const { data: acc } = await accQuery
+          .select('settings')
+          .eq('id', accountId)
+          .maybeSingle();
+        const settings = acc?.settings as Record<string, unknown> | null;
+        if (settings?.auto_round_robin_on_ingest === true) {
+          shouldRoute = true;
+        }
+      }
+    }
+
+    if (!shouldRoute) return null;
 
     const agentId = await resolveRoundRobinAgent(db, { accountId, contactId });
     if (!agentId) return null;

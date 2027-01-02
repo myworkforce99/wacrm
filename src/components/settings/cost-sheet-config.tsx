@@ -6,8 +6,8 @@ import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { canEditSettings } from '@/lib/auth/roles';
 import { Button } from '@/components/ui/button';
-// import { Input } from '@/components/ui/input';
-// import { Switch } from '@/components/ui/switch';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Card,
@@ -102,18 +102,11 @@ export function CostSheetConfig() {
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [content, setContent] = useState('');
   const [showPreview, setShowPreview] = useState(false);
-
-  /* ============================================================
-   * [ADVANCE COST SHEET STATE - Disabled for now]
-   * const [costSheetMode, setCostSheetMode] = useState<'standard' | 'advance'>('standard');
-   * const [baseRate, setBaseRate] = useState<number | string>(8500);
-   * const [floorRise, setFloorRise] = useState<number | string>(50);
-   * const [floorRiseFrom, setFloorRiseFrom] = useState<number | string>(5);
-   * const [parking, setParking] = useState<number | string>(400000);
-   * const [gstPercent, setGstPercent] = useState<number | string>(5);
-   * const [stampDutyPercent, setStampDutyPercent] = useState<number | string>(6);
-   * const [registrationFee, setRegistrationFee] = useState<number | string>(30000);
-   * ============================================================ */
+  const [parkingCost, setParkingCost] = useState<string>('400000');
+  const [gstPercent, setGstPercent] = useState<string>('5');
+  const [stampDutyPercent, setStampDutyPercent] = useState<string>('6');
+  const [registrationFee, setRegistrationFee] = useState<string>('30000');
+  const [bankPartners, setBankPartners] = useState<string>('');
 
   const fetchConfig = useCallback(async () => {
     setLoading(true);
@@ -128,10 +121,26 @@ export function CostSheetConfig() {
       const costSheetId = accountData.account?.cost_sheet_template_id;
       setTemplateId(costSheetId);
 
-      /* Advance settings loading (Disabled for now):
-      const mode = accountData.account?.settings?.cost_sheet_mode;
-      const rates = accountData.account?.settings?.cost_sheet_rates;
-      */
+      const defaults = (
+        accountData.account?.settings as Record<string, unknown> | undefined
+      )?.cost_sheet_defaults as Record<string, unknown> | undefined;
+      if (defaults) {
+        if (defaults.parking_cost != null) {
+          setParkingCost(String(defaults.parking_cost));
+        }
+        if (defaults.gst_percent != null) {
+          setGstPercent(String(defaults.gst_percent));
+        }
+        if (defaults.stamp_duty_percent != null) {
+          setStampDutyPercent(String(defaults.stamp_duty_percent));
+        }
+        if (defaults.registration_fee != null) {
+          setRegistrationFee(String(defaults.registration_fee));
+        }
+        if (typeof defaults.bank_partners === 'string') {
+          setBankPartners(defaults.bank_partners);
+        }
+      }
 
       if (costSheetId) {
         const qrRes = await fetch('/api/quick-replies');
@@ -221,20 +230,20 @@ export function CostSheetConfig() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           cost_sheet_template_id: savedTemplateId,
-          /* ADVANCE COST SHEET SETTINGS (Disabled for now, to be re-enabled in future development):
           settings: {
-            cost_sheet_mode: costSheetMode,
-            cost_sheet_rates: {
-              base_rate: Number(baseRate),
-              floor_rise: Number(floorRise),
-              floor_rise_from: Number(floorRiseFrom),
-              parking: Number(parking),
-              gst_percent: Number(gstPercent),
-              stamp_duty_percent: Number(stampDutyPercent),
-              registration_fee: Number(registrationFee),
+            cost_sheet_defaults: {
+              parking_cost:
+                parkingCost.trim() === '' ? null : Number(parkingCost),
+              gst_percent: gstPercent.trim() === '' ? null : Number(gstPercent),
+              stamp_duty_percent:
+                stampDutyPercent.trim() === ''
+                  ? null
+                  : Number(stampDutyPercent),
+              registration_fee:
+                registrationFee.trim() === '' ? null : Number(registrationFee),
+              bank_partners: bankPartners.trim() || null,
             },
           },
-          */
         }),
       });
 
@@ -280,33 +289,82 @@ export function CostSheetConfig() {
         description="Configure the default WhatsApp cost sheet template."
       />
 
-      {/* ============================================================
-       * [ADVANCE COST SHEET UI - Disabled for now, to be re-enabled in future development]
-       *
-       * <Card>
-       *   <CardHeader>
-       *     <CardTitle>Cost Sheet Mode</CardTitle>
-       *     <CardDescription>
-       *       Choose between the default standard cost sheet (single-value price) and the advance cost sheet (Indian standard itemized breakdown with GST, Stamp Duty & Parking).
-       *     </CardDescription>
-       *   </CardHeader>
-       *   <CardContent>
-       *     ...
-       *   </CardContent>
-       * </Card>
-       *
-       * <Card>
-       *   <CardHeader>
-       *     <CardTitle>Default Rates & Statutory Taxes (Indian Standard)</CardTitle>
-       *     <CardDescription>
-       *       Account-wide baseline rates used to calculate buyer cost sheets and dynamic estimates.
-       *     </CardDescription>
-       *   </CardHeader>
-       *   <CardContent>
-       *     ...
-       *   </CardContent>
-       * </Card>
-       * ============================================================ */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Default PDF Charges &amp; Loan Partners</CardTitle>
+          <CardDescription>
+            Workspace-wide defaults used by the Cost Sheet PDF generator (plots
+            and ready-to-move units remain 0% GST automatically).
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="cs-gst" className="text-xs">
+              GST (%)
+            </Label>
+            <Input
+              id="cs-gst"
+              type="number"
+              min={0}
+              max={28}
+              step={0.5}
+              value={gstPercent}
+              onChange={(e) => setGstPercent(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="cs-stamp" className="text-xs">
+              Stamp Duty (%)
+            </Label>
+            <Input
+              id="cs-stamp"
+              type="number"
+              min={0}
+              max={20}
+              step={0.5}
+              value={stampDutyPercent}
+              onChange={(e) => setStampDutyPercent(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="cs-reg" className="text-xs">
+              Registration Fee (₹)
+            </Label>
+            <Input
+              id="cs-reg"
+              type="number"
+              min={0}
+              step={1000}
+              value={registrationFee}
+              onChange={(e) => setRegistrationFee(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="cs-park" className="text-xs">
+              Covered Parking (₹)
+            </Label>
+            <Input
+              id="cs-park"
+              type="number"
+              min={0}
+              step={25000}
+              value={parkingCost}
+              onChange={(e) => setParkingCost(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5 sm:col-span-2 lg:col-span-4">
+            <Label htmlFor="cs-banks" className="text-xs">
+              Pre-approved Loan Partners (optional)
+            </Label>
+            <Input
+              id="cs-banks"
+              value={bankPartners}
+              onChange={(e) => setBankPartners(e.target.value)}
+              placeholder="e.g. SBI, HDFC, ICICI (leave blank for generic wording)"
+            />
+          </div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { PROPERTY_CONFIGURATIONS } from '@/types';
+import {
+  PROPERTY_CONFIGURATIONS,
+  BUYER_INTENTS,
+  normalizeBuyerIntent,
+} from '@/lib/constants/real-estate';
 import { PropertyTypeEnum } from '@/lib/schemas/property';
 import { buildConversationContext } from './context';
 import { generateReply } from './generate';
@@ -51,11 +55,14 @@ export function parseExtractedLeadJson(raw: string): ExtractedLeadResult {
       ? validated.property_type
       : null;
 
+  const normalizedIntent = normalizeBuyerIntent(validated.intent);
+
   return {
     ...validated,
     configuration_preference:
       normalizedConfigs.length > 0 ? normalizedConfigs : null,
     property_type: normalizedPropType,
+    intent: normalizedIntent,
   };
 }
 
@@ -97,7 +104,7 @@ export async function extractAndApplyLeadProfile(args: {
     '- "location_preference": concise locality/city string or null',
     `- "property_type": one of ${JSON.stringify([...PropertyTypeEnum.options])}, or null`,
     '- "possession_preference": "ready_to_move_only" | "under_construction_ok" | "any" | null',
-    '- "intent": "Self Use" | "Investment" | "Rental" | null',
+    `- "intent": ${BUYER_INTENTS.map((i) => `"${i}"`).join(' | ')} | null`,
     '- "summary_bullets": array of 1 to 4 short factual bullet points summarizing the buyer requirement, timeline, and objections.',
     'Never guess values not mentioned in the conversation. Use null when unknown.',
   ].join('\n');

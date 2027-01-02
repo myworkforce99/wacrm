@@ -38,6 +38,7 @@ export type FlowTemplateNodeType =
   | 'collect_input'
   | 'condition'
   | 'set_tag'
+  | 'update_contact_field'
   | 'handoff'
   | 'end';
 
@@ -78,7 +79,7 @@ const WELCOME_MENU: FlowTemplate = {
   icon: 'MessageSquare',
   trigger_type: 'keyword',
   trigger_config: {
-    keywords: ['hi', 'hello', 'property', 'price', 'visit', 'brochure'],
+    keywords: ['hi', 'hello', 'property', 'visit', 'tour'],
     match_type: 'contains',
   },
   entry_node_id: 'start',
@@ -265,26 +266,85 @@ const LEAD_CAPTURE: FlowTemplate = {
       node_type: 'collect_input',
       config: {
         prompt_text:
-          'Thanks {{vars.name}}! What is your target budget and preferred BHK (e.g. ₹1.2 Cr, 3BHK)?',
-        var_key: 'budget_bhk',
-        next_node_key: 'ask_location',
+          'Thanks {{vars.name}}! What is your target budget (e.g. 85L, 1.5 Cr)?',
+        var_key: 'budget',
+        next_node_key: 'capture_budget',
       } as CollectInputNodeConfig,
+    },
+    {
+      node_key: 'capture_budget',
+      node_type: 'update_contact_field',
+      config: {
+        field: 'custom:lead_details.budget_max',
+        value: '{{vars.budget}}',
+        next_node_key: 'ask_bhk',
+      },
+    },
+    {
+      node_key: 'ask_bhk',
+      node_type: 'send_buttons',
+      config: {
+        text: 'Which configuration are you looking for?',
+        buttons: [
+          {
+            reply_id: '1BHK',
+            title: '1BHK',
+            next_node_key: 'capture_bhk',
+          },
+          {
+            reply_id: '2BHK',
+            title: '2BHK',
+            next_node_key: 'capture_bhk',
+          },
+          {
+            reply_id: '3BHK',
+            title: '3BHK',
+            next_node_key: 'capture_bhk',
+          },
+        ],
+      } as SendButtonsNodeConfig,
+    },
+    {
+      node_key: 'capture_bhk',
+      node_type: 'update_contact_field',
+      config: {
+        field: 'custom:lead_details.configuration_preference',
+        value: '{{vars.__last_interactive_reply_id}}',
+        next_node_key: 'ask_location',
+      },
     },
     {
       node_key: 'ask_location',
       node_type: 'collect_input',
       config: {
         prompt_text:
-          'Almost done — which location or project are you looking at, and when would you like to visit?',
-        var_key: 'location_visit',
-        next_node_key: 'handoff',
+          'Almost done — which locality or project are you interested in?',
+        var_key: 'location',
+        next_node_key: 'capture_location',
       } as CollectInputNodeConfig,
+    },
+    {
+      node_key: 'capture_location',
+      node_type: 'update_contact_field',
+      config: {
+        field: 'custom:lead_details.location_preference',
+        value: '{{vars.location}}',
+        next_node_key: 'closing',
+      },
+    },
+    {
+      node_key: 'closing',
+      node_type: 'send_message',
+      config: {
+        text: 'Thank you {{vars.name}}! Our property advisor is reviewing matching options and will connect with you shortly.',
+        next_node_key: 'handoff',
+      } as SendMessageNodeConfig,
     },
     {
       node_key: 'handoff',
       node_type: 'handoff',
       config: {
-        note: 'Qualified buyer — name={{vars.name}}, budget_bhk={{vars.budget_bhk}}, location_visit={{vars.location_visit}}.',
+        note: 'Qualified buyer — name={{vars.name}}, budget={{vars.budget}}, config={{vars.__last_interactive_reply_id}}, location={{vars.location}}.',
       } as HandoffNodeConfig,
     },
   ],

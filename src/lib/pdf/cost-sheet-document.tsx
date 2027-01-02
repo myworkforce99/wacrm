@@ -341,6 +341,8 @@ export function CostSheetDocument(props: CostSheetProps) {
     stampDutyPercent: props.stampDutyPercent,
     registrationFee: props.registrationFee,
     possessionStatus: props.possessionStatus,
+    propertyType: props.propertyType,
+    defaults: props.defaults,
   });
   const safeLogoUrl =
     typeof props.agencyLogoUrl === 'string' &&
@@ -589,8 +591,10 @@ export function CostSheetDocument(props: CostSheetProps) {
             connection charges, and legal documentation fees may be billed
             separately by the developer.
             {'\n'}
-            3. Bank home loan assistance is available through pre-approved
-            banking partners (SBI, HDFC, ICICI, Axis).
+            3.{' '}
+            {props.bankPartners || props.defaults?.bank_partners
+              ? `Bank home loan assistance is available through banking partners (${props.bankPartners || props.defaults?.bank_partners}).`
+              : 'Bank home loan assistance is available through leading banks and housing finance partners subject to project approval and buyer eligibility.'}
           </Text>
         </View>
 

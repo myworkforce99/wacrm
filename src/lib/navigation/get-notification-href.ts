@@ -107,6 +107,8 @@ export function getNotificationIconKind(
     return 'property';
   }
   if (
+    type === 'sla_breach' ||
+    type === 'stale_lead' ||
     text.includes('alert') ||
     text.includes('warning') ||
     text.includes('expired')

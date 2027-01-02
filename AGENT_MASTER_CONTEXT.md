@@ -80,8 +80,8 @@
     - Multi-platform marketing suite connecting Instagram Business and Facebook Pages via Meta Graph API v21.0 (centralized in `src/lib/meta/constants.ts`). Supports `NEXT_PUBLIC_META_SOCIAL_CONFIG_ID`.
     - **3-Tier Approval Workflow:** Sales agents draft marketing content (`draft`); Admins and Owners review, edit, approve, schedule, or publish live (`canManageSocialPosts`, `canPublishSocialPost`).
     - **1-Click Property Inventory Sync:** Connect properties directly to social posts via `PropertyAttachPicker`, auto-injecting BHK, location, RERA verification ID, and formatted ₹ INR pricing (`formatINR()`).
-    - **AI Caption Assistant (`/api/ai/social-caption`):** Real-time generation of engaging captions with emojis, hashtags, and tone presets (`professional`, `persuasive`, `luxury`, `urgent`).
-    - **Pre-Built Real Estate Templates:** 6 high-conversion templates (New Launch, Price Drop, Open House, Just Sold, Luxury Showcase, Rental Investment) from `templates.ts`.
+    - **AI Caption Assistant (`/api/social/generate-caption`):** Real-time generation of engaging captions with emojis, hashtags, and tone presets (`professional`, `friendly`, `urgent`).
+    - **Pre-Built Real Estate Templates:** 5 templates (`new-launch`, `site-visit-invite`, `happy-client`, `limited-offer`, `project-update`) from `src/lib/social/templates.ts`.
     - **Automated Scheduling Engine:** Cron-backed scheduling via Supabase Edge Function (`social-post-scheduler`) invoked every minute via `pg_cron` and `pg_net` (Migration 133).
     - **High-Aesthetic Multi-View UI:**
       - **History Table:** High-density desktop table & stacked mobile cards with status badges (`draft`, `scheduled`, `publishing`, `published`, `failed`), retry controls, and inline delete modals.

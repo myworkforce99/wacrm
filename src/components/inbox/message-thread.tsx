@@ -184,7 +184,7 @@ export function MessageThread({
   const tTimer = useTranslations('Inbox.sessionTimer');
   const tQuote = useTranslations('Inbox.replyQuote');
 
-  const { user, accountRole } = useAuth();
+  const { user, profile, account, accountRole } = useAuth();
   const canManage = accountRole
     ? canManageLead(accountRole, conversation?.assigned_agent_id, user?.id)
     : false;
@@ -1601,6 +1601,11 @@ export function MessageThread({
               : undefined
         }
         onClaimLead={canClaim ? handleClaimLead : undefined}
+        quickReplyVars={{
+          agentName: profile?.full_name || user?.email?.split('@')[0],
+          contactName: contact?.name || undefined,
+          agencyName: account?.name || undefined,
+        }}
       />
 
       <InboxPropertyShareSheet

@@ -41,7 +41,11 @@ export const STARTER_TEMPLATES: TemplatePayload[] = [
     category: 'Utility',
     language: 'en_US',
     body_text:
-      'Hi {{1}}, this is a reminder for your site visit to {{2}} scheduled for {{3}}. Reply CONFIRM to confirm or RESCHEDULE if you need another slot.',
+      'Hi {{1}}, this is a reminder for your site visit to {{2}} scheduled for {{3}}. Tap a button below or reply CONFIRM / RESCHEDULE.',
+    buttons: [
+      { type: 'QUICK_REPLY', text: 'Confirm Visit' },
+      { type: 'QUICK_REPLY', text: 'Reschedule' },
+    ],
     sample_values: {
       body: ['Rahul', 'Skyline Residency', 'Tomorrow at 11:00 AM'],
     },
@@ -69,7 +73,7 @@ export const STARTER_TEMPLATES: TemplatePayload[] = [
   },
   {
     name: 're_engage_checkin',
-    category: 'Utility',
+    category: 'Marketing',
     language: 'en_US',
     body_text:
       'Hi {{1}}, checking in on your property search in {{2}}. We have new units available at {{3}}. Reply YES if you would like updated pricing.',
@@ -97,6 +101,49 @@ export const STARTER_TEMPLATES: TemplatePayload[] = [
       'Thank you for visiting {{2}}, {{1}}! Sharing our team contact for any floor plan or payment schedule questions on {{3}}.',
     sample_values: {
       body: ['Rahul', 'Skyline Residency', 'Tower B 3BHK'],
+    },
+  },
+];
+
+/**
+ * Hindi (`language: 'hi'`) companion starter templates submitted alongside
+ * English starters when an account prefers Hindi/Hinglish (`hi` or `hi-en`),
+ * or when explicitly requested via `includeHindi: true`.
+ */
+export const HINDI_STARTER_TEMPLATES: TemplatePayload[] = [
+  {
+    name: 'lead_welcome_followup',
+    category: 'Utility',
+    language: 'hi',
+    body_text:
+      'नमस्ते {{1}}, {{2}} में आपकी रुचि के लिए धन्यवाद। क्या हम कॉल या साइट विज़िट के लिए एक समय तय कर सकते हैं?',
+    footer_text: 'ऑप्ट-आउट के लिए STOP लिखें',
+    sample_values: {
+      body: ['राहुल', 'स्काईलाइन रेजीडेंसी'],
+    },
+  },
+  {
+    name: 'site_visit_reminder',
+    category: 'Utility',
+    language: 'hi',
+    body_text:
+      'नमस्ते {{1}}, {{2}} के लिए आपकी साइट विज़िट {{3}} पर निर्धारित है। कृपया नीचे दिए गए बटन से पुष्टि करें या नया समय चुनें।',
+    buttons: [
+      { type: 'QUICK_REPLY', text: 'Confirm Visit' },
+      { type: 'QUICK_REPLY', text: 'Reschedule' },
+    ],
+    sample_values: {
+      body: ['राहुल', 'स्काईलाइन रेजीडेंसी', 'कल सुबह 11:00 बजे'],
+    },
+  },
+  {
+    name: 'post_visit_thankyou',
+    category: 'Utility',
+    language: 'hi',
+    body_text:
+      '{{2}} विज़िट करने के लिए धन्यवाद, {{1}}! {{3}} के फ़्लोर प्लान या पेमेंट प्लान की जानकारी के लिए हमें रिप्लाई करें।',
+    sample_values: {
+      body: ['राहुल', 'स्काईलाइन रेजीडेंसी', 'टावर B 3BHK'],
     },
   },
 ];
@@ -451,8 +498,37 @@ export async function seedStarterTemplatesForAccount(args: {
   wabaId: string;
   accessToken: string;
   dryRun?: boolean;
+  includeHindi?: boolean;
 }): Promise<SeedStarterTemplatesResult> {
-  const { supabase, accountId, userId, wabaId, accessToken, dryRun } = args;
+  const {
+    supabase,
+    accountId,
+    userId,
+    wabaId,
+    accessToken,
+    dryRun,
+    includeHindi,
+  } = args;
+
+  let shouldIncludeHindi = Boolean(includeHindi);
+  if (includeHindi === undefined) {
+    try {
+      const { data: acc } = await supabase
+        .from('accounts')
+        .select('preferred_language')
+        .eq('id', accountId)
+        .maybeSingle();
+      const lang = (acc as { preferred_language?: string | null } | null)
+        ?.preferred_language;
+      shouldIncludeHindi = lang === 'hi' || lang === 'hi-en';
+    } catch {
+      shouldIncludeHindi = false;
+    }
+  }
+
+  const catalog = shouldIncludeHindi
+    ? [...STARTER_TEMPLATES, ...HINDI_STARTER_TEMPLATES]
+    : STARTER_TEMPLATES;
 
   const { data: existingRows, error: existingErr } = await supabase
     .from('message_templates')
@@ -475,7 +551,7 @@ export async function seedStarterTemplatesForAccount(args: {
   let skipped = 0;
   const failed: { name: string; language: string; message: string }[] = [];
 
-  for (const tpl of STARTER_TEMPLATES) {
+  for (const tpl of catalog) {
     const key = `${tpl.name}::${tpl.language}`;
     if (existingKeys.has(key)) {
       skipped++;

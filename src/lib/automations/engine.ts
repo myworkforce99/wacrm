@@ -17,8 +17,10 @@ import type {
   WaitStepConfig,
   CreateDealStepConfig,
   AssignConversationStepConfig,
+  NotifyTeamStepConfig,
 } from '@/types';
 import { supabaseAdmin } from './admin-client';
+import { sendPushToUser } from '@/lib/push';
 import { addContactTagIfAbsent } from '@/lib/contacts/tag-write';
 import {
   MAX_TAG_CHAIN_DEPTH,
@@ -453,6 +455,55 @@ async function runStep(
       const text = interpolate(cfg.text ?? cfg.body, args);
       if (!text.trim()) throw new Error('send_message has empty text');
       const conversationId = await resolveConversationId(args);
+
+      // Optional 24h-window fallback: if outside Meta's customer-service
+      // window and a fallback template is configured, send via template.
+      if (cfg.fallback_template_name) {
+        const { data: conv } = await db
+          .from('conversations')
+          .select('last_customer_message_at')
+          .eq('id', conversationId)
+          .maybeSingle();
+        const lastInboundMs = conv?.last_customer_message_at
+          ? Date.parse(String(conv.last_customer_message_at))
+          : NaN;
+        const outsideWindow =
+          !Number.isFinite(lastInboundMs) ||
+          Date.now() - lastInboundMs > 24 * 60 * 60 * 1000;
+
+        if (outsideWindow) {
+          const resolved = await resolveLocalizedTemplate(
+            db,
+            args.automation.account_id,
+            cfg.fallback_template_name,
+            cfg.fallback_template_language
+          );
+          const { data: approvedTpl } = await db
+            .from('message_templates')
+            .select('name, language, status')
+            .eq('account_id', args.automation.account_id)
+            .eq('name', resolved.templateName)
+            .eq('status', 'APPROVED')
+            .maybeSingle();
+          if (!approvedTpl) {
+            return `skipped: outside 24h window and fallback template "${resolved.templateName}" is not approved`;
+          }
+          const params = (cfg.fallback_template_params ?? []).map((p) =>
+            interpolate(String(p ?? ''), args)
+          );
+          const { whatsapp_message_id } = await engineSendTemplate({
+            accountId: args.automation.account_id,
+            userId: args.automation.user_id,
+            conversationId,
+            contactId: args.contactId,
+            templateName: approvedTpl.name as string,
+            language: (approvedTpl.language as string) || resolved.language,
+            params,
+          });
+          return `fallback template sent via Meta (${whatsapp_message_id})`;
+        }
+      }
+
       const { whatsapp_message_id } = await engineSendText({
         accountId: args.automation.account_id,
         userId: args.automation.user_id,
@@ -490,11 +541,12 @@ async function runStep(
       if (!args.contactId) throw new Error('send_template needs a contact');
       if (!cfg.template_name)
         throw new Error('send_template needs template_name');
-      // Section R6: swap to [HI] sibling if account prefers Hindi/Hinglish.
-      const resolvedTemplateName = await resolveLocalizedTemplateName(
+      // Section R6: swap to approved Hindi sibling if account prefers hi/hi-en.
+      const resolved = await resolveLocalizedTemplate(
         db,
         args.automation.account_id,
-        cfg.template_name
+        cfg.template_name,
+        cfg.language
       );
       const conversationId = await resolveConversationId(args, {
         allowCreate: args.triggerEvent === 'new_contact_created',
@@ -522,11 +574,138 @@ async function runStep(
         userId: args.automation.user_id,
         conversationId,
         contactId: args.contactId,
-        templateName: resolvedTemplateName,
-        language: cfg.language,
+        templateName: resolved.templateName,
+        language: resolved.language,
         params,
       });
       return `template sent via Meta (${whatsapp_message_id})`;
+    }
+
+    case 'notify_team': {
+      const cfg = step.step_config as NotifyTeamStepConfig;
+      if (!cfg.title?.trim()) throw new Error('notify_team needs a title');
+
+      const recipientIds = new Set<string>();
+      let assignedAgentId = args.context.agent_id ?? null;
+
+      if (!assignedAgentId && args.context.conversation_id) {
+        const { data: conv } = await db
+          .from('conversations')
+          .select('assigned_agent_id')
+          .eq('id', args.context.conversation_id)
+          .maybeSingle();
+        assignedAgentId =
+          (conv as { assigned_agent_id?: string | null } | null)
+            ?.assigned_agent_id ?? null;
+      }
+
+      if (
+        (cfg.target === 'assigned_agent' || cfg.target === 'both') &&
+        assignedAgentId
+      ) {
+        recipientIds.add(assignedAgentId);
+      }
+
+      let agentName = 'Unassigned';
+      if (assignedAgentId) {
+        const { data: prof } = await db
+          .from('profiles')
+          .select('full_name, email')
+          .eq('user_id', assignedAgentId)
+          .maybeSingle();
+        const p = prof as {
+          full_name?: string | null;
+          email?: string | null;
+        } | null;
+        if (p?.full_name || p?.email) {
+          agentName = p.full_name || p.email || 'Unassigned';
+        }
+      }
+
+      if (cfg.target === 'admins' || cfg.target === 'both') {
+        const { data: admins } = await db
+          .from('profiles')
+          .select('user_id')
+          .eq('account_id', args.automation.account_id)
+          .in('account_role', ['owner', 'admin']);
+        for (const a of admins ?? []) {
+          if (a.user_id) recipientIds.add(String(a.user_id));
+        }
+      }
+
+      const enrichedArgs: ExecuteArgs = {
+        ...args,
+        context: {
+          ...args.context,
+          vars: {
+            ...(args.context.vars ?? {}),
+            contact_name:
+              (args.context.vars?.contact_name as string | undefined) ??
+              (args.context.vars?.name as string | undefined) ??
+              'Lead',
+            agent_name:
+              (args.context.vars?.agent_name as string | undefined) ??
+              agentName,
+          },
+        },
+      };
+
+      const title = interpolate(cfg.title, enrichedArgs).trim();
+      const body = cfg.body ? interpolate(cfg.body, enrichedArgs).trim() : null;
+      const notifType =
+        args.triggerEvent === 'sla_breach'
+          ? 'sla_breach'
+          : args.triggerEvent === 'stale_lead'
+            ? 'stale_lead'
+            : 'conversation_assigned';
+
+      if (recipientIds.size === 0) {
+        return 'skipped: no team recipients resolved';
+      }
+
+      const rows = Array.from(recipientIds).map((uid) => ({
+        account_id: args.automation.account_id,
+        user_id: uid,
+        type: notifType,
+        contact_id: args.contactId ?? null,
+        title,
+        body,
+        action_url: args.context.conversation_id
+          ? `/inbox?c=${args.context.conversation_id}`
+          : args.contactId
+            ? `/contacts?id=${args.contactId}`
+            : null,
+      }));
+      const { error: notifErr } = await db.from('notifications').insert(rows);
+      if (notifErr)
+        throw new Error(`notify_team insert failed: ${notifErr.message}`);
+
+      if (cfg.create_task && args.contactId) {
+        const taskOwner =
+          assignedAgentId ??
+          Array.from(recipientIds)[0] ??
+          args.automation.user_id;
+        await db.from('tasks').insert({
+          account_id: args.automation.account_id,
+          contact_id: args.contactId,
+          title,
+          due_at: new Date().toISOString(),
+          assigned_to: taskOwner,
+          created_by: args.automation.user_id,
+        });
+      }
+
+      for (const uid of recipientIds) {
+        void sendPushToUser(uid, {
+          title,
+          body: body ?? '',
+          url: args.context.conversation_id
+            ? `/inbox?c=${args.context.conversation_id}`
+            : '/notifications',
+        }).catch(() => {});
+      }
+
+      return `notified ${recipientIds.size} team member(s)`;
     }
 
     case 'add_tag': {
@@ -1091,12 +1270,36 @@ async function evaluateCondition(
       return text.toLowerCase().includes((cfg.value ?? '').toLowerCase());
     }
     case 'time_of_day': {
-      // operand form "HH:mm-HH:mm" — true if now is within that window
-      // (supports over-midnight ranges like "18:00-09:00").
+      // operand form "HH:mm-HH:mm" — evaluated in account timezone
+      // (defaults to Asia/Kolkata), supporting over-midnight ranges like "18:00-09:00".
       const [from, to] = (cfg.operand ?? '').split('-');
       if (!from || !to) return false;
-      const now = new Date();
-      const mins = now.getHours() * 60 + now.getMinutes();
+      const { data: acc } = await db
+        .from('accounts')
+        .select('settings')
+        .eq('id', args.automation.account_id)
+        .maybeSingle();
+      const rawTz = (acc?.settings as Record<string, unknown> | null)?.timezone;
+      const tz =
+        typeof rawTz === 'string' && rawTz.trim()
+          ? rawTz.trim()
+          : 'Asia/Kolkata';
+      let mins: number;
+      try {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: tz,
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }).formatToParts(new Date());
+        const h =
+          Number(parts.find((p) => p.type === 'hour')?.value ?? '0') % 24;
+        const m = Number(parts.find((p) => p.type === 'minute')?.value ?? '0');
+        mins = h * 60 + m;
+      } catch {
+        const now = new Date();
+        mins = now.getUTCHours() * 60 + now.getUTCMinutes();
+      }
       const parse = (s: string) => {
         const [h, m] = s.split(':').map(Number);
         return (h || 0) * 60 + (m || 0);
@@ -1150,8 +1353,13 @@ export function interpolate(s: string, args: ExecuteArgs): string {
     const next = out.replace(
       /\{\{#if\s+([\w.]+)\s*\}\}([\s\S]*?)\{\{\/if\}\}/g,
       (_, key: string, body: string) => {
-        const val = resolveInterpolationKey(key, args).trim();
-        const isTruthy = val.length > 0 && val !== 'false' && val !== '0';
+        const val = resolveInterpolationKey(key, args).trim().toLowerCase();
+        const isTruthy =
+          val.length > 0 &&
+          val !== 'false' &&
+          val !== '0' &&
+          val !== 'no' &&
+          val !== 'off';
         const [whenTrue, whenFalse = ''] = body.split(/\{\{(?:#?else)\}\}/);
         return isTruthy ? whenTrue : whenFalse;
       }
@@ -1253,46 +1461,65 @@ async function markPending(id: string, status: 'done' | 'failed') {
 }
 
 // ---------------------------------------------------------------
-// Section R6: Language selection helper
+// Section R6: Language selection helper (Meta-compliant)
 //
-// When account.preferred_language is 'hi' or 'hi-en', the engine
-// tries to find a sibling template named '[HI] <templateName>'
-// in message_templates. If one exists, it is used; otherwise the
-// original name is returned unchanged. This allows bilingual
-// automation setups without requiring template-level config changes.
+// When account.preferred_language is 'hi' or 'hi-en', look up an
+// APPROVED sibling in `message_templates` sharing the same valid
+// snake_case `name` with `language = 'hi'` (Meta keys templates by
+// `(name, language)`). Falls back to a `<name>_hi` snake_case
+// sibling if one exists, otherwise returns the original name/lang.
 // ---------------------------------------------------------------
-async function resolveLocalizedTemplateName(
+export async function resolveLocalizedTemplate(
   db: ReturnType<typeof supabaseAdmin>,
   accountId: string,
-  templateName: string
-): Promise<string> {
-  // Already a localised template — no swap needed.
-  if (templateName.startsWith('[HI]')) return templateName;
+  templateName: string,
+  language?: string
+): Promise<{ templateName: string; language?: string }> {
+  if (language === 'hi' || templateName.endsWith('_hi')) {
+    return { templateName, language };
+  }
 
   const { data: acc } = await db
     .from('accounts')
     .select('preferred_language')
     .eq('id', accountId)
-    .single();
-
-  const lang = acc?.preferred_language ?? 'en';
-  if (lang === 'en') return templateName;
-
-  const hiName = `[HI] ${templateName}`;
-  const { data: hiTemplate } = await db
-    .from('message_templates')
-    .select('name')
-    .eq('account_id', accountId)
-    .eq('name', hiName)
     .maybeSingle();
 
-  if (hiTemplate) {
-    console.log(
-      `[automations:R6] language swap "${templateName}" → "${hiName}" (lang=${lang})`
-    );
-    return hiName;
+  const lang =
+    (acc as { preferred_language?: string | null } | null)
+      ?.preferred_language ?? 'en';
+  if (lang === 'en') return { templateName, language };
+
+  // Preferred Meta pattern: same snake_case name, language='hi'.
+  const { data: hiLangRow } = await db
+    .from('message_templates')
+    .select('name, language')
+    .eq('account_id', accountId)
+    .eq('name', templateName)
+    .eq('language', 'hi')
+    .eq('status', 'APPROVED')
+    .maybeSingle();
+
+  if (hiLangRow) {
+    return { templateName, language: 'hi' };
   }
 
-  // No [HI] sibling found — use the original.
-  return templateName;
+  // Legacy valid snake_case fallback: `<name>_hi`.
+  const hiName = `${templateName}_hi`;
+  const { data: hiSibling } = await db
+    .from('message_templates')
+    .select('name, language')
+    .eq('account_id', accountId)
+    .eq('name', hiName)
+    .eq('status', 'APPROVED')
+    .maybeSingle();
+
+  if (hiSibling) {
+    return {
+      templateName: hiName,
+      language: (hiSibling as { language?: string | null }).language ?? 'hi',
+    };
+  }
+
+  return { templateName, language };
 }

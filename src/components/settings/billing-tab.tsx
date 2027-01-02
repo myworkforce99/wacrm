@@ -526,7 +526,7 @@ export function BillingTab() {
                       )}
                     </div>
                     <p className="text-foreground text-lg font-semibold">
-                      {formatPlanPrice(plan.monthlyPriceUsd, plan.currency)}
+                      {formatPlanPrice(plan.monthlyPrice, plan.currency)}
                       <span className="text-muted-foreground text-xs font-normal">
                         /mo
                       </span>

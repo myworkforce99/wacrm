@@ -91,18 +91,11 @@ interface ContactFormProps {
 
 const KNOWN_SOURCES = CONTACT_FORM_SOURCES as readonly string[];
 
-const PROPERTY_TYPES = [
-  'Apartment',
-  'Villa',
-  'Plot',
-  'Commercial',
-  'Penthouse',
-  'Builder Floor',
-];
+import { PROPERTY_TYPES, BUYER_INTENTS } from '@/lib/constants/real-estate';
 
 const BHK_CONFIGURATIONS = ['Studio', '1BHK', '2BHK', '3BHK', '4BHK', '5+ BHK'];
 
-const INTENT_OPTIONS = ['End Use', 'Investment', 'Rental Yield'];
+const INTENT_OPTIONS = [...BUYER_INTENTS];
 
 const QUICK_BUDGET_PRESETS = [
   { label: '< ₹50L', min: '', max: '50L' },

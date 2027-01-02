@@ -288,7 +288,9 @@ export type NotificationType =
   | 'visit_outcome'
   | 're_engage_due'
   | 'cp_lead_registered'
-  | 'weekly_report';
+  | 'weekly_report'
+  | 'sla_breach'
+  | 'stale_lead';
 
 export interface Notification {
   id: string;
@@ -977,6 +979,7 @@ export type AutomationStepType =
   | 'wait'
   | 'condition'
   | 'send_webhook'
+  | 'notify_team'
   | 'close_conversation';
 
 export type AutomationLogStatus = 'success' | 'partial' | 'failed';
@@ -1020,6 +1023,17 @@ export type AutomationTriggerConfig =
 
 export interface SendMessageStepConfig {
   text: string;
+  /** Optional approved Meta template to send instead if outside the 24h window. */
+  fallback_template_name?: string;
+  fallback_template_language?: string;
+  fallback_template_params?: string[];
+}
+
+export interface NotifyTeamStepConfig {
+  target: 'assigned_agent' | 'admins' | 'both';
+  title: string;
+  body?: string;
+  create_task?: boolean;
 }
 
 /**
@@ -1099,6 +1113,7 @@ export type AutomationStepConfig =
   | WaitStepConfig
   | ConditionStepConfig
   | SendWebhookStepConfig
+  | NotifyTeamStepConfig
   | Record<string, never>
   | Record<string, unknown>;
 
@@ -1178,22 +1193,12 @@ export interface QuickReply {
 
 /**
  * Canonical buyer configuration preferences for lead filtering and
- * qualification. Includes both BHK options and asset-class options.
- * This is the single source of truth used in /properties and /site-visits filters.
+ * qualification. Re-exported from `@/lib/constants/real-estate`.
  */
-export const PROPERTY_CONFIGURATIONS = [
-  'Studio',
-  '1BHK',
-  '2BHK',
-  '3BHK',
-  '4BHK',
-  '5+ BHK',
-  'Villa',
-  'Plot',
-  'Commercial',
-] as const;
-
-export type PropertyConfiguration = (typeof PROPERTY_CONFIGURATIONS)[number];
+export {
+  PROPERTY_CONFIGURATIONS,
+  type PropertyConfiguration,
+} from '@/lib/constants/real-estate';
 
 export type BroadcastAudienceType =
   'all' | 'tags' | 'custom_field' | 'csv' | 'lead_segment';

@@ -126,6 +126,11 @@ interface MessageComposerProps {
   claimRequired?: boolean;
   lockedReason?: string;
   onClaimLead?: () => void;
+  quickReplyVars?: {
+    agentName?: string;
+    contactName?: string;
+    agencyName?: string;
+  };
 }
 
 function formatDuration(seconds: number): string {
@@ -153,6 +158,7 @@ export function MessageComposer({
   claimRequired = false,
   lockedReason,
   onClaimLead,
+  quickReplyVars,
 }: MessageComposerProps) {
   const t = useTranslations('Inbox.composer');
 
@@ -391,7 +397,8 @@ export function MessageComposer({
     }
   }, [interactivePayload, quickReplyName, t]);
 
-  // A picked quick reply: text fills the composer; interactive opens the
+  // A picked quick reply: text fills the composer (resolving known tokens so
+  // raw {{...}} strings aren't accidentally sent); interactive opens the
   // builder pre-filled so the agent can tweak before sending.
   const handlePickQuickReply = useCallback(
     (qr: QuickReply) => {
@@ -400,7 +407,17 @@ export function MessageComposer({
         openInteractiveBuilder(qr.interactive_payload);
         return;
       }
-      const body = qr.content_text ?? '';
+      const raw = qr.content_text ?? '';
+      const resolvedMap: Record<string, string | undefined> = {
+        agent_name: quickReplyVars?.agentName?.trim() || undefined,
+        contact_name: quickReplyVars?.contactName?.trim() || undefined,
+        agency_name: quickReplyVars?.agencyName?.trim() || undefined,
+      };
+      const body = raw.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, key: string) => {
+        const val = resolvedMap[key];
+        if (val) return val;
+        return `[${key.replace(/_/g, ' ')}]`;
+      });
       // Separate the snippet from any existing draft with a newline so the
       // words don't run together ("Thanks" + "we'll…" → "Thankswe'll…").
       setText((prev) =>
@@ -415,7 +432,7 @@ export function MessageComposer({
         }
       });
     },
-    [openInteractiveBuilder, adjustHeight]
+    [openInteractiveBuilder, adjustHeight, quickReplyVars]
   );
 
   // Upload a captured file to chat-media and stage it as a draft.

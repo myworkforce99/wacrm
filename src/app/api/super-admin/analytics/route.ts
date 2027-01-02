@@ -167,8 +167,8 @@ export async function GET(request: Request) {
       if (status === 'active') {
         activePaying += 1;
         planBucket.active_count += 1;
-        planBucket.mrr_usd += planDef.monthlyPriceUsd;
-        estimatedMrrUsd += planDef.monthlyPriceUsd;
+        planBucket.mrr_usd += planDef.monthlyPrice;
+        estimatedMrrUsd += planDef.monthlyPrice;
       } else if (status === 'trialing') {
         trialing += 1;
         planBucket.trialing_count += 1;

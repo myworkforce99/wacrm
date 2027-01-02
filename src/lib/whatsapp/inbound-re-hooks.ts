@@ -244,10 +244,10 @@ export function parseVisitReplyIntent(args: {
   }
 
   const trimmed = (args.inboundText ?? '').trim();
-  if (/^(confirm|confirmed)$/i.test(trimmed)) {
+  if (/^(confirm|confirmed|confirm visit)$/i.test(trimmed)) {
     return { action: 'confirm' };
   }
-  if (/^reschedule$/i.test(trimmed)) {
+  if (/^(reschedule|reschedule visit)$/i.test(trimmed)) {
     return { action: 'reschedule' };
   }
   return null;

@@ -6,7 +6,12 @@ import type {
 } from '@/types';
 
 export type TemplateSlug =
-  'welcome_message' | 'out_of_office' | 'lead_qualifier' | 'follow_up_reminder';
+  | 'welcome_message'
+  | 'out_of_office'
+  | 'lead_qualifier'
+  | 'follow_up_reminder'
+  | 'sla_breach_notify'
+  | 'stale_lead_notify';
 
 export interface TemplateStepSeed {
   step_type: AutomationStepType;
@@ -112,18 +117,57 @@ export const AUTOMATION_TEMPLATES: Record<
   follow_up_reminder: {
     slug: 'follow_up_reminder',
     name: 'Follow-up Reminder',
-    description: 'Send a nudge if a contact has not replied within 24 hours.',
+    description: 'Send a nudge if a contact has not replied within 20 hours.',
     trigger_type: 'new_message_received',
     trigger_config: {},
     steps: [
       {
         step_type: 'wait',
-        step_config: { amount: 1, unit: 'days' },
+        step_config: { amount: 20, unit: 'hours' },
       },
       {
         step_type: 'send_message',
         step_config: {
           text: 'Just circling back — did you have any other questions for us? Happy to help!',
+          fallback_template_name: 're_engage_checkin',
+          fallback_template_language: 'en_US',
+        },
+      },
+    ],
+  },
+  sla_breach_notify: {
+    slug: 'sla_breach_notify',
+    name: 'SLA Breach Alert (Internal)',
+    description:
+      'Notify admins internally when an agent misses the WhatsApp response SLA.',
+    trigger_type: 'sla_breach',
+    trigger_config: { threshold_minutes: 30 },
+    steps: [
+      {
+        step_type: 'notify_team',
+        step_config: {
+          target: 'admins',
+          title: 'SLA breach: {{contact_name}} waiting {{breach_minutes}} min',
+          body: 'Assigned to {{agent_name}}. Open inbox to reply quickly.',
+        },
+      },
+    ],
+  },
+  stale_lead_notify: {
+    slug: 'stale_lead_notify',
+    name: 'Stale Lead Alert (Internal)',
+    description:
+      'Notify the assigned agent and admins with a follow-up task when a lead goes cold for 48h.',
+    trigger_type: 'stale_lead',
+    trigger_config: {},
+    steps: [
+      {
+        step_type: 'notify_team',
+        step_config: {
+          target: 'both',
+          title: 'Stale lead: {{contact_name}} (48h+ no activity)',
+          body: 'Follow up with {{contact_name}} before the lead goes cold.',
+          create_task: true,
         },
       },
     ],

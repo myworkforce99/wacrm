@@ -428,9 +428,9 @@ Navigate to `/pipelines`. Every new account is pre-seeded with the standardized 
 2. **Contacted (`#8b5cf6` Violet):** Agent or chatbot has established communication.
 3. **Site Visit (`#ec4899` Pink):** Prospect has agreed to an on-site property tour.
 4. **Negotiation (`#f59e0b` Amber):** Unit selected; pricing, payment plans, or discounts under discussion.
-5. **Closed (`#10b981` Emerald):** Booking amount received, agreement drafted.
+5. **Booking / Token Paid (`#10b981` Emerald):** Booking amount received, agreement drafted.
 
-### 2. Automated Real Estate Qualification Flow (Migration 118/123)
+### 2. Automated Real Estate Qualification Flow (Migration 156)
 
 Navigate to `/flows`. The pre-seeded **Real Estate Qualifier (Auto)** flow is ready:
 

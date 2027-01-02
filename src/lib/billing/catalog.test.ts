@@ -32,7 +32,7 @@ describe('billing/catalog', () => {
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', '');
     const catalog = await loadPlanCatalog({ bypassCache: true });
     expect(catalog.plans.starter.currency).toBe('INR');
-    expect(catalog.plans.starter.monthlyPriceUsd).toBe(2499);
+    expect(catalog.plans.starter.monthlyPrice).toBe(2499);
     expect(catalog.trial.defaultTrialDays).toBe(14);
   });
 

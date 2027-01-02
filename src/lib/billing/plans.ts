@@ -24,7 +24,7 @@ export interface PlanDefinition {
   description?: string;
   currency?: string;
   /** Catalog monthly price used for pricing display and MRR estimation. */
-  monthlyPriceUsd: number;
+  monthlyPrice: number;
   seatLimit: number;
   monthlyAiTokens: number;
   maxBroadcastRecipients: number;
@@ -105,7 +105,7 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
     id: 'starter',
     name: 'Starter',
     currency: 'INR',
-    monthlyPriceUsd: 2499,
+    monthlyPrice: 2499,
     seatLimit: 3,
     monthlyAiTokens: 50_000,
     maxBroadcastRecipients: 0,
@@ -123,7 +123,7 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
     id: 'growth',
     name: 'Growth',
     currency: 'INR',
-    monthlyPriceUsd: 5999,
+    monthlyPrice: 5999,
     seatLimit: 10,
     monthlyAiTokens: 500_000,
     maxBroadcastRecipients: 500,
@@ -141,7 +141,7 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
     id: 'pro',
     name: 'Pro',
     currency: 'INR',
-    monthlyPriceUsd: 14999,
+    monthlyPrice: 14999,
     seatLimit: 25,
     monthlyAiTokens: 2_000_000,
     maxBroadcastRecipients: 1000,

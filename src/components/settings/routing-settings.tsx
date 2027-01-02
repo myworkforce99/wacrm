@@ -38,16 +38,25 @@ export function RoutingSettings() {
   const [createOpen, setCreateOpen] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [autoRoundRobin, setAutoRoundRobin] = useState(false);
+  const [savingAutoRR, setSavingAutoRR] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [rulesRes, membersRes] = await Promise.all([
+      const [rulesRes, membersRes, accountRes] = await Promise.all([
         fetch('/api/account/routing-rules', { cache: 'no-store' }),
         fetch('/api/account/members', { cache: 'no-store' }),
+        fetch('/api/account', { cache: 'no-store' }),
       ]);
       if (!rulesRes.ok) throw new Error('Failed to load rules');
       const rulesData = await rulesRes.json();
       setRules(rulesData.routing_rules || []);
+      if (accountRes.ok) {
+        const accountData = await accountRes.json();
+        const settings = accountData?.account?.settings as
+          Record<string, unknown> | undefined;
+        setAutoRoundRobin(settings?.auto_round_robin_on_ingest === true);
+      }
       if (membersRes.ok) {
         const membersData = await membersRes.json();
         setMembers(
@@ -74,6 +83,31 @@ export function RoutingSettings() {
     }
     return map;
   }, [members]);
+
+  async function handleToggleAutoRoundRobin(checked: boolean) {
+    setSavingAutoRR(true);
+    setAutoRoundRobin(checked);
+    try {
+      const res = await fetch('/api/account', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          settings: { auto_round_robin_on_ingest: checked },
+        }),
+      });
+      if (!res.ok) throw new Error('Failed to save setting');
+      toast.success(
+        checked
+          ? 'Auto round-robin enabled for incoming portal leads'
+          : 'Auto round-robin disabled'
+      );
+    } catch {
+      setAutoRoundRobin(!checked);
+      toast.error('Could not update auto round-robin setting');
+    } finally {
+      setSavingAutoRR(false);
+    }
+  }
 
   async function handleToggleActive(rule: LeadRoutingRule, checked: boolean) {
     setTogglingId(rule.id);
@@ -168,6 +202,31 @@ export function RoutingSettings() {
           </RequireRole>
         }
       />
+
+      <Card className="mb-4">
+        <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-foreground text-sm font-medium">
+              Auto round-robin unassigned portal leads
+            </p>
+            <p className="text-muted-foreground text-xs">
+              Distribute new 99acres, MagicBricks, Housing.com, Meta, and
+              webhook leads evenly across available agents even when no custom
+              rules match.
+            </p>
+          </div>
+          <RequireRole min="admin">
+            <Switch
+              checked={autoRoundRobin}
+              disabled={savingAutoRR || loading}
+              onCheckedChange={(checked) =>
+                void handleToggleAutoRoundRobin(checked)
+              }
+              aria-label="Toggle auto round-robin"
+            />
+          </RequireRole>
+        </CardContent>
+      </Card>
 
       {rules.length === 0 ? (
         <Card>

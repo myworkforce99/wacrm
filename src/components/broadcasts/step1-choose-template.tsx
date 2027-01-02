@@ -80,16 +80,24 @@ export function Step1ChooseTemplate({
       };
 
       const approvedLocal = (data ?? []) as SelectableTemplate[];
-      const approvedNames = new Set(
-        approvedLocal.map((m) => m.name.trim().toLowerCase())
+      const approvedKeys = new Set(
+        approvedLocal.map(
+          (m) =>
+            `${m.name.trim().toLowerCase()}::${(m.language ?? 'en_US').trim().toLowerCase()}`
+        )
       );
 
       // Show catalog starters not yet approved on this WABA with a clear
       // "Needs Meta Approval" flag + Submit button instead of faking APPROVED.
       const unapprovedGlobal: SelectableTemplate[] = (globalData ?? [])
-        .filter(
-          (gt) => !approvedNames.has(String(gt.name).trim().toLowerCase())
-        )
+        .filter((gt) => {
+          const key = `${String(gt.name).trim().toLowerCase()}::${String(
+            gt.language ?? 'en_US'
+          )
+            .trim()
+            .toLowerCase()}`;
+          return !approvedKeys.has(key);
+        })
         .map((gt) => ({
           ...gt,
           status: 'DRAFT',
@@ -142,6 +150,19 @@ export function Step1ChooseTemplate({
         tmpl.header_type === 'text'
           ? extractVariableIndices(tmpl.header_content ?? '')
           : [];
+      const storedSamples = tmpl.sample_values;
+      const bodySamples =
+        Array.isArray(storedSamples?.body) &&
+        storedSamples.body.length === bodyIndices.length &&
+        storedSamples.body.every((v) => String(v ?? '').trim().length > 0)
+          ? storedSamples.body
+          : null;
+      if (bodyIndices.length > 0 && !bodySamples) {
+        toast.error(
+          'This template needs real sample values before submitting to Meta. Recreate it in Settings → Templates.'
+        );
+        return;
+      }
       const payload = {
         name: tmpl.name,
         category: tmpl.category,
@@ -153,10 +174,10 @@ export function Step1ChooseTemplate({
         footer_text: tmpl.footer_text ?? undefined,
         buttons: tmpl.buttons ?? undefined,
         sample_values: {
-          ...(bodyIndices.length > 0
-            ? { body: bodyIndices.map((n) => `Sample ${n}`) }
+          ...(bodySamples ? { body: bodySamples } : {}),
+          ...(headerIndices.length > 0 && storedSamples?.header?.length
+            ? { header: storedSamples.header }
             : {}),
-          ...(headerIndices.length > 0 ? { header_text: 'Sample' } : {}),
         },
       };
       const res = await fetch('/api/whatsapp/templates/submit', {

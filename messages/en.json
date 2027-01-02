@@ -1547,6 +1547,7 @@
         "wait": "Wait",
         "condition": "Condition (If/Else)",
         "send_webhook": "Send Webhook",
+        "notify_team": "Notify Team (Internal)",
         "close_conversation": "Close Conversation"
       },
       "triggers": {

@@ -1547,6 +1547,7 @@
         "wait": "प्रतीक्षा करें",
         "condition": "शर्त (If/Else)",
         "send_webhook": "Webhook भेजें",
+        "notify_team": "टीम को सूचित करें (आंतरिक)",
         "close_conversation": "बातचीत बंद करें"
       },
       "triggers": {

@@ -65,6 +65,8 @@ export function CustomFieldsPanel() {
   const [fields, setFields] = useState<CustomField[]>([]);
   const [loading, setLoading] = useState(true);
   const [newName, setNewName] = useState('');
+  const [newType, setNewType] = useState<'text' | 'select'>('text');
+  const [newOptions, setNewOptions] = useState('');
   const [creating, setCreating] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<CustomField | null>(null);
@@ -110,10 +112,26 @@ export function CustomFieldsPanel() {
       return;
     }
 
+    const parsedOptions =
+      newType === 'select'
+        ? newOptions
+            .split(',')
+            .map((o) => o.trim())
+            .filter(Boolean)
+        : null;
+    if (
+      newType === 'select' &&
+      (!parsedOptions || parsedOptions.length === 0)
+    ) {
+      toast.error('Please enter at least one comma-separated option.');
+      return;
+    }
+
     setCreating(true);
     const { error } = await supabase.from('custom_fields').insert({
       field_name: name,
-      field_type: 'text',
+      field_type: newType,
+      field_options: parsedOptions,
       user_id: user.id,
       account_id: accountId,
     });
@@ -125,6 +143,8 @@ export function CustomFieldsPanel() {
     }
     toast.success(t('toastCreated', { name }));
     setNewName('');
+    setNewType('text');
+    setNewOptions('');
     await fetchFields();
   }
 
@@ -144,6 +164,32 @@ export function CustomFieldsPanel() {
     const { error } = await supabase
       .from('custom_fields')
       .update({ field_name: name })
+      .eq('id', field.id);
+    setBusyId(null);
+    if (error) {
+      toast.error(t('toastRenameFailed'));
+      return false;
+    }
+    await fetchFields();
+    return true;
+  }
+
+  async function handleUpdateOptions(
+    field: CustomField,
+    optionsText: string
+  ): Promise<boolean> {
+    const parsed = optionsText
+      .split(',')
+      .map((o) => o.trim())
+      .filter(Boolean);
+    if (parsed.length === 0) {
+      toast.error('Dropdown fields need at least one option.');
+      return false;
+    }
+    setBusyId(field.id);
+    const { error } = await supabase
+      .from('custom_fields')
+      .update({ field_options: parsed })
       .eq('id', field.id);
     setBusyId(null);
     if (error) {
@@ -174,31 +220,52 @@ export function CustomFieldsPanel() {
   return (
     <div className="space-y-4">
       {/* Create */}
-      <div className="flex items-center gap-2">
-        <Input
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              void handleCreate();
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <Input
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                void handleCreate();
+              }
+            }}
+            placeholder={t('fieldName')}
+            className="bg-muted text-foreground"
+          />
+          <select
+            value={newType}
+            onChange={(e) =>
+              setNewType(e.target.value === 'select' ? 'select' : 'text')
             }
-          }}
-          placeholder={t('fieldName')}
-          className="bg-muted text-foreground"
-        />
-        <Button
-          onClick={handleCreate}
-          disabled={creating || !newName.trim()}
-          className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0"
-        >
-          {creating ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <Plus className="size-4" />
-          )}
-          {t('addField')}
-        </Button>
+            aria-label="Field type"
+            className="border-border bg-muted text-foreground h-9 rounded-md border px-2 text-xs"
+          >
+            <option value="text">Text</option>
+            <option value="select">Dropdown</option>
+          </select>
+          <Button
+            onClick={handleCreate}
+            disabled={creating || !newName.trim()}
+            className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0"
+          >
+            {creating ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Plus className="size-4" />
+            )}
+            {t('addField')}
+          </Button>
+        </div>
+        {newType === 'select' && (
+          <Input
+            value={newOptions}
+            onChange={(e) => setNewOptions(e.target.value)}
+            placeholder="Options (comma-separated, e.g. Immediate, 1-3 Months, 3-6 Months)"
+            className="bg-muted text-foreground text-xs"
+          />
+        )}
       </div>
 
       {/* List */}
@@ -220,6 +287,7 @@ export function CustomFieldsPanel() {
                 field={field}
                 busy={busyId === field.id}
                 onRename={handleRename}
+                onUpdateOptions={handleUpdateOptions}
                 onDelete={(f) => setPendingDelete(f)}
               />
             ))}
@@ -273,15 +341,25 @@ function FieldRow({
   field,
   busy,
   onRename,
+  onUpdateOptions,
   onDelete,
 }: {
   field: CustomField;
   busy: boolean;
   onRename: (field: CustomField, name: string) => Promise<boolean>;
+  onUpdateOptions: (
+    field: CustomField,
+    optionsText: string
+  ) => Promise<boolean>;
   onDelete: (field: CustomField) => void;
 }) {
   const t = useTranslations('Contacts.customFields');
   const [name, setName] = useState(field.field_name);
+  const initialOptions = Array.isArray(field.field_options)
+    ? (field.field_options as string[]).join(', ')
+    : '';
+  const [optionsText, setOptionsText] = useState(initialOptions);
+  const isSelect = field.field_type === 'select';
 
   async function commit() {
     if (name.trim() === field.field_name) {
@@ -292,33 +370,57 @@ function FieldRow({
     if (!ok) setName(field.field_name);
   }
 
+  async function commitOptions() {
+    if (optionsText.trim() === initialOptions.trim()) return;
+    const ok = await onUpdateOptions(field, optionsText);
+    if (!ok) setOptionsText(initialOptions);
+  }
+
   return (
-    <li className="flex items-center gap-2 px-3 py-2">
-      <Input
-        value={name}
-        disabled={busy}
-        onChange={(e) => setName(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-        }}
-        aria-label={t('renameAria', { name: field.field_name })}
-        className="focus:border-primary text-foreground hover:border-border h-8 border-transparent bg-transparent"
-      />
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        disabled={busy}
-        onClick={() => onDelete(field)}
-        title={t('deleteTitle')}
-        className="text-muted-foreground shrink-0 hover:text-red-400"
-      >
-        {busy ? (
-          <Loader2 className="size-4 animate-spin" />
-        ) : (
-          <Trash2 className="size-4" />
-        )}
-      </Button>
+    <li className="space-y-1.5 px-3 py-2">
+      <div className="flex items-center gap-2">
+        <Input
+          value={name}
+          disabled={busy}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur();
+          }}
+          aria-label={t('renameAria', { name: field.field_name })}
+          className="focus:border-primary text-foreground hover:border-border h-8 border-transparent bg-transparent"
+        />
+        <span className="text-muted-foreground border-border shrink-0 rounded border px-1.5 py-0.5 text-[10px] uppercase">
+          {isSelect ? 'dropdown' : field.field_type || 'text'}
+        </span>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          disabled={busy}
+          onClick={() => onDelete(field)}
+          title={t('deleteTitle')}
+          className="text-muted-foreground shrink-0 hover:text-red-400"
+        >
+          {busy ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Trash2 className="size-4" />
+          )}
+        </Button>
+      </div>
+      {isSelect && (
+        <Input
+          value={optionsText}
+          disabled={busy}
+          onChange={(e) => setOptionsText(e.target.value)}
+          onBlur={commitOptions}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur();
+          }}
+          placeholder="Dropdown options (comma-separated)"
+          className="bg-muted/60 text-muted-foreground h-7 text-[11px]"
+        />
+      )}
     </li>
   );
 }

@@ -29,7 +29,7 @@
 --   Contacted   : e9744450-5333-47bf-b88b-c95e82b567d5
 --   Site Visit  : f9c57bc3-dd66-4094-b1d5-ab2e460df103
 --   Negotiation : d51333ee-e28f-483f-ad0b-be66d91f1774
---   Closed      : 2c2eef16-6505-47c3-997e-2e7af11b7fd7
+--   Booking / Token Paid : 2c2eef16-6505-47c3-997e-2e7af11b7fd7
 -- Pipeline id: (first pipeline of account)
 DO $$ DECLARE v_pipeline_id UUID;
 BEGIN
@@ -42,20 +42,20 @@ END $$;
 INSERT INTO properties (id, account_id, title, location, property_type, price, configuration, builder_name, project_name, possession_status, created_at)
 VALUES
   (md5('sl-prop-1')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d',
-   'Skyline Heights — 3BHK Lake View','Powai, Mumbai','apartment',14500000,
-   '{"bedrooms":3,"bathrooms":2,"area_sqft":1450}','Skyline Builders','Skyline Heights','ready_to_move',now()-'28d'::interval),
+   'Skyline Heights — 3BHK Lake View','Powai, Mumbai','Apartment',14500000,
+   '3BHK','Skyline Builders','Skyline Heights','ready_to_move',now()-'28d'::interval),
   (md5('sl-prop-2')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d',
-   'Skyline Heights — 2BHK','Powai, Mumbai','apartment',9800000,
-   '{"bedrooms":2,"bathrooms":2,"area_sqft":1050}','Skyline Builders','Skyline Heights','ready_to_move',now()-'28d'::interval),
+   'Skyline Heights — 2BHK','Powai, Mumbai','Apartment',9800000,
+   '2BHK','Skyline Builders','Skyline Heights','ready_to_move',now()-'28d'::interval),
   (md5('sl-prop-3')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d',
-   'Marine Bay Towers — Sea View 4BHK','Worli, Mumbai','apartment',48000000,
-   '{"bedrooms":4,"bathrooms":3,"area_sqft":2800}','Marine Developers','Marine Bay Towers','under_construction',now()-'25d'::interval),
+   'Marine Bay Towers — Sea View 4BHK','Worli, Mumbai','Apartment',48000000,
+   '4BHK','Marine Developers','Marine Bay Towers','under_construction',now()-'25d'::interval),
   (md5('sl-prop-4')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d',
-   'Greenwood Villa — 4BHK','Thane West','villa',19500000,
-   '{"bedrooms":4,"bathrooms":4,"area_sqft":3200}','Greenwood Homes','Greenwood Villas','ready_to_move',now()-'20d'::interval),
+   'Greenwood Villa — 4BHK','Thane West','Villa',19500000,
+   'Villa','Greenwood Homes','Greenwood Villas','ready_to_move',now()-'20d'::interval),
   (md5('sl-prop-5')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d',
-   'Metro Square — Office 1000sqft','Andheri East','commercial',6500000,
-   '{"area_sqft":1000}','Metro Realty','Metro Square','ready_to_move',now()-'15d'::interval)
+   'Metro Square — Office 1000sqft','Andheri East','Commercial',6500000,
+   'Commercial','Metro Realty','Metro Square','ready_to_move',now()-'15d'::interval)
 ON CONFLICT (id) DO NOTHING;
 
 -- ─── 2. CONTACTS (25 leads) ───────────────────────────────
@@ -117,13 +117,13 @@ ON CONFLICT DO NOTHING;
 -- ─── 4. LEAD DETAILS ─────────────────────────────────────
 INSERT INTO lead_details (id, account_id, contact_id, budget_min, budget_max, location_preference, property_type, intent, source, created_at)
 VALUES
-  (md5('sl-ld-01')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d',md5('sl-c-01')::uuid, 9000000, 15000000,'Powai',     'apartment','buy','website',   now()-'25d'::interval),
-  (md5('sl-ld-02')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d',md5('sl-c-02')::uuid, 8000000, 12000000,'Powai',     'apartment','buy','referral',  now()-'23d'::interval),
-  (md5('sl-ld-03')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d',md5('sl-c-03')::uuid,20000000, 40000000,'Worli',     'apartment','invest','magicbricks',now()-'21d'::interval),
-  (md5('sl-ld-04')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d',md5('sl-c-06')::uuid,25000000, 50000000,'Worli',     'apartment','buy','referral',  now()-'24d'::interval),
-  (md5('sl-ld-05')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d',md5('sl-c-10')::uuid,30000000, 60000000,'Worli',     'apartment','buy','website',   now()-'22d'::interval),
-  (md5('sl-ld-06')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d',md5('sl-c-16')::uuid,10000000, 18000000,'Powai',     'apartment','buy','referral',  now()-'20d'::interval),
-  (md5('sl-ld-07')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d',md5('sl-c-17')::uuid,15000000, 25000000,'Thane',     'villa',    'invest','website', now()-'17d'::interval)
+  (md5('sl-ld-01')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d',md5('sl-c-01')::uuid, 9000000, 15000000,'Powai',     'Apartment','End Use','Manual Entry',   now()-'25d'::interval),
+  (md5('sl-ld-02')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d',md5('sl-c-02')::uuid, 8000000, 12000000,'Powai',     'Apartment','End Use','Referral',  now()-'23d'::interval),
+  (md5('sl-ld-03')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d',md5('sl-c-03')::uuid,20000000, 40000000,'Worli',     'Apartment','Investment','MagicBricks',now()-'21d'::interval),
+  (md5('sl-ld-04')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d',md5('sl-c-06')::uuid,25000000, 50000000,'Worli',     'Apartment','End Use','Referral',  now()-'24d'::interval),
+  (md5('sl-ld-05')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d',md5('sl-c-10')::uuid,30000000, 60000000,'Worli',     'Apartment','End Use','Manual Entry',   now()-'22d'::interval),
+  (md5('sl-ld-06')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d',md5('sl-c-16')::uuid,10000000, 18000000,'Powai',     'Apartment','End Use','Referral',  now()-'20d'::interval),
+  (md5('sl-ld-07')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d',md5('sl-c-17')::uuid,15000000, 25000000,'Thane',     'Villa',    'Investment','Manual Entry', now()-'17d'::interval)
 ON CONFLICT (id) DO NOTHING;
 
 -- ─── 5. DEALS (21 across all pipeline stages) ─────────────
@@ -248,14 +248,14 @@ ON CONFLICT (id) DO NOTHING;
 -- ─── 10. NOTIFICATIONS ────────────────────────────────────
 INSERT INTO notifications (id, account_id, user_id, type, title, body, read, created_at)
 VALUES
-  (md5('sl-n-01')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d','aa000004-0000-4000-8000-000000000004','lead_assigned', 'New lead assigned',   'Nikhil Singhania (Marine Bay ₹2.8Cr) assigned by Ankit',false,now()-'8h'::interval),
+  (md5('sl-n-01')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d','aa000004-0000-4000-8000-000000000004','conversation_assigned', 'New lead assigned',   'Nikhil Singhania (Marine Bay ₹2.8Cr) assigned by Ankit',false,now()-'8h'::interval),
   (md5('sl-n-02')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d','aa000007-0000-4000-8000-000000000007','stale_lead',    'Stale lead alert',    'Kiran Jain not contacted in 6 days. Follow up now!',    false,now()-'12h'::interval),
   (md5('sl-n-03')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d','aa000006-0000-4000-8000-000000000006','stale_lead',    'Stale lead alert',    'Ritu Chauhan deal stale 5 days in New stage',           false,now()-'6h'::interval),
-  (md5('sl-n-04')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d','aa000005-0000-4000-8000-000000000005','site_visit',    'Visit tomorrow 11am', 'Pooja Malhotra — Marine Bay family visit confirmed',    false,now()-'2h'::interval),
-  (md5('sl-n-05')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d','aa000004-0000-4000-8000-000000000004','deal_won',      'Deal Won!',           'Meena Krishnan — ₹1.1Cr deal closed! Well done Amit!',  true, now()-'5d'::interval),
-  (md5('sl-n-06')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d','aa000001-0000-4000-8000-000000000001','task_overdue',  'Task overdue',        'Kiran follow-up task 1 day overdue (Rohan Nair)',       false,now()-'1h'::interval),
-  (md5('sl-n-07')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d','aa000008-0000-4000-8000-000000000008','deal_won',      'Deal Won!',           'Mohit Bansal — ₹1.45Cr Investor deal closed!',         true, now()-'4d'::interval),
-  (md5('sl-n-08')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d','aa000009-0000-4000-8000-000000000009','lead_assigned', 'New lead assigned',   'Pallavi Joshi (2BHK Powai ₹98L) assigned by Ankit',    false,now()-'2d'::interval)
+  (md5('sl-n-04')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d','aa000005-0000-4000-8000-000000000005','visit_outcome',    'Visit tomorrow 11am', 'Pooja Malhotra — Marine Bay family visit confirmed',    false,now()-'2h'::interval),
+  (md5('sl-n-05')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d','aa000004-0000-4000-8000-000000000004','conversation_assigned',      'Deal Won!',           'Meena Krishnan — ₹1.1Cr deal closed! Well done Amit!',  true, now()-'5d'::interval),
+  (md5('sl-n-06')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d','aa000001-0000-4000-8000-000000000001','sla_breach',  'Task overdue',        'Kiran follow-up task 1 day overdue (Rohan Nair)',       false,now()-'1h'::interval),
+  (md5('sl-n-07')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d','aa000008-0000-4000-8000-000000000008','conversation_assigned',      'Deal Won!',           'Mohit Bansal — ₹1.45Cr Investor deal closed!',         true, now()-'4d'::interval),
+  (md5('sl-n-08')::uuid,'46a92878-11b4-44ff-a137-77c59a7c6b8d','aa000009-0000-4000-8000-000000000009','conversation_assigned', 'New lead assigned',   'Pallavi Joshi (2BHK Powai ₹98L) assigned by Ankit',    false,now()-'2d'::interval)
 ON CONFLICT (id) DO NOTHING;
 
 -- ─── 11. AGENT TARGETS (this month) ──────────────────────

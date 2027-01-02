@@ -85,7 +85,7 @@ function serializeCatalogResponse(
       name: p.name,
       description: p.description,
       currency: p.currency,
-      monthly_price: p.monthlyPriceUsd,
+      monthly_price: p.monthlyPrice,
       seat_limit: p.seatLimit,
       monthly_ai_tokens: p.monthlyAiTokens,
       max_broadcast_recipients: p.maxBroadcastRecipients,

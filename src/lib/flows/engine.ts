@@ -43,6 +43,7 @@ import { decideFallback, resolveFallbackPolicy } from './fallback';
 import { addContactTagAndDispatch } from '@/lib/contacts/tag-events';
 import { removeContactTag } from '@/lib/contacts/tag-write';
 import { parseBudget } from '@/lib/contacts/parse-budget';
+import { normalizeConfigurationToken } from '@/lib/constants/real-estate';
 import { dispatchConversationAssigned } from '@/lib/automations/assignment-events';
 import { resolveRoundRobinAgent } from '@/lib/routing/round-robin';
 import { checkAccountSubscriptionBlocked } from '@/lib/billing/entitlements';
@@ -575,21 +576,6 @@ async function executeHandoff(
     assigned_to: cfg.assign_to ?? null,
   });
   await endRun(db, run.id, 'handed_off', 'handoff_node');
-}
-
-function normalizeConfigurationToken(token: string): string {
-  const cleaned = token.trim().toLowerCase().replace(/\s+/g, '');
-  if (cleaned === '1bhk') return '1BHK';
-  if (cleaned === '2bhk') return '2BHK';
-  if (cleaned === '3bhk') return '3BHK';
-  if (cleaned === '4bhk') return '4BHK';
-  if (cleaned === '3bhk_plus' || cleaned === '3bhk+') return '3BHK+';
-  if (cleaned === 'studio') return 'Studio';
-  if (cleaned === 'villa') return 'Villa';
-  if (cleaned === 'plot') return 'Plot';
-  if (cleaned === 'commercial') return 'Commercial';
-  if (cleaned === 'penthouse') return 'Penthouse';
-  return token.trim();
 }
 
 /**

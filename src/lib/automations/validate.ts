@@ -1,5 +1,6 @@
 import type { AutomationTriggerType } from '@/types';
 import { validateInteractivePayload } from '@/lib/whatsapp/interactive';
+import { TEMPLATE_LIMITS } from '@/lib/whatsapp/template-validators';
 
 // ------------------------------------------------------------
 // Pre-flight config validation for automations about to be activated.
@@ -69,6 +70,34 @@ function validateOne(
         issues.push({
           path: `${path}.text`,
           message: 'message text is required',
+        });
+      }
+      if (
+        nonEmpty(c.fallback_template_name) &&
+        !TEMPLATE_LIMITS.nameRegex.test(String(c.fallback_template_name))
+      ) {
+        issues.push({
+          path: `${path}.fallback_template_name`,
+          message:
+            'fallback template name must use lowercase letters, digits, and underscores only',
+        });
+      }
+      break;
+    case 'notify_team':
+      if (!nonEmpty(c.title)) {
+        issues.push({
+          path: `${path}.title`,
+          message: 'notification title is required',
+        });
+      }
+      if (
+        c.target !== 'assigned_agent' &&
+        c.target !== 'admins' &&
+        c.target !== 'both'
+      ) {
+        issues.push({
+          path: `${path}.target`,
+          message: 'target must be "assigned_agent", "admins", or "both"',
         });
       }
       break;

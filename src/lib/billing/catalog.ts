@@ -46,10 +46,11 @@ export interface LiveBillingCatalog {
 }
 
 const DEFAULT_DESCRIPTIONS: Record<PlanTier, string> = {
-  starter: 'Essential WhatsApp inbox and AI drafts for small teams.',
+  starter:
+    'Essential WhatsApp inbox, RERA inventory, and AI drafts for growing brokerages.',
   growth:
-    'Automated WhatsApp flows, broadcasts, AI auto-reply, and social publishing.',
-  pro: 'Full platform scale with API access, higher limits, and priority operations.',
+    'Automated WhatsApp flows, broadcasts, AI auto-reply, and social publishing for real estate teams.',
+  pro: 'Full brokerage scale with API access, higher limits, and priority operations.',
 };
 
 const DEFAULT_SORT_ORDER: Record<PlanTier, number> = {
@@ -175,10 +176,10 @@ function mergePlanRow(
     name: row.name?.trim() || fallback.name,
     description: row.description ?? fallback.description,
     currency: (row.currency?.trim() || fallback.currency).toUpperCase(),
-    monthlyPriceUsd:
+    monthlyPrice:
       Number.isFinite(parsedPrice) && parsedPrice >= 0
         ? parsedPrice
-        : fallback.monthlyPriceUsd,
+        : fallback.monthlyPrice,
     seatLimit:
       Number.isFinite(parsedSeats) && parsedSeats >= 1
         ? Math.floor(parsedSeats)

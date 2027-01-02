@@ -74,14 +74,9 @@ interface PropertyFormModalProps {
   onSaved: (property: Property) => void;
 }
 
-const PROPERTY_TYPES: PropertyType[] = [
-  'Apartment',
-  'Villa',
-  'Plot',
-  'Commercial',
-  'Penthouse',
-  'Builder Floor',
-];
+import { PROPERTY_TYPES as CANONICAL_PROPERTY_TYPES } from '@/lib/constants/real-estate';
+
+const PROPERTY_TYPES: PropertyType[] = [...CANONICAL_PROPERTY_TYPES];
 
 const RESIDENTIAL_CONFIGURATIONS = [
   'Studio',

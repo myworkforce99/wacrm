@@ -22,6 +22,9 @@ import {
   PhoneCall,
   Loader2,
   Eye,
+  Bell,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 
 import { createClient } from '@/lib/supabase/client';
@@ -62,6 +65,8 @@ const TEMPLATE_ORDER: TemplateSlug[] = [
   'out_of_office',
   'lead_qualifier',
   'follow_up_reminder',
+  'sla_breach_notify',
+  'stale_lead_notify',
 ];
 
 const TEMPLATE_ICON: Record<TemplateSlug, typeof Zap> = {
@@ -69,6 +74,8 @@ const TEMPLATE_ICON: Record<TemplateSlug, typeof Zap> = {
   out_of_office: Clock,
   lead_qualifier: Users,
   follow_up_reminder: PhoneCall,
+  sla_breach_notify: Bell,
+  stale_lead_notify: Clock,
 };
 
 export default function AutomationsPage() {
@@ -80,6 +87,7 @@ export default function AutomationsPage() {
   const [aiAutoReplyOn, setAiAutoReplyOn] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<Automation | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [recipesOpen, setRecipesOpen] = useState<boolean | null>(null);
 
   async function load() {
     setError(null);
@@ -225,7 +233,8 @@ export default function AutomationsPage() {
     );
   }
 
-  const showTemplates = automations.length < 3;
+  const showTemplates =
+    recipesOpen !== null ? recipesOpen : automations.length < 3;
 
   return (
     <PullToRefresh>
@@ -283,12 +292,21 @@ export default function AutomationsPage() {
             </div>
           )}
 
-        {showTemplates && (
-          <section>
-            <h2 className="text-muted-foreground mb-3 text-sm font-semibold">
-              {t('templatesTitle')}
-            </h2>
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <section>
+          <button
+            type="button"
+            onClick={() => setRecipesOpen(!showTemplates)}
+            className="text-muted-foreground hover:text-foreground mb-3 flex items-center gap-1.5 text-sm font-semibold transition-colors"
+          >
+            <span>{t('templatesTitle')}</span>
+            {showTemplates ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )}
+          </button>
+          {showTemplates && (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
               {TEMPLATE_ORDER.map((slug) => {
                 const tmpl = AUTOMATION_TEMPLATES[slug];
                 const Icon = TEMPLATE_ICON[slug];
@@ -313,8 +331,8 @@ export default function AutomationsPage() {
                 );
               })}
             </div>
-          </section>
-        )}
+          )}
+        </section>
 
         {automations.length === 0 ? (
           <div className="border-border bg-card/40 flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-10 text-center">
