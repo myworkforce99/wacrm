@@ -50,12 +50,24 @@ clone or fork it to run your own CRM.
   (with Gmail forwarding verification capture), and native Meta Lead
   Ads (`leadgen`), automatically deduplicating and triggering lead
   routing/automations.
+- **Real Estate Vertical Suite** — property inventory (`/properties`)
+  with RERA compliance badging, ₹ INR formatting (`formatINR()`), EMI
+  calculator, PDF cost sheets & brochures (`@react-pdf/renderer`), plus
+  field site-visit scheduling (`/site-visits`) with T-24h/T-2h WhatsApp
+  reminders and no-show recovery.
+- **Social Media Marketing & Lead Ads** — connect Instagram Business
+  and Facebook Pages (`/social-media`), 3-tier draft/approval/schedule
+  workflow, property-attached captions, and cron-backed publishing.
+- **Team Command Center & RBAC** — invite teammates by link, ranked
+  role-based access (`owner` / `admin` / `agent` / `viewer` with
+  dedicated growth-tool scoping), availability switching, round-robin
+  routing, and Google Sign-In alongside email/password auth.
+- **Super Admin & Commercial SaaS** — operator console (`/super-admin`)
+  with live INR plan/trial catalog, Stripe billing & webhooks, runtime
+  platform settings & AES-256-GCM encrypted secrets, kill-switches, and
+  compliance audit trails.
 - **Real-time dashboard** — response times, daily volume, pipeline
-  value, cross-module activity feed.
-- **Team accounts** — invite teammates by link, role-based access
-  (owner / admin / agent / viewer), ownership transfer. Every install
-  is account-scoped, so one shared inbox can be staffed by a whole
-  team. Solo use stays single-user with zero setup.
+  value, Lead Source ROI, and cross-module activity feed.
 - **Account management** — email, password, avatar, global sign-out.
 - **Public REST API** (`/api/v1`) with scoped, revocable API keys —
   build your own automations on top of your CRM. See
@@ -98,8 +110,8 @@ npm run dev
 Open <http://localhost:3000>. You'll be redirected to `/login` (or
 `/dashboard` if already signed in).
 
-The UI ships in English, Korean, Brazilian Portuguese and Spanish — set
-`NEXT_PUBLIC_APP_LOCALE` to `en`, `ko`, `pt` or `es` in `.env.local`
+The UI ships in English and Hindi (`हिन्दी`) — set
+`NEXT_PUBLIC_APP_LOCALE` to `en` or `hi` in `.env.local`
 (catalogues live in `messages/`).
 
 Prefer containers? See [docs/docker.md](./docs/docker.md) for the
