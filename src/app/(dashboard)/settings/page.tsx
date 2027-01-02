@@ -6,9 +6,10 @@ import { useTranslations } from 'next-intl';
 
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
-import { canEditSettings } from '@/lib/auth/roles';
+import { canEditSettings, canManageBilling } from '@/lib/auth/roles';
 import { Loader2 } from 'lucide-react';
 import { SpotIllustration } from '@/components/visuals';
+import { PageHeader } from '@/components/layout/page-header';
 import { SettingsRail } from '@/components/settings/settings-rail';
 import { SettingsOverview } from '@/components/settings/settings-overview';
 import { ProfileForm } from '@/components/settings/profile-form';
@@ -28,6 +29,7 @@ import { WorkspacePanel } from '@/components/settings/workspace-panel';
 import { AuditLogsPanel } from '@/components/settings/audit-logs-panel';
 import {
   resolveSection,
+  SECTION_META,
   type SettingsSection,
 } from '@/components/settings/settings-sections';
 
@@ -57,6 +59,9 @@ function SettingsPageInner() {
   const rawTab = searchParams.get('tab');
   const canManageWorkspaceSettings = Boolean(
     accountRole && canEditSettings(accountRole)
+  );
+  const canManageBillingSettings = Boolean(
+    accountRole && canManageBilling(accountRole)
   );
   // The URL (`?tab=`) is the single source of truth for the active
   // section — deep-linkable, and it keeps the existing links in the
@@ -104,17 +109,21 @@ function SettingsPageInner() {
     'audit-logs': <AuditLogsPanel />,
   };
 
-  const restrictedForUser = !['profile', 'appearance', 'security'].includes(
-    section
+  const sectionMeta = SECTION_META[section];
+  const restrictedForUser =
+    Boolean(sectionMeta.adminOnly && !canManageWorkspaceSettings) ||
+    Boolean(sectionMeta.ownerOnly && !canManageBillingSettings);
+  const needsRoleCheck = Boolean(
+    sectionMeta.adminOnly || sectionMeta.ownerOnly
   );
-  if (profileLoading && restrictedForUser) {
+  if (profileLoading && needsRoleCheck) {
     return (
       <div className="flex h-40 items-center justify-center">
         <Loader2 className="text-primary size-6 animate-spin" />
       </div>
     );
   }
-  if (!profileLoading && !canManageWorkspaceSettings && restrictedForUser) {
+  if (!profileLoading && restrictedForUser) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
         <SpotIllustration
@@ -126,10 +135,14 @@ function SettingsPageInner() {
         </h2>
         <p className="text-muted-foreground">{t('accessRestrictedDesc')}</p>
         <button
-          onClick={() => go('profile')}
+          onClick={() =>
+            go(canManageWorkspaceSettings ? 'overview' : 'profile')
+          }
           className="text-primary mt-6 hover:underline"
         >
-          {t('goToProfile')}
+          {canManageWorkspaceSettings
+            ? t('sections.overview')
+            : t('goToProfile')}
         </button>
       </div>
     );
@@ -137,14 +150,13 @@ function SettingsPageInner() {
 
   return (
     <div>
-      <div>
-        <h1 className="text-foreground text-2xl font-bold tracking-tight">
-          {t('pageTitle')}
-        </h1>
-        <p className="text-muted-foreground mt-1 text-sm">{t('pageDesc')}</p>
-      </div>
+      <PageHeader
+        subtitle={
+          canManageWorkspaceSettings ? t('pageDesc') : t('pageDescPersonal')
+        }
+      />
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start">
+      <div className="mt-2 grid gap-6 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start">
         <SettingsRail active={section} onSelect={go} hints={hints} />
         <div className="min-w-0">{panel[section]}</div>
       </div>

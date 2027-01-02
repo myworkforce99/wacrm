@@ -92,11 +92,10 @@ export async function PUT(
 ) {
   const { id } = await context.params;
 
-  // Writes require at least `agent` — the RLS flows_update policy demands
-  // it, but this route mutates via the service-role client which bypasses
-  // RLS, so the role must be enforced here (a viewer passes ownership).
+  // Writes require at least `admin` — the RLS flows_update policy demands
+  // it (migration 149), and the service-role client bypasses RLS.
   try {
-    await requireRole('agent');
+    await requireRole('admin');
   } catch (err) {
     return toErrorResponse(err);
   }
@@ -190,7 +189,7 @@ export async function PATCH(
 
   let ctx;
   try {
-    ctx = await requireRole('agent');
+    ctx = await requireRole('admin');
   } catch (err) {
     return toErrorResponse(err);
   }
@@ -230,10 +229,10 @@ export async function DELETE(
 ) {
   const { id } = await context.params;
 
-  // Writes require at least `agent` — see the PUT handler note. The
-  // service-role client below bypasses the agent-gated flows_delete RLS.
+  // Deletes require at least `admin` — the service-role client below
+  // bypasses the admin-gated flows_delete RLS (migration 149).
   try {
-    await requireRole('agent');
+    await requireRole('admin');
   } catch (err) {
     return toErrorResponse(err);
   }

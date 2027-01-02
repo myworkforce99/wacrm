@@ -222,6 +222,7 @@ export function BrowserNotificationsCard({
               size="sm"
               onClick={sendTest}
               disabled={!checked}
+              className="min-h-11 lg:min-h-0"
             >
               <BellRing className="size-4" />
               {t('sendTest')}

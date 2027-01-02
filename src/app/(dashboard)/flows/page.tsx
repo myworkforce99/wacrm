@@ -22,6 +22,7 @@ import {
   UserPlus,
   FileText,
   AlertTriangle,
+  Eye,
 } from 'lucide-react';
 
 import { useTranslations } from 'next-intl';
@@ -94,7 +95,7 @@ const TEMPLATE_ICONS = {
 
 export default function FlowsPage() {
   const router = useRouter();
-  const canCreate = useCan('send-messages');
+  const canCreate = useCan('edit-settings');
   const t = useTranslations('Flows.list');
   const [flows, setFlows] = useState<FlowRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -277,22 +278,19 @@ export default function FlowsPage() {
       <div className="space-y-6">
         <PageBanner
           variant="flows-hub"
-          title={
-            <h1 className="text-foreground text-2xl font-semibold">
-              {t('title')}
-            </h1>
-          }
           description={t('description')}
           action={
-            <GatedButton
-              canAct={canCreate}
-              gateReason={t('gateCreate')}
-              onClick={() => setCreateOpen(true)}
-              className="inline-flex"
-            >
-              <Plus className="h-4 w-4" />
-              {t('newFlow')}
-            </GatedButton>
+            !loadError && flows.length > 0 ? (
+              <GatedButton
+                canAct={canCreate}
+                gateReason={t('gateCreate')}
+                onClick={() => setCreateOpen(true)}
+                className="inline-flex"
+              >
+                <Plus className="h-4 w-4" />
+                {t('newFlow')}
+              </GatedButton>
+            ) : undefined
           }
         />
 
@@ -345,6 +343,7 @@ export default function FlowsPage() {
               <FlowCard
                 key={flow.id}
                 flow={flow}
+                canManage={canCreate}
                 onEdit={() => router.push(`/flows/${flow.id}`)}
                 onDelete={() => setPendingDelete(flow)}
                 onToggle={(next) => toggleActive(flow, next)}
@@ -506,12 +505,14 @@ function EmptyState({
 
 function FlowCard({
   flow,
+  canManage,
   onEdit,
   onDelete,
   onToggle,
   t,
 }: {
   flow: FlowRow;
+  canManage: boolean;
   onEdit: () => void;
   onDelete: () => void;
   onToggle: (next: boolean) => void;
@@ -536,6 +537,7 @@ function FlowCard({
         <div className="flex items-center gap-3">
           <Switch
             checked={flow.status === 'active'}
+            disabled={!canManage}
             onCheckedChange={(v) => onToggle(!!v)}
             aria-label={
               flow.status === 'active' ? t('statusDraft') : t('statusActive')
@@ -566,19 +568,30 @@ function FlowCard({
       </div>
 
       <div className="border-border mt-4 flex items-center justify-end gap-2 border-t pt-3">
-        <Button variant="ghost" size="sm" onClick={onEdit}>
-          <Pencil className="h-3.5 w-3.5" />
-          {t('edit')}
-        </Button>
         <Button
           variant="ghost"
           size="sm"
-          onClick={onDelete}
-          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+          onClick={onEdit}
+          className="min-h-11 sm:min-h-7"
         >
-          <Trash2 className="h-3.5 w-3.5" />
-          {t('delete')}
+          {canManage ? (
+            <Pencil className="h-3.5 w-3.5" />
+          ) : (
+            <Eye className="h-3.5 w-3.5" />
+          )}
+          {canManage ? t('edit') : t('view')}
         </Button>
+        {canManage && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onDelete}
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive min-h-11 sm:min-h-7 dark:text-red-400"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            {t('delete')}
+          </Button>
+        )}
       </div>
     </div>
   );

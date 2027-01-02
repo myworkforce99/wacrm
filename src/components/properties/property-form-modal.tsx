@@ -806,6 +806,7 @@ export function PropertyFormModal({
                       {tag}
                       <button
                         type="button"
+                        aria-label={t('removeTag', { tag })}
                         onClick={() => handleRemoveTag(tag)}
                         className="hover:text-destructive text-primary/70"
                       >

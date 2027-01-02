@@ -51,13 +51,13 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  // Creating a flow is a write — the RLS flows_insert policy requires
-  // `agent`, but this route inserts via the service-role client which
-  // bypasses RLS, so the role and plan entitlement must be enforced here.
+  // Creating a flow is an admin+ workspace configuration action — the RLS
+  // flows_insert policy requires `admin` (migration 149), and the service-role
+  // client bypasses RLS, so role and plan entitlement must be enforced here.
   let userId: string;
   let accountId: string;
   try {
-    const ctx = await requireRole('agent');
+    const ctx = await requireRole('admin');
     await requireLiveFeature(ctx.account, 'flows');
     userId = ctx.userId;
     accountId = ctx.accountId;

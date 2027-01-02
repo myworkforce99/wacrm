@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getCurrentAccount, UnauthorizedError } from '@/lib/auth/account';
+import { canEditSettings } from '@/lib/auth/roles';
 import { isSuperAdminUser } from '@/lib/auth/super-admin';
 import { createClient } from '@/lib/supabase/server';
 import { UnlinkedWorkspaceState } from '@/components/layout/unlinked-workspace-state';
@@ -31,7 +32,10 @@ export default async function IntegrationsPage() {
   }
 
   const { account, accountId, role } = ctx;
-  const canManage = role === 'owner' || role === 'admin';
+  if (!canEditSettings(role)) {
+    redirect('/dashboard?notice=integrations_admin_only');
+  }
+  const canManage = canEditSettings(role);
 
   const db = await createClient();
   const [{ data: whatsappConfig }, { data: socialAccounts }, inboundCfg] =

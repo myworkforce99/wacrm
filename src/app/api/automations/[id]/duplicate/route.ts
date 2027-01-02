@@ -8,12 +8,12 @@ export async function POST(
 ) {
   const { id } = await params;
 
-  // Duplicating creates a new automation row — a write. Enforce `agent`
-  // (the service-role client below bypasses the agent-gated
+  // Duplicating creates a new automation row — enforce `admin`
+  // (the service-role client below bypasses the admin-gated
   // automations_insert RLS).
   let ctx;
   try {
-    ctx = await requireRole('agent');
+    ctx = await requireRole('admin');
   } catch (err) {
     return toErrorResponse(err);
   }

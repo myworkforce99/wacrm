@@ -43,7 +43,7 @@ export function TextRow({
   rows?: number;
 }) {
   return (
-    <div>
+    <div className="min-w-0">
       <label className="text-muted-foreground mb-1 block text-xs">
         {label}
       </label>
@@ -52,13 +52,13 @@ export function TextRow({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           rows={rows}
-          className="bg-muted"
+          className="bg-muted w-full min-w-0"
         />
       ) : (
         <Input
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="bg-muted"
+          className="bg-muted w-full min-w-0"
         />
       )}
     </div>
@@ -79,7 +79,7 @@ export function NextNodeRow({
   label: string;
 }) {
   return (
-    <div>
+    <div className="min-w-0">
       <label className="text-muted-foreground mb-1 block text-xs">
         {label}
       </label>
@@ -118,7 +118,12 @@ export function NodeKeySelect({
       value={value ?? '__none__'}
       onValueChange={(v) => onChange(v === '__none__' ? null : v)}
     >
-      <SelectTrigger className={cn('bg-muted', className)}>
+      <SelectTrigger
+        className={cn(
+          'bg-muted w-full max-w-full min-w-0 overflow-hidden [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate',
+          className
+        )}
+      >
         <SelectValue placeholder={placeholder ?? '—'} />
       </SelectTrigger>
       <SelectContent>
@@ -130,8 +135,13 @@ export function NodeKeySelect({
           const displayLabel = summary ? `${nodeLabel}: ${summary}` : nodeLabel;
           return (
             <SelectItem key={n.node_key} value={n.node_key}>
-              <span className="inline-flex items-center gap-1.5">
-                <Icon className={cn('h-3 w-3', NODE_META[n.node_type].color)} />
+              <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
+                <Icon
+                  className={cn(
+                    'h-3 w-3 shrink-0',
+                    NODE_META[n.node_type].color
+                  )}
+                />
                 <span className="truncate">{displayLabel}</span>
               </span>
             </SelectItem>

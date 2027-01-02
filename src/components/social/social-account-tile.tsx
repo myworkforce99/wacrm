@@ -108,7 +108,7 @@ export function SocialAccountTile({
             size="sm"
             disabled={disconnecting}
             onClick={() => setConfirmOpen(true)}
-            className="text-muted-foreground hover:text-destructive h-8 px-2 text-xs"
+            className="text-muted-foreground hover:text-destructive min-h-11 px-2.5 text-xs lg:h-8 lg:min-h-0"
           >
             {disconnecting ? (
               <Loader2 className="size-3.5 animate-spin" />

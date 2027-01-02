@@ -66,11 +66,17 @@ export function ConversationList({
 
   const { user: authUser, accountRole } = useAuth();
   const isManager = accountRole ? canManageMembers(accountRole) : false;
+  const canSeeAllConversations = isManager || accountRole === 'viewer';
   const [fetchedUserId, setFetchedUserId] = useState<string | null>(null);
   const currentUserId = initialUserId ?? authUser?.id ?? fetchedUserId;
-  const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>('mine');
-  const effectiveAssigneeFilter =
-    !isManager && assigneeFilter === 'all' ? 'mine' : assigneeFilter;
+  const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter | null>(
+    null
+  );
+  const defaultFilter: AssigneeFilter =
+    accountRole === 'viewer' ? 'all' : 'mine';
+  const rawFilter = assigneeFilter ?? defaultFilter;
+  const effectiveAssigneeFilter: AssigneeFilter =
+    !canSeeAllConversations && rawFilter === 'all' ? 'mine' : rawFilter;
 
   // On initial mount/deep-link, align the tab to 'unassigned' if the targeted
   // conversation is unassigned. Run at most once so user tab clicks are never overridden.
@@ -404,18 +410,18 @@ export function ConversationList({
     <div className="border-border bg-card flex min-h-0 w-full flex-1 flex-col lg:w-[340px] lg:border-r">
       {/* Search + Filter */}
       <div className="border-border space-y-2 border-b p-3">
-        {/* Assignee Filter Tabs (Mine / Unassigned for agents; + All for managers) */}
+        {/* Assignee Filter Tabs (Mine / Unassigned for agents; + All for managers & viewers) */}
         <div
           className={cn(
             'bg-muted grid gap-1 rounded-lg p-1 text-xs',
-            isManager ? 'grid-cols-3' : 'grid-cols-2'
+            canSeeAllConversations ? 'grid-cols-3' : 'grid-cols-2'
           )}
         >
           <button
             type="button"
             onClick={() => setAssigneeFilter('mine')}
             className={cn(
-              'flex min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-1 py-1.5 font-medium transition-all sm:gap-1.5 sm:px-1.5',
+              'flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-1 py-1.5 font-medium transition-all sm:gap-1.5 sm:px-1.5 lg:min-h-0',
               effectiveAssigneeFilter === 'mine'
                 ? 'bg-card text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
@@ -437,7 +443,7 @@ export function ConversationList({
             type="button"
             onClick={() => setAssigneeFilter('unassigned')}
             className={cn(
-              'flex min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-1 py-1.5 font-medium transition-all sm:gap-1.5 sm:px-1.5',
+              'flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-1 py-1.5 font-medium transition-all sm:gap-1.5 sm:px-1.5 lg:min-h-0',
               effectiveAssigneeFilter === 'unassigned'
                 ? 'bg-card text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
@@ -457,12 +463,12 @@ export function ConversationList({
               </span>
             )}
           </button>
-          {isManager && (
+          {canSeeAllConversations && (
             <button
               type="button"
               onClick={() => setAssigneeFilter('all')}
               className={cn(
-                'flex min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-1 py-1.5 font-medium transition-all sm:gap-1.5 sm:px-1.5',
+                'flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-1 py-1.5 font-medium transition-all sm:gap-1.5 sm:px-1.5 lg:min-h-0',
                 effectiveAssigneeFilter === 'all'
                   ? 'bg-card text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
@@ -495,7 +501,7 @@ export function ConversationList({
 
         <div className="flex scrollbar-none items-center gap-1 overflow-x-auto py-0.5">
           <DropdownMenu>
-            <DropdownMenuTrigger className="text-muted-foreground hover:text-foreground hover:bg-muted inline-flex h-7 items-center justify-center gap-1 rounded-md px-2 text-xs">
+            <DropdownMenuTrigger className="text-muted-foreground hover:text-foreground hover:bg-muted inline-flex min-h-11 items-center justify-center gap-1 rounded-md px-2 text-xs lg:h-7 lg:min-h-0">
               {activeFilter?.label ?? t('filterAll')}
               <ChevronDown className="h-3 w-3" />
             </DropdownMenuTrigger>
@@ -524,7 +530,7 @@ export function ConversationList({
             <DropdownMenu>
               <DropdownMenuTrigger
                 className={cn(
-                  'hover:bg-muted inline-flex h-7 items-center justify-center gap-1 rounded-md px-2 text-xs',
+                  'hover:bg-muted inline-flex min-h-11 items-center justify-center gap-1 rounded-md px-2 text-xs lg:h-7 lg:min-h-0',
                   selectedTagIds.length > 0
                     ? 'text-primary'
                     : 'text-muted-foreground hover:text-foreground'
@@ -566,7 +572,7 @@ export function ConversationList({
             <DropdownMenu>
               <DropdownMenuTrigger
                 className={cn(
-                  'hover:bg-muted inline-flex h-7 max-w-36 items-center justify-center gap-1 rounded-md px-2 text-xs',
+                  'hover:bg-muted inline-flex min-h-11 max-w-36 items-center justify-center gap-1 rounded-md px-2 text-xs lg:h-7 lg:min-h-0',
                   selectedSource
                     ? 'text-primary'
                     : 'text-muted-foreground hover:text-foreground'
@@ -614,7 +620,7 @@ export function ConversationList({
             <DropdownMenu>
               <DropdownMenuTrigger
                 className={cn(
-                  'hover:bg-muted inline-flex h-7 max-w-32 items-center justify-center gap-1 rounded-md px-2 text-xs',
+                  'hover:bg-muted inline-flex min-h-11 max-w-32 items-center justify-center gap-1 rounded-md px-2 text-xs lg:h-7 lg:min-h-0',
                   selectedConfig
                     ? 'text-primary'
                     : 'text-muted-foreground hover:text-foreground'

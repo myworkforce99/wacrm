@@ -181,8 +181,8 @@ export function UnassignedPool() {
         </Link>
       </div>
 
-      <div className="flex snap-x snap-mandatory scrollbar-thin gap-3 overflow-x-auto pb-2">
-        {leads.slice(0, 10).map((lead) => {
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {leads.slice(0, 4).map((lead) => {
           const nameDigits = lead.name?.replace(/\D/g, '') ?? '';
           const phoneDigits = lead.phone?.replace(/\D/g, '') ?? '';
           const isPhoneOnlyName =
@@ -196,7 +196,7 @@ export function UnassignedPool() {
           return (
             <div
               key={lead.id}
-              className="border-border bg-card flex min-w-[270px] snap-start flex-col justify-between rounded-lg border p-3 shadow-xs transition-shadow hover:shadow-md"
+              className="border-border bg-card flex min-w-0 flex-col justify-between rounded-lg border p-3 shadow-xs transition-shadow hover:shadow-md"
             >
               <div className="space-y-1.5">
                 <div className="flex items-start justify-between gap-2">
@@ -220,7 +220,7 @@ export function UnassignedPool() {
               <Button
                 size="sm"
                 variant="outline"
-                className="mt-3 w-full gap-1.5 text-xs font-medium"
+                className="mt-3 min-h-11 w-full gap-1.5 text-xs font-medium sm:min-h-9"
                 onClick={() => openAssignSheet(lead.id)}
               >
                 <UserPlus className="text-primary size-3.5" />

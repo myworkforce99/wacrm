@@ -23,6 +23,7 @@ import { EmptyIllustration, PropertyPlaceholder } from '@/components/visuals';
 import { useAuth } from '@/hooks/use-auth';
 import { canManageMembers } from '@/lib/auth/roles';
 import { formatINR } from '@/lib/currency';
+import { formatConfiguration } from '@/lib/properties/format-configuration';
 import { parseDateValue } from '@/lib/date';
 import { PullToRefresh } from '@/components/layout/pull-to-refresh';
 import { PageHeader } from '@/components/layout/page-header';
@@ -414,7 +415,6 @@ function PropertiesPageInner() {
       <div className="space-y-6 pb-20">
         {/* Page Header */}
         <PageHeader
-          title={t('title')}
           subtitle={t('subtitle')}
           action={
             canManageInventory ? (
@@ -428,13 +428,15 @@ function PropertiesPageInner() {
                   <FileText className="size-4" />
                   {t('costSheetSetup')}
                 </Button>
-                <Button
-                  onClick={handleOpenCreate}
-                  className="gap-1.5 shadow-sm"
-                >
-                  <Plus className="size-4" />
-                  {t('addProperty')}
-                </Button>
+                {properties.length > 0 && (
+                  <Button
+                    onClick={handleOpenCreate}
+                    className="gap-1.5 shadow-sm"
+                  >
+                    <Plus className="size-4" />
+                    {t('addProperty')}
+                  </Button>
+                )}
               </div>
             ) : null
           }
@@ -443,86 +445,86 @@ function PropertiesPageInner() {
         {/* 1. Situational Awareness KPI Strip */}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {/* Card 1: Total Units */}
-          <Card className="border-border/60 bg-card/60 shadow-xs">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-                  {t('statTotal')}
-                </span>
-                <div className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
-                  <Building className="size-4" />
-                </div>
+          <div className="bg-card border-border/80 rounded-xl border p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground min-w-0 truncate text-xs font-medium tracking-wider uppercase">
+                {t('statTotal')}
+              </span>
+              <div className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg">
+                <Building className="size-4" />
               </div>
-              <div className="text-foreground mt-2 text-2xl font-bold tracking-tight">
+            </div>
+            <div className="mt-2 flex items-baseline justify-between gap-2">
+              <span className="text-foreground shrink-0 text-2xl font-bold tracking-tight whitespace-nowrap">
                 {stats.totalUnits}
-              </div>
-              <p className="text-muted-foreground mt-1 text-[11px]">
+              </span>
+              <span className="text-muted-foreground min-w-0 truncate text-[11px]">
                 {t('statTotalSub')}
-              </p>
-            </CardContent>
-          </Card>
+              </span>
+            </div>
+          </div>
 
           {/* Card 2: Ready to Move */}
-          <Card className="border-border/60 bg-card/60 shadow-xs">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-                  {t('statReady')}
-                </span>
-                <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                  <Key className="size-4" />
-                </div>
+          <div className="bg-card border-border/80 rounded-xl border p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground min-w-0 truncate text-xs font-medium tracking-wider uppercase">
+                {t('statReady')}
+              </span>
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <Key className="size-4" />
               </div>
-              <div className="text-foreground mt-2 text-2xl font-bold tracking-tight">
+            </div>
+            <div className="mt-2 flex items-baseline justify-between gap-2">
+              <span className="text-foreground shrink-0 text-2xl font-bold tracking-tight whitespace-nowrap">
                 {stats.readyToMove}
-              </div>
-              <p className="text-muted-foreground mt-1 text-[11px]">
+              </span>
+              <span className="text-muted-foreground min-w-0 truncate text-[11px]">
                 {t('statReadySub')}
-              </p>
-            </CardContent>
-          </Card>
+              </span>
+            </div>
+          </div>
 
           {/* Card 3: Under Construction */}
-          <Card className="border-border/60 bg-card/60 shadow-xs">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-                  {t('statUnderConst')}
-                </span>
-                <div className="flex size-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                  <Clock className="size-4" />
-                </div>
+          <div className="bg-card border-border/80 rounded-xl border p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground min-w-0 truncate text-xs font-medium tracking-wider uppercase">
+                {t('statUnderConst')}
+              </span>
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <Clock className="size-4" />
               </div>
-              <div className="text-foreground mt-2 text-2xl font-bold tracking-tight">
+            </div>
+            <div className="mt-2 flex items-baseline justify-between gap-2">
+              <span className="text-foreground shrink-0 text-2xl font-bold tracking-tight whitespace-nowrap">
                 {stats.underConstruction}
-              </div>
-              <p className="text-muted-foreground mt-1 text-[11px]">
+              </span>
+              <span className="text-muted-foreground min-w-0 truncate text-[11px]">
                 {t('statUnderConstSub')}
-              </p>
-            </CardContent>
-          </Card>
+              </span>
+            </div>
+          </div>
 
           {/* Card 4: Portfolio Value */}
-          <Card className="border-border/60 bg-card/60 shadow-xs">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-                  {t('statPortfolio')}
-                </span>
-                <div className="flex size-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                  <IndianRupee className="size-4" />
-                </div>
+          <div className="bg-card border-border/80 rounded-xl border p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground min-w-0 truncate text-xs font-medium tracking-wider uppercase">
+                {t('statPortfolio')}
+              </span>
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                <IndianRupee className="size-4" />
               </div>
-              <div className="text-foreground mt-2 text-2xl font-bold tracking-tight">
+            </div>
+            <div className="mt-2 flex items-baseline justify-between gap-2">
+              <span className="text-foreground shrink-0 text-2xl font-bold tracking-tight whitespace-nowrap">
                 {stats.portfolioValue > 0
                   ? formatINR(stats.portfolioValue)
                   : '₹0'}
-              </div>
-              <p className="text-muted-foreground mt-1 text-[11px]">
+              </span>
+              <span className="text-muted-foreground min-w-0 truncate text-[11px]">
                 {t('statPortfolioSub')}
-              </p>
-            </CardContent>
-          </Card>
+              </span>
+            </div>
+          </div>
         </div>
 
         {/* 2. Omni-Search Toolbar & Multi-Dimensional Filters */}
@@ -562,7 +564,7 @@ function PropertiesPageInner() {
                 </Button>
               )}
               {/* View Mode Toggle (Table vs Grid) */}
-              <div className="border-border bg-muted/40 hidden items-center rounded-lg border p-0.5 sm:flex">
+              <div className="border-border bg-muted/40 hidden items-center rounded-lg border p-0.5 lg:flex">
                 <button
                   type="button"
                   onClick={() => setViewMode('table')}
@@ -721,12 +723,16 @@ function PropertiesPageInner() {
             />
             <div>
               <p className="text-foreground font-semibold">
-                {t('noProperties')}
+                {activeFiltersCount > 0
+                  ? t('noProperties')
+                  : t('noPropertiesYet')}
               </p>
               <p className="text-muted-foreground mt-1 max-w-sm text-xs">
-                {activeFiltersCount > 0 || canManageInventory
+                {activeFiltersCount > 0
                   ? t('noPropertiesSub')
-                  : t('askAdminAdd')}
+                  : canManageInventory
+                    ? t('noPropertiesYetSub')
+                    : t('askAdminAdd')}
               </p>
             </div>
             {activeFiltersCount > 0 ? (
@@ -754,31 +760,31 @@ function PropertiesPageInner() {
           </div>
         ) : (
           <>
-            {/* Desktop Table View (Hidden on mobile or when grid selected) */}
+            {/* Desktop Table View (Hidden on mobile/tablet or when grid selected) */}
             {viewMode === 'table' ? (
-              <div className="border-border bg-card hidden overflow-x-auto rounded-xl border shadow-xs md:block">
+              <div className="border-border bg-card hidden overflow-x-auto rounded-xl border shadow-xs lg:block">
                 <Table>
                   <TableHeader className="bg-muted/40">
                     <TableRow className="hover:bg-transparent">
-                      <TableHead className="w-[320px] text-xs font-semibold">
+                      <TableHead className="min-w-[190px] text-xs font-semibold">
                         {t('colProperty')}
                       </TableHead>
-                      <TableHead className="w-[180px] text-xs font-semibold">
+                      <TableHead className="w-[130px] text-xs font-semibold">
                         {t('colConfig')}
                       </TableHead>
-                      <TableHead className="w-[200px] text-xs font-semibold">
+                      <TableHead className="w-[140px] text-xs font-semibold">
                         {t('colLocation')}
                       </TableHead>
-                      <TableHead className="w-[140px] text-xs font-semibold">
+                      <TableHead className="w-[105px] text-xs font-semibold">
                         {t('colPrice')}
                       </TableHead>
-                      <TableHead className="w-[160px] text-xs font-semibold">
+                      <TableHead className="w-[130px] text-xs font-semibold">
                         {t('colPossession')}
                       </TableHead>
-                      <TableHead className="w-[150px] text-xs font-semibold">
+                      <TableHead className="w-[120px] text-xs font-semibold">
                         {t('colRera')}
                       </TableHead>
-                      <TableHead className="w-[130px] text-right text-xs font-semibold">
+                      <TableHead className="w-[120px] text-right text-xs font-semibold">
                         {t('colActions')}
                       </TableHead>
                     </TableRow>
@@ -852,7 +858,10 @@ function PropertiesPageInner() {
                             <div className="flex items-center gap-1.5">
                               {property.configuration && (
                                 <span className="text-primary font-semibold">
-                                  {property.configuration}
+                                  {formatConfiguration(
+                                    property.configuration,
+                                    property.bedrooms
+                                  )}
                                 </span>
                               )}
                               {property.carpet_area && (
@@ -925,6 +934,7 @@ function PropertiesPageInner() {
                                     handleOpenScheduleVisit(property.id)
                                   }
                                   title={t('actionScheduleVisit')}
+                                  aria-label={t('actionScheduleVisit')}
                                   className="text-muted-foreground hover:text-primary size-8"
                                 >
                                   <Calendar className="size-3.5" />
@@ -936,6 +946,7 @@ function PropertiesPageInner() {
                                   size="icon"
                                   onClick={() => handleOpenShare(property)}
                                   title={t('actionShare')}
+                                  aria-label={t('actionShare')}
                                   className="text-muted-foreground size-8 hover:text-emerald-600 dark:hover:text-emerald-400"
                                 >
                                   <MessageCircle className="size-3.5" />
@@ -945,7 +956,10 @@ function PropertiesPageInner() {
 
                             {/* More Actions Dropdown */}
                             <DropdownMenu>
-                              <DropdownMenuTrigger className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex size-8 items-center justify-center rounded-md transition-colors">
+                              <DropdownMenuTrigger
+                                aria-label={t('moreActions')}
+                                className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex size-8 items-center justify-center rounded-md transition-colors"
+                              >
                                 <MoreVertical className="size-3.5" />
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end" className="w-44">
@@ -988,11 +1002,11 @@ function PropertiesPageInner() {
               </div>
             ) : null}
 
-            {/* Native Mobile Cards Layout (or Desktop Grid View) */}
+            {/* Native Mobile & Tablet Cards Layout (or Desktop Grid View) */}
             <div
               className={cn(
                 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3',
-                viewMode === 'table' ? 'md:hidden' : ''
+                viewMode === 'table' ? 'lg:hidden' : ''
               )}
             >
               {filteredProperties.map((property) => (
@@ -1083,7 +1097,10 @@ function PropertiesPageInner() {
                       <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
                         {property.configuration && (
                           <span className="text-primary font-semibold">
-                            {property.configuration}
+                            {formatConfiguration(
+                              property.configuration,
+                              property.bedrooms
+                            )}
                           </span>
                         )}
                         {property.carpet_area && (
@@ -1140,7 +1157,7 @@ function PropertiesPageInner() {
                           variant="outline"
                           size="sm"
                           onClick={() => handleOpenScheduleVisit(property.id)}
-                          className="h-8 flex-1 gap-1.5 text-xs font-medium"
+                          className="min-h-11 flex-1 gap-1.5 text-xs font-medium md:h-8 md:min-h-0"
                         >
                           <Calendar className="text-primary size-3.5" />
                           {t('actionScheduleVisit')}
@@ -1150,7 +1167,7 @@ function PropertiesPageInner() {
                           variant="outline"
                           size="sm"
                           onClick={() => handleOpenShare(property)}
-                          className="h-8 gap-1.5 px-3 text-xs font-medium text-emerald-600 dark:text-emerald-400"
+                          className="min-h-11 gap-1.5 px-3 text-xs font-medium text-emerald-600 md:h-8 md:min-h-0 dark:text-emerald-400"
                         >
                           <MessageCircle className="size-3.5" />
                           {t('actionShare')}
@@ -1163,7 +1180,7 @@ function PropertiesPageInner() {
                         onClick={() =>
                           router.push(`/properties/${property.id}`)
                         }
-                        className="h-8 flex-1 gap-1.5 text-xs font-medium"
+                        className="min-h-11 flex-1 gap-1.5 text-xs font-medium md:h-8 md:min-h-0"
                       >
                         <ExternalLink className="size-3.5" />
                         {t('actionViewDetails')}
@@ -1171,7 +1188,10 @@ function PropertiesPageInner() {
                     )}
 
                     <DropdownMenu>
-                      <DropdownMenuTrigger className="border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground inline-flex size-8 shrink-0 items-center justify-center rounded-md border transition-colors">
+                      <DropdownMenuTrigger
+                        aria-label={t('moreActions')}
+                        className="border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground inline-flex size-11 shrink-0 items-center justify-center rounded-md border transition-colors md:size-8"
+                      >
                         <MoreVertical className="size-3.5" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-44">

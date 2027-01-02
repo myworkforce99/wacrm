@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { useCan } from '@/hooks/use-can';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { DateTimePicker } from '@/components/ui/date-picker';
@@ -27,6 +28,7 @@ export function TasksWidget({
   initialLoading,
 }: TasksWidgetProps) {
   const t = useTranslations('Dashboard.tasks');
+  const canWrite = useCan('send-messages');
   const [tasks, setTasks] = useState<Task[]>(initialTasks || []);
   const [loading, setLoading] = useState(initialLoading ?? true);
   const [newTaskTitle, setNewTaskTitle] = useState('');
@@ -150,7 +152,7 @@ export function TasksWidget({
             {contactId ? 'Tasks' : t('title')}
           </h3>
         </div>
-        <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-medium tabular-nums">
+        <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-medium tabular-nums dark:bg-blue-500/15 dark:text-blue-300">
           {t('pending', { count: pendingTasks.length })}
         </span>
       </div>
@@ -168,6 +170,7 @@ export function TasksWidget({
             >
               <Checkbox
                 checked={task.done}
+                disabled={!canWrite}
                 onCheckedChange={() => handleToggle(task)}
                 className="mt-0.5"
               />
@@ -183,7 +186,7 @@ export function TasksWidget({
                   {task.contact_id && !contactId && (
                     <Link
                       href={`/contacts?contactId=${task.contact_id}`}
-                      className="text-primary max-w-[140px] truncate text-xs hover:underline"
+                      className="text-primary max-w-[140px] truncate text-xs hover:underline dark:text-blue-400"
                     >
                       {task.contacts?.name || t('viewContact')}
                     </Link>
@@ -192,7 +195,7 @@ export function TasksWidget({
                     <span
                       className={`text-xs tabular-nums ${
                         isOverdue
-                          ? 'font-medium text-red-500'
+                          ? 'font-medium text-red-600 dark:text-red-400'
                           : 'text-muted-foreground'
                       }`}
                     >
@@ -215,33 +218,35 @@ export function TasksWidget({
         )}
       </div>
 
-      <form
-        onSubmit={handleCreate}
-        className="border-border mt-3 flex flex-col gap-2 border-t pt-3"
-      >
-        <Input
-          value={newTaskTitle}
-          onChange={(e) => setNewTaskTitle(e.target.value)}
-          placeholder={t('placeholder')}
-          className="text-foreground w-full text-xs sm:text-sm"
-        />
-        <div className="flex items-center gap-2">
-          <DateTimePicker
-            value={dueDate}
-            onChange={setDueDate}
-            className="min-w-0 flex-1"
+      {canWrite && (
+        <form
+          onSubmit={handleCreate}
+          className="border-border mt-3 flex flex-col gap-2 border-t pt-3"
+        >
+          <Input
+            value={newTaskTitle}
+            onChange={(e) => setNewTaskTitle(e.target.value)}
+            placeholder={t('placeholder')}
+            className="text-foreground w-full text-xs sm:text-sm"
           />
-          <Button
-            type="submit"
-            size="sm"
-            disabled={!newTaskTitle.trim() || isSubmitting}
-            className="shrink-0 gap-1 text-xs"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>{t('add')}</span>
-          </Button>
-        </div>
-      </form>
+          <div className="flex items-center gap-2">
+            <DateTimePicker
+              value={dueDate}
+              onChange={setDueDate}
+              className="min-w-0 flex-1"
+            />
+            <Button
+              type="submit"
+              size="sm"
+              disabled={!newTaskTitle.trim() || isSubmitting}
+              className="shrink-0 gap-1 text-xs"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>{t('add')}</span>
+            </Button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }

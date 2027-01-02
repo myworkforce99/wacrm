@@ -439,11 +439,13 @@ export async function loadResponseTime(
 
 export async function loadActivity(
   db: DB,
-  limit = 20
+  limit = 20,
+  includeGrowthActivity = true
 ): Promise<ActivityItem[]> {
   // Pull ~10 from each source (plenty of headroom after merge-sort),
   // then interleave by timestamp. The individual per-table limits
   // keep the payload small; the final limit is enforced after sort.
+  const emptyRows = Promise.resolve({ data: [] as unknown[], error: null });
   const [msgs, contacts, deals, broadcasts, autoLogs] = await Promise.all([
     db
       .from('messages')
@@ -465,18 +467,22 @@ export async function loadActivity(
       )
       .order('updated_at', { ascending: false })
       .limit(10),
-    db
-      .from('broadcasts')
-      .select('id, name, status, total_recipients, created_at')
-      .order('created_at', { ascending: false })
-      .limit(5),
-    db
-      .from('automation_logs')
-      .select(
-        'id, trigger_event, status, created_at, automation:automations(name), contact:contacts(name, phone)'
-      )
-      .order('created_at', { ascending: false })
-      .limit(10),
+    includeGrowthActivity
+      ? db
+          .from('broadcasts')
+          .select('id, name, status, total_recipients, created_at')
+          .order('created_at', { ascending: false })
+          .limit(5)
+      : emptyRows,
+    includeGrowthActivity
+      ? db
+          .from('automation_logs')
+          .select(
+            'id, trigger_event, status, created_at, automation:automations(name), contact:contacts(name, phone)'
+          )
+          .order('created_at', { ascending: false })
+          .limit(10)
+      : emptyRows,
   ]);
 
   const items: ActivityItem[] = [];

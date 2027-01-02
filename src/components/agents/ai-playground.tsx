@@ -225,7 +225,8 @@ export function AiPlayground({
           {/* System Prompt Preview Popover */}
           <Popover open={promptOpen} onOpenChange={setPromptOpen}>
             <PopoverTrigger
-              className="border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted inline-flex h-8 items-center justify-center rounded-lg border px-2.5 py-1 text-xs transition-colors"
+              aria-label={t('systemPromptPreview')}
+              className="border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-2.5 py-1 text-xs transition-colors sm:h-8 sm:min-h-0 sm:min-w-0"
               title={t('systemPromptPreview')}
             >
               <Info className="size-3.5 sm:mr-1.5" />
@@ -269,7 +270,7 @@ export function AiPlayground({
             size="sm"
             onClick={() => setTurns([])}
             disabled={turns.length === 0 || sending}
-            className="text-muted-foreground hover:text-foreground h-8 px-2 text-xs sm:px-3"
+            className="text-muted-foreground hover:text-foreground min-h-11 min-w-11 px-2 text-xs sm:px-3 lg:h-8 lg:min-h-0 lg:min-w-0"
           >
             <RotateCcw className="size-3.5 sm:mr-1.5" />
             <span className="hidden sm:inline">{t('reset')}</span>

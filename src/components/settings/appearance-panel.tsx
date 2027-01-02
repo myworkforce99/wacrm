@@ -15,7 +15,6 @@ import {
   type SupportedLocale,
 } from '@/i18n/locales';
 import { SettingsPanelHead } from './settings-panel-head';
-import { VisualSetToggle } from '@/components/visuals';
 
 /**
  * Appearance panel — light/dark mode, accent-color picker, and
@@ -123,11 +122,9 @@ export function AppearancePanel() {
         </div>
       </div>
 
-      {/* Accent color picker intentionally disabled: production uses a single
-          unified primary + supporting complementary palette and only exposes
-          Light/Dark mode switching. */}
-
-      {process.env.NODE_ENV === 'development' && <AppearanceVisualSetSection />}
+      {/* Accent color picker & visual set switcher intentionally disabled:
+          production locks a unified primary + supporting palette and
+          finalizes the Current Chat SVGs ('chat') illustration library. */}
     </section>
   );
 }
@@ -177,15 +174,4 @@ function ModeCard({
   );
 }
 
-/* Accent ThemeCard disabled — see AppearancePanel comment above. */
-
-function AppearanceVisualSetSection() {
-  const tv = useTranslations('Visuals.switcher');
-  return (
-    <div className="mt-8 space-y-3">
-      <h3 className="text-foreground text-sm font-semibold">{tv('title')}</h3>
-      <p className="text-muted-foreground text-xs">{tv('description')}</p>
-      <VisualSetToggle />
-    </div>
-  );
-}
+/* Accent ThemeCard & AppearanceVisualSetSection disabled — see AppearancePanel comment above. */

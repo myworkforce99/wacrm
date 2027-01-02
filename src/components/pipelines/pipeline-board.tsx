@@ -449,8 +449,9 @@ export function PipelineBoard({
                       scrollToStage(prevId);
                     }
                   }}
-                  className="border-border/70 bg-muted/40 hover:bg-muted size-7 cursor-pointer rounded-lg border shadow-2xs disabled:opacity-30"
+                  className="border-border/70 bg-muted/40 hover:bg-muted size-11 cursor-pointer rounded-lg border shadow-2xs disabled:opacity-30 lg:size-7"
                   title="Previous Stage"
+                  aria-label="Previous Stage"
                 >
                   <ChevronLeft className="size-3.5" />
                 </Button>
@@ -467,8 +468,9 @@ export function PipelineBoard({
                       scrollToStage(nextId);
                     }
                   }}
-                  className="border-border/70 bg-muted/40 hover:bg-muted size-7 cursor-pointer rounded-lg border shadow-2xs disabled:opacity-30"
+                  className="border-border/70 bg-muted/40 hover:bg-muted size-11 cursor-pointer rounded-lg border shadow-2xs disabled:opacity-30 lg:size-7"
                   title="Next Stage"
+                  aria-label="Next Stage"
                 >
                   <ChevronRight className="size-3.5" />
                 </Button>
@@ -495,6 +497,7 @@ export function PipelineBoard({
                     }}
                     className="group cursor-pointer py-0.5 focus:outline-none"
                     title={`${idx + 1}. ${s.name}`}
+                    aria-label={`${idx + 1}. ${s.name}`}
                   >
                     <div
                       className={`h-1.5 rounded-full transition-all ${

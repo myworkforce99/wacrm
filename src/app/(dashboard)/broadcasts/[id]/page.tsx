@@ -40,6 +40,7 @@ import { toast } from 'sonner';
 import { getBroadcastStatus, getRecipientStatus } from '@/lib/broadcast-status';
 import { formatDate, formatDateTime } from '@/lib/date';
 import { useTranslations } from 'next-intl';
+import { useCan } from '@/hooks/use-can';
 
 interface StatCardProps {
   label: string;
@@ -84,7 +85,7 @@ function FunnelChart({ steps }: { steps: FunnelStep[] }) {
   const max = Math.max(...steps.map((s) => s.value), 1);
   return (
     <div className="border-border bg-card rounded-xl border p-4">
-      <h3 className="text-foreground mb-4 text-sm font-medium">Funnel</h3>
+      <h2 className="text-foreground mb-4 text-sm font-medium">Funnel</h2>
       <div className="space-y-2">
         {steps.map((step) => {
           const pctOfMax = Math.max(5, Math.round((step.value / max) * 100));
@@ -152,6 +153,7 @@ export default function BroadcastDetailPage() {
   const router = useRouter();
   const t = useTranslations('Broadcasts.detail');
   const tStatus = useTranslations('Broadcasts.status');
+  const canManageBroadcasts = useCan('create-broadcast');
   const broadcastId = params.id as string;
 
   const [broadcast, setBroadcast] = useState<Broadcast | null>(null);
@@ -285,22 +287,30 @@ export default function BroadcastDetailPage() {
 
   async function handleDelete() {
     setDeleting(true);
-    const supabase = createClient();
-    // broadcast_recipients cascades on broadcasts.id (migration 001), so a
-    // single delete is sufficient — the aggregate trigger in migration 003
-    // is defined on broadcast_recipients but fires only on its own row
-    // changes, not on a cascaded drop of the parent row.
-    const { error: delErr } = await supabase
-      .from('broadcasts')
-      .delete()
-      .eq('id', broadcastId);
-    setDeleting(false);
-    if (delErr) {
-      toast.error(t('toastFailedDelete', { error: delErr.message }));
-      return;
+    try {
+      const res = await fetch(`/api/whatsapp/broadcast/${broadcastId}`, {
+        method: 'DELETE',
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(
+          t('toastFailedDelete', {
+            error: payload?.error || `HTTP ${res.status}`,
+          })
+        );
+        return;
+      }
+      toast.success(t('toastDeleted'));
+      router.push('/broadcasts');
+    } catch (err) {
+      toast.error(
+        t('toastFailedDelete', {
+          error: err instanceof Error ? err.message : 'Unknown error',
+        })
+      );
+    } finally {
+      setDeleting(false);
     }
-    toast.success(t('toastDeleted'));
-    router.push('/broadcasts');
   }
 
   if (loading) {
@@ -362,16 +372,17 @@ export default function BroadcastDetailPage() {
           <Button
             variant="outline"
             size="icon"
+            aria-label={t('backToBroadcasts')}
             onClick={() => router.push('/broadcasts')}
-            className="border-border"
+            className="border-border size-11 lg:size-9"
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-foreground text-2xl font-bold">
+              <h2 className="text-foreground text-2xl font-bold">
                 {broadcast.name}
-              </h1>
+              </h2>
               <span
                 className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${status.classes}`}
               >
@@ -393,52 +404,53 @@ export default function BroadcastDetailPage() {
         {/* Delete — inline-confirm pattern matches the pipeline-settings
             "Delete Pipeline" flow. Mid-send broadcasts can't be deleted
             because orphaning in-flight Meta messages would leave the
-            funnel inconsistent. */}
-        {confirmDelete ? (
-          <div className="border-destructive/30 bg-destructive/10 flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm">
-            <span className="text-destructive font-medium">
-              {t('deletePrompt')}
-            </span>
+            funnel inconsistent. Admin/Owner only (`create-broadcast`). */}
+        {canManageBroadcasts &&
+          (confirmDelete ? (
+            <div className="border-destructive/30 bg-destructive/10 flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm">
+              <span className="text-destructive font-medium">
+                {t('deletePrompt')}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setConfirmDelete(false)}
+                disabled={deleting}
+                className="border-border text-muted-foreground hover:bg-muted h-7 bg-transparent"
+              >
+                {t('cancel')}
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleDelete}
+                disabled={deleting}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90 h-7 disabled:opacity-50"
+              >
+                {deleting ? t('deleting') : t('confirm')}
+              </Button>
+            </div>
+          ) : (
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setConfirmDelete(false)}
-              disabled={deleting}
-              className="border-border text-muted-foreground hover:bg-muted h-7 bg-transparent"
+              disabled={broadcast.status === 'sending'}
+              onClick={() => setConfirmDelete(true)}
+              title={
+                broadcast.status === 'sending'
+                  ? t('cannotDeleteSending')
+                  : t('deleteHover')
+              }
+              className="border-destructive/30 text-destructive hover:bg-destructive/10 min-h-11 bg-transparent disabled:opacity-40 lg:min-h-0"
             >
-              {t('cancel')}
+              <Trash2 className="h-3.5 w-3.5" />
+              {t('delete')}
             </Button>
-            <Button
-              size="sm"
-              onClick={handleDelete}
-              disabled={deleting}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90 h-7 disabled:opacity-50"
-            >
-              {deleting ? t('deleting') : t('confirm')}
-            </Button>
-          </div>
-        ) : (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={broadcast.status === 'sending'}
-            onClick={() => setConfirmDelete(true)}
-            title={
-              broadcast.status === 'sending'
-                ? t('cannotDeleteSending')
-                : t('deleteHover')
-            }
-            className="border-destructive/30 text-destructive hover:bg-destructive/10 bg-transparent disabled:opacity-40"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            {t('delete')}
-          </Button>
-        )}
+          ))}
       </div>
 
       {/* Resume / retry (issue #472). Only rendered when there is
-          actually something outstanding. */}
-      {(pendingCount > 0 || retryableCount > 0) && (
+          actually something outstanding and the caller has admin+ permission. */}
+      {canManageBroadcasts && (pendingCount > 0 || retryableCount > 0) && (
         <div className="border-border bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
           <div className="text-sm">
             <p className="text-foreground font-medium">
@@ -471,7 +483,7 @@ export default function BroadcastDetailPage() {
                 size="sm"
                 onClick={() => handleResume('failed')}
                 disabled={resumingScope !== null}
-                className="border-border text-muted-foreground hover:bg-muted"
+                className="border-border text-muted-foreground hover:bg-muted min-h-11 lg:min-h-0"
               >
                 {resumingScope === 'failed' ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -551,7 +563,7 @@ export default function BroadcastDetailPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="border-border text-muted-foreground hover:bg-muted"
+                    className="border-border text-muted-foreground hover:bg-muted min-h-11 lg:min-h-0"
                   />
                 }
               >
@@ -593,7 +605,7 @@ export default function BroadcastDetailPage() {
               size="sm"
               onClick={handleExport}
               disabled={recipients.length === 0}
-              className="border-border text-muted-foreground hover:bg-muted"
+              className="border-border text-muted-foreground hover:bg-muted min-h-11 lg:min-h-0"
             >
               <Download className="h-3.5 w-3.5" />
               {t('exportCsv')}

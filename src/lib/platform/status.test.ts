@@ -75,4 +75,16 @@ describe('loadPlatformControlStatus', () => {
     await loadPlatformControlStatus();
     expect(mocks.maybeSingle).toHaveBeenCalledTimes(2);
   });
+
+  it('falls back to cached status or defaults with cooldown on network error', async () => {
+    mocks.maybeSingle.mockRejectedValueOnce(new TypeError('fetch failed'));
+
+    const first = await loadPlatformControlStatus();
+    const second = await loadPlatformControlStatus();
+
+    expect(first).toEqual(DEFAULT_PLATFORM_CONTROL_STATUS);
+    expect(second).toEqual(DEFAULT_PLATFORM_CONTROL_STATUS);
+    // Cooldown prevents repeated slow network hits while offline
+    expect(mocks.maybeSingle).toHaveBeenCalledTimes(1);
+  });
 });

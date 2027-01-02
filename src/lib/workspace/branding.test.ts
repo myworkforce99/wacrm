@@ -55,7 +55,7 @@ describe('workspace branding helpers', () => {
   });
 
   it('formats INR with L/Cr scale and other currencies via Intl', () => {
-    expect(formatWorkspaceCurrency(15000000, 'INR')).toBe('₹1.5Cr');
+    expect(formatWorkspaceCurrency(15000000, 'INR')).toBe('₹1.5 Cr');
     expect(formatWorkspaceCurrency(150000, 'USD')).toContain('150,000');
   });
 });

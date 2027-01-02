@@ -137,7 +137,7 @@ function ResetPasswordInner() {
               className="mb-2 h-24 md:h-28"
             />
             <CardTitle className="text-foreground text-xl">
-              {t('expiredLinkTitle')}
+              <h1>{t('expiredLinkTitle')}</h1>
             </CardTitle>
             <CardDescription className="text-muted-foreground">
               {t('expiredLinkDesc')}
@@ -168,7 +168,7 @@ function ResetPasswordInner() {
               <CheckCircle className="text-primary h-6 w-6" />
             </div>
             <CardTitle className="text-foreground text-xl">
-              {t('successTitle')}
+              <h1>{t('successTitle')}</h1>
             </CardTitle>
             <CardDescription className="text-muted-foreground">
               {t('successDesc')}
@@ -198,7 +198,7 @@ function ResetPasswordInner() {
             <KeyRound className="text-primary h-6 w-6" />
           </div>
           <CardTitle className="text-foreground text-xl">
-            {t('title')}
+            <h1>{t('title')}</h1>
           </CardTitle>
           <CardDescription className="text-muted-foreground">
             {t('desc')}

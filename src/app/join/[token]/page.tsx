@@ -226,7 +226,7 @@ export default function JoinPage() {
             className="mb-2 h-24 md:h-28"
           />
           <CardTitle className="text-foreground text-xl">
-            {t(`fail.${failKey}Title`)}
+            <h1>{t(`fail.${failKey}Title`)}</h1>
           </CardTitle>
           <CardDescription className="text-muted-foreground">
             {t(`fail.${failKey}Body`)}
@@ -287,10 +287,12 @@ export default function JoinPage() {
         className="mb-2 h-24 md:h-28"
       />
       <CardTitle className="text-foreground text-xl">
-        {t.rich('invitedTo', {
-          name: peek.account_name,
-          account: (chunks) => <span className="text-primary">{chunks}</span>,
-        })}
+        <h1>
+          {t.rich('invitedTo', {
+            name: peek.account_name,
+            account: (chunks) => <span className="text-primary">{chunks}</span>,
+          })}
+        </h1>
       </CardTitle>
       <CardDescription className="text-muted-foreground">
         {t.rich('joinAs', {

@@ -31,7 +31,6 @@ import {
 import { useAuth } from '@/hooks/use-auth';
 import { formatCurrency, formatINR } from '@/lib/currency';
 import { useTranslations } from 'next-intl';
-import { CardBackdrop, type CardBackdropMotif } from '@/components/visuals';
 
 interface PipelineAnalyticsProps {
   stages: PipelineStage[];
@@ -79,9 +78,10 @@ export function PipelineAnalytics({
     const wonDeals = deals.filter((d) => d.status === 'won');
     const lostDeals = deals.filter((d) => d.status === 'lost');
 
-    const totalCount = active.length;
+    const activeCount = active.length;
+    const totalCount = deals.length;
     const totalValue = active.reduce((sum, d) => sum + Number(d.value || 0), 0);
-    const avgValue = totalCount > 0 ? totalValue / totalCount : 0;
+    const avgValue = activeCount > 0 ? totalValue / activeCount : 0;
 
     const stageById = new Map(sortedStages.map((s) => [s.id, s]));
     const weightedValue = openDeals.reduce((sum, d) => {
@@ -119,7 +119,7 @@ export function PipelineAnalytics({
   return (
     <TooltipProvider>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-        {/* Total / Active Deals */}
+        {/* Total Deals */}
         <MetricCard
           icon={<BarChart3 className="text-muted-foreground size-4" />}
           label={t('totalDeals')}
@@ -127,8 +127,8 @@ export function PipelineAnalytics({
           subtext={`${stats.openCount} open`}
           tooltip={t('totalDealsTooltip')}
           t={t}
-          isActive={activeFilter === 'open'}
-          onClick={() => onFilterChange?.('open')}
+          isActive={activeFilter === 'all'}
+          onClick={() => onFilterChange?.('all')}
           accent="hover:border-primary/50"
         />
 
@@ -146,7 +146,6 @@ export function PipelineAnalytics({
           isActive={activeFilter === 'open'}
           onClick={() => onFilterChange?.('open')}
           accent="hover:border-primary/50"
-          backdropMotif="open-deals"
         />
 
         {/* Average Deal Size */}
@@ -200,10 +199,6 @@ export function PipelineAnalytics({
           subtext={`${stats.wonTotal}W / ${stats.lostTotal}L`}
           tooltip={t('winRateTooltip')}
           t={t}
-          isActive={activeFilter === 'lost'}
-          onClick={() => onFilterChange?.('lost')}
-          accent="hover:border-amber-500/50"
-          backdropMotif="win-rate"
         />
       </div>
     </TooltipProvider>
@@ -220,7 +215,6 @@ function MetricCard({
   isActive,
   onClick,
   accent = '',
-  backdropMotif,
 }: {
   icon: React.ReactNode;
   label: string;
@@ -232,40 +226,14 @@ function MetricCard({
   isActive?: boolean;
   onClick?: () => void;
   accent?: string;
-  backdropMotif?: CardBackdropMotif;
 }) {
-  return (
-    <div
-      onClick={onClick}
-      className={`border-border/80 bg-card/80 relative flex flex-col justify-between overflow-hidden rounded-xl border p-3.5 shadow-xs transition-all ${
-        onClick ? 'cursor-pointer ' + accent : ''
-      } ${isActive ? 'ring-primary/40 border-primary ring-2' : ''}`}
-    >
-      {backdropMotif ? (
-        <CardBackdrop motif={backdropMotif} className="opacity-45" />
-      ) : null}
-      <div className="text-muted-foreground relative z-10 flex items-center justify-between gap-1 text-[11px] font-medium tracking-wide uppercase">
-        <div className="flex items-center gap-1.5 truncate">
+  const cardContent = (
+    <>
+      <div className="text-muted-foreground relative z-10 flex items-center gap-1.5 pr-7 text-[11px] leading-tight font-medium tracking-wide uppercase">
+        <span className="inline-flex shrink-0 items-center justify-center">
           {icon}
-          <span className="truncate">{label}</span>
-        </div>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <button
-                type="button"
-                onClick={(e) => e.stopPropagation()}
-                aria-label={t('howCalculated', { label })}
-                className="text-muted-foreground hover:text-foreground shrink-0 focus:outline-none"
-              />
-            }
-          >
-            <Info className="size-3" />
-          </TooltipTrigger>
-          <TooltipContent side="top" className="max-w-xs text-left">
-            {tooltip}
-          </TooltipContent>
-        </Tooltip>
+        </span>
+        <span className="line-clamp-2">{label}</span>
       </div>
 
       <div className="mt-2 flex items-baseline justify-between gap-1">
@@ -278,6 +246,47 @@ function MetricCard({
           </span>
         )}
       </div>
+    </>
+  );
+
+  return (
+    <div
+      className={`border-border/80 bg-card/80 relative flex flex-col justify-between overflow-hidden rounded-xl border shadow-xs transition-all ${
+        onClick ? accent : ''
+      } ${isActive ? 'ring-primary/40 border-primary ring-2' : ''}`}
+    >
+      {onClick ? (
+        <button
+          type="button"
+          onClick={onClick}
+          aria-pressed={isActive}
+          className="flex h-full w-full cursor-pointer flex-col justify-between p-3.5 text-left focus-visible:outline-none"
+        >
+          {cardContent}
+        </button>
+      ) : (
+        <div className="flex h-full flex-col justify-between p-3.5">
+          {cardContent}
+        </div>
+      )}
+
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <button
+              type="button"
+              onClick={(e) => e.stopPropagation()}
+              aria-label={t('howCalculated', { label })}
+              className="text-muted-foreground hover:text-foreground absolute top-2 right-2 z-20 flex size-7 items-center justify-center rounded-full focus:outline-none"
+            />
+          }
+        >
+          <Info className="size-3.5" />
+        </TooltipTrigger>
+        <TooltipContent side="top" className="max-w-xs text-left">
+          {tooltip}
+        </TooltipContent>
+      </Tooltip>
     </div>
   );
 }

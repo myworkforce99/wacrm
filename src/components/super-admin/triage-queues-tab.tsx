@@ -269,7 +269,7 @@ export function TriageQueuesTab({
                             {t('retryCountLabel', { count: post.retry_count })}
                           </span>
                         </div>
-                        <p className="text-destructive truncate">
+                        <p className="text-destructive truncate dark:text-red-400">
                           {post.failure_reason || t('noReasonRecorded')}
                         </p>
                       </div>
@@ -730,7 +730,7 @@ export function TriageQueuesTab({
                           {f.template_name ? ` (${f.template_name})` : ''}
                         </span>
                       </div>
-                      <p className="text-destructive">
+                      <p className="text-destructive dark:text-red-400">
                         {f.error_title || 'Delivery error'}
                         {f.error_details ? ` — ${f.error_details}` : ''}
                       </p>

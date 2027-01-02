@@ -35,6 +35,7 @@ import {
   Edit,
   Trash2,
   User,
+  Plus,
 } from 'lucide-react';
 import { Instagram, Facebook } from '@/components/social/icons';
 import { formatDate, formatDateTime } from '@/lib/date';
@@ -44,6 +45,10 @@ interface PostHistoryTableProps {
   posts: SocialPost[];
   canManage?: boolean;
   canPublish?: boolean;
+  hasActiveFilters?: boolean;
+  onClearFilters?: () => void;
+  canCreatePost?: boolean;
+  onCreatePost?: () => void;
   onPreviewPost?: (post: SocialPost) => void;
   onEditPost?: (post: SocialPost) => void;
   onDeletePost?: (post: SocialPost) => void;
@@ -54,6 +59,10 @@ export function PostHistoryTable({
   posts,
   canManage = false,
   canPublish = false,
+  hasActiveFilters = false,
+  onClearFilters,
+  canCreatePost = false,
+  onCreatePost,
   onPreviewPost,
   onEditPost,
   onDeletePost,
@@ -141,12 +150,42 @@ export function PostHistoryTable({
           variant="social-posts-empty"
           className="mb-2 h-20 md:h-24"
         />
-        <p className="text-foreground text-sm font-medium">
-          {t('page.noPostsYet')}
-        </p>
-        <p className="text-muted-foreground mt-1 text-xs">
-          {t('page.createFirstPost')}
-        </p>
+        {hasActiveFilters ? (
+          <>
+            <p className="text-foreground text-sm font-medium">
+              {t('page.noFilteredResults')}
+            </p>
+            {onClearFilters && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onClearFilters}
+                className="mt-3 text-xs"
+              >
+                {t('page.clearFilters')}
+              </Button>
+            )}
+          </>
+        ) : (
+          <>
+            <p className="text-foreground text-sm font-medium">
+              {t('page.noPostsYet')}
+            </p>
+            <p className="text-muted-foreground mt-1 text-xs">
+              {t('page.createFirstPost')}
+            </p>
+            {canCreatePost && onCreatePost && (
+              <Button
+                size="sm"
+                onClick={onCreatePost}
+                className="bg-primary text-primary-foreground hover:bg-primary/90 mt-4 text-xs"
+              >
+                <Plus className="mr-1.5 size-4" />
+                {t('page.newPost')}
+              </Button>
+            )}
+          </>
+        )}
       </div>
     );
   }
@@ -157,6 +196,10 @@ export function PostHistoryTable({
       <div className="flex flex-col gap-3 md:hidden">
         {posts.map((post) => {
           const isInstagram = post.social_account?.platform === 'instagram';
+          const canMutatePost =
+            canPublish ||
+            (canManage &&
+              (post.status === 'draft' || post.status === 'failed'));
           return (
             <div
               key={post.id}
@@ -232,7 +275,7 @@ export function PostHistoryTable({
                     variant="ghost"
                     size="sm"
                     onClick={() => onPreviewPost?.(post)}
-                    className="h-7 px-2 text-xs font-medium"
+                    className="min-h-11 px-2 text-xs font-medium lg:h-7 lg:min-h-0"
                   >
                     <Eye className="mr-1 size-3.5" />
                     {t('table.preview')}
@@ -244,7 +287,8 @@ export function PostHistoryTable({
                         <Button
                           variant="ghost"
                           size="icon-sm"
-                          className="text-muted-foreground hover:text-foreground h-7 w-7"
+                          aria-label={t('table.actions')}
+                          className="text-muted-foreground hover:text-foreground size-11 lg:size-7"
                         >
                           <MoreVertical className="size-3.5" />
                         </Button>
@@ -256,7 +300,7 @@ export function PostHistoryTable({
                         <span>{t('table.preview')}</span>
                       </DropdownMenuItem>
 
-                      {canManage && (
+                      {canMutatePost && (
                         <DropdownMenuItem onClick={() => onEditPost?.(post)}>
                           <Edit className="mr-2 size-3.5" />
                           <span>{t('table.edit')}</span>
@@ -305,7 +349,7 @@ export function PostHistoryTable({
                         </DropdownMenuItem>
                       )}
 
-                      {canManage && (
+                      {canMutatePost && (
                         <>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
@@ -355,6 +399,10 @@ export function PostHistoryTable({
           <TableBody>
             {posts.map((post) => {
               const isInstagram = post.social_account?.platform === 'instagram';
+              const canMutatePost =
+                canPublish ||
+                (canManage &&
+                  (post.status === 'draft' || post.status === 'failed'));
               return (
                 <TableRow
                   key={post.id}
@@ -513,7 +561,8 @@ export function PostHistoryTable({
                             <Button
                               variant="ghost"
                               size="icon-sm"
-                              className="text-muted-foreground hover:text-foreground h-7 w-7"
+                              aria-label={t('table.actions')}
+                              className="text-muted-foreground hover:text-foreground size-11 lg:size-7"
                             >
                               <MoreVertical className="size-3.5" />
                             </Button>
@@ -527,7 +576,7 @@ export function PostHistoryTable({
                             <span>{t('table.preview')}</span>
                           </DropdownMenuItem>
 
-                          {canManage && (
+                          {canMutatePost && (
                             <DropdownMenuItem
                               onClick={() => onEditPost?.(post)}
                             >
@@ -554,7 +603,7 @@ export function PostHistoryTable({
                             </DropdownMenuItem>
                           )}
 
-                          {canManage && (
+                          {canMutatePost && (
                             <>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem

@@ -20,7 +20,7 @@ import { useCan } from '@/hooks/use-can';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { PageHeader } from '@/components/layout/page-header';
-import { CardBackdrop, EmptyIllustration } from '@/components/visuals';
+import { EmptyIllustration } from '@/components/visuals';
 import { PullToRefresh } from '@/components/layout/pull-to-refresh';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -64,13 +64,13 @@ export function TeamDashboardClient() {
   const [workloadFilter, setWorkloadFilter] = useState('all');
   const [viewMode, setViewMode] = useState<'grid' | 'table' | null>(null);
 
-  // Reactive mobile viewport listener (< 640px)
+  // Reactive mobile/tablet viewport listener (< 1024px shows cards without horizontal overflow)
   const isMobile = useSyncExternalStore(
     (callback) => {
       window.addEventListener('resize', callback);
       return () => window.removeEventListener('resize', callback);
     },
-    () => window.innerWidth < 640,
+    () => window.innerWidth < 1024,
     () => false
   );
   const effectiveViewMode = viewMode ?? (isMobile ? 'grid' : 'table');
@@ -267,12 +267,12 @@ export function TeamDashboardClient() {
       <div className="space-y-6 pb-8">
         {/* Page Header */}
         <PageHeader
-          title={t('title')}
           subtitle={t('subtitle')}
           action={
             isAdmin && (
               <Button
                 variant="outline"
+                aria-label={t('printReport')}
                 className="border-border text-muted-foreground hover:bg-muted flex rounded-full shadow-xs print:hidden"
                 onClick={() => {
                   const url = new URL(window.location.href);
@@ -343,129 +343,128 @@ export function TeamDashboardClient() {
         {/* Situational Awareness KPI Strip */}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 print:break-inside-avoid print:grid-cols-4 print:gap-2">
           {/* Card 1: Team Strength */}
-          <div className="border-border bg-card relative overflow-hidden rounded-xl border p-4 shadow-xs transition-shadow hover:shadow-md print:break-inside-avoid">
-            <CardBackdrop motif="team-capacity" className="opacity-55" />
-            <div className="relative z-10 flex items-center justify-between">
-              <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+          <div className="border-border/80 bg-card relative overflow-hidden rounded-xl border p-4 shadow-xs transition-shadow hover:shadow-md print:break-inside-avoid">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground truncate text-xs font-medium tracking-wider uppercase">
                 {tKpis('teamStrength')}
               </span>
-              <div className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
+              <div className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg">
                 <Users className="size-4" />
               </div>
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-foreground text-2xl font-bold tracking-tight">
-                {kpis.availableAgents}
-              </span>
-              <span className="text-muted-foreground text-sm font-medium">
-                / {kpis.totalAgents}
+            <div className="mt-2 flex items-baseline justify-between gap-2">
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-foreground text-2xl font-bold tracking-tight">
+                  {kpis.availableAgents}
+                </span>
+                <span className="text-muted-foreground text-sm font-medium">
+                  / {kpis.totalAgents}
+                </span>
+              </div>
+              <span className="text-muted-foreground flex items-center gap-1.5 truncate text-[11px]">
+                <span className="size-2 shrink-0 rounded-full bg-emerald-500" />
+                <span>
+                  {tKpis('activeCount', { active: kpis.availableAgents })}
+                </span>
+                {kpis.onLeaveAgents > 0 && (
+                  <>
+                    <span>•</span>
+                    <span>
+                      {tKpis('onLeaveCount', { onLeave: kpis.onLeaveAgents })}
+                    </span>
+                  </>
+                )}
               </span>
             </div>
-            <p className="text-muted-foreground mt-1 flex items-center gap-1.5 text-xs">
-              <span className="size-2 rounded-full bg-emerald-500" />
-              <span>
-                {tKpis('activeCount', { active: kpis.availableAgents })}
-              </span>
-              {kpis.onLeaveAgents > 0 && (
-                <>
-                  <span>•</span>
-                  <span>
-                    {tKpis('onLeaveCount', { onLeave: kpis.onLeaveAgents })}
-                  </span>
-                </>
-              )}
-            </p>
           </div>
 
           {/* Card 2: Active Workload */}
-          <div className="border-border bg-card relative overflow-hidden rounded-xl border p-4 shadow-xs transition-shadow hover:shadow-md print:break-inside-avoid">
-            <CardBackdrop motif="active-leads" className="opacity-55" />
-            <div className="relative z-10 flex items-center justify-between">
-              <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+          <div className="border-border/80 bg-card relative overflow-hidden rounded-xl border p-4 shadow-xs transition-shadow hover:shadow-md print:break-inside-avoid">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground truncate text-xs font-medium tracking-wider uppercase">
                 {tKpis('openLeads')}
               </span>
-              <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                 <TrendingUp className="size-4" />
               </div>
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
+            <div className="mt-2 flex items-baseline justify-between gap-2">
               <span className="text-foreground text-2xl font-bold tracking-tight">
                 {kpis.totalOpenLeads}
               </span>
-              <span className="text-muted-foreground text-xs font-medium">
-                ({tKpis('avgCapacity', { capacity: kpis.avgCapacityPct })})
+              <span className="text-muted-foreground truncate text-[11px]">
+                {tKpis('avgCapacity', { capacity: kpis.avgCapacityPct })}
               </span>
             </div>
-            <p className="text-muted-foreground mt-1 text-xs">
-              {tKpis('totalLeadsCount', { count: kpis.totalOpenLeads })}
-            </p>
           </div>
 
           {/* Card 3: Monthly Site Visits */}
-          <div className="border-border bg-card relative overflow-hidden rounded-xl border p-4 shadow-xs transition-shadow hover:shadow-md print:break-inside-avoid">
-            <CardBackdrop motif="site-visits" className="opacity-55" />
-            <div className="relative z-10 flex items-center justify-between">
-              <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+          <div className="border-border/80 bg-card relative overflow-hidden rounded-xl border p-4 shadow-xs transition-shadow hover:shadow-md print:break-inside-avoid">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground truncate text-xs font-medium tracking-wider uppercase">
                 {tKpis('monthlyVisits')}
               </span>
-              <div className="flex size-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
                 <CalendarCheck className="size-4" />
               </div>
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-foreground text-2xl font-bold tracking-tight">
-                {kpis.totalVisitsActual}
-              </span>
-              {kpis.totalVisitsTarget > 0 && (
-                <span className="text-muted-foreground text-sm font-medium">
-                  / {kpis.totalVisitsTarget}
+            <div className="mt-2 flex items-baseline justify-between gap-2">
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-foreground text-2xl font-bold tracking-tight">
+                  {kpis.totalVisitsActual}
                 </span>
-              )}
+                {kpis.totalVisitsTarget > 0 && (
+                  <span className="text-muted-foreground text-sm font-medium">
+                    / {kpis.totalVisitsTarget}
+                  </span>
+                )}
+              </div>
+              <span className="text-muted-foreground truncate text-[11px]">
+                {kpis.totalVisitsTarget > 0
+                  ? tKpis('targetProgress', {
+                      actual: kpis.totalVisitsActual,
+                      target: kpis.totalVisitsTarget,
+                      percent: kpis.visitsTargetAttainedPct,
+                    })
+                  : tKpis('noTarget', { actual: kpis.totalVisitsActual })}
+              </span>
             </div>
-            <p className="text-muted-foreground mt-1 text-xs">
-              {kpis.totalVisitsTarget > 0
-                ? tKpis('targetProgress', {
-                    actual: kpis.totalVisitsActual,
-                    target: kpis.totalVisitsTarget,
-                    percent: kpis.visitsTargetAttainedPct,
-                  })
-                : tKpis('noTarget', { actual: kpis.totalVisitsActual })}
-            </p>
           </div>
 
           {/* Card 4: Team SLA / Stale Attention */}
-          <div className="border-border bg-card relative overflow-hidden rounded-xl border p-4 shadow-xs transition-shadow hover:shadow-md print:break-inside-avoid">
-            <CardBackdrop motif="response-sla" className="opacity-55" />
-            <div className="relative z-10 flex items-center justify-between">
-              <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+          <div className="border-border/80 bg-card relative overflow-hidden rounded-xl border p-4 shadow-xs transition-shadow hover:shadow-md print:break-inside-avoid">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground truncate text-xs font-medium tracking-wider uppercase">
                 {tKpis('teamSla')}
               </span>
-              <div className="flex size-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
                 <Clock className="size-4" />
               </div>
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-foreground text-2xl font-bold tracking-tight">
-                {kpis.avgResponseMinutes !== null
-                  ? `${Math.round(kpis.avgResponseMinutes)}m`
-                  : tKpis('slaNotAvailable')}
-              </span>
-              {kpis.totalStaleLeads > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
-                  <AlertTriangle className="size-3" />
-                  {kpis.totalStaleLeads}
+            <div className="mt-2 flex items-baseline justify-between gap-2">
+              <div className="flex items-baseline gap-2">
+                <span className="text-foreground text-2xl font-bold tracking-tight">
+                  {kpis.avgResponseMinutes !== null
+                    ? `${Math.round(kpis.avgResponseMinutes)}m`
+                    : tKpis('slaNotAvailable')}
                 </span>
-              )}
+                {kpis.totalStaleLeads > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
+                    <AlertTriangle className="size-3" />
+                    {kpis.totalStaleLeads}
+                  </span>
+                )}
+              </div>
+              <span className="text-muted-foreground truncate text-[11px]">
+                {kpis.totalStaleLeads > 0
+                  ? tKpis('staleAttention', { count: kpis.totalStaleLeads })
+                  : kpis.avgResponseMinutes !== null
+                    ? tKpis('slaMinutes', {
+                        minutes: Math.round(kpis.avgResponseMinutes),
+                      })
+                    : tKpis('slaNotAvailable')}
+              </span>
             </div>
-            <p className="text-muted-foreground mt-1 text-xs">
-              {kpis.totalStaleLeads > 0
-                ? tKpis('staleAttention', { count: kpis.totalStaleLeads })
-                : kpis.avgResponseMinutes !== null
-                  ? tKpis('slaMinutes', {
-                      minutes: Math.round(kpis.avgResponseMinutes),
-                    })
-                  : tKpis('slaNotAvailable')}
-            </p>
           </div>
         </div>
 

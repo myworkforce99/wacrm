@@ -6,24 +6,30 @@ import {
   useCallback,
   useEffect,
   useState,
+  useTransition,
 } from 'react';
-import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { AuthProvider, useAuth } from '@/hooks/use-auth';
-import { useSuperAdmin } from '@/hooks/use-super-admin';
 import { PresenceProvider } from '@/hooks/use-presence';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
+import { DashboardPageSkeleton } from '@/components/dashboard/page-skeleton';
 
 interface MobileNavContextValue {
   hideMobileBars: boolean;
   setHideMobileBars: (hide: boolean) => void;
+  isNavigating: boolean;
+  pendingPath: string | null;
+  navigateTo: (href: string) => void;
 }
 
 const MobileNavContext = createContext<MobileNavContextValue>({
   hideMobileBars: false,
   setHideMobileBars: () => {},
+  isNavigating: false,
+  pendingPath: null,
+  navigateTo: () => {},
 });
 
 export function useMobileNav() {
@@ -36,66 +42,6 @@ import { MaintenanceBanner } from '@/components/layout/maintenance-banner';
 import { PresenceHeartbeat } from '@/components/presence/presence-heartbeat';
 import { BrowserNotificationsListener } from '@/components/notifications/browser-notifications-listener';
 import { BottomNav } from '@/components/layout/bottom-nav';
-import { TopAppBar } from '@/components/layout/top-app-bar';
-
-import { Menu, Search, ShieldCheck } from 'lucide-react';
-import { ModeToggle } from '@/components/layout/mode-toggle';
-import { CommandPalette } from '@/components/layout/command-palette';
-import { NotificationPopover } from '@/components/layout/notification-popover';
-import { getPageTitleKey } from '@/lib/navigation/page-titles';
-
-function MobileHeader({ onOpenSidebar }: { onOpenSidebar: () => void }) {
-  const t = useTranslations('Header');
-  const pathname = usePathname();
-  const titleKey = getPageTitleKey(pathname);
-  const [commandOpen, setCommandOpen] = useState(false);
-  const isSuperAdmin = useSuperAdmin();
-
-  return (
-    <>
-      <TopAppBar
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        title={t(titleKey as any)}
-        className="md:hidden"
-        leftAction={
-          <button
-            type="button"
-            onClick={onOpenSidebar}
-            aria-label={t('openMenu')}
-            className="text-muted-foreground hover:bg-muted hover:text-foreground flex h-10 w-10 items-center justify-center rounded-md transition-colors"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
-        }
-        rightAction={
-          <div className="flex items-center gap-1">
-            {isSuperAdmin ? (
-              <Link
-                href="/super-admin"
-                aria-label={t('superAdminConsole')}
-                title={t('superAdminConsole')}
-                className="text-primary hover:bg-muted flex h-9 w-9 items-center justify-center rounded-md transition-colors"
-              >
-                <ShieldCheck className="h-4 w-4" />
-              </Link>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => setCommandOpen(true)}
-              aria-label="Search"
-              className="text-muted-foreground hover:bg-muted hover:text-foreground flex h-9 w-9 items-center justify-center rounded-md transition-colors"
-            >
-              <Search className="h-4 w-4" />
-            </button>
-            <NotificationPopover />
-            <ModeToggle />
-          </div>
-        }
-      />
-      <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
-    </>
-  );
-}
 
 // Auth-gated dashboard shell. Extracted from the layout so the layout
 // itself can stay a server component and export metadata (noindex) —
@@ -107,9 +53,33 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const t = useTranslations('DashboardShell');
 
-  const isFullBleed = pathname.startsWith('/inbox');
+  const [isPending, startTransition] = useTransition();
+  const [pendingPath, setPendingPath] = useState<string | null>(null);
+  const activePendingPath = isPending ? pendingPath : null;
+
+  const isFullBleed = (activePendingPath ?? pathname).startsWith('/inbox');
   const [hideMobileBars, setHideMobileBars] = useState(false);
-  const effectiveHideBars = isFullBleed && hideMobileBars;
+  const effectiveHideBars = isFullBleed && hideMobileBars && !isPending;
+
+  const navigateTo = useCallback(
+    (href: string) => {
+      const [targetPath] = href.split('?');
+      const currentSearch =
+        typeof window !== 'undefined' ? window.location.search : '';
+      const currentFull = `${pathname}${currentSearch}`;
+      if (
+        href === currentFull ||
+        (targetPath === pathname && !href.includes('?'))
+      ) {
+        return;
+      }
+      setPendingPath(targetPath);
+      startTransition(() => {
+        router.push(href);
+      });
+    },
+    [pathname, router]
+  );
 
   // Sidebar drawer state — only used on mobile. On lg+ the sidebar is
   // always visible and this stays at `false` (ignored by the component).
@@ -145,7 +115,15 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   if (!user) return null;
 
   return (
-    <MobileNavContext.Provider value={{ hideMobileBars, setHideMobileBars }}>
+    <MobileNavContext.Provider
+      value={{
+        hideMobileBars,
+        setHideMobileBars,
+        isNavigating: isPending,
+        pendingPath: activePendingPath,
+        navigateTo,
+      }}
+    >
       <div className="bg-background flex min-h-0 w-full flex-1 overflow-hidden print:h-auto print:overflow-visible">
         {/* Reports this tab's online/away presence once we know a user is
             signed in. Headless — renders nothing. */}
@@ -159,31 +137,35 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
         </div>
 
         <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden print:overflow-visible">
-          {!effectiveHideBars && (
-            <div className="print:hidden">
-              <MobileHeader onOpenSidebar={() => setSidebarOpen(true)} />
-            </div>
-          )}
-          <div className="hidden md:block print:hidden">
-            <Header onOpenSidebar={() => setSidebarOpen(true)} />
+          <div className="print:hidden">
+            <Header
+              onOpenSidebar={() => setSidebarOpen(true)}
+              hideMobileBar={effectiveHideBars}
+            />
           </div>
 
           {/* Full-bleed for messaging apps (Inbox) only on mobile (<md).
-              On md+ (desktop/tablet), keep the standard padding and max-w-7xl container to follow the shared design language. */}
+              For standard scrollable routes, use a block scroll container +
+              `min-h-full` inner wrapper carrying the mobile BottomNav spacer
+              so flexbox height clamping never clips bottom-most controls behind BottomNav. */}
           <main
             className={cn(
-              'flex min-h-0 flex-1 flex-col print:overflow-visible print:p-0',
+              'min-h-0 flex-1 print:overflow-visible print:p-0',
               isFullBleed
-                ? 'overflow-hidden p-0 md:px-8 md:py-7'
-                : 'overflow-y-auto px-6 py-6 pb-20 md:px-8 md:py-7'
+                ? cn(
+                    'flex flex-col overflow-hidden p-0 md:px-8 md:py-7',
+                    !effectiveHideBars &&
+                      'pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-7'
+                  )
+                : 'overflow-y-auto px-4 pt-5 sm:px-6 md:flex md:flex-col md:px-8 md:py-7'
             )}
           >
             <div
               className={cn(
-                'flex min-h-0 flex-1 flex-col',
+                'flex flex-col',
                 isFullBleed
-                  ? 'w-full max-w-none md:mx-auto md:max-w-7xl'
-                  : 'mx-auto w-full max-w-7xl'
+                  ? 'min-h-0 w-full max-w-none flex-1 md:mx-auto md:max-w-7xl'
+                  : 'mx-auto min-h-full w-full max-w-7xl pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:min-h-0 md:flex-1 md:pb-0'
               )}
             >
               {/* Platform incident/maintenance banner (silent when inactive) */}
@@ -191,7 +173,14 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
               {/* Above every page: writes are being rejected and here's why.
                   Renders nothing unless the account/role failed to resolve. */}
               <AccountAccessAlert />
-              {children}
+              {isPending ? (
+                <DashboardPageSkeleton
+                  label={t('loading')}
+                  className={isFullBleed ? 'px-4 py-5 md:p-0' : undefined}
+                />
+              ) : (
+                children
+              )}
             </div>
           </main>
           {!effectiveHideBars && (

@@ -182,7 +182,7 @@ export function PlatformSetupTab({
       </div>
 
       {config && !config.encryption_key_configured && (
-        <div className="border-destructive/40 bg-destructive/10 text-destructive rounded-lg border px-4 py-3 text-xs">
+        <div className="border-destructive/40 bg-destructive/10 text-destructive rounded-lg border px-4 py-3 text-xs dark:text-red-400">
           {t('encryptionKeyMissingWarning')}
         </div>
       )}
@@ -254,7 +254,13 @@ export function PlatformSetupTab({
                   onChange={(e) =>
                     setBranding((prev) => ({ ...prev, [key]: e.target.value }))
                   }
-                  placeholder={fallback || ''}
+                  placeholder={
+                    key === 'support_phone'
+                      ? fallback && !fallback.includes('@')
+                        ? fallback
+                        : '+91 98765 43210'
+                      : fallback || ''
+                  }
                 />
               </div>
             ))}
@@ -347,7 +353,11 @@ export function PlatformSetupTab({
                   type="password"
                   value={metaAppSecret}
                   onChange={(e) => setMetaAppSecret(e.target.value)}
-                  placeholder={t('storedLeaveBlank')}
+                  placeholder={
+                    config?.secrets.meta_app_secret?.configured
+                      ? t('storedLeaveBlank')
+                      : t('enterSecretPlaceholder')
+                  }
                   className="font-mono text-xs"
                 />
                 {config?.secrets.meta_app_secret?.source === 'db' && (
@@ -380,7 +390,11 @@ export function PlatformSetupTab({
                   type="password"
                   value={metaLeadsVerifyToken}
                   onChange={(e) => setMetaLeadsVerifyToken(e.target.value)}
-                  placeholder={t('storedLeaveBlank')}
+                  placeholder={
+                    config?.secrets.meta_leads_verify_token?.configured
+                      ? t('storedLeaveBlank')
+                      : t('enterSecretPlaceholder')
+                  }
                   className="font-mono text-xs"
                 />
                 {config?.secrets.meta_leads_verify_token?.source === 'db' && (
@@ -410,7 +424,11 @@ export function PlatformSetupTab({
                 {t('waDryRunDesc')}
               </p>
             </div>
-            <Switch checked={dryRun} onCheckedChange={setDryRun} />
+            <Switch
+              checked={dryRun}
+              onCheckedChange={setDryRun}
+              aria-label={t('waDryRunLabel')}
+            />
           </div>
 
           <div className="flex justify-end">
@@ -494,7 +512,11 @@ export function PlatformSetupTab({
                   type="password"
                   value={inboundWebhookSecret}
                   onChange={(e) => setInboundWebhookSecret(e.target.value)}
-                  placeholder={t('storedLeaveBlank')}
+                  placeholder={
+                    config?.secrets.inbound_email_webhook_secret?.configured
+                      ? t('storedLeaveBlank')
+                      : t('enterSecretPlaceholder')
+                  }
                   className="font-mono text-xs"
                 />
                 {config?.secrets.inbound_email_webhook_secret?.source ===
@@ -576,7 +598,11 @@ export function PlatformSetupTab({
                   type="password"
                   value={vapidPrivateKey}
                   onChange={(e) => setVapidPrivateKey(e.target.value)}
-                  placeholder={t('storedLeaveBlank')}
+                  placeholder={
+                    config?.secrets.vapid_private_key?.configured
+                      ? t('storedLeaveBlank')
+                      : t('enterSecretPlaceholder')
+                  }
                   className="font-mono text-xs"
                 />
                 {config?.secrets.vapid_private_key?.source === 'db' && (

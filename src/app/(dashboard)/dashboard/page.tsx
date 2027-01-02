@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
+import { isNetworkError, useOnlineStatus } from '@/hooks/use-online-status';
 import { formatCurrency, formatINR, formatINRRange } from '@/lib/currency';
 import { formatTime } from '@/lib/date';
 import {
@@ -22,12 +23,12 @@ import {
   MessageCircle,
   Phone,
   Pencil,
+  Eye,
   RotateCw,
   Building2,
   CalendarCheck,
   Car,
   Sparkles,
-  CheckCircle2,
   AlertTriangle,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -121,6 +122,7 @@ export default function DashboardPage() {
 
 function DashboardPageInner() {
   const t = useTranslations('Dashboard.page');
+  const tOffline = useTranslations('OfflinePage');
   const router = useRouter();
   const searchParams = useSearchParams();
   const {
@@ -129,23 +131,36 @@ function DashboardPageInner() {
     user,
     loading: authLoading,
     profileLoading,
+    accountStatus,
+    accountRole,
     canManageMembers: isManager,
   } = useAuth();
+  const isOnline = useOnlineStatus();
   const isViewOnly = useCan('view-only');
   const canEditSettings = useCan('edit-settings');
+  const isAgentScoped = accountRole === 'agent';
   const loadSeqRef = useRef(0);
 
+  const agentUserId = user?.id;
+  const profileId = profile?.id;
   const scope = useMemo<DashboardScope | undefined>(
     () =>
-      !profileLoading && !isManager && user?.id
-        ? { agentUserId: user.id, profileId: profile?.id }
+      !profileLoading && isAgentScoped && agentUserId
+        ? { agentUserId, profileId }
         : undefined,
-    [profileLoading, isManager, user?.id, profile?.id]
+    [profileLoading, isAgentScoped, agentUserId, profileId]
   );
 
   useEffect(() => {
-    if (searchParams.get('notice') === 'team_admin_only') {
+    const notice = searchParams.get('notice');
+    if (notice === 'team_admin_only') {
       toast.info(t('teamAdminOnlyNotice'));
+      router.replace('/dashboard', { scroll: false });
+    } else if (notice === 'integrations_admin_only') {
+      toast.info(t('integrationsAdminOnlyNotice'));
+      router.replace('/dashboard', { scroll: false });
+    } else if (notice === 'growth_tools_restricted') {
+      toast.info(t('growthToolsRestrictedNotice'));
       router.replace('/dashboard', { scroll: false });
     }
   }, [searchParams, router, t]);
@@ -197,17 +212,39 @@ function DashboardPageInner() {
   const loadAll = useCallback(() => {
     // Wait until auth & profile role finish resolving so Owner/Admin accounts
     // never flash agent-only queries on initial mount.
-    if (authLoading || profileLoading || !user?.id) return;
+    if (authLoading || profileLoading || !agentUserId) return;
 
     const seq = ++loadSeqRef.current;
     const isStale = () => loadSeqRef.current !== seq;
+
+    // When offline or when account permissions failed to resolve, don't
+    // fire doomed Supabase queries or trap the dashboard in infinite
+    // loading skeletons; settle cleanly and auto-reload on reconnect.
+    if (!isOnline || accountStatus === 'error') {
+      setMetricsLoading(false);
+      setSeriesLoading(false);
+      setPipelineLoading(false);
+      setSourceRoiLoading(false);
+      setResponseTimeLoading(false);
+      setActivityLoading(false);
+      setRecentLeadsLoading(false);
+      setTodayVisitsLoading(false);
+      setTodayTasksLoading(false);
+      return;
+    }
+
+    const logQueryFailure = (label: string, err: unknown) => {
+      const logFn = isNetworkError(err) ? console.warn : console.error;
+      logFn(label, err);
+    };
+
     const db = createClient();
 
     void loadMetrics(db, scope)
       .then((m) => {
         if (!isStale()) setMetrics(m);
       })
-      .catch((err) => console.error('[dashboard] metrics failed:', err))
+      .catch((err) => logQueryFailure('[dashboard] metrics failed:', err))
       .finally(() => {
         if (!isStale()) setMetricsLoading(false);
       });
@@ -216,13 +253,13 @@ function DashboardPageInner() {
       .then((f) => {
         if (!isStale()) setFollowups(f);
       })
-      .catch((err) => console.error('[dashboard] followups failed:', err));
+      .catch((err) => logQueryFailure('[dashboard] followups failed:', err));
 
     void loadConversationsSeries(db, 30, scope)
       .then((s) => {
         if (!isStale()) setSeries((prev) => ({ ...prev, 30: s }));
       })
-      .catch((err) => console.error('[dashboard] series failed:', err))
+      .catch((err) => logQueryFailure('[dashboard] series failed:', err))
       .finally(() => {
         if (!isStale()) setSeriesLoading(false);
       });
@@ -231,7 +268,7 @@ function DashboardPageInner() {
       .then((p) => {
         if (!isStale()) setPipeline(p);
       })
-      .catch((err) => console.error('[dashboard] pipeline failed:', err))
+      .catch((err) => logQueryFailure('[dashboard] pipeline failed:', err))
       .finally(() => {
         if (!isStale()) setPipelineLoading(false);
       });
@@ -240,7 +277,7 @@ function DashboardPageInner() {
       .then((r) => {
         if (!isStale()) setSourceRoi(r);
       })
-      .catch((err) => console.error('[dashboard] source ROI failed:', err))
+      .catch((err) => logQueryFailure('[dashboard] source ROI failed:', err))
       .finally(() => {
         if (!isStale()) setSourceRoiLoading(false);
       });
@@ -249,16 +286,16 @@ function DashboardPageInner() {
       .then((r) => {
         if (!isStale()) setResponseTime(r);
       })
-      .catch((err) => console.error('[dashboard] response time failed:', err))
+      .catch((err) => logQueryFailure('[dashboard] response time failed:', err))
       .finally(() => {
         if (!isStale()) setResponseTimeLoading(false);
       });
 
-    void loadActivity(db, 50)
+    void loadActivity(db, 50, !isAgentScoped)
       .then((a) => {
         if (!isStale()) setActivity(a);
       })
-      .catch((err) => console.error('[dashboard] activity failed:', err))
+      .catch((err) => logQueryFailure('[dashboard] activity failed:', err))
       .finally(() => {
         if (!isStale()) setActivityLoading(false);
       });
@@ -277,42 +314,47 @@ function DashboardPageInner() {
             .from('contact_tags')
             .select('contact_id', { count: 'exact', head: true })
             .eq('tag_id', tag.id);
-          if (!error && count !== null) setHotLeadsCount(count);
+          if (!error && count !== null && !isStale()) setHotLeadsCount(count);
         }
       } catch (err) {
-        console.error('[dashboard] hot leads count error:', err);
+        logQueryFailure('[dashboard] hot leads count error:', err);
       }
     })();
 
     // Recent leads
     void (async () => {
-      let recentLeadsQuery = db
-        .from('contacts')
-        .select(
-          '*, lead_details(*), deals(status, pipeline_stages!deals_stage_id_fkey(name)), contact_tags(tags(name))'
-        )
-        .order('created_at', { ascending: false })
-        .order('created_at', { referencedTable: 'deals', ascending: false })
-        .limit(6);
+      try {
+        let recentLeadsQuery = db
+          .from('contacts')
+          .select(
+            '*, lead_details(*), deals(status, pipeline_stages!deals_stage_id_fkey(name)), contact_tags(tags(name))'
+          )
+          .order('created_at', { ascending: false })
+          .order('created_at', { referencedTable: 'deals', ascending: false })
+          .limit(6);
 
-      if (!isManager && user?.id) {
-        const assignedIds = await getAgentAssignedContactIds(
-          db,
-          user.id,
-          profile?.id
-        );
-        const filter = buildAgentContactFilter(
-          user.id,
-          profile?.id,
-          assignedIds
-        );
-        recentLeadsQuery = recentLeadsQuery.or(filter);
+        if (isAgentScoped && agentUserId) {
+          const assignedIds = await getAgentAssignedContactIds(
+            db,
+            agentUserId,
+            profileId
+          );
+          const filter = buildAgentContactFilter(
+            agentUserId,
+            profileId,
+            assignedIds
+          );
+          recentLeadsQuery = recentLeadsQuery.or(filter);
+        }
+
+        const { data, error } = await recentLeadsQuery;
+        if (error) logQueryFailure('[dashboard] recent leads failed:', error);
+        else if (!isStale()) setRecentLeads(data || []);
+      } catch (err) {
+        logQueryFailure('[dashboard] recent leads error:', err);
+      } finally {
+        if (!isStale()) setRecentLeadsLoading(false);
       }
-
-      const { data, error } = await recentLeadsQuery;
-      if (error) console.error('[dashboard] recent leads failed:', error);
-      else setRecentLeads(data || []);
-      setRecentLeadsLoading(false);
     })();
 
     // Today's site visits
@@ -322,77 +364,97 @@ function DashboardPageInner() {
     todayEnd.setHours(23, 59, 59, 999);
 
     void (async () => {
-      const { data, error } = await db
-        .from('site_visits')
-        .select(
-          '*, contacts(name, phone, user_id), properties(title, location), tasks(id, assigned_to)'
-        )
-        .gte('scheduled_at', todayStart.toISOString())
-        .lte('scheduled_at', todayEnd.toISOString())
-        .order('scheduled_at', { ascending: true });
+      try {
+        const { data, error } = await db
+          .from('site_visits')
+          .select(
+            '*, contacts(name, phone, user_id), properties(title, location), tasks(id, assigned_to)'
+          )
+          .gte('scheduled_at', todayStart.toISOString())
+          .lte('scheduled_at', todayEnd.toISOString())
+          .order('scheduled_at', { ascending: true });
 
-      if (error) {
-        console.error('[dashboard] today visits failed:', error);
-      } else {
-        let visits =
-          (data as unknown as (DashboardVisit & {
-            contacts?: { name?: string; phone?: string; user_id?: string };
-            tasks?:
-              | { id: string; assigned_to?: string }
-              | { id: string; assigned_to?: string }[];
-          })[]) || [];
+        if (error) {
+          logQueryFailure('[dashboard] today visits failed:', error);
+        } else {
+          let visits =
+            (data as unknown as (DashboardVisit & {
+              contacts?: { name?: string; phone?: string; user_id?: string };
+              tasks?:
+                | { id: string; assigned_to?: string }
+                | { id: string; assigned_to?: string }[];
+            })[]) || [];
 
-        if (!isManager && user?.id) {
-          const assignedIds = await getAgentAssignedContactIds(
-            db,
-            user.id,
-            profile?.id
-          );
-          visits = visits.filter((v) => {
-            const task = Array.isArray(v.tasks) ? v.tasks[0] : v.tasks;
-            if (
-              task?.assigned_to === user.id ||
-              (profile?.id && task?.assigned_to === profile.id)
-            ) {
-              return true;
-            }
-            if (
-              v.contacts?.user_id === user.id ||
-              (profile?.id && v.contacts?.user_id === profile.id)
-            ) {
-              return true;
-            }
-            if (v.contact_id && assignedIds.includes(v.contact_id)) {
-              return true;
-            }
-            return false;
-          });
+          if (isAgentScoped && agentUserId) {
+            const assignedIds = await getAgentAssignedContactIds(
+              db,
+              agentUserId,
+              profileId
+            );
+            visits = visits.filter((v) => {
+              const task = Array.isArray(v.tasks) ? v.tasks[0] : v.tasks;
+              if (
+                task?.assigned_to === agentUserId ||
+                (profileId && task?.assigned_to === profileId)
+              ) {
+                return true;
+              }
+              if (
+                v.contacts?.user_id === agentUserId ||
+                (profileId && v.contacts?.user_id === profileId)
+              ) {
+                return true;
+              }
+              if (v.contact_id && assignedIds.includes(v.contact_id)) {
+                return true;
+              }
+              return false;
+            });
+          }
+          if (!isStale()) setTodayVisits(visits);
         }
-        setTodayVisits(visits);
+      } catch (err) {
+        logQueryFailure('[dashboard] today visits error:', err);
+      } finally {
+        if (!isStale()) setTodayVisitsLoading(false);
       }
-      setTodayVisitsLoading(false);
     })();
 
     // Today's tasks (tasks.assigned_to stores auth.users.id, not profiles.id)
     const tasksUrl =
-      !isManager && user?.id
-        ? `/api/tasks?due_today=true&assigned_to=${user.id}`
+      isAgentScoped && agentUserId
+        ? `/api/tasks?due_today=true&assigned_to=${agentUserId}`
         : '/api/tasks?due_today=true';
 
     fetch(tasksUrl)
       .then((r) => r.json())
       .then((d) => {
-        setTodayTasks(d.tasks || []);
+        if (!isStale()) setTodayTasks(d.tasks || []);
       })
-      .catch((e) => console.error('[dashboard] tasks failed:', e))
-      .finally(() => setTodayTasksLoading(false));
-  }, [authLoading, profileLoading, isManager, user, profile, scope]);
+      .catch((e) => logQueryFailure('[dashboard] tasks failed:', e))
+      .finally(() => {
+        if (!isStale()) setTodayTasksLoading(false);
+      });
+  }, [
+    authLoading,
+    profileLoading,
+    accountStatus,
+    isOnline,
+    isAgentScoped,
+    agentUserId,
+    profileId,
+    scope,
+  ]);
 
   useEffect(() => {
     loadAll();
   }, [loadAll]);
 
   const handleRefresh = async () => {
+    if (!isOnline) {
+      toast.error(tOffline('title'));
+      return;
+    }
     setIsRefreshing(true);
     loadAll();
     setTimeout(() => {
@@ -405,14 +467,21 @@ function DashboardPageInner() {
     (r: RangeDays) => {
       setRange(r);
       if (series[r] !== null) return;
+      if (!isOnline) {
+        setSeriesLoading(false);
+        return;
+      }
       setSeriesLoading(true);
       const db = createClient();
       loadConversationsSeries(db, r, scope)
         .then((s) => setSeries((prev) => ({ ...prev, [r]: s })))
-        .catch((err) => console.error('[dashboard] series failed:', err))
+        .catch((err) => {
+          const logFn = isNetworkError(err) ? console.warn : console.error;
+          logFn('[dashboard] series failed:', err);
+        })
         .finally(() => setSeriesLoading(false));
     },
-    [series, scope]
+    [series, scope, isOnline]
   );
 
   const handleVisitStatusChange = async (
@@ -455,6 +524,9 @@ function DashboardPageInner() {
   const upcomingVisitsCount = todayVisits.filter(
     (v) => v.status === 'pending' || v.status === 'confirmed'
   ).length;
+  const messagesDelta =
+    (metrics?.messagesSentToday.current ?? 0) -
+    (metrics?.messagesSentToday.previous ?? 0);
 
   return (
     <div className="space-y-6">
@@ -463,23 +535,29 @@ function DashboardPageInner() {
       <PageBanner
         variant="dashboard-welcome"
         title={
-          <h1 className="text-foreground text-2xl font-semibold">
+          <h2 className="text-foreground text-2xl font-semibold">
             <span className="flex flex-wrap items-center gap-2.5">
               <span>
                 {greetingText + (firstName ? `, ${firstName}` : '')} 👋
               </span>
-              <span
-                className={cn(
-                  'rounded-full px-2.5 py-0.5 text-xs font-semibold tracking-wide uppercase',
-                  isManager
-                    ? 'border-primary/30 bg-primary/10 text-primary border'
-                    : 'border-muted bg-muted/60 text-muted-foreground border'
-                )}
-              >
-                {isManager ? t('teamView') : t('agentView')}
-              </span>
+              {accountStatus === 'ready' ? (
+                <span
+                  className={cn(
+                    'rounded-full px-2.5 py-0.5 text-xs font-semibold tracking-wide uppercase',
+                    isManager
+                      ? 'border-primary/30 bg-primary/10 text-primary border dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-blue-300'
+                      : 'border-muted bg-muted/60 text-muted-foreground border'
+                  )}
+                >
+                  {isManager
+                    ? t('teamView')
+                    : isAgentScoped
+                      ? t('agentView')
+                      : t('viewerView')}
+                </span>
+              ) : null}
             </span>
-          </h1>
+          </h2>
         }
         description={
           <span className="inline-flex flex-wrap items-center gap-1.5">
@@ -487,7 +565,7 @@ function DashboardPageInner() {
             {hotLeadsCount > 0 ? (
               <Link
                 href="/contacts?tag=hot-lead"
-                className="text-primary hover:text-primary/80 inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline"
+                className="text-primary hover:text-primary/80 inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline dark:text-blue-400"
               >
                 <Sparkles className="h-3.5 w-3.5 text-amber-500" />
                 <span>{t('hotLeadsNotice', { count: hotLeadsCount })}</span>
@@ -496,20 +574,23 @@ function DashboardPageInner() {
           </span>
         }
         action={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
             {!metricsLoading && metrics && (
               <Link
                 href={canEditSettings ? '/settings?tab=whatsapp' : '/inbox'}
                 className={cn(
-                  'inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors',
+                  'inline-flex min-h-11 items-center gap-2 px-1 py-1 text-xs font-medium transition-opacity hover:opacity-80 md:min-h-0',
                   metrics.whatsappConnected && metrics.whatsappFailed24h === 0
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300'
-                    : 'border-amber-500/30 bg-amber-500/10 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300'
+                    ? 'text-emerald-700 dark:text-emerald-300'
+                    : 'text-amber-700 dark:text-amber-300'
                 )}
               >
                 {metrics.whatsappConnected &&
                 metrics.whatsappFailed24h === 0 ? (
-                  <CheckCircle2 className="size-3.5 shrink-0" />
+                  <span
+                    className="size-2 shrink-0 rounded-full bg-emerald-500"
+                    aria-hidden="true"
+                  />
                 ) : (
                   <AlertTriangle className="size-3.5 shrink-0" />
                 )}
@@ -529,7 +610,7 @@ function DashboardPageInner() {
               onClick={handleRefresh}
               title={t('refresh')}
               aria-label={t('refresh')}
-              className="text-muted-foreground hover:bg-muted hover:text-foreground border-border bg-card inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors motion-reduce:transition-none"
+              className="text-muted-foreground hover:bg-muted hover:text-foreground border-border bg-card inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors motion-reduce:transition-none md:min-h-[38px]"
             >
               <RotateCw
                 className={cn(
@@ -542,9 +623,6 @@ function DashboardPageInner() {
           </div>
         }
       />
-
-      {/* Quick actions bar */}
-      <QuickActions />
 
       {/* Situational Awareness KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
@@ -599,7 +677,7 @@ function DashboardPageInner() {
               }
               subtitleClassName={
                 (followups?.overdue ?? 0) > 0
-                  ? 'text-red-500 font-medium'
+                  ? 'text-red-600 dark:text-red-400 font-medium'
                   : 'text-emerald-600 dark:text-emerald-400 font-medium'
               }
             />
@@ -633,7 +711,7 @@ function DashboardPageInner() {
               }
               icon={Trophy}
               iconBgClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-              backdropMotif="open-deals"
+              backdropMotif="win-rate"
               href="/pipelines"
               subtitle={t('wonDealsSubtitle', {
                 count: metrics?.wonDealsCount30d ?? 0,
@@ -654,21 +732,19 @@ function DashboardPageInner() {
               backdropMotif="messages-sent"
               href="/inbox"
               delta={{
-                sign:
-                  (metrics?.messagesSentToday.current ?? 0) -
-                  (metrics?.messagesSentToday.previous ?? 0),
-                label: `${
-                  (metrics?.messagesSentToday.current ?? 0) -
-                    (metrics?.messagesSentToday.previous ?? 0) >=
-                  0
-                    ? '+'
-                    : ''
-                }${(metrics?.messagesSentToday.current ?? 0) - (metrics?.messagesSentToday.previous ?? 0)} ${t('vsYesterday')}`,
+                sign: messagesDelta,
+                label:
+                  messagesDelta === 0
+                    ? t('noChange', { suffix: t('vsYesterday') })
+                    : `${messagesDelta > 0 ? '+' : ''}${messagesDelta} ${t('vsYesterday')}`,
               }}
             />
           </>
         )}
       </div>
+
+      {/* Quick actions bar */}
+      <QuickActions />
 
       {/* Main operational view: Recent Leads & Visits/Tasks */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -684,7 +760,7 @@ function DashboardPageInner() {
               </div>
               <Link
                 href="/contacts"
-                className="text-primary hover:text-primary/80 text-xs font-medium hover:underline sm:text-sm"
+                className="text-primary hover:text-primary/80 inline-flex min-h-11 items-center text-xs font-medium hover:underline sm:min-h-0 sm:text-sm dark:text-blue-400"
               >
                 {t('viewAll')}
               </Link>
@@ -720,7 +796,7 @@ function DashboardPageInner() {
                   </p>
                   <Link
                     href="/contacts"
-                    className="text-primary mt-3 text-xs font-semibold hover:underline"
+                    className="text-primary mt-3 inline-flex min-h-11 items-center text-xs font-semibold hover:underline sm:min-h-0 dark:text-blue-400"
                   >
                     {t('addLead')}
                   </Link>
@@ -803,7 +879,8 @@ function DashboardPageInner() {
                             <a
                               href={`tel:${lead.phone}`}
                               title={t('call')}
-                              className="hover:bg-muted text-muted-foreground rounded-lg p-1.5 transition-colors hover:text-emerald-600"
+                              aria-label={t('call')}
+                              className="hover:bg-muted text-muted-foreground inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors hover:text-emerald-600 sm:h-8 sm:w-8"
                             >
                               <Phone className="h-4 w-4" />
                             </a>
@@ -811,16 +888,26 @@ function DashboardPageInner() {
                           <Link
                             href={`/inbox?contactId=${lead.id}`}
                             title={t('chat')}
-                            className="hover:bg-muted text-muted-foreground hover:text-primary rounded-lg p-1.5 transition-colors"
+                            aria-label={t('chat')}
+                            className="hover:bg-muted text-muted-foreground hover:text-primary inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors sm:h-8 sm:w-8"
                           >
                             <MessageCircle className="h-4 w-4" />
                           </Link>
                           <Link
                             href={`/contacts?contactId=${lead.id}`}
-                            title="Edit Contact"
-                            className="hover:bg-muted text-muted-foreground hover:text-foreground rounded-lg p-1.5 transition-colors"
+                            title={
+                              isViewOnly ? t('viewContact') : t('editContact')
+                            }
+                            aria-label={
+                              isViewOnly ? t('viewContact') : t('editContact')
+                            }
+                            className="hover:bg-muted text-muted-foreground hover:text-foreground inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors sm:h-8 sm:w-8"
                           >
-                            <Pencil className="h-4 w-4" />
+                            {isViewOnly ? (
+                              <Eye className="h-4 w-4" />
+                            ) : (
+                              <Pencil className="h-4 w-4" />
+                            )}
                           </Link>
                         </div>
                       </div>
@@ -845,7 +932,7 @@ function DashboardPageInner() {
               </div>
               <Link
                 href="/site-visits"
-                className="text-primary hover:text-primary/80 text-xs font-medium hover:underline"
+                className="text-primary hover:text-primary/80 inline-flex min-h-11 items-center text-xs font-medium hover:underline sm:min-h-0 dark:text-blue-400"
               >
                 {t('viewAll')}
               </Link>
@@ -883,11 +970,11 @@ function DashboardPageInner() {
                       className="border-border hover:bg-muted/30 -mx-1 flex flex-col gap-2 rounded-lg border-b p-2.5 transition-colors last:border-0 sm:mx-0"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="bg-primary/10 border-primary/20 min-w-[54px] shrink-0 rounded-lg border px-2 py-1 text-center">
-                          <div className="text-primary text-[8px] font-bold tracking-wider uppercase">
+                        <div className="bg-primary/10 border-primary/20 min-w-[54px] shrink-0 rounded-lg border px-2 py-1 text-center dark:border-blue-400/30 dark:bg-blue-500/15">
+                          <div className="text-primary text-[8px] font-bold tracking-wider uppercase dark:text-blue-300">
                             {t('today')}
                           </div>
-                          <div className="text-primary text-xs font-bold tabular-nums">
+                          <div className="text-primary text-xs font-bold tabular-nums dark:text-blue-300">
                             {time}
                           </div>
                         </div>
@@ -927,7 +1014,7 @@ function DashboardPageInner() {
                         </div>
                       )}
 
-                      {isActionable && (
+                      {!isViewOnly && isActionable && (
                         <div className="mt-1 flex items-center justify-end gap-1.5">
                           <button
                             onClick={() =>

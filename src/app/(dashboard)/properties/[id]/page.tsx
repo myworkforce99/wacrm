@@ -29,6 +29,7 @@ import { ErrorIllustration } from '@/components/visuals';
 import { useAuth } from '@/hooks/use-auth';
 import { useCan } from '@/hooks/use-can';
 import { formatCurrency, formatINR } from '@/lib/currency';
+import { formatConfiguration } from '@/lib/properties/format-configuration';
 
 import { EmiCalculator } from '@/components/properties/emi-calculator';
 import { PropertyShareModal } from '@/components/properties/property-share-modal';
@@ -108,28 +109,32 @@ export default function PropertyDetailPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+        <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
           <Button
             variant="ghost"
             size="icon"
+            aria-label={t('backToProperties')}
             onClick={() => router.push('/properties')}
-            className="shrink-0"
+            className="size-11 shrink-0 lg:size-9"
           >
             <ChevronLeft className="size-5" />
           </Button>
-          <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-foreground text-2xl font-bold">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <h2 className="text-foreground min-w-0 text-xl font-bold break-words sm:text-2xl">
                 {property.title}
-              </h1>
+              </h2>
               {property.configuration && (
                 <Badge
                   variant="default"
-                  className="bg-primary text-primary-foreground px-3 py-1 text-sm font-bold"
+                  className="bg-primary text-primary-foreground shrink-0 px-3 py-1 text-sm font-bold"
                 >
-                  {property.configuration}
+                  {formatConfiguration(
+                    property.configuration,
+                    property.bedrooms
+                  )}
                 </Badge>
               )}
             </div>
@@ -137,18 +142,18 @@ export default function PropertyDetailPage() {
               {property.rera_id ? (
                 <Badge
                   variant="outline"
-                  className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                  className="h-auto max-w-full border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-left leading-snug whitespace-normal text-emerald-700 dark:text-emerald-300"
                 >
-                  <CheckCircle2 className="mr-1 size-3" />
-                  RERA: {property.rera_id}
+                  <CheckCircle2 className="mr-1 size-3 shrink-0" />
+                  <span>RERA: {property.rera_id}</span>
                 </Badge>
               ) : (
                 <Badge
                   variant="outline"
-                  className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                  className="h-auto max-w-full border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-left leading-snug whitespace-normal text-amber-700 dark:text-amber-300"
                 >
-                  <AlertTriangle className="mr-1 size-3" />
-                  RERA ID missing — required under RERA Act 2016
+                  <AlertTriangle className="mr-1 size-3 shrink-0" />
+                  <span>{t('reraMissingBanner')}</span>
                 </Badge>
               )}
             </div>
@@ -159,7 +164,7 @@ export default function PropertyDetailPage() {
             variant="outline"
             size="sm"
             onClick={() => setShareOpen(true)}
-            className="gap-1.5"
+            className="min-h-11 gap-1.5 lg:min-h-0"
           >
             <Share2 className="size-4" />
             {t('shareProperty')}
@@ -195,7 +200,7 @@ export default function PropertyDetailPage() {
                 </div>
                 <div>
                   <p className="text-muted-foreground text-sm font-medium">
-                    Location
+                    {t('location')}
                   </p>
                   <p className="text-lg font-semibold">{property.location}</p>
                 </div>
@@ -239,7 +244,7 @@ export default function PropertyDetailPage() {
                 </div>
                 <div>
                   <p className="text-muted-foreground text-sm font-medium">
-                    Possession Status
+                    {t('possessionStatus')}
                   </p>
                   <p className="text-lg font-semibold capitalize">
                     {property.possession_status.replace(/_/g, ' ')}
@@ -255,7 +260,7 @@ export default function PropertyDetailPage() {
                 </div>
                 <div>
                   <p className="text-muted-foreground text-sm font-medium">
-                    Carpet Area
+                    {t('carpetArea')}
                   </p>
                   <p className="text-lg font-semibold">
                     {property.carpet_area} sq ft
@@ -331,7 +336,7 @@ export default function PropertyDetailPage() {
                       href={doc.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="border-border bg-muted/30 hover:bg-muted/60 flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-xs transition-colors"
+                      className="border-border bg-muted/30 hover:bg-muted/60 flex min-h-11 items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-xs transition-colors lg:min-h-0"
                     >
                       <div className="flex min-w-0 items-center gap-2">
                         <FileText className="text-primary size-4 shrink-0" />

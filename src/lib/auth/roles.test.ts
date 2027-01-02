@@ -15,6 +15,7 @@ import {
   canManageSocialPosts,
   canPublishSocialPost,
   canConnectSocialAccount,
+  canAccessGrowthTools,
   hasMinRole,
   isAccountRole,
   roleRank,
@@ -235,6 +236,15 @@ describe('capability predicates', () => {
       expect(canConnectSocialAccount('admin')).toBe(true);
       expect(canConnectSocialAccount('agent')).toBe(false);
       expect(canConnectSocialAccount('viewer')).toBe(false);
+    });
+  });
+
+  describe('canAccessGrowthTools', () => {
+    it('allows owner, admin, and viewer while hiding from agent', () => {
+      expect(canAccessGrowthTools('owner')).toBe(true);
+      expect(canAccessGrowthTools('admin')).toBe(true);
+      expect(canAccessGrowthTools('agent')).toBe(false);
+      expect(canAccessGrowthTools('viewer')).toBe(true);
     });
   });
 });
