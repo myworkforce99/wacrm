@@ -273,10 +273,17 @@ export function MessageComposer({
 
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-      setText(e.target.value);
+      const next = e.target.value;
+      if (next === '/' && !inputsDisabled && !quickReplyOpen) {
+        setText('');
+        setQuickReplyOpen(true);
+        adjustHeight();
+        return;
+      }
+      setText(next);
       adjustHeight();
     },
-    [adjustHeight]
+    [adjustHeight, inputsDisabled, quickReplyOpen]
   );
 
   // Ask the AI assistant for a suggested reply and drop it into the

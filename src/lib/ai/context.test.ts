@@ -66,4 +66,32 @@ describe('buildConversationContext', () => {
       { role: 'user', content: '[Voice note]: Looking for 3BHK in Baner' },
     ]);
   });
+
+  it('includes templates, interactive messages, and media captions in context', async () => {
+    const out = await buildConversationContext(
+      fakeDb([
+        {
+          sender_type: 'customer',
+          content_type: 'image',
+          content_text: 'Floor plan reference',
+        },
+        {
+          sender_type: 'bot',
+          content_type: 'interactive',
+          content_text: 'Pick a BHK configuration',
+        },
+        {
+          sender_type: 'agent',
+          content_type: 'template',
+          content_text: 'Welcome to Skyline Heights!',
+        },
+      ]),
+      'conv-1'
+    );
+    expect(out).toEqual([
+      { role: 'assistant', content: '[Template]: Welcome to Skyline Heights!' },
+      { role: 'assistant', content: '[Interactive]: Pick a BHK configuration' },
+      { role: 'user', content: '[Image]: Floor plan reference' },
+    ]);
+  });
 });

@@ -29,6 +29,10 @@ interface Step3Props {
   /** Media URL for an IMAGE/VIDEO/DOCUMENT header, when the template has one. */
   headerMediaUrl: string;
   onHeaderMediaUrlChange: (url: string) => void;
+  headerText?: string;
+  onHeaderTextChange?: (val: string) => void;
+  buttonParams?: Record<number, string>;
+  onButtonParamsChange?: (val: Record<number, string>) => void;
   onNext: () => void;
   onBack: () => void;
 }
@@ -73,6 +77,10 @@ export function Step3Personalize({
   onUpdate,
   headerMediaUrl,
   onHeaderMediaUrlChange,
+  headerText = '',
+  onHeaderTextChange,
+  buttonParams = {},
+  onButtonParamsChange,
   onNext,
   onBack,
 }: Step3Props) {
@@ -142,6 +150,22 @@ export function Step3Personalize({
     ? template.header_type
     : null;
 
+  const hasHeaderTextVar =
+    template.header_type === 'text' &&
+    /\{\{1\}\}/.test(template.header_content ?? '');
+
+  const dynamicButtons = useMemo(
+    () =>
+      (template.buttons ?? [])
+        .map((button, idx) => ({ button, idx }))
+        .filter(
+          ({ button }) =>
+            (button.type === 'URL' && /\{\{1\}\}/.test(button.url)) ||
+            button.type === 'COPY_CODE'
+        ),
+    [template.buttons]
+  );
+
   // Seed the field with the template's stored sample URL the first time
   // we land on a media-header template, so the common "reuse the
   // approved media" case needs no typing. Only seeds when empty to avoid
@@ -176,8 +200,23 @@ export function Step3Personalize({
         missing.push(placeholder);
       }
     }
+    if (hasHeaderTextVar && !headerText.trim()) {
+      missing.push('header {{1}}');
+    }
+    for (const { button, idx } of dynamicButtons) {
+      if (button.type === 'URL' && !buttonParams[idx]?.trim()) {
+        missing.push(`button #${idx + 1} URL`);
+      }
+    }
     return missing;
-  }, [placeholders, variables]);
+  }, [
+    placeholders,
+    variables,
+    hasHeaderTextVar,
+    headerText,
+    dynamicButtons,
+    buttonParams,
+  ]);
 
   function updateVariable(key: string, patch: Partial<VariableMapping>) {
     const current = variables[key] ?? {
@@ -291,7 +330,65 @@ export function Step3Personalize({
         </div>
       )}
 
-      {placeholders.length === 0 && !mediaHeaderType ? (
+      {hasHeaderTextVar && (
+        <div className="border-border bg-card/50 rounded-xl border p-4">
+          <p className="text-foreground mb-1 text-sm font-medium">
+            {t('personalize.headerTextTitle')}
+          </p>
+          <p className="text-muted-foreground mb-3 text-xs">
+            {template.header_content}
+          </p>
+          <Input
+            value={headerText}
+            onChange={(e) => onHeaderTextChange?.(e.target.value)}
+            placeholder={t('personalize.headerTextPlaceholder')}
+            className="border-border bg-muted text-foreground"
+          />
+        </div>
+      )}
+
+      {dynamicButtons.length > 0 && (
+        <div className="border-border bg-card/50 space-y-3 rounded-xl border p-4">
+          <p className="text-foreground text-sm font-medium">
+            {t('personalize.buttonParamsTitle')}
+          </p>
+          {dynamicButtons.map(({ button, idx }) => (
+            <div key={idx} className="space-y-1">
+              <label className="text-muted-foreground block text-xs font-medium">
+                {button.type === 'URL'
+                  ? t('personalize.urlButtonLabel', {
+                      index: idx + 1,
+                      label: button.text,
+                    })
+                  : t('personalize.copyCodeLabel', {
+                      index: idx + 1,
+                      label: button.text,
+                    })}
+              </label>
+              <Input
+                value={buttonParams[idx] ?? ''}
+                onChange={(e) =>
+                  onButtonParamsChange?.({
+                    ...buttonParams,
+                    [idx]: e.target.value,
+                  })
+                }
+                placeholder={
+                  button.type === 'COPY_CODE'
+                    ? button.example
+                    : t('personalize.enterValue')
+                }
+                className="border-border bg-muted text-foreground"
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {placeholders.length === 0 &&
+      !mediaHeaderType &&
+      !hasHeaderTextVar &&
+      dynamicButtons.length === 0 ? (
         <div className="border-border bg-card/50 rounded-xl border p-6 text-center">
           <p className="text-muted-foreground text-sm">
             {t('personalize.noPreview')}

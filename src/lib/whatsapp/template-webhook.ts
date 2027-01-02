@@ -42,6 +42,8 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { normalizeStatus } from './template-status-normalize';
+import { decrypt } from './encryption';
+import { syncMetaTemplatesToAccount } from './templates-provision';
 
 const TEMPLATE_WEBHOOK_FIELDS = new Set([
   'message_template_status_update',
@@ -121,7 +123,11 @@ export async function handleTemplateWebhookChange(
       );
       return;
     case 'message_template_components_update':
-      handleComponentsUpdate(change.value as TemplateComponentsUpdateValue);
+      await handleComponentsUpdate(
+        change.value as TemplateComponentsUpdateValue,
+        supabase,
+        change.wabaId
+      );
       return;
   }
 }
@@ -384,11 +390,53 @@ async function createStubForUnknownTemplate(p: StubParams): Promise<void> {
  * thought they submitted. A future PR could mark the row with a
  * "Meta modified this template" banner.
  */
-function handleComponentsUpdate(value: TemplateComponentsUpdateValue): void {
+/**
+ * Meta auto-modified the template (typically a category reclassification
+ * — e.g. Marketing → Utility after content review).
+ *
+ * When the webhook supplies `wabaId`, trigger a best-effort background
+ * template sync for that owning account so component updates arrive
+ * without manual clicks; otherwise keep the lightweight log line.
+ */
+async function handleComponentsUpdate(
+  value: TemplateComponentsUpdateValue,
+  supabase: SupabaseClient,
+  wabaId: string | undefined
+): Promise<void> {
   console.info(
     '[template-webhook] components updated by Meta for template',
     value.message_template_id,
     value.message_template_name,
-    '— run "Sync from Meta" in Settings to pull the new components.'
+    '— syncing components if WABA is known.'
   );
+
+  if (!wabaId) return;
+
+  try {
+    const { data: configs } = await supabase
+      .from('whatsapp_config')
+      .select('account_id, user_id, waba_id, access_token')
+      .eq('waba_id', wabaId);
+
+    const rows = (configs ?? []) as {
+      account_id: string;
+      user_id: string;
+      waba_id?: string | null;
+      access_token?: string | null;
+    }[];
+    if (rows.length !== 1 || !rows[0].access_token) return;
+
+    await syncMetaTemplatesToAccount({
+      supabase,
+      accountId: rows[0].account_id,
+      userId: rows[0].user_id,
+      wabaId,
+      accessToken: decrypt(rows[0].access_token),
+    });
+  } catch (err) {
+    console.warn(
+      '[template-webhook] auto-sync after components update failed:',
+      err instanceof Error ? err.message : err
+    );
+  }
 }

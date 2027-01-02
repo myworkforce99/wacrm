@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { BATCH_SEND_ATTEMPTS, batchRetryDelayMs } from '@/lib/broadcast-retry';
 import { normalizeKey } from '@/lib/contacts/dedupe';
+import type { SendTimeParams } from '@/lib/whatsapp/template-send-builder';
 import { Contact, MessageTemplate } from '@/types';
 
 export type CustomFieldOperator = 'is' | 'is_not' | 'contains';
@@ -55,6 +56,10 @@ interface BroadcastPayload {
    * falls back to the template's stored URL only when this is empty.
    */
   headerMediaUrl?: string;
+  headerText?: string;
+  buttonParams?: Record<number, string>;
+  /** ISO timestamp for server-cron scheduled sending. */
+  scheduledAt?: string | null;
 }
 
 interface UseBroadcastSendingReturn {
@@ -455,6 +460,38 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
 
       // ── Step 2: Create broadcast row ──────────────────────────────
       setProgress(10);
+      const headerType = payload.template.header_type;
+      const isMediaHeader =
+        headerType === 'image' ||
+        headerType === 'video' ||
+        headerType === 'document';
+      const headerMediaUrl = payload.headerMediaUrl?.trim();
+      const headerText = payload.headerText?.trim();
+      const hasButtonParams =
+        payload.buttonParams &&
+        Object.values(payload.buttonParams).some((v) => v.trim().length > 0);
+      const sendParams: SendTimeParams = {};
+      if (isMediaHeader && headerMediaUrl) {
+        sendParams.headerMediaUrl = headerMediaUrl;
+      }
+      if (headerType === 'text' && headerText) {
+        sendParams.headerText = headerText;
+      }
+      if (hasButtonParams && payload.buttonParams) {
+        const cleaned: Record<number, string> = {};
+        for (const [idxStr, val] of Object.entries(payload.buttonParams)) {
+          if (val.trim()) cleaned[Number(idxStr)] = val.trim();
+        }
+        if (Object.keys(cleaned).length > 0) sendParams.buttonParams = cleaned;
+      }
+      const messageParams =
+        Object.keys(sendParams).length > 0 ? sendParams : undefined;
+
+      const isScheduled = Boolean(payload.scheduledAt);
+      const persistedVariables: Record<string, unknown> = messageParams
+        ? { ...payload.variables, __sendParams: messageParams }
+        : { ...payload.variables };
+
       const { data: broadcast, error: broadcastError } = await supabase
         .from('broadcasts')
         .insert({
@@ -463,7 +500,7 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
           name: payload.name,
           template_name: payload.template.name,
           template_language: payload.template.language ?? 'en_US',
-          template_variables: payload.variables,
+          template_variables: persistedVariables,
           audience_filter: {
             type: payload.audience.type,
             tagIds: payload.audience.tagIds,
@@ -471,7 +508,8 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
             excludeTagIds: payload.audience.excludeTagIds,
             leadSegment: payload.audience.leadSegment,
           },
-          status: 'sending',
+          status: isScheduled ? 'scheduled' : 'sending',
+          ...(isScheduled ? { scheduled_at: payload.scheduledAt } : {}),
           total_recipients: contacts.length,
           sent_count: 0,
           delivered_count: 0,
@@ -542,6 +580,11 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
         }
       }
 
+      if (isScheduled) {
+        setProgress(100);
+        return broadcast.id;
+      }
+
       // ── Step 4: Fetch recipients back (joined contact) ────────────
       setProgress(30);
       const { data: recipients, error: recipientsFetchError } = await supabase
@@ -555,19 +598,6 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
 
       let failedCount = 0;
       const totalRecipients = recipients.length;
-
-      // Media-header templates (image/video/document) require a media
-      // URL on every send. Collected in the personalize step and applied
-      // to all recipients; falls back to the template's stored URL on the
-      // server when omitted.
-      const headerType = payload.template.header_type;
-      const isMediaHeader =
-        headerType === 'image' ||
-        headerType === 'video' ||
-        headerType === 'document';
-      const headerMediaUrl = payload.headerMediaUrl?.trim();
-      const messageParams =
-        isMediaHeader && headerMediaUrl ? { headerMediaUrl } : undefined;
 
       for (let i = 0; i < recipients.length; i += SEND_BATCH_SIZE) {
         const batch = recipients.slice(i, i + SEND_BATCH_SIZE);

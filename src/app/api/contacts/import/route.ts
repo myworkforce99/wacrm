@@ -4,6 +4,7 @@ import { normalizeKey } from '@/lib/contacts/dedupe';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
 import { resolveRoundRobinAgent } from '@/lib/routing/round-robin';
 import { runAutomationsForTrigger } from '@/lib/automations/engine';
+import { dispatchConversationAssigned } from '@/lib/automations/assignment-events';
 
 interface ImportRow {
   name?: string | null;
@@ -257,6 +258,15 @@ export async function POST(request: Request) {
               .select('id')
               .maybeSingle();
             convId = createdConv?.id as string | undefined;
+          }
+          if (agentId && convId) {
+            await dispatchConversationAssigned({
+              accountId: account.accountId,
+              contactId: inserted.id,
+              conversationId: convId,
+              previousAgentId: null,
+              nextAgentId: agentId,
+            });
           }
           await runAutomationsForTrigger({
             accountId: account.accountId,

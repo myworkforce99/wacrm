@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
+import { runAutomationsForTrigger } from '@/lib/automations/engine';
 import { verifyCronAuth } from '@/lib/cron/auth';
 import { isSubscriptionBlocked } from '@/lib/billing/entitlements';
 import { sendPushToUser } from '@/lib/push';
@@ -221,6 +222,36 @@ export async function GET(request: Request) {
               await db.from('notifications').insert(adminNotifs);
             }
           }
+
+          if (deal.contact_id) {
+            await runAutomationsForTrigger({
+              accountId: deal.account_id,
+              triggerType: 'stale_lead',
+              contactId: deal.contact_id,
+              context: {
+                vars: {
+                  name: contactName,
+                  deal_title: deal.title,
+                },
+              },
+            }).catch((err) =>
+              console.warn('[cron/stale-leads] automation warning:', err)
+            );
+          }
+        } else if (deal.contact_id) {
+          await runAutomationsForTrigger({
+            accountId: deal.account_id,
+            triggerType: 'stale_lead',
+            contactId: deal.contact_id,
+            context: {
+              vars: {
+                name: contactName,
+                deal_title: deal.title,
+              },
+            },
+          }).catch((err) =>
+            console.warn('[cron/stale-leads] automation warning:', err)
+          );
         }
       }
     }

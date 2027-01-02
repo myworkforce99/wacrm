@@ -34,6 +34,7 @@ import {
   interactivePayloadPreviewText,
   type InteractiveMessagePayload,
 } from '@/lib/whatsapp/interactive';
+import { dispatchConversationAssigned } from '@/lib/automations/assignment-events';
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import {
@@ -529,6 +530,17 @@ export async function sendMessageToConversation(
   }
 
   await db.from('conversations').update(convUpdates).eq('id', conversationId);
+
+  if (!conversation.assigned_agent_id && senderId) {
+    void dispatchConversationAssigned({
+      accountId,
+      contactId: contact.id,
+      conversationId,
+      previousAgentId: null,
+      nextAgentId: senderId,
+      vars: { name: contact.name ?? '' },
+    });
+  }
 
   // Pause any active Flow run for this contact — the agent stepping in
   // is the strongest "yield, human is here" signal. Best-effort.

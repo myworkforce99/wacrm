@@ -14,16 +14,21 @@ import {
 import type {
   Conversation,
   Message,
+  MessageTemplate,
   Contact,
   ConversationStatus,
 } from '@/types';
 import { useRealtime } from '@/hooks/use-realtime';
 import { useAuth } from '@/hooks/use-auth';
-import { canManageLead, canClaimLead } from '@/lib/auth/roles';
+import { canManageLead, canClaimLead, canSendMessages } from '@/lib/auth/roles';
 import { useMobileNav } from '@/app/(dashboard)/dashboard-shell';
 import { ConversationList } from '@/components/inbox/conversation-list';
 import { MessageThread } from '@/components/inbox/message-thread';
 import { ContactSidebar } from '@/components/inbox/contact-sidebar';
+import {
+  TemplatePicker,
+  type TemplateSendValues,
+} from '@/components/inbox/template-picker';
 import {
   Sheet,
   SheetContent,
@@ -70,6 +75,9 @@ function InboxPageInner() {
     null
   );
   const [startingConversation, setStartingConversation] = useState(false);
+  const [unthreadedTemplateOpen, setUnthreadedTemplateOpen] = useState(false);
+  const [sendingUnthreadedTemplate, setSendingUnthreadedTemplate] =
+    useState(false);
   const [mobileContactOpen, setMobileContactOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [whatsappConnected, setWhatsappConnected] = useState<boolean | null>(
@@ -77,6 +85,7 @@ function InboxPageInner() {
   );
   const { user: authUser, accountRole } = useAuth();
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const canSendAny = accountRole ? canSendMessages(accountRole) : false;
 
   useEffect(() => {
     if (authUser?.id) {
@@ -350,6 +359,61 @@ function InboxPageInner() {
     }
   }, [unthreadedContact, effectiveUserId, deepLinkText, router, t]);
 
+  const handleSendUnthreadedTemplate = useCallback(
+    async (template: MessageTemplate, values: TemplateSendValues) => {
+      if (!unthreadedContact) return;
+      setSendingUnthreadedTemplate(true);
+      try {
+        const res = await fetch('/api/whatsapp/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contact_id: unthreadedContact.id,
+            message_type: 'template',
+            template_name: template.name,
+            template_language: template.language,
+            template_message_params: {
+              body: values.body,
+              headerText: values.headerText,
+              buttonParams: values.buttonParams,
+            },
+            template_params: values.body,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          toast.error(data?.error || t('templateSendFailed'));
+          return;
+        }
+        toast.success(t('templateSent'));
+        setUnthreadedTemplateOpen(false);
+        const supabase = createClient();
+        const { data: conv } = await supabase
+          .from('conversations')
+          .select(CONVERSATION_SELECT)
+          .eq('contact_id', unthreadedContact.id)
+          .order('last_message_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (conv) {
+          const fetched = normalizeConversation(conv);
+          setUnthreadedContact(null);
+          setConversations((prev) =>
+            prev.some((c) => c.id === fetched.id) ? prev : [fetched, ...prev]
+          );
+          setActiveConversation(fetched);
+          setActiveContact(fetched.contact ?? unthreadedContact);
+          router.replace(`/inbox?c=${fetched.id}`, { scroll: false });
+        }
+      } catch {
+        toast.error(t('templateSendFailed'));
+      } finally {
+        setSendingUnthreadedTemplate(false);
+      }
+    },
+    [unthreadedContact, router, t]
+  );
+
   // Check WhatsApp connection status on mount
   useEffect(() => {
     const checkConnection = async () => {
@@ -404,9 +468,9 @@ function InboxPageInner() {
           setMessages((prev) => {
             // Avoid duplicates
             if (prev.some((m) => m.id === newMsg.id)) return prev;
-            // Replace optimistic message if it exists
+            // Preserve failed optimistic bubbles so an arriving message doesn't wipe retry UI.
             const withoutOptimistic = prev.filter(
-              (m) => !m.id.startsWith('temp-')
+              (m) => !m.id.startsWith('temp-') || m.status === 'failed'
             );
             return [...withoutOptimistic, newMsg];
           });
@@ -772,6 +836,16 @@ function InboxPageInner() {
     }
 
     handleAssignChange(activeConversation.id, effectiveUserId);
+    if (prevAgentId !== effectiveUserId) {
+      void fetch(`/api/conversations/${activeConversation.id}/assigned`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          previous_agent_id: prevAgentId ?? null,
+          next_agent_id: effectiveUserId,
+        }),
+      }).catch(() => {});
+    }
   }, [
     canClaimActiveLead,
     activeConversation,
@@ -830,17 +904,43 @@ function InboxPageInner() {
                 t('unnamedContact'),
             })}
           </p>
-          <Button
-            type="button"
-            size="sm"
-            onClick={handleStartConversation}
-            disabled={startingConversation}
-          >
-            {startingConversation
-              ? t('startingConversation')
-              : t('startConversation')}
-          </Button>
+          <div className="flex items-center gap-2">
+            {canSendAny && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setUnthreadedTemplateOpen(true)}
+                disabled={sendingUnthreadedTemplate || startingConversation}
+              >
+                {t('sendTemplate')}
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleStartConversation}
+              disabled={startingConversation || sendingUnthreadedTemplate}
+            >
+              {startingConversation
+                ? t('startingConversation')
+                : t('startConversation')}
+            </Button>
+          </div>
         </div>
+      )}
+
+      {unthreadedContact && (
+        <TemplatePicker
+          open={unthreadedTemplateOpen}
+          onOpenChange={setUnthreadedTemplateOpen}
+          onSelect={(tmpl, values) =>
+            void handleSendUnthreadedTemplate(tmpl, values)
+          }
+          prefillContext={{
+            contactName: unthreadedContact.name,
+          }}
+        />
       )}
 
       <div className="flex min-h-0 flex-1 overflow-hidden">

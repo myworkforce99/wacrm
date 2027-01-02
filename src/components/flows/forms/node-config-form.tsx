@@ -222,11 +222,10 @@ export function NodeConfigForm({
 
     case 'handoff':
       return (
-        <TextRow
-          label={t('internalNote')}
-          value={(cfg as { note?: string }).note ?? ''}
-          onChange={(v) => onUpdateConfig({ note: v })}
-          rows={2}
+        <HandoffForm
+          cfg={cfg as { assign_to?: string; note?: string }}
+          onUpdateConfig={onUpdateConfig}
+          t={t}
         />
       );
 
@@ -1296,6 +1295,55 @@ function AssignConversationForm({
         currentKey={currentKey}
         onChange={(v) => onUpdateConfig({ next_node_key: v })}
         label={t('thenAdvanceTo')}
+      />
+    </>
+  );
+}
+
+function HandoffForm({
+  cfg,
+  onUpdateConfig,
+  t,
+}: {
+  cfg: { assign_to?: string; note?: string };
+  onUpdateConfig: (patch: Record<string, unknown>) => void;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  const members = useAccountMembers();
+  return (
+    <>
+      <div>
+        <label className="text-muted-foreground mb-1 block text-xs">
+          {t('handoffAssignToLabel')}
+        </label>
+        <Select
+          value={cfg.assign_to ?? '__unassigned__'}
+          onValueChange={(v) =>
+            onUpdateConfig({
+              assign_to: v === '__unassigned__' ? undefined : v,
+            })
+          }
+        >
+          <SelectTrigger className="bg-muted">
+            <SelectValue placeholder={t('handoffLeaveUnassigned')} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="__unassigned__">
+              {t('handoffLeaveUnassigned')}
+            </SelectItem>
+            {members.map((m) => (
+              <SelectItem key={m.user_id} value={m.user_id}>
+                {m.full_name || m.email || m.user_id}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <TextRow
+        label={t('internalNote')}
+        value={cfg.note ?? ''}
+        onChange={(v) => onUpdateConfig({ note: v })}
+        rows={2}
       />
     </>
   );

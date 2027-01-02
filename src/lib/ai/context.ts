@@ -10,10 +10,27 @@ interface DbMessage {
   voice_transcript?: string | null;
 }
 
+const INCLUDED_CONTENT_TYPES = [
+  'text',
+  'audio',
+  'template',
+  'interactive',
+  'image',
+  'video',
+  'document',
+];
+
+const MEDIA_LABELS: Record<string, string> = {
+  image: 'Image',
+  video: 'Video',
+  document: 'Document',
+};
+
 /**
- * Fetch the last N text and transcribed audio messages of a conversation
- * and map them to the provider-neutral chat shape. Customer messages
- * become `user`; agent and bot messages become `assistant`.
+ * Fetch the last N relevant messages of a conversation (text, transcribed
+ * audio, sent templates, interactive menus, and media captions) and map them
+ * to the provider-neutral chat shape. Customer messages become `user`; agent
+ * and bot messages become `assistant`.
  *
  * Ordered oldest-first (chronological) so the transcript reads
  * naturally and the most recent customer message lands last.
@@ -31,7 +48,7 @@ export async function buildConversationContext(
     .from('messages')
     .select('sender_type, content_type, content_text, voice_transcript')
     .eq('conversation_id', conversationId)
-    .in('content_type', ['text', 'audio'])
+    .in('content_type', INCLUDED_CONTENT_TYPES)
     .order('created_at', { ascending: false })
     .limit(effectiveLimit);
 
@@ -49,6 +66,24 @@ export async function buildConversationContext(
       continue;
     }
     const text = m.content_text?.trim();
+    if (m.content_type === 'template') {
+      if (text) out.push({ role, content: `[Template]: ${text}` });
+      continue;
+    }
+    if (m.content_type === 'interactive') {
+      if (text) out.push({ role, content: `[Interactive]: ${text}` });
+      continue;
+    }
+    if (m.content_type && MEDIA_LABELS[m.content_type]) {
+      const label = MEDIA_LABELS[m.content_type];
+      out.push({
+        role,
+        content: text
+          ? `[${label}]: ${text}`
+          : `[Shared ${label.toLowerCase()}]`,
+      });
+      continue;
+    }
     if (text) {
       out.push({ role, content: text });
     }

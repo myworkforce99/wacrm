@@ -22,6 +22,7 @@ import {
   BroadcastError,
   type BroadcastPlan,
 } from '@/lib/whatsapp/broadcast-core';
+import type { SendTimeParams } from '@/lib/whatsapp/template-send-builder';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body';
 import { sanitizePhoneForMeta, isValidE164 } from '@/lib/whatsapp/phone-utils';
@@ -149,7 +150,7 @@ export async function planBroadcastResume(
 ): Promise<ResumePlan> {
   const { data: broadcast, error: bcError } = await db
     .from('broadcasts')
-    .select('id, template_name, template_language')
+    .select('id, template_name, template_language, template_variables')
     .eq('id', broadcastId)
     .eq('account_id', accountId)
     .maybeSingle();
@@ -238,6 +239,15 @@ export async function planBroadcastResume(
     );
   }
 
+  const rawVars =
+    broadcast &&
+    typeof (broadcast as { template_variables?: unknown })
+      .template_variables === 'object' &&
+    (broadcast as { template_variables?: unknown }).template_variables !== null
+      ? ((broadcast as { template_variables: Record<string, unknown> })
+          .template_variables.__sendParams as SendTimeParams | undefined)
+      : undefined;
+
   const plan: BroadcastPlan = {
     broadcastId,
     templateName: broadcast.template_name,
@@ -252,6 +262,9 @@ export async function planBroadcastResume(
         ? row.template_params.filter((p): p is string => typeof p === 'string')
         : [],
     })),
+    ...(rawVars && typeof rawVars === 'object'
+      ? { messageParams: rawVars }
+      : {}),
     rejected: 0,
   };
 

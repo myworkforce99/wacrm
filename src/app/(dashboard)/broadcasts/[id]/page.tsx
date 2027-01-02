@@ -35,6 +35,8 @@ import {
   Trash2,
   PlayCircle,
   RotateCcw,
+  CalendarClock,
+  Reply,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getBroadcastStatus, getRecipientStatus } from '@/lib/broadcast-status';
@@ -201,6 +203,14 @@ export default function BroadcastDetailPage() {
     fetchData();
   }, [fetchData]);
 
+  useEffect(() => {
+    if (broadcast?.status !== 'sending') return;
+    const timer = setInterval(() => {
+      void fetchData();
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [broadcast?.status, fetchData]);
+
   const filteredRecipients = useMemo(
     () =>
       statusFilter === 'all'
@@ -285,6 +295,28 @@ export default function BroadcastDetailPage() {
     }
   }
 
+  async function handleCancelSchedule() {
+    setResumingScope('pending');
+    try {
+      const res = await fetch(`/api/whatsapp/broadcast/${broadcastId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'cancel_schedule' }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(payload?.error || t('cancelScheduleFailed'));
+        return;
+      }
+      toast.success(t('scheduleCancelled'));
+      await fetchData();
+    } catch {
+      toast.error(t('cancelScheduleFailed'));
+    } finally {
+      setResumingScope(null);
+    }
+  }
+
   async function handleDelete() {
     setDeleting(true);
     try {
@@ -336,6 +368,9 @@ export default function BroadcastDetailPage() {
 
   const pendingCount = recipients.filter((r) => r.status === 'pending').length;
   const retryableCount = recipients.filter((r) => r.status === 'failed').length;
+  const nonReplierCount = recipients.filter(
+    (r) => r.status !== 'replied' && Boolean(r.contact?.phone)
+  ).length;
   // A campaign whose tab went away sits in 'sending' with recipients
   // still pending and nothing left to move them. Name that state rather
   // than leaving a permanently pulsing "sending" badge.
@@ -401,101 +436,161 @@ export default function BroadcastDetailPage() {
           </div>
         </div>
 
-        {/* Delete — inline-confirm pattern matches the pipeline-settings
-            "Delete Pipeline" flow. Mid-send broadcasts can't be deleted
-            because orphaning in-flight Meta messages would leave the
-            funnel inconsistent. Admin/Owner only (`create-broadcast`). */}
-        {canManageBroadcasts &&
-          (confirmDelete ? (
-            <div className="border-destructive/30 bg-destructive/10 flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm">
-              <span className="text-destructive font-medium">
-                {t('deletePrompt')}
-              </span>
+        {/* Header actions + Delete */}
+        <div className="flex flex-wrap items-center gap-2">
+          {canManageBroadcasts &&
+            broadcast.status !== 'sending' &&
+            broadcast.status !== 'scheduled' &&
+            nonReplierCount > 0 && (
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setConfirmDelete(false)}
-                disabled={deleting}
-                className="border-border text-muted-foreground hover:bg-muted h-7 bg-transparent"
+                onClick={() =>
+                  router.push(`/broadcasts/new?followup=${broadcastId}`)
+                }
+                className="border-border text-foreground hover:bg-muted min-h-11 lg:min-h-0"
               >
-                {t('cancel')}
+                <Reply className="h-3.5 w-3.5" />
+                {t('followUpNonRepliers', { count: nonReplierCount })}
               </Button>
+            )}
+
+          {canManageBroadcasts &&
+            (confirmDelete ? (
+              <div className="border-destructive/30 bg-destructive/10 flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm">
+                <span className="text-destructive font-medium">
+                  {t('deletePrompt')}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setConfirmDelete(false)}
+                  disabled={deleting}
+                  className="border-border text-muted-foreground hover:bg-muted h-7 bg-transparent"
+                >
+                  {t('cancel')}
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={handleDelete}
+                  disabled={deleting}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90 h-7 disabled:opacity-50"
+                >
+                  {deleting ? t('deleting') : t('confirm')}
+                </Button>
+              </div>
+            ) : (
               <Button
+                variant="outline"
                 size="sm"
-                onClick={handleDelete}
-                disabled={deleting}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90 h-7 disabled:opacity-50"
+                disabled={broadcast.status === 'sending'}
+                onClick={() => setConfirmDelete(true)}
+                title={
+                  broadcast.status === 'sending'
+                    ? t('cannotDeleteSending')
+                    : t('deleteHover')
+                }
+                className="border-destructive/30 text-destructive hover:bg-destructive/10 min-h-11 bg-transparent disabled:opacity-40 lg:min-h-0"
               >
-                {deleting ? t('deleting') : t('confirm')}
+                <Trash2 className="h-3.5 w-3.5" />
+                {t('delete')}
               </Button>
+            ))}
+        </div>
+      </div>
+
+      {canManageBroadcasts && broadcast.status === 'scheduled' && (
+        <div className="border-primary/30 bg-primary/5 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
+          <div className="flex items-start gap-3 text-sm">
+            <CalendarClock className="text-primary mt-0.5 h-4 w-4 shrink-0" />
+            <div>
+              <p className="text-foreground font-medium">
+                {t('scheduledBannerTitle')}
+              </p>
+              <p className="text-muted-foreground mt-0.5">
+                {t('scheduledBannerDesc', {
+                  time: broadcast.scheduled_at
+                    ? formatDateTime(broadcast.scheduled_at, 'medium', '-')
+                    : '-',
+                })}
+              </p>
             </div>
-          ) : (
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              onClick={() => handleResume('pending')}
+              disabled={resumingScope !== null}
+            >
+              {resumingScope === 'pending' ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Send className="h-3.5 w-3.5" />
+              )}
+              {t('sendNow')}
+            </Button>
             <Button
               variant="outline"
               size="sm"
-              disabled={broadcast.status === 'sending'}
-              onClick={() => setConfirmDelete(true)}
-              title={
-                broadcast.status === 'sending'
-                  ? t('cannotDeleteSending')
-                  : t('deleteHover')
-              }
-              className="border-destructive/30 text-destructive hover:bg-destructive/10 min-h-11 bg-transparent disabled:opacity-40 lg:min-h-0"
+              onClick={() => void handleCancelSchedule()}
+              disabled={resumingScope !== null}
             >
-              <Trash2 className="h-3.5 w-3.5" />
-              {t('delete')}
+              {t('cancelSchedule')}
             </Button>
-          ))}
-      </div>
-
-      {/* Resume / retry (issue #472). Only rendered when there is
-          actually something outstanding and the caller has admin+ permission. */}
-      {canManageBroadcasts && (pendingCount > 0 || retryableCount > 0) && (
-        <div className="border-border bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
-          <div className="text-sm">
-            <p className="text-foreground font-medium">
-              {isStalled ? t('resumeStalledTitle') : t('resumeTitle')}
-            </p>
-            <p className="text-muted-foreground mt-0.5">
-              {isStalled
-                ? t('resumeStalledHint', { count: pendingCount })
-                : t('resumeHint', { count: retryableCount })}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {pendingCount > 0 && (
-              <Button
-                size="sm"
-                onClick={() => handleResume('pending')}
-                disabled={resumingScope !== null}
-              >
-                {resumingScope === 'pending' ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <PlayCircle className="h-3.5 w-3.5" />
-                )}
-                {t('resumePending', { count: pendingCount })}
-              </Button>
-            )}
-            {retryableCount > 0 && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => handleResume('failed')}
-                disabled={resumingScope !== null}
-                className="border-border text-muted-foreground hover:bg-muted min-h-11 lg:min-h-0"
-              >
-                {resumingScope === 'failed' ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <RotateCcw className="h-3.5 w-3.5" />
-                )}
-                {t('retryFailed', { count: retryableCount })}
-              </Button>
-            )}
           </div>
         </div>
       )}
+
+      {/* Resume / retry (issue #472). Only rendered when there is
+          actually something outstanding and the caller has admin+ permission. */}
+      {canManageBroadcasts &&
+        broadcast.status !== 'scheduled' &&
+        (pendingCount > 0 || retryableCount > 0) && (
+          <div className="border-border bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
+            <div className="text-sm">
+              <p className="text-foreground font-medium">
+                {isStalled ? t('resumeStalledTitle') : t('resumeTitle')}
+              </p>
+              <p className="text-muted-foreground mt-0.5">
+                {isStalled
+                  ? t('resumeStalledHint', { count: pendingCount })
+                  : t('resumeHint', { count: retryableCount })}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {pendingCount > 0 && (
+                <Button
+                  size="sm"
+                  onClick={() => handleResume('pending')}
+                  disabled={resumingScope !== null}
+                >
+                  {resumingScope === 'pending' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <PlayCircle className="h-3.5 w-3.5" />
+                  )}
+                  {t('resumePending', { count: pendingCount })}
+                </Button>
+              )}
+              {retryableCount > 0 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleResume('failed')}
+                  disabled={resumingScope !== null}
+                  className="border-border text-muted-foreground hover:bg-muted min-h-11 lg:min-h-0"
+                >
+                  {resumingScope === 'failed' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <RotateCcw className="h-3.5 w-3.5" />
+                  )}
+                  {t('retryFailed', { count: retryableCount })}
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
 
       {/* Stats — 6 cards: Total / Sent / Delivered / Read / Replied / Failed */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">

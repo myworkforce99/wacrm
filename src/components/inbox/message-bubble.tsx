@@ -43,6 +43,8 @@ interface MessageBubbleProps {
    * stays inline and non-clickable.
    */
   onOpenMedia?: (messageId: string) => void;
+  onRetryFailed?: (message: Message) => void;
+  onOpenTemplates?: () => void;
 }
 
 /**
@@ -333,6 +335,8 @@ export function MessageBubble({
   currentUserId,
   onToggleReaction,
   onOpenMedia,
+  onRetryFailed,
+  onOpenTemplates,
 }: MessageBubbleProps) {
   const t = useTranslations('Inbox.bubble');
 
@@ -405,13 +409,38 @@ export function MessageBubble({
           {isAgent && <StatusIcon status={message.status} title={failure} />}
         </div>
       </div>
-      {failure && (
-        <p
-          className="text-muted-foreground mt-0.5 max-w-full px-1 text-[10px] leading-tight [overflow-wrap:anywhere] break-words"
-          title={failure}
-        >
-          {t('notDelivered')}: {failure}
-        </p>
+      {(failure || message.status === 'failed') && (
+        <div className="mt-1 flex flex-wrap items-center gap-2 px-1">
+          {failure && (
+            <p
+              className="text-muted-foreground max-w-full text-[10px] leading-tight [overflow-wrap:anywhere] break-words"
+              title={failure}
+            >
+              {t('notDelivered')}: {failure}
+            </p>
+          )}
+          {isAgent &&
+            onRetryFailed &&
+            message.content_type === 'text' &&
+            message.content_text && (
+              <button
+                type="button"
+                onClick={() => onRetryFailed(message)}
+                className="text-primary text-[10px] font-medium hover:underline"
+              >
+                {t('retry')}
+              </button>
+            )}
+          {isAgent && onOpenTemplates && (
+            <button
+              type="button"
+              onClick={onOpenTemplates}
+              className="text-muted-foreground hover:text-foreground text-[10px] font-medium hover:underline"
+            >
+              {t('sendTemplateAction')}
+            </button>
+          )}
+        </div>
       )}
       {reactions && reactions.length > 0 && onToggleReaction && (
         <MessageReactions

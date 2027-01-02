@@ -77,6 +77,7 @@ export default function AutomationsPage() {
   const t = useTranslations('Automations.list');
   const [automations, setAutomations] = useState<Automation[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [aiAutoReplyOn, setAiAutoReplyOn] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<Automation | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -84,12 +85,21 @@ export default function AutomationsPage() {
     setError(null);
     try {
       const supabase = createClient();
-      const { data, error: fetchErr } = await supabase
-        .from('automations')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const [{ data, error: fetchErr }, aiRes] = await Promise.all([
+        supabase
+          .from('automations')
+          .select('*')
+          .order('created_at', { ascending: false }),
+        fetch('/api/ai/config').catch(() => null),
+      ]);
       if (fetchErr) throw fetchErr;
       setAutomations((data ?? []) as Automation[]);
+      if (aiRes?.ok) {
+        const ai = await aiRes.json().catch(() => ({}));
+        setAiAutoReplyOn(
+          Boolean(ai?.configured && ai?.is_active && ai?.auto_reply_enabled)
+        );
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Failed to load automations'
@@ -257,6 +267,21 @@ export default function AutomationsPage() {
             {t('guideAiLink')}
           </Link>
         </div>
+
+        {aiAutoReplyOn &&
+          automations.some(
+            (a) =>
+              a.is_active &&
+              (a.trigger_type === 'new_message_received' ||
+                a.trigger_type === 'keyword_match')
+          ) && (
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-300">
+              <span>{t('aiConflictNotice')} </span>
+              <Link href="/agents" className="font-semibold underline">
+                {t('guideAiLink')}
+              </Link>
+            </div>
+          )}
 
         {showTemplates && (
           <section>

@@ -19,6 +19,7 @@ import {
 import { sendTypingIndicator } from '@/lib/whatsapp/meta-api';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import { loadPlatformControlStatus } from '@/lib/platform/status';
+import { dispatchConversationAssigned } from '@/lib/automations/assignment-events';
 
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
@@ -245,6 +246,15 @@ export async function dispatchInboundToAiReply(
         update.assigned_agent_id = config.handoffAgentId;
       }
       await db.from('conversations').update(update).eq('id', conversationId);
+      if (config.handoffAgentId && !conv.assigned_agent_id) {
+        await dispatchConversationAssigned({
+          accountId,
+          contactId,
+          conversationId,
+          previousAgentId: null,
+          nextAgentId: config.handoffAgentId,
+        });
+      }
       return;
     }
 

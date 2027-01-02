@@ -105,15 +105,67 @@ function NewBroadcastPageInner() {
     Record<string, { type: 'static' | 'field' | 'custom_field'; value: string }>
   >({});
   const [headerMediaUrl, setHeaderMediaUrl] = useState('');
+  const [headerText, setHeaderText] = useState('');
+  const [buttonParams, setButtonParams] = useState<Record<number, string>>({});
   const [name, setName] = useState(() => {
     const title = searchParams.get('propertyTitle')?.trim();
     return title ? `${title} — Matching Leads` : '';
   });
 
-  async function handleSend() {
+  const followupBroadcastId = searchParams.get('followup')?.trim();
+  useEffect(() => {
+    if (!followupBroadcastId || !accountId) return;
+    let cancelled = false;
+    (async () => {
+      const supabase = createClient();
+      const [{ data: origBc }, { data: recs }] = await Promise.all([
+        supabase
+          .from('broadcasts')
+          .select('name')
+          .eq('id', followupBroadcastId)
+          .maybeSingle(),
+        supabase
+          .from('broadcast_recipients')
+          .select('status, contact:contacts(name, phone)')
+          .eq('broadcast_id', followupBroadcastId)
+          .neq('status', 'replied'),
+      ]);
+      if (cancelled) return;
+      const csvContacts: { phone: string; name?: string }[] = [];
+      for (const r of recs ?? []) {
+        const c = Array.isArray(r.contact) ? r.contact[0] : r.contact;
+        const phone = (c as { phone?: string | null } | null)?.phone;
+        if (phone) {
+          csvContacts.push({
+            phone,
+            name: (c as { name?: string | null } | null)?.name ?? undefined,
+          });
+        }
+      }
+      if (csvContacts.length > 0) {
+        setAudience({ type: 'csv', csvContacts });
+        if (origBc?.name) {
+          setName((prev) => prev || `Follow up: ${origBc.name}`);
+        }
+        toast.info(t('followupLoaded', { count: csvContacts.length }));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [followupBroadcastId, accountId, t]);
+
+  async function handleSend(schedule?: {
+    sendLater: boolean;
+    scheduledTime?: string;
+  }) {
     if (!template) return;
 
     try {
+      const scheduledAt =
+        schedule?.sendLater && schedule.scheduledTime
+          ? schedule.scheduledTime
+          : null;
       const broadcastId = await createAndSendBroadcast({
         name,
         template,
@@ -127,6 +179,9 @@ function NewBroadcastPageInner() {
         },
         variables,
         headerMediaUrl,
+        headerText,
+        buttonParams,
+        scheduledAt,
       });
       router.push(`/broadcasts/${broadcastId}`);
     } catch (err) {
@@ -280,7 +335,11 @@ function NewBroadcastPageInner() {
           {currentStep === 0 && (
             <Step1ChooseTemplate
               selectedTemplate={template}
-              onSelect={setTemplate}
+              onSelect={(next) => {
+                setTemplate(next);
+                setHeaderText('');
+                setButtonParams({});
+              }}
               onNext={() => setCurrentStep(1)}
               onBack={() => router.push('/broadcasts')}
             />
@@ -300,6 +359,10 @@ function NewBroadcastPageInner() {
               onUpdate={setVariables}
               headerMediaUrl={headerMediaUrl}
               onHeaderMediaUrlChange={setHeaderMediaUrl}
+              headerText={headerText}
+              onHeaderTextChange={setHeaderText}
+              buttonParams={buttonParams}
+              onButtonParamsChange={setButtonParams}
               onNext={() => setCurrentStep(3)}
               onBack={() => setCurrentStep(1)}
             />

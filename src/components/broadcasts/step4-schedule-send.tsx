@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { estimateBroadcastReach } from '@/lib/broadcasts/audience-estimate';
 import { MessageTemplate } from '@/types';
 import { Button } from '@/components/ui/button';
 import { DateTimePicker } from '@/components/ui/date-picker';
@@ -52,7 +53,7 @@ interface Step4Props {
   onNameChange: (name: string) => void;
   template: MessageTemplate;
   audience: AudienceConfig;
-  onSend: () => void;
+  onSend: (schedule?: { sendLater: boolean; scheduledTime?: string }) => void;
   onSaveDraft?: () => void;
   onBack: () => void;
   isProcessing: boolean;
@@ -92,90 +93,8 @@ export function Step4ScheduleSend({
       setLoadingReach(true);
       try {
         const supabase = createClient();
-
-        let baseIds: Set<string> | null = null;
-
-        if (audience.type === 'all') {
-          const { count } = await supabase
-            .from('contacts')
-            .select('*', { count: 'exact', head: true });
-          const total = count ?? 0;
-          if (audience.excludeTagIds && audience.excludeTagIds.length > 0) {
-            const { data: excludeRows } = await supabase
-              .from('contact_tags')
-              .select('contact_id')
-              .in('tag_id', audience.excludeTagIds);
-            const excludeSet = new Set(
-              (excludeRows ?? []).map((r) => r.contact_id)
-            );
-            setEstimatedReach(Math.max(0, total - excludeSet.size));
-          } else {
-            setEstimatedReach(total);
-          }
-          return;
-        } else if (
-          audience.type === 'tags' &&
-          audience.tagIds &&
-          audience.tagIds.length > 0
-        ) {
-          const { data: contactTags } = await supabase
-            .from('contact_tags')
-            .select('contact_id')
-            .in('tag_id', audience.tagIds);
-
-          baseIds = new Set((contactTags ?? []).map((ct) => ct.contact_id));
-        } else if (
-          audience.type === 'custom_field' &&
-          audience.customField?.fieldId &&
-          audience.customField.value
-        ) {
-          const { fieldId, operator, value } = audience.customField;
-          let q = supabase
-            .from('contact_custom_values')
-            .select('contact_id')
-            .eq('custom_field_id', fieldId);
-          if (operator === 'is') q = q.eq('value', value);
-          else if (operator === 'is_not') q = q.neq('value', value);
-          else q = q.ilike('value', `%${value}%`);
-          const { data } = await q;
-          baseIds = new Set((data ?? []).map((r) => r.contact_id));
-        } else if (
-          audience.type === 'lead_segment' &&
-          audience.leadSegment?.filters &&
-          audience.leadSegment.filters.length > 0
-        ) {
-          let q = supabase.from('lead_details').select('contact_id');
-          for (const f of audience.leadSegment.filters) {
-            if (f.operator === 'equals') q = q.eq(f.field, f.value);
-            else if (f.operator === 'contains')
-              q = q.ilike(f.field, `%${f.value}%`);
-            else if (f.operator === 'gte') q = q.gte(f.field, f.value);
-          }
-          const { data } = await q;
-          baseIds = new Set((data ?? []).map((r) => r.contact_id));
-        } else if (audience.type === 'csv' && audience.csvContacts) {
-          setEstimatedReach(audience.csvContacts.length);
-          return;
-        }
-
-        if (baseIds) {
-          if (audience.excludeTagIds && audience.excludeTagIds.length > 0) {
-            const { data: excludeRows } = await supabase
-              .from('contact_tags')
-              .select('contact_id')
-              .in('tag_id', audience.excludeTagIds);
-            const excludeSet = new Set(
-              (excludeRows ?? []).map((r) => r.contact_id)
-            );
-            setEstimatedReach(
-              [...baseIds].filter((id) => !excludeSet.has(id)).length
-            );
-          } else {
-            setEstimatedReach(baseIds.size);
-          }
-        } else {
-          setEstimatedReach(0);
-        }
+        const reach = await estimateBroadcastReach(supabase, audience);
+        setEstimatedReach(reach ?? 0);
       } finally {
         setLoadingReach(false);
       }
@@ -528,7 +447,12 @@ export function Step4ScheduleSend({
                 <Button
                   onClick={() => {
                     setShowConfirm(false);
-                    onSend();
+                    if (sendLater && scheduledTime) {
+                      const iso = new Date(scheduledTime).toISOString();
+                      onSend({ sendLater: true, scheduledTime: iso });
+                    } else {
+                      onSend({ sendLater: false });
+                    }
                   }}
                   className="bg-primary text-primary-foreground hover:bg-primary/90"
                 >

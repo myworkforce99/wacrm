@@ -4,10 +4,23 @@ import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { MessageTemplate } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Loader2, ArrowRight, Search } from 'lucide-react';
+import {
+  Loader2,
+  ArrowRight,
+  RefreshCw,
+  Search,
+  UploadCloud,
+} from 'lucide-react';
 import { EmptyIllustration } from '@/components/visuals';
 import { Input } from '@/components/ui/input';
+import { toast } from 'sonner';
+import { extractVariableIndices } from '@/lib/whatsapp/template-validators';
 import { useTranslations } from 'next-intl';
+
+interface SelectableTemplate extends MessageTemplate {
+  _needsMetaApproval?: boolean;
+  _isGlobal?: boolean;
+}
 
 const categoryColors: Record<string, string> = {
   Marketing:
@@ -31,64 +44,139 @@ export function Step1ChooseTemplate({
   onBack,
 }: Step1Props) {
   const t = useTranslations('Broadcasts.wizard');
-  const [templates, setTemplates] = useState<MessageTemplate[]>([]);
+  const [templates, setTemplates] = useState<SelectableTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filterTag, setFilterTag] = useState<'all' | 'real-estate'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [submittingId, setSubmittingId] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
+
+  async function fetchTemplates() {
+    try {
+      const supabase = createClient();
+      const { data, error: fetchError } = await supabase
+        .from('message_templates')
+        .select('*')
+        .eq('status', 'APPROVED')
+        .order('created_at', { ascending: false });
+
+      if (fetchError) throw fetchError;
+
+      const { data: globalData, error: globalError } = await supabase
+        .from('broadcast_templates')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (globalError) throw globalError;
+
+      const normalizeCategory = (
+        cat: string | null | undefined
+      ): 'Marketing' | 'Utility' | 'Authentication' => {
+        const upper = (cat || '').toUpperCase();
+        if (upper === 'UTILITY') return 'Utility';
+        if (upper === 'AUTHENTICATION') return 'Authentication';
+        return 'Marketing';
+      };
+
+      const approvedLocal = (data ?? []) as SelectableTemplate[];
+      const approvedNames = new Set(
+        approvedLocal.map((m) => m.name.trim().toLowerCase())
+      );
+
+      // Show catalog starters not yet approved on this WABA with a clear
+      // "Needs Meta Approval" flag + Submit button instead of faking APPROVED.
+      const unapprovedGlobal: SelectableTemplate[] = (globalData ?? [])
+        .filter(
+          (gt) => !approvedNames.has(String(gt.name).trim().toLowerCase())
+        )
+        .map((gt) => ({
+          ...gt,
+          status: 'DRAFT',
+          category: normalizeCategory(gt.category),
+          user_id: 'system',
+          _needsMetaApproval: true,
+          _isGlobal: true,
+        }));
+
+      setTemplates([...approvedLocal, ...unapprovedGlobal]);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : t('chooseTemplate.errorLoad')
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    async function fetchTemplates() {
-      try {
-        const supabase = createClient();
-        // Only APPROVED templates can be sent via Meta — anything else
-        // would 400 at broadcast time. Hide them rather than letting
-        // the user pick a template that will fail.
-        const { data, error: fetchError } = await supabase
-          .from('message_templates')
-          .select('*')
-          .eq('status', 'APPROVED')
-          .order('created_at', { ascending: false });
+    void fetchTemplates();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-        if (fetchError) throw fetchError;
-
-        const { data: globalData, error: globalError } = await supabase
-          .from('broadcast_templates')
-          .select('*')
-          .order('created_at', { ascending: false });
-
-        if (globalError) throw globalError;
-
-        const normalizeCategory = (
-          cat: string | null | undefined
-        ): 'Marketing' | 'Utility' | 'Authentication' => {
-          const upper = (cat || '').toUpperCase();
-          if (upper === 'UTILITY') return 'Utility';
-          if (upper === 'AUTHENTICATION') return 'Authentication';
-          return 'Marketing';
-        };
-
-        const globalTemplates: MessageTemplate[] = (globalData ?? []).map(
-          (t) => ({
-            ...t,
-            status: 'APPROVED',
-            category: normalizeCategory(t.category),
-            user_id: 'system',
-          })
-        );
-
-        setTemplates([...globalTemplates, ...(data ?? [])]);
-      } catch (err) {
-        setError(
-          err instanceof Error ? err.message : t('chooseTemplate.errorLoad')
-        );
-      } finally {
-        setLoading(false);
+  async function handleSyncFromMeta() {
+    setSyncing(true);
+    try {
+      const res = await fetch('/api/whatsapp/templates/sync', {
+        method: 'POST',
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(json?.error || t('chooseTemplate.syncFailed'));
+        return;
       }
+      toast.success(t('chooseTemplate.synced'));
+      await fetchTemplates();
+    } catch {
+      toast.error(t('chooseTemplate.syncFailed'));
+    } finally {
+      setSyncing(false);
     }
+  }
 
-    fetchTemplates();
-  }, [t]);
+  async function handleSubmitCatalogTemplate(tmpl: SelectableTemplate) {
+    setSubmittingId(tmpl.id);
+    try {
+      const bodyIndices = extractVariableIndices(tmpl.body_text ?? '');
+      const headerIndices =
+        tmpl.header_type === 'text'
+          ? extractVariableIndices(tmpl.header_content ?? '')
+          : [];
+      const payload = {
+        name: tmpl.name,
+        category: tmpl.category,
+        language: tmpl.language ?? 'en_US',
+        header_type: tmpl.header_type ?? undefined,
+        header_content: tmpl.header_content ?? undefined,
+        header_media_url: tmpl.header_media_url ?? undefined,
+        body_text: tmpl.body_text,
+        footer_text: tmpl.footer_text ?? undefined,
+        buttons: tmpl.buttons ?? undefined,
+        sample_values: {
+          ...(bodyIndices.length > 0
+            ? { body: bodyIndices.map((n) => `Sample ${n}`) }
+            : {}),
+          ...(headerIndices.length > 0 ? { header_text: 'Sample' } : {}),
+        },
+      };
+      const res = await fetch('/api/whatsapp/templates/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(json?.error || t('chooseTemplate.submitFailed'));
+        return;
+      }
+      toast.success(t('chooseTemplate.submittedToMeta'));
+      await fetchTemplates();
+    } catch {
+      toast.error(t('chooseTemplate.submitFailed'));
+    } finally {
+      setSubmittingId(null);
+    }
+  }
 
   if (loading) {
     return (
@@ -127,7 +215,7 @@ export function Step1ChooseTemplate({
             className="border-border bg-muted/50 text-foreground pl-8"
           />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant={filterTag === 'all' ? 'default' : 'outline'}
             size="sm"
@@ -141,6 +229,17 @@ export function Step1ChooseTemplate({
             onClick={() => setFilterTag('real-estate')}
           >
             Real Estate
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void handleSyncFromMeta()}
+            disabled={syncing}
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`}
+            />
+            {t('chooseTemplate.syncFromMeta')}
           </Button>
         </div>
       </div>
@@ -177,25 +276,38 @@ export function Step1ChooseTemplate({
             })
             .map((template) => {
               const isSelected = selectedTemplate?.id === template.id;
+              const isBlocked = Boolean(template._needsMetaApproval);
               const catColor =
                 categoryColors[template.category] ?? categoryColors.Utility;
 
               return (
-                <button
+                <div
                   key={template.id}
-                  onClick={() => onSelect(template)}
+                  role={isBlocked ? undefined : 'button'}
+                  tabIndex={isBlocked ? -1 : 0}
+                  onClick={() => {
+                    if (!isBlocked) onSelect(template);
+                  }}
+                  onKeyDown={(e) => {
+                    if (!isBlocked && (e.key === 'Enter' || e.key === ' ')) {
+                      e.preventDefault();
+                      onSelect(template);
+                    }
+                  }}
                   className={`flex flex-col gap-3 rounded-xl border p-4 text-left transition-all ${
-                    isSelected
-                      ? 'border-primary bg-primary/5 ring-primary/30 ring-1'
-                      : 'border-border bg-card/50 hover:border-border hover:bg-card'
+                    isBlocked
+                      ? 'bg-card/40 border-amber-500/30 opacity-85'
+                      : isSelected
+                        ? 'border-primary bg-primary/5 ring-primary/30 cursor-pointer ring-1'
+                        : 'border-border bg-card/50 hover:border-border hover:bg-card cursor-pointer'
                   }`}
                 >
-                  <div className="flex items-start justify-between">
-                    <h3 className="text-foreground text-sm font-medium">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-foreground text-sm font-medium break-all">
                       {template.name}
                     </h3>
                     <span
-                      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${catColor}`}
+                      className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${catColor}`}
                     >
                       {template.category}
                     </span>
@@ -203,13 +315,37 @@ export function Step1ChooseTemplate({
                   <p className="text-muted-foreground line-clamp-3 text-xs">
                     {template.body_text}
                   </p>
-                  <div className="text-muted-foreground flex items-center gap-2 text-[10px]">
-                    <span>{template.language ?? 'en_US'}</span>
-                    {/* Status is omitted on purpose — every template
-                      shown here is already filtered to APPROVED,
-                      so the chip carried no information. */}
+                  <div className="mt-auto flex items-center justify-between gap-2 text-[10px]">
+                    <span className="text-muted-foreground">
+                      {template.language ?? 'en_US'}
+                    </span>
+                    {isBlocked && (
+                      <div className="flex items-center gap-1.5">
+                        <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-medium text-amber-500">
+                          {t('chooseTemplate.needsMetaApproval')}
+                        </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={submittingId === template.id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handleSubmitCatalogTemplate(template);
+                          }}
+                          className="h-6 px-2 text-[10px]"
+                        >
+                          {submittingId === template.id ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <UploadCloud className="h-3 w-3" />
+                          )}
+                          {t('chooseTemplate.submitToMeta')}
+                        </Button>
+                      </div>
+                    )}
                   </div>
-                </button>
+                </div>
               );
             })}
         </div>

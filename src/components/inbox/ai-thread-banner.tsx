@@ -24,6 +24,15 @@ interface AiAccountStatus {
 }
 const statusCache = new Map<string, AiAccountStatus>();
 
+/**
+ * Invalidate cached account auto-reply status after saving or resetting AI
+ * config so open Inbox sessions pick up the updated toggle immediately.
+ */
+export function invalidateAiBannerStatusCache(accountId?: string): void {
+  if (accountId) statusCache.delete(accountId);
+  else statusCache.clear();
+}
+
 async function fetchAiAccountStatus(
   accountId: string
 ): Promise<AiAccountStatus> {
@@ -167,8 +176,21 @@ export function AiThreadBanner({
     );
   }
 
-  // Active, but a human already owns it → the bot won't fire; no banner.
-  if (assignedAgentId) return null;
+  // Active, but a human owns it → show why AI isn't replying with quick hand-back.
+  if (assignedAgentId) {
+    return (
+      <Banner tone="muted">
+        <div className="min-w-0 flex-1">
+          <p className="text-foreground font-medium">{t('assignedPaused')}</p>
+        </div>
+        {canTakeOver && (
+          <BannerButton onClick={() => toggle(false)} busy={busy} icon={Undo2}>
+            {t('handBack')}
+          </BannerButton>
+        )}
+      </Banner>
+    );
+  }
 
   // Active on this thread.
   return (

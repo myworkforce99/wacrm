@@ -15,10 +15,13 @@ const h = vi.hoisted(() => ({
     activeRuns: [] as Record<string, unknown>[],
     flows: [] as unknown[],
     nodes: [] as unknown[],
+    contacts: [] as Record<string, unknown>[],
     /** flow_run_events INSERTs (what logEvent wrote). */
     events: [] as Record<string, unknown>[],
     /** Every UPDATE, by table. */
     updates: [] as { table: string; row: Record<string, unknown> }[],
+    /** Every UPSERT, by table. */
+    upserts: [] as { table: string; row: Record<string, unknown> }[],
   },
   sendButtons: vi.fn<
     (
@@ -37,6 +40,7 @@ vi.mock('./admin-client', () => {
     if (table === 'flow_runs') return h.state.activeRuns;
     if (table === 'flows') return h.state.flows;
     if (table === 'flow_nodes') return h.state.nodes;
+    if (table === 'contacts') return h.state.contacts;
     return [];
   }
 
@@ -51,6 +55,10 @@ vi.mock('./admin-client', () => {
       limit: () => b,
       update: (row: Record<string, unknown>) => {
         h.state.updates.push({ table, row });
+        return b;
+      },
+      upsert: (row: Record<string, unknown>) => {
+        h.state.upserts.push({ table, row });
         return b;
       },
       insert: (row: Record<string, unknown>) => {
@@ -232,12 +240,14 @@ describe('matchesKeywordTrigger', () => {
 });
 
 describe('node classification helpers', () => {
-  it('isAutoAdvancing covers start + send_message + send_media + condition + set_tag', () => {
+  it('isAutoAdvancing covers start + send_message + send_media + condition + set_tag + update_contact_field + assign_conversation', () => {
     expect(isAutoAdvancing('start')).toBe(true);
     expect(isAutoAdvancing('send_message')).toBe(true);
     expect(isAutoAdvancing('send_media')).toBe(true);
     expect(isAutoAdvancing('condition')).toBe(true);
     expect(isAutoAdvancing('set_tag')).toBe(true);
+    expect(isAutoAdvancing('update_contact_field')).toBe(true);
+    expect(isAutoAdvancing('assign_conversation')).toBe(true);
     expect(isAutoAdvancing('send_buttons')).toBe(false);
     expect(isAutoAdvancing('send_list')).toBe(false);
     expect(isAutoAdvancing('collect_input')).toBe(false);
@@ -526,8 +536,10 @@ describe('send_buttons / send_list interpolate {{vars.*}} (#553)', () => {
     h.state.activeRuns = [{ ...RUN, vars: {} }];
     h.state.flows = [FLOW];
     h.state.nodes = nodesEndingIn('choose');
+    h.state.contacts = [];
     h.state.events = [];
     h.state.updates = [];
+    h.state.upserts = [];
   });
 
   it('send_buttons after collect_input renders body, header and button titles', async () => {
@@ -630,6 +642,78 @@ describe('send_buttons / send_list interpolate {{vars.*}} (#553)', () => {
         row: expect.objectContaining({
           status: 'failed',
           end_reason: 'send_buttons_failed',
+        }),
+      })
+    );
+  });
+
+  it('parses human budget text and normalizes bhk configuration in update_contact_field + writes ai_handoff_summary on handoff', async () => {
+    h.state.nodes = [
+      {
+        id: 'n-1',
+        flow_id: 'flow-1',
+        node_key: 'ask_budget',
+        node_type: 'collect_input',
+        config: {
+          prompt_text: 'Budget?',
+          var_key: 'budget',
+          next_node_key: 'save_budget',
+        },
+      },
+      {
+        id: 'n-2',
+        flow_id: 'flow-1',
+        node_key: 'save_budget',
+        node_type: 'update_contact_field',
+        config: {
+          field: 'custom:lead_details.budget_max',
+          value: '{{vars.budget}}',
+          next_node_key: 'save_bhk',
+        },
+      },
+      {
+        id: 'n-3',
+        flow_id: 'flow-1',
+        node_key: 'save_bhk',
+        node_type: 'update_contact_field',
+        config: {
+          field: 'custom:lead_details.configuration_preference',
+          value: '3bhk_plus',
+          next_node_key: 'hand_off',
+        },
+      },
+      {
+        id: 'n-4',
+        flow_id: 'flow-1',
+        node_key: 'hand_off',
+        node_type: 'handoff',
+        config: {
+          note: 'Budget {{vars.budget}} qualified',
+        },
+      },
+    ];
+    h.state.activeRuns = [{ ...RUN, current_node_key: 'ask_budget', vars: {} }];
+
+    const result = await dispatch(text('1.5 Cr'));
+    expect(result).toMatchObject({ consumed: true, outcome: 'handed_off' });
+    expect(h.state.upserts).toContainEqual(
+      expect.objectContaining({
+        table: 'lead_details',
+        row: expect.objectContaining({ budget_max: 15_000_000 }),
+      })
+    );
+    expect(h.state.upserts).toContainEqual(
+      expect.objectContaining({
+        table: 'lead_details',
+        row: expect.objectContaining({ configuration_preference: ['3BHK+'] }),
+      })
+    );
+    expect(h.state.updates).toContainEqual(
+      expect.objectContaining({
+        table: 'conversations',
+        row: expect.objectContaining({
+          status: 'pending',
+          ai_handoff_summary: 'Budget 1.5 Cr qualified',
         }),
       })
     );

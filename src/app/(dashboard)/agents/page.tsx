@@ -3,17 +3,25 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Sparkles, Settings2, BookOpen } from 'lucide-react';
+import {
+  AlertTriangle,
+  BarChart3,
+  BookOpen,
+  Settings2,
+  Sparkles,
+} from 'lucide-react';
+import { createClient } from '@/lib/supabase/client';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { PageBanner } from '@/components/visuals';
 import { Skeleton } from '@/components/dashboard/skeleton';
 import { AiPlayground } from '@/components/agents/ai-playground';
+import { AiUsageCard } from '@/components/agents/ai-usage';
 import { AiConfig } from '@/components/settings/ai-config';
 import { AiKnowledgeCard } from '@/components/settings/ai-knowledge';
 import { useAuth } from '@/hooks/use-auth';
 import { canEditSettings } from '@/lib/auth/roles';
 
-type Tab = 'playground' | 'knowledge' | 'setup';
+type Tab = 'playground' | 'knowledge' | 'setup' | 'usage';
 
 export default function AgentsPage() {
   const t = useTranslations('Agents');
@@ -21,6 +29,7 @@ export default function AgentsPage() {
   const canEdit = accountRole ? canEditSettings(accountRole) : false;
   const [tab, setTab] = useState<Tab>('playground');
   const [hasEmbeddingsKey, setHasEmbeddingsKey] = useState(false);
+  const [autoReplyConflict, setAutoReplyConflict] = useState(false);
   const [decided, setDecided] = useState(false);
 
   useEffect(() => {
@@ -28,10 +37,26 @@ export default function AgentsPage() {
     const timer = setTimeout(() => {
       void (async () => {
         try {
-          const res = await fetch('/api/ai/config');
+          const supabase = createClient();
+          const [res, autoRes] = await Promise.all([
+            fetch('/api/ai/config'),
+            supabase
+              .from('automations')
+              .select('id', { count: 'exact', head: true })
+              .eq('is_active', true)
+              .in('trigger_type', ['new_message_received', 'keyword_match']),
+          ]);
           const data = await res.json().catch(() => ({}));
           if (!cancelled) {
             setHasEmbeddingsKey(Boolean(data?.has_embeddings_key));
+            setAutoReplyConflict(
+              Boolean(
+                data?.configured &&
+                data?.is_active &&
+                data?.auto_reply_enabled &&
+                (autoRes.count ?? 0) > 0
+              )
+            );
             setTab(data?.configured || !canEdit ? 'playground' : 'setup');
           }
         } catch {
@@ -69,6 +94,18 @@ export default function AgentsPage() {
         </Link>
       </div>
 
+      {autoReplyConflict && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-300">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <div className="flex-1">
+            <span>{t('automationConflictNotice')} </span>
+            <Link href="/automations" className="font-semibold underline">
+              {t('reviewAutomationsLink')}
+            </Link>
+          </div>
+        </div>
+      )}
+
       {!decided ? (
         <div className="space-y-4">
           <Skeleton className="h-10 w-72 rounded-lg" />
@@ -80,7 +117,9 @@ export default function AgentsPage() {
           onValueChange={(v) => setTab(v as Tab)}
           className="mt-2"
         >
-          <TabsList className="grid h-auto w-full grid-cols-3 gap-0.5 sm:inline-flex sm:w-auto sm:gap-1">
+          <TabsList
+            className={`grid h-auto w-full ${canEdit ? 'grid-cols-4' : 'grid-cols-3'} gap-0.5 sm:inline-flex sm:w-auto sm:gap-1`}
+          >
             <TabsTrigger
               value="playground"
               className="min-h-11 px-1.5 py-2 text-xs sm:min-h-0 sm:px-3 sm:text-sm"
@@ -102,6 +141,15 @@ export default function AgentsPage() {
               <Settings2 className="mr-1.5 hidden h-4 w-4 shrink-0 sm:inline-block" />
               <span className="truncate">{t('tabSetup')}</span>
             </TabsTrigger>
+            {canEdit && (
+              <TabsTrigger
+                value="usage"
+                className="min-h-11 px-1.5 py-2 text-xs sm:min-h-0 sm:px-3 sm:text-sm"
+              >
+                <BarChart3 className="mr-1.5 hidden h-4 w-4 shrink-0 sm:inline-block" />
+                <span className="truncate">{t('tabUsage')}</span>
+              </TabsTrigger>
+            )}
           </TabsList>
 
           <TabsContent value="playground" className="mt-4">
@@ -122,6 +170,12 @@ export default function AgentsPage() {
           <TabsContent value="setup" className="mt-4">
             <AiConfig showKnowledgeCard={false} />
           </TabsContent>
+
+          {canEdit && (
+            <TabsContent value="usage" className="mt-4">
+              <AiUsageCard />
+            </TabsContent>
+          )}
         </Tabs>
       )}
     </div>

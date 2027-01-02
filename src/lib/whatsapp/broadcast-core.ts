@@ -19,6 +19,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { sendTemplateMessage } from '@/lib/whatsapp/meta-api';
+import type { SendTimeParams } from '@/lib/whatsapp/template-send-builder';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import {
   parseInternationalPhone,
@@ -70,6 +71,8 @@ export interface BroadcastPlan {
   accessToken: string;
   templateRow: MessageTemplate | null;
   planned: PlannedRecipient[];
+  /** Optional shared headerText / headerMediaUrl / buttonParams for resume & scheduled sends. */
+  messageParams?: SendTimeParams;
   /** Phones rejected up front (invalid E.164) — counted as failed. */
   rejected: number;
 }
@@ -282,6 +285,14 @@ export async function deliverBroadcast(
           language: plan.templateLanguage,
           template: plan.templateRow ?? undefined,
           params: recipient.params,
+          ...(plan.messageParams
+            ? {
+                messageParams: {
+                  ...plan.messageParams,
+                  body: recipient.params,
+                },
+              }
+            : {}),
         });
         sentMessageId = result.messageId;
         lastError = null;

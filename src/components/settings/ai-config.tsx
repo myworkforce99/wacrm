@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { Loader2, Sparkles, RotateCcw } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
+import { invalidateAiBannerStatusCache } from '@/components/inbox/ai-thread-banner';
 import { canEditSettings } from '@/lib/auth/roles';
 import { resolvePlanTier } from '@/lib/billing/entitlements';
 import { usePlanCatalog } from '@/hooks/use-plan-catalog';
@@ -112,6 +113,7 @@ export function AiConfig({
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
+        invalidateAiBannerStatusCache(accountId ?? undefined);
         toast.success(t('saveSuccess'));
         await fetchConfig();
       } else {
@@ -129,6 +131,7 @@ export function AiConfig({
     try {
       const res = await fetch('/api/ai/config', { method: 'DELETE' });
       if (res.ok) {
+        invalidateAiBannerStatusCache(accountId ?? undefined);
         toast.success(t('removeSuccess'));
         setIsActive(true);
         setAutoReplyEnabled(false);

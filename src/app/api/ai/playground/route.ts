@@ -11,6 +11,7 @@ import { assertAccountWithinAiQuota } from '@/lib/ai/platform';
 import { logAiUsage } from '@/lib/ai/usage';
 import { supabaseAdmin } from '@/lib/ai/admin-client';
 import { retrieveKnowledge } from '@/lib/ai/knowledge';
+import { retrieveMatchingInventory } from '@/lib/ai/inventory';
 import { generateReply } from '@/lib/ai/generate';
 import { buildSystemPrompt } from '@/lib/ai/defaults';
 import { latestUserMessage } from '@/lib/ai/query';
@@ -20,18 +21,19 @@ import { AiError, type ChatMessage } from '@/lib/ai/types';
 const MAX_TURNS = 20;
 
 /**
- * POST /api/ai/playground  (agent+)
+ * POST /api/ai/playground  (admin+)
  *
  * Test-chat with the account's agent WITHOUT touching WhatsApp. Runs the
  * exact same path the auto-reply bot uses — knowledge-base retrieval +
- * `auto_reply` system prompt + the configured provider — so what you see
- * here is what a real customer would get. Reads the config even when the
- * master switch is off (requireActive:false) so you can try it before
- * going live. Stateless: the client sends the running transcript each turn.
+ * live inventory + `auto_reply` system prompt + the configured provider —
+ * so what you see here is what a real customer would get. Reads the config
+ * even when the master switch is off (requireActive:false) so you can
+ * try it before going live. Stateless: the client sends the running
+ * transcript each turn.
  */
 export async function POST(request: Request) {
   try {
-    const { supabase, accountId, userId, account } = await requireRole('agent');
+    const { supabase, accountId, userId, account } = await requireRole('admin');
     await requireLiveFeature(account, 'ai_drafts');
 
     const limit = checkRateLimit(
@@ -101,16 +103,16 @@ export async function POST(request: Request) {
       config.systemPrompt = body.systemPrompt;
     }
 
-    const knowledge = await retrieveKnowledge(
-      supabase,
-      accountId,
-      config,
-      latestUserMessage(messages)
-    );
+    const latestQuery = latestUserMessage(messages);
+    const [knowledge, inventory] = await Promise.all([
+      retrieveKnowledge(supabase, accountId, config, latestQuery),
+      retrieveMatchingInventory(supabase, accountId, latestQuery),
+    ]);
     const systemPrompt = buildSystemPrompt({
       userPrompt: config.systemPrompt,
       mode: 'auto_reply',
       knowledge,
+      inventory,
     });
 
     const { text, handoff, usage } = await generateReply({

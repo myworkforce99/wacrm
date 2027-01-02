@@ -111,6 +111,7 @@ const COMMON_LANGUAGE_CODES = [
   'en_US',
   'en_GB',
   'en',
+  'hi',
   'es',
   'es_ES',
   'es_MX',

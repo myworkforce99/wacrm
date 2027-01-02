@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { isUniqueViolation } from '@/lib/contacts/dedupe';
 import { addContactTagAndDispatch } from '@/lib/contacts/tag-events';
+import { dispatchConversationAssigned } from '@/lib/automations/assignment-events';
 import { resolveRoundRobinAgent } from '@/lib/routing/round-robin';
 
 export async function POST(request: Request) {
@@ -206,6 +207,13 @@ export async function POST(request: Request) {
               reason: 'bulk_reassign',
             });
           }
+
+          await dispatchConversationAssigned({
+            accountId: account.accountId,
+            contactId: conv.contact_id,
+            previousAgentId: conv.assigned_agent_id,
+            nextAgentId: target_agent_id,
+          });
         }
 
         return NextResponse.json({
@@ -269,6 +277,13 @@ export async function POST(request: Request) {
             reason: 'auto_round_robin',
           });
         }
+
+        await dispatchConversationAssigned({
+          accountId: account.accountId,
+          contactId,
+          previousAgentId: prevAgent,
+          nextAgentId: pickedAgent,
+        });
       }
 
       if (assignedCount === 0) {

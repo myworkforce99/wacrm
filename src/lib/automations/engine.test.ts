@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 // so the vi.mock factory below can close over it.
 const h = vi.hoisted(() => ({
   state: {
-    owned: null as { id: string } | null,
+    owned: null as { id: string; name?: string } | null,
     ownedCustomField: null as { id: string } | null,
     automations: [] as Record<string, unknown>[],
     steps: [] as Record<string, unknown>[],
@@ -21,6 +21,8 @@ const h = vi.hoisted(() => ({
     accounts: null as Record<string, unknown> | null,
     conversationsCounts: {} as Record<string, number>,
     routingRules: [] as Record<string, unknown>[],
+    leadDetails: null as Record<string, unknown> | null,
+    insertedConversations: [] as Record<string, unknown>[],
   },
 }));
 
@@ -45,6 +47,9 @@ vi.mock('./admin-client', () => {
       }
       // ownership guard / condition read
       return { data: state.owned, error: null };
+    }
+    if (table === 'lead_details') {
+      return { data: state.leadDetails ?? null, error: null };
     }
     if (table === 'custom_fields') {
       // account-scoped ownership lookup for a custom field definition
@@ -84,16 +89,25 @@ vi.mock('./admin-client', () => {
         });
         return { data: null, error: null };
       }
-      // conversations count
+      if (type === 'insert') {
+        state.insertedConversations.push(
+          ops.payload as Record<string, unknown>
+        );
+        return { data: { id: 'conv-created' }, error: null };
+      }
+      // conversations count / lookup
       const agentFilter = ops.filters.find(
         (f) => f[0] === 'eq' && f[1] === 'assigned_agent_id'
       );
-      const agentId = agentFilter ? String(agentFilter[2]) : 'unknown';
-      return {
-        data: [],
-        count: state.conversationsCounts[agentId] || 0,
-        error: null,
-      };
+      if (agentFilter) {
+        const agentId = String(agentFilter[2]);
+        return {
+          data: [],
+          count: state.conversationsCounts[agentId] || 0,
+          error: null,
+        };
+      }
+      return { data: null, error: null };
     }
     if (table === 'assignment_history') {
       if (type === 'select') {
@@ -155,7 +169,12 @@ vi.mock('./meta-send', () => ({
   engineSendInteractive: vi.fn(async () => ({ whatsapp_message_id: 'm1' })),
 }));
 
-import { runAutomationsForTrigger, triggerMatches } from './engine';
+import {
+  interpolate,
+  runAutomationsForTrigger,
+  triggerMatches,
+} from './engine';
+import { engineSendTemplate } from './meta-send';
 import type { Automation, KeywordMatchTriggerConfig } from '@/types';
 
 const ACCOUNT = 'acct-1';
@@ -173,6 +192,8 @@ beforeEach(() => {
   h.state.profiles = [];
   h.state.conversationsCounts = {};
   h.state.routingRules = [];
+  h.state.leadDetails = null;
+  h.state.insertedConversations = [];
 });
 
 describe('runAutomationsForTrigger — tenant isolation', () => {
@@ -733,5 +754,124 @@ describe('assign_conversation — round_robin', () => {
 
     expect(h.state.logInserts).toHaveLength(0);
     h.state.accounts = null;
+  });
+});
+
+describe('Phase 7 automation closed loops', () => {
+  it('interpolates {{#if}} blocks, vars.*, and bare variable keys', () => {
+    const args = {
+      automation: {
+        id: 'a1',
+        account_id: ACCOUNT,
+        user_id: 'u1',
+      } as Automation,
+      contactId: 'c1',
+      context: {
+        message_text: 'Hi there',
+        vars: { name: 'Rajesh', project_name: 'Skyline Heights' },
+      },
+      parentStepId: null,
+      branch: null,
+      startPosition: 0,
+      logId: null,
+      triggerEvent: 'new_contact_created',
+    };
+
+    expect(
+      interpolate(
+        'Hello {{name}}{{#if project_name}} — re: {{vars.project_name}}{{/if}}{{#if missing}} skip{{/if}}',
+        args
+      )
+    ).toBe('Hello Rajesh — re: Skyline Heights');
+  });
+
+  it('auto-creates conversation for send_template on new_contact_created and interpolates variables', async () => {
+    h.state.owned = { id: 'c1', name: 'Asha' };
+    h.state.automations = [
+      {
+        id: 'a-tmpl',
+        account_id: ACCOUNT,
+        user_id: 'u1',
+        name: 'portal welcome',
+        trigger_type: 'new_contact_created',
+        trigger_config: {},
+        is_active: true,
+      },
+    ];
+    h.state.steps = [
+      {
+        id: 's1',
+        automation_id: 'a-tmpl',
+        step_type: 'send_template',
+        step_config: {
+          template_name: 'lead_welcome',
+          language: 'en_US',
+          variables: { '1': '{{name}}', '2': '{{vars.project_name}}' },
+        },
+        position: 0,
+        parent_step_id: null,
+        branch: null,
+      },
+    ];
+
+    await runAutomationsForTrigger({
+      accountId: ACCOUNT,
+      triggerType: 'new_contact_created',
+      contactId: 'c1',
+      context: { vars: { project_name: 'Emerald Towers' } },
+    });
+
+    expect(h.state.insertedConversations).toHaveLength(1);
+    expect(engineSendTemplate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        conversationId: 'conv-created',
+        templateName: 'lead_welcome',
+        params: ['Asha', 'Emerald Towers'],
+      })
+    );
+  });
+
+  it('evaluates lead_details.* fields in condition steps', async () => {
+    h.state.owned = { id: 'c1' };
+    h.state.leadDetails = { location_preference: 'Noida Sector 62' };
+    h.state.automations = [
+      {
+        id: 'a-cond',
+        account_id: ACCOUNT,
+        user_id: 'u1',
+        name: 'location branch',
+        trigger_type: 'new_message_received',
+        trigger_config: {},
+        is_active: true,
+      },
+    ];
+    h.state.steps = [
+      {
+        id: 'c-step',
+        automation_id: 'a-cond',
+        step_type: 'condition',
+        step_config: {
+          subject: 'contact_field',
+          operand: 'lead_details.location_preference',
+          value: 'noida sector 62',
+        },
+        position: 0,
+        parent_step_id: null,
+        branch: null,
+      },
+    ];
+
+    await runAutomationsForTrigger({
+      accountId: ACCOUNT,
+      triggerType: 'new_message_received',
+      contactId: 'c1',
+      context: {},
+    });
+
+    expect(h.state.logUpdates.at(-1)?.steps_executed).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ detail: 'branch=yes' }),
+      ])
+    );
   });
 });

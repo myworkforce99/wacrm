@@ -42,6 +42,8 @@ import {
 import { decideFallback, resolveFallbackPolicy } from './fallback';
 import { addContactTagAndDispatch } from '@/lib/contacts/tag-events';
 import { removeContactTag } from '@/lib/contacts/tag-write';
+import { parseBudget } from '@/lib/contacts/parse-budget';
+import { dispatchConversationAssigned } from '@/lib/automations/assignment-events';
 import { resolveRoundRobinAgent } from '@/lib/routing/round-robin';
 import { checkAccountSubscriptionBlocked } from '@/lib/billing/entitlements';
 import {
@@ -146,7 +148,9 @@ export function isAutoAdvancing(node_type: string): boolean {
     node_type === 'send_message' ||
     node_type === 'send_media' ||
     node_type === 'condition' ||
-    node_type === 'set_tag'
+    node_type === 'set_tag' ||
+    node_type === 'update_contact_field' ||
+    node_type === 'assign_conversation'
   );
 }
 
@@ -494,22 +498,98 @@ async function executeHandoff(
   node: FlowNodeRow
 ): Promise<void> {
   const cfg = node.config as { assign_to?: string; note?: string };
+  const rawNote = cfg.note
+    ? interpolateVars(cfg.note, run.vars ?? {}).trim()
+    : '';
+  const capturedSummary = Object.entries(run.vars ?? {})
+    .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '')
+    .map(([k, v]) => `${k}: ${String(v).trim()}`)
+    .join(', ');
+  const handoffSummary =
+    rawNote ||
+    (capturedSummary
+      ? `Flow handoff (${capturedSummary})`
+      : 'Flow handed off to agent');
+
   const convUpdate: Record<string, unknown> = {
     status: 'pending',
+    ai_handoff_summary: handoffSummary,
     updated_at: new Date().toISOString(),
   };
-  if (cfg.assign_to) convUpdate.assigned_agent_id = cfg.assign_to;
+
+  let prevAgentId: string | null = null;
+  if (cfg.assign_to) {
+    convUpdate.assigned_agent_id = cfg.assign_to;
+  }
+
   if (run.conversation_id) {
+    if (cfg.assign_to) {
+      const { data: existingConv } = await db
+        .from('conversations')
+        .select('assigned_agent_id')
+        .eq('id', run.conversation_id)
+        .maybeSingle();
+      prevAgentId =
+        (existingConv as { assigned_agent_id?: string | null } | null)
+          ?.assigned_agent_id ?? null;
+    }
+
     await db
       .from('conversations')
       .update(convUpdate)
       .eq('id', run.conversation_id);
+
+    if (cfg.assign_to) {
+      const { data: recentHistory } = await db
+        .from('assignment_history')
+        .select('id')
+        .eq('contact_id', run.contact_id!)
+        .eq('to_agent_id', cfg.assign_to)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (recentHistory) {
+        await db
+          .from('assignment_history')
+          .update({ reason: 'flow_handoff' })
+          .eq('id', recentHistory.id);
+      }
+
+      if (run.contact_id) {
+        await dispatchConversationAssigned({
+          accountId: run.account_id,
+          contactId: run.contact_id,
+          conversationId: run.conversation_id,
+          previousAgentId: prevAgentId,
+          nextAgentId: cfg.assign_to,
+          vars: run.vars,
+        });
+      }
+    }
   }
+
   await logEvent(db, run.id, 'handoff', node.node_key, {
-    note: cfg.note ?? null,
+    note: rawNote || null,
+    summary: handoffSummary,
     assigned_to: cfg.assign_to ?? null,
   });
   await endRun(db, run.id, 'handed_off', 'handoff_node');
+}
+
+function normalizeConfigurationToken(token: string): string {
+  const cleaned = token.trim().toLowerCase().replace(/\s+/g, '');
+  if (cleaned === '1bhk') return '1BHK';
+  if (cleaned === '2bhk') return '2BHK';
+  if (cleaned === '3bhk') return '3BHK';
+  if (cleaned === '4bhk') return '4BHK';
+  if (cleaned === '3bhk_plus' || cleaned === '3bhk+') return '3BHK+';
+  if (cleaned === 'studio') return 'Studio';
+  if (cleaned === 'villa') return 'Villa';
+  if (cleaned === 'plot') return 'Plot';
+  if (cleaned === 'commercial') return 'Commercial';
+  if (cleaned === 'penthouse') return 'Penthouse';
+  return token.trim();
 }
 
 /**
@@ -886,19 +966,25 @@ async function advanceFromNodeKey(
         if (allowedLead.has(leadField)) {
           let parsedValue: unknown = value;
           if (leadField === 'budget_max' || leadField === 'budget_min') {
-            // Basic parse, keep it as string if it can't be parsed, it will fail cast if so
-            parsedValue = value.replace(/[^0-9.]/g, '') || null;
+            parsedValue = parseBudget(value);
           } else if (leadField === 'configuration_preference') {
-            parsedValue = [value];
+            const normalized = value
+              .split(',')
+              .map(normalizeConfigurationToken)
+              .filter(Boolean);
+            parsedValue = normalized.length > 0 ? normalized : [value.trim()];
           }
-          await db.from('lead_details').upsert(
-            {
-              contact_id: run.contact_id!,
-              account_id: run.account_id,
-              [leadField]: parsedValue,
-            },
-            { onConflict: 'contact_id' }
-          );
+          if (parsedValue !== null) {
+            await db.from('lead_details').upsert(
+              {
+                contact_id: run.contact_id!,
+                account_id: run.account_id,
+                [leadField]: parsedValue,
+                updated_at: new Date().toISOString(),
+              },
+              { onConflict: 'contact_id' }
+            );
+          }
         }
       } else if (cfg.field.startsWith('custom:')) {
         const customFieldId = cfg.field.slice('custom:'.length);
@@ -941,6 +1027,7 @@ async function advanceFromNodeKey(
     }
     if (node.node_type === 'assign_conversation') {
       const cfg = node.config as unknown as AssignConversationNodeConfig;
+      let resolvedAgentId: string | null = null;
       if (run.conversation_id) {
         let agentId = cfg.agent_id;
         if (cfg.mode === 'round_robin') {
@@ -950,16 +1037,76 @@ async function advanceFromNodeKey(
           });
         }
         if (agentId) {
+          resolvedAgentId = agentId;
+          const { data: existingConv } = await db
+            .from('conversations')
+            .select('assigned_agent_id')
+            .eq('id', run.conversation_id)
+            .eq('account_id', run.account_id)
+            .maybeSingle();
+          const prevAgentId =
+            (existingConv as { assigned_agent_id?: string | null } | null)
+              ?.assigned_agent_id ?? null;
+
           await db
             .from('conversations')
             .update({ assigned_agent_id: agentId })
             .eq('id', run.conversation_id)
             .eq('account_id', run.account_id);
+
+          if (run.contact_id) {
+            const reason =
+              cfg.mode === 'specific' ? 'flow_assign' : 'auto_round_robin';
+            const { data: recentHistory } = await db
+              .from('assignment_history')
+              .select('id')
+              .eq('contact_id', run.contact_id)
+              .eq('to_agent_id', agentId)
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .maybeSingle();
+
+            if (recentHistory) {
+              await db
+                .from('assignment_history')
+                .update({ reason })
+                .eq('id', recentHistory.id);
+            }
+
+            await dispatchConversationAssigned({
+              accountId: run.account_id,
+              contactId: run.contact_id,
+              conversationId: run.conversation_id,
+              previousAgentId: prevAgentId,
+              nextAgentId: agentId,
+              vars: run.vars,
+            });
+          }
+        } else {
+          const { data: admins } = await db
+            .from('profiles')
+            .select('user_id')
+            .eq('account_id', run.account_id)
+            .in('account_role', ['owner', 'admin']);
+          if (admins && admins.length > 0) {
+            await db.from('notifications').insert(
+              admins.map((admin) => ({
+                account_id: run.account_id,
+                user_id: admin.user_id,
+                type: 'conversation_assigned',
+                contact_id: run.contact_id,
+                conversation_id: run.conversation_id,
+                title: 'Unassigned Lead Alert',
+                body: 'All agents are unavailable. A flow lead needs assignment.',
+              }))
+            );
+          }
         }
       }
       currentKey = cfg.next_node_key || '';
       await logEvent(db, run.id, 'node_entered', node.node_key, {
-        assigned: true,
+        assigned: Boolean(resolvedAgentId),
+        agent_id: resolvedAgentId,
       });
       if (!currentKey) {
         await logEvent(db, run.id, 'completed', node.node_key);
@@ -1284,6 +1431,22 @@ async function startNewRun(
   input: DispatchInboundInput,
   nodes: Map<string, FlowNodeRow>
 ): Promise<DispatchInboundResult> {
+  const { data: contactRow } = await db
+    .from('contacts')
+    .select('name, phone')
+    .eq('id', input.contactId)
+    .eq('account_id', flow.account_id)
+    .maybeSingle();
+
+  const c = contactRow as {
+    name?: string | null;
+    phone?: string | null;
+  } | null;
+  const seedVars: Record<string, unknown> = {
+    ...(c?.name ? { name: c.name } : {}),
+    ...(c?.phone ? { phone: c.phone } : {}),
+  };
+
   // INSERT — partial unique index `idx_one_active_run_per_contact`
   // catches concurrent inserts with 23505. We catch and return as
   // consumed:true (the parallel webhook handles it).
@@ -1303,6 +1466,7 @@ async function startNewRun(
       conversation_id: input.conversationId,
       status: 'active',
       current_node_key: flow.entry_node_id,
+      vars: seedVars,
     })
     .select('*')
     .maybeSingle();
@@ -1315,7 +1479,10 @@ async function startNewRun(
     console.error('[flows] startNewRun insert error:', insErr.message);
     return { consumed: false, outcome: 'no_match' };
   }
-  const run = inserted as FlowRunRow;
+  const run: FlowRunRow = {
+    ...(inserted as FlowRunRow),
+    vars: (inserted as FlowRunRow).vars ?? seedVars,
+  };
   await logEvent(db, run.id, 'started', flow.entry_node_id, {
     flow_id: flow.id,
     trigger_type: flow.trigger_type,

@@ -64,6 +64,8 @@ export interface DispatchInput {
   triggerType: AutomationTriggerType;
   contactId?: string | null;
   context?: AutomationContext;
+  /** Optional single-automation scope (e.g. per-rule SLA threshold sweeps). */
+  onlyAutomationId?: string;
 }
 
 /**
@@ -92,10 +94,11 @@ export async function runAutomationsForTrigger(
     // contact, verify it actually belongs to this account. A foreign or
     // forged id is refused silently — callers are fire-and-forget, and a
     // distinct error would leak whether a given contact UUID exists.
+    let hydratedContactVars: Record<string, unknown> = {};
     if (input.contactId) {
       const { data: owned, error: ownErr } = await db
         .from('contacts')
-        .select('id')
+        .select('id, name, phone, email, company')
         .eq('id', input.contactId)
         .eq('account_id', input.accountId)
         .maybeSingle();
@@ -110,14 +113,32 @@ export async function runAutomationsForTrigger(
         );
         return;
       }
+      const c = owned as {
+        name?: string | null;
+        phone?: string | null;
+        email?: string | null;
+        company?: string | null;
+      };
+      hydratedContactVars = {
+        ...(c.name ? { name: c.name } : {}),
+        ...(c.phone ? { phone: c.phone } : {}),
+        ...(c.email ? { email: c.email } : {}),
+        ...(c.company ? { company: c.company } : {}),
+      };
     }
 
-    const { data: automations, error } = await db
+    let query = db
       .from('automations')
       .select('*')
       .eq('account_id', input.accountId)
       .eq('trigger_type', input.triggerType)
       .eq('is_active', true);
+
+    if (input.onlyAutomationId) {
+      query = query.eq('id', input.onlyAutomationId);
+    }
+
+    const { data: automations, error } = await query;
 
     if (error) {
       console.error('[automations] fetch failed:', error);
@@ -125,10 +146,26 @@ export async function runAutomationsForTrigger(
     }
     if (!automations || automations.length === 0) return;
 
+    const mergedContext: AutomationContext = {
+      ...(input.context ?? {}),
+      vars: {
+        ...hydratedContactVars,
+        ...(input.context?.vars ?? {}),
+      },
+    };
+    const hydratedInput: DispatchInput = { ...input, context: mergedContext };
+
     for (const automation of automations as Automation[]) {
-      if (!triggerMatches(automation, input.context)) continue;
+      if (automation.trigger_type !== hydratedInput.triggerType) continue;
+      if (
+        hydratedInput.onlyAutomationId &&
+        automation.id !== hydratedInput.onlyAutomationId
+      ) {
+        continue;
+      }
+      if (!triggerMatches(automation, hydratedInput.context)) continue;
       try {
-        await executeAutomation(automation, input);
+        await executeAutomation(automation, hydratedInput);
       } catch (err) {
         console.error('[automations] execute failed:', automation.id, err);
       }
@@ -293,13 +330,22 @@ async function executeStepsFrom(args: ExecuteArgs): Promise<void> {
           .eq('parent_step_id', args.parentStepId)
           .eq('branch', args.branch ?? 'yes');
 
-  const { data: steps, error: stepsErr } = await scoped;
+  const { data: rawSteps, error: stepsErr } = await scoped;
 
   if (stepsErr) {
     await finalizeLog(args.logId, 'failed', stepsErr.message);
     return;
   }
-  if (!steps || steps.length === 0) {
+
+  const steps = ((rawSteps ?? []) as AutomationStep[]).filter((s) => {
+    if (args.parentStepId === null) return s.parent_step_id == null;
+    return (
+      s.parent_step_id === args.parentStepId &&
+      (s.branch ?? 'yes') === (args.branch ?? 'yes')
+    );
+  });
+
+  if (steps.length === 0) {
     if (args.parentStepId === null && args.logId) {
       await finalizeLog(args.logId, 'success', null);
     }
@@ -419,9 +465,10 @@ async function runStep(
 
     case 'send_buttons':
     case 'send_list': {
-      const payload = step.step_config as
+      const rawPayload = step.step_config as
         SendButtonsStepConfig | SendListStepConfig;
       if (!args.contactId) throw new Error(`${step.step_type} needs a contact`);
+      const payload = interpolateInteractivePayload(rawPayload, args);
       // Validate against Meta's limits before the network call so a bad
       // payload surfaces as a clear failed-step detail rather than a raw
       // Meta 400 mid-conversation.
@@ -449,7 +496,9 @@ async function runStep(
         args.automation.account_id,
         cfg.template_name
       );
-      const conversationId = await resolveConversationId(args);
+      const conversationId = await resolveConversationId(args, {
+        allowCreate: args.triggerEvent === 'new_contact_created',
+      });
       // Meta templates use positional {{1}}, {{2}}, … placeholders, so
       // we MUST emit params in strict numeric order. Lexicographic sort
       // of "1", "2", …, "10" yields "1", "10", "2", … which silently
@@ -466,7 +515,7 @@ async function runStep(
               if (bNum) return 1;
               return a.localeCompare(b);
             })
-            .map((k) => String(cfg.variables![k]))
+            .map((k) => interpolate(String(cfg.variables![k] ?? ''), args))
         : [];
       const { whatsapp_message_id } = await engineSendTemplate({
         accountId: args.automation.account_id,
@@ -564,6 +613,17 @@ async function runStep(
         }
         return 'no agent resolved, alerted admin';
       }
+      const { data: existingConv } = await db
+        .from('conversations')
+        .select('id, assigned_agent_id')
+        .eq('account_id', args.automation.account_id)
+        .eq('contact_id', args.contactId)
+        .maybeSingle();
+
+      const prevAgentId =
+        (existingConv as { assigned_agent_id?: string | null } | null)
+          ?.assigned_agent_id ?? null;
+
       await db
         .from('conversations')
         .update({ assigned_agent_id: agentId })
@@ -585,6 +645,32 @@ async function runStep(
           .from('assignment_history')
           .update({ reason: 'auto_round_robin' })
           .eq('id', recentHistory.id);
+      }
+
+      const rawDepth = Number(args.context.vars?._assign_chain_depth ?? 0);
+      const nextDepth = (Number.isFinite(rawDepth) ? rawDepth : 0) + 1;
+      if (
+        prevAgentId !== agentId &&
+        args.triggerEvent !== 'conversation_assigned' &&
+        nextDepth < 2
+      ) {
+        await runAutomationsForTrigger({
+          accountId: args.automation.account_id,
+          triggerType: 'conversation_assigned',
+          contactId: args.contactId,
+          context: {
+            ...args.context,
+            conversation_id:
+              (existingConv as { id?: string } | null)?.id ??
+              args.context.conversation_id,
+            agent_id: agentId,
+            vars: {
+              ...(args.context.vars ?? {}),
+              assigned_agent_id: agentId,
+              _assign_chain_depth: nextDepth,
+            },
+          },
+        }).catch(() => {});
       }
 
       return `assigned to ${agentId}`;
@@ -771,26 +857,57 @@ async function runStep(
  * manual engine POSTs. Throws if none exists — send steps have
  * no meaningful target without a conversation.
  */
-async function resolveConversationId(args: ExecuteArgs): Promise<string> {
+async function resolveConversationId(
+  args: ExecuteArgs,
+  opts?: { allowCreate?: boolean }
+): Promise<string> {
   const fromCtx = args.context.conversation_id;
   if (fromCtx) return fromCtx;
   if (!args.contactId)
     throw new Error('cannot resolve conversation: no contact');
-  const { data, error } = await supabaseAdmin()
+  const db = supabaseAdmin();
+  const { data, error } = await db
     .from('conversations')
     .select('id')
     .eq('account_id', args.automation.account_id)
     .eq('contact_id', args.contactId)
     .maybeSingle();
   if (error) throw new Error(`conversation lookup failed: ${error.message}`);
-  if (!data?.id) {
-    const prefix =
-      args.triggerEvent === 'tag_added'
-        ? 'tag_added automation cannot send'
-        : 'cannot send';
-    throw new Error(`${prefix}: contact has no existing conversation`);
+  const foundId = (data as { id?: string } | null)?.id;
+  if (foundId) return foundId;
+
+  if (opts?.allowCreate) {
+    const { data: created, error: insErr } = await db
+      .from('conversations')
+      .insert({
+        account_id: args.automation.account_id,
+        user_id: args.automation.user_id,
+        contact_id: args.contactId,
+        status: 'open',
+      })
+      .select('id')
+      .single();
+    if (!insErr && (created as { id?: string } | null)?.id) {
+      return (created as { id: string }).id;
+    }
+    if (insErr && insErr.code === '23505') {
+      const { data: raced } = await db
+        .from('conversations')
+        .select('id')
+        .eq('account_id', args.automation.account_id)
+        .eq('contact_id', args.contactId)
+        .maybeSingle();
+      if ((raced as { id?: string } | null)?.id) {
+        return (raced as { id: string }).id;
+      }
+    }
   }
-  return data.id as string;
+
+  const prefix =
+    args.triggerEvent === 'tag_added'
+      ? 'tag_added automation cannot send'
+      : 'cannot send';
+  throw new Error(`${prefix}: contact has no existing conversation`);
 }
 
 /** Letter, digit or underscore in any script — the "inside a word" test. */
@@ -898,6 +1015,66 @@ async function evaluateCondition(
     }
     case 'contact_field': {
       if (!args.contactId || !cfg.operand) return false;
+      const expected = String(cfg.value ?? '').trim();
+
+      if (cfg.operand.startsWith('lead_details.')) {
+        const leadField = cfg.operand.slice('lead_details.'.length);
+        const allowedLeadFields = new Set([
+          'budget_min',
+          'budget_max',
+          'location_preference',
+          'property_type',
+          'intent',
+          'source',
+          'configuration_preference',
+          'possession_preference',
+        ]);
+        if (!allowedLeadFields.has(leadField)) return false;
+        const { data } = await db
+          .from('lead_details')
+          .select(leadField)
+          .eq('contact_id', args.contactId)
+          .eq('account_id', args.automation.account_id)
+          .maybeSingle();
+        const v = (data as Record<string, unknown> | null)?.[leadField];
+        if (v == null) return false;
+        if (Array.isArray(v)) {
+          return v.some(
+            (item) =>
+              String(item).trim().toLowerCase() === expected.toLowerCase()
+          );
+        }
+        if (leadField === 'budget_min' || leadField === 'budget_max') {
+          const parsed = parseBudget(expected);
+          if (parsed !== null && Number.isFinite(Number(v))) {
+            return Number(v) === parsed;
+          }
+        }
+        return String(v).trim().toLowerCase() === expected.toLowerCase();
+      }
+
+      if (cfg.operand.startsWith('custom:')) {
+        const customFieldId = cfg.operand.slice('custom:'.length);
+        if (!customFieldId) return false;
+        const { data: field } = await db
+          .from('custom_fields')
+          .select('id')
+          .eq('id', customFieldId)
+          .eq('account_id', args.automation.account_id)
+          .maybeSingle();
+        if (!field) return false;
+        const { data } = await db
+          .from('contact_custom_values')
+          .select('value')
+          .eq('contact_id', args.contactId)
+          .eq('custom_field_id', customFieldId)
+          .maybeSingle();
+        const v = (data as { value?: unknown } | null)?.value;
+        return (
+          v != null && String(v).trim().toLowerCase() === expected.toLowerCase()
+        );
+      }
+
       // Scope to the account so the condition can't be turned into a
       // cross-tenant read oracle via the service-role client.
       const { data } = await db
@@ -943,14 +1120,90 @@ function waitMs(cfg: WaitStepConfig): number {
   return Math.max(1_000, cfg.amount * unitMs);
 }
 
-function interpolate(s: string, args: ExecuteArgs): string {
-  return s.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, key) => {
-    const [ns, prop] = String(key).split('.');
-    if (ns === 'message' && prop === 'text')
+function resolveInterpolationKey(key: string, args: ExecuteArgs): string {
+  const trimmed = key.trim();
+  if (trimmed === 'message.text') {
+    return String(args.context.message_text ?? '');
+  }
+  if (trimmed.startsWith('vars.')) {
+    const prop = trimmed.slice('vars.'.length);
+    return String(args.context.vars?.[prop] ?? '');
+  }
+  if (trimmed.startsWith('contact.')) {
+    const prop = trimmed.slice('contact.'.length);
+    return String(args.context.vars?.[prop] ?? '');
+  }
+  if (!trimmed.includes('.')) {
+    const v = args.context.vars?.[trimmed];
+    if (v !== undefined && v !== null) return String(v);
+    if (trimmed === 'message_text') {
       return String(args.context.message_text ?? '');
-    if (ns === 'vars' && prop) return String(args.context.vars?.[prop] ?? '');
-    return '';
-  });
+    }
+  }
+  return '';
+}
+
+export function interpolate(s: string, args: ExecuteArgs): string {
+  if (!s) return '';
+  let out = s;
+  for (let i = 0; i < 4; i++) {
+    const next = out.replace(
+      /\{\{#if\s+([\w.]+)\s*\}\}([\s\S]*?)\{\{\/if\}\}/g,
+      (_, key: string, body: string) => {
+        const val = resolveInterpolationKey(key, args).trim();
+        const isTruthy = val.length > 0 && val !== 'false' && val !== '0';
+        const [whenTrue, whenFalse = ''] = body.split(/\{\{(?:#?else)\}\}/);
+        return isTruthy ? whenTrue : whenFalse;
+      }
+    );
+    if (next === out) break;
+    out = next;
+  }
+  return out.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, key: string) =>
+    resolveInterpolationKey(key, args)
+  );
+}
+
+function interpolateInteractivePayload<
+  T extends SendButtonsStepConfig | SendListStepConfig,
+>(payload: T, args: ExecuteArgs): T {
+  const header = payload.header
+    ? interpolate(payload.header, args)
+    : payload.header;
+  const footer = payload.footer
+    ? interpolate(payload.footer, args)
+    : payload.footer;
+  const body = interpolate(payload.body, args);
+  if (payload.kind === 'buttons') {
+    return {
+      ...payload,
+      header,
+      footer,
+      body,
+      buttons: (payload.buttons ?? []).map((b) => ({
+        ...b,
+        title: interpolate(b.title, args),
+      })),
+    };
+  }
+  return {
+    ...payload,
+    header,
+    footer,
+    body,
+    button_label: interpolate(payload.button_label, args),
+    sections: (payload.sections ?? []).map((sec) => ({
+      ...sec,
+      title: sec.title ? interpolate(sec.title, args) : sec.title,
+      rows: (sec.rows ?? []).map((r) => ({
+        ...r,
+        title: interpolate(r.title, args),
+        description: r.description
+          ? interpolate(r.description, args)
+          : r.description,
+      })),
+    })),
+  };
 }
 
 async function appendResults(

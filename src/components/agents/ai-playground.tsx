@@ -98,7 +98,7 @@ export function AiPlayground({
   onGoToKnowledge?: () => void;
 }) {
   const t = useTranslations('Agents.playground');
-  const canSimulate = useCan('send-messages');
+  const canSimulate = useCan('edit-settings');
   const canConfigure = useCan('edit-settings');
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState('');
@@ -411,34 +411,40 @@ export function AiPlayground({
       </div>
 
       {/* Composer Input Area */}
-      <div className="border-border bg-card/60 flex items-end gap-2 border-t p-3">
-        <textarea
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={handleKeyDown}
-          disabled={!canSimulate}
-          placeholder={
-            !canSimulate ? t('readOnlyPlaceholder') : t('placeholder')
-          }
-          rows={1}
-          className="border-border bg-muted/80 text-foreground placeholder-muted-foreground focus:border-primary/50 flex-1 resize-none rounded-xl border px-3.5 py-2.5 text-xs transition-colors outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
-        />
-        <GatedButton
-          size="sm"
-          canAct={canSimulate}
-          gateReason={t('gateSimulate')}
-          onClick={() => void sendMessage()}
-          disabled={!input.trim() || sending}
-          className="h-10 w-10 shrink-0 rounded-xl p-0"
-          aria-label={t('sendAriaLabel')}
-        >
-          {sending ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <Send className="size-4" />
-          )}
-        </GatedButton>
-      </div>
+      {!canSimulate ? (
+        <div className="border-border bg-card/60 text-muted-foreground border-t px-4 py-3 text-xs">
+          {t('viewerReadOnlyNotice')}
+        </div>
+      ) : (
+        <div className="border-border bg-card/60 flex items-end gap-2 border-t p-3">
+          <textarea
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            disabled={!canSimulate}
+            placeholder={
+              !canSimulate ? t('readOnlyPlaceholder') : t('placeholder')
+            }
+            rows={1}
+            className="border-border bg-muted/80 text-foreground placeholder-muted-foreground focus:border-primary/50 flex-1 resize-none rounded-xl border px-3.5 py-2.5 text-xs transition-colors outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+          />
+          <GatedButton
+            size="sm"
+            canAct={canSimulate}
+            gateReason={t('gateSimulate')}
+            onClick={() => void sendMessage()}
+            disabled={!input.trim() || sending}
+            className="h-10 w-10 shrink-0 rounded-xl p-0"
+            aria-label={t('sendAriaLabel')}
+          >
+            {sending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Send className="size-4" />
+            )}
+          </GatedButton>
+        </div>
+      )}
     </div>
   );
 }

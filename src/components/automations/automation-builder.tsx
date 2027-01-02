@@ -421,6 +421,17 @@ function TagSelect({
  *  any account custom fields (stored as `custom:<id>`). A saved custom field
  *  that's since been deleted is preserved as a labelled option so editing an
  *  existing automation doesn't silently drop it. */
+const LEAD_DETAIL_FIELDS = [
+  'lead_details.budget_min',
+  'lead_details.budget_max',
+  'lead_details.location_preference',
+  'lead_details.property_type',
+  'lead_details.configuration_preference',
+  'lead_details.possession_preference',
+  'lead_details.intent',
+  'lead_details.source',
+] as const;
+
 function ContactFieldSelect({
   value,
   onChange,
@@ -432,8 +443,11 @@ function ContactFieldSelect({
 }) {
   const { customFields } = useResources();
   const customValue = value.startsWith('custom:') ? value : '';
+  const leadValue = value.startsWith('lead_details.') ? value : '';
   const knownCustom =
     customValue && customFields.some((f) => `custom:${f.id}` === customValue);
+  const knownLead =
+    leadValue && (LEAD_DETAIL_FIELDS as readonly string[]).includes(leadValue);
   return (
     <select
       value={value || 'name'}
@@ -443,6 +457,28 @@ function ContactFieldSelect({
       <option value="name">{t('fields.name')}</option>
       <option value="email">{t('fields.email')}</option>
       <option value="company">{t('fields.company')}</option>
+      <optgroup label={t('fields.realEstate')}>
+        <option value="lead_details.budget_min">
+          {t('fields.lead_budget_min')}
+        </option>
+        <option value="lead_details.budget_max">
+          {t('fields.lead_budget_max')}
+        </option>
+        <option value="lead_details.location_preference">
+          {t('fields.lead_location_preference')}
+        </option>
+        <option value="lead_details.property_type">
+          {t('fields.lead_property_type')}
+        </option>
+        <option value="lead_details.configuration_preference">
+          {t('fields.lead_configuration_preference')}
+        </option>
+        <option value="lead_details.possession_preference">
+          {t('fields.lead_possession_preference')}
+        </option>
+        <option value="lead_details.intent">{t('fields.lead_intent')}</option>
+        <option value="lead_details.source">{t('fields.lead_source')}</option>
+      </optgroup>
       {customFields.length > 0 && (
         <optgroup label={t('fields.customFields')}>
           {customFields.map((f) => (
@@ -452,9 +488,9 @@ function ContactFieldSelect({
           ))}
         </optgroup>
       )}
-      {customValue && !knownCustom && (
-        <option value={customValue}>
-          {t('fields.unknown', { id: customValue })}
+      {((customValue && !knownCustom) || (leadValue && !knownLead)) && (
+        <option value={customValue || leadValue}>
+          {t('fields.unknown', { id: customValue || leadValue })}
         </option>
       )}
     </select>
@@ -613,15 +649,88 @@ function DealPipelineFields({
 function SendTemplateFields({
   templateName,
   language,
+  variables,
   onChange,
   t,
 }: {
   templateName: string;
   language: string;
-  onChange: (patch: { template_name: string; language: string }) => void;
+  variables: Record<string, string>;
+  onChange: (patch: {
+    template_name?: string;
+    language?: string;
+    variables?: Record<string, string>;
+  }) => void;
   t: ReturnType<typeof useTranslations>;
 }) {
   const { templates } = useResources();
+
+  const toValue = (name: string, lang: string) => `${name}::${lang}`;
+  const current = templateName ? toValue(templateName, language) : '';
+  const selectedTemplate = templates.find(
+    (tmpl) => toValue(tmpl.name, tmpl.language ?? 'en_US') === current
+  );
+
+  // Extract numbered placeholders ({{1}}, {{2}}, ...) from header + body,
+  // merged with any manually saved variable keys so existing mappings remain editable.
+  const detectedSlots = new Set<string>(Object.keys(variables));
+  if (selectedTemplate) {
+    for (const src of [
+      selectedTemplate.header_content ?? '',
+      selectedTemplate.body_text ?? '',
+    ]) {
+      for (const m of src.matchAll(/\{\{(\d+)\}\}/g)) {
+        if (m[1]) detectedSlots.add(m[1]);
+      }
+    }
+  }
+  const slotKeys = Array.from(detectedSlots).sort((a, b) => {
+    const na = Number(a);
+    const nb = Number(b);
+    if (Number.isFinite(na) && Number.isFinite(nb)) return na - nb;
+    return a.localeCompare(b);
+  });
+
+  function updateVar(slot: string, value: string) {
+    onChange({
+      variables: { ...variables, [slot]: value },
+    });
+  }
+
+  function addManualSlot() {
+    let next = 1;
+    while (detectedSlots.has(String(next))) next++;
+    onChange({
+      variables: { ...variables, [String(next)]: '' },
+    });
+  }
+
+  const variableInputs = (
+    <div className="mt-2 space-y-2">
+      <div className="flex items-center justify-between">
+        <span className="text-muted-foreground text-xs font-medium">
+          {t('templates.variablesLabel')}
+        </span>
+        <button
+          type="button"
+          onClick={addManualSlot}
+          className="text-primary text-xs font-medium hover:underline"
+        >
+          {t('templates.addVariableSlot')}
+        </button>
+      </div>
+      {slotKeys.map((slot) => (
+        <FieldBlock key={slot} label={`{{${slot}}}`}>
+          <Input
+            value={variables[slot] ?? ''}
+            onChange={(e) => updateVar(slot, e.target.value)}
+            placeholder={t.raw('templates.variablePlaceholder')}
+            className="bg-muted text-foreground"
+          />
+        </FieldBlock>
+      ))}
+    </div>
+  );
 
   if (templates.length === 0) {
     return (
@@ -647,47 +756,45 @@ function SendTemplateFields({
             className="bg-muted text-foreground"
           />
         </FieldBlock>
+        {variableInputs}
       </>
     );
   }
 
-  // Encode name + language in the option value so two templates that
-  // share a name across languages stay distinct.
-  const toValue = (name: string, lang: string) => `${name}::${lang}`;
-  const current = templateName ? toValue(templateName, language) : '';
-  const hasMatch = templates.some(
-    (t) => toValue(t.name, t.language ?? 'en_US') === current
-  );
+  const hasMatch = Boolean(selectedTemplate);
 
   return (
-    <FieldBlock label={t('templates.templateLabel')}>
-      <select
-        value={current}
-        onChange={(e) => {
-          const [name, lang] = e.target.value.split('::');
-          onChange({ template_name: name ?? '', language: lang ?? '' });
-        }}
-        className={SELECT_CLASS}
-      >
-        <option value="">{t('templates.select')}</option>
-        {templates.map((tmpl) => {
-          const lang = tmpl.language ?? 'en_US';
-          return (
-            <option key={tmpl.id} value={toValue(tmpl.name, lang)}>
-              {tmpl.name} ({lang})
+    <>
+      <FieldBlock label={t('templates.templateLabel')}>
+        <select
+          value={current}
+          onChange={(e) => {
+            const [name, lang] = e.target.value.split('::');
+            onChange({ template_name: name ?? '', language: lang ?? '' });
+          }}
+          className={SELECT_CLASS}
+        >
+          <option value="">{t('templates.select')}</option>
+          {templates.map((tmpl) => {
+            const lang = tmpl.language ?? 'en_US';
+            return (
+              <option key={tmpl.id} value={toValue(tmpl.name, lang)}>
+                {tmpl.name} ({lang})
+              </option>
+            );
+          })}
+          {current && !hasMatch && (
+            <option value={current}>
+              {t('templates.unknown', {
+                name: templateName,
+                lang: language || t('templates.unknownLang'),
+              })}
             </option>
-          );
-        })}
-        {current && !hasMatch && (
-          <option value={current}>
-            {t('templates.unknown', {
-              name: templateName,
-              lang: language || t('templates.unknownLang'),
-            })}
-          </option>
-        )}
-      </select>
-    </FieldBlock>
+          )}
+        </select>
+      </FieldBlock>
+      {variableInputs}
+    </>
   );
 }
 
@@ -982,6 +1089,29 @@ function TriggerCard({
                 onChange={(schedule) => onConfigChange({ ...config, schedule })}
                 t={t}
               />
+            )}
+            {type === 'sla_breach' && (
+              <div>
+                <label className="text-muted-foreground mb-1 block text-xs font-medium">
+                  {t('slaThresholdLabel')}
+                </label>
+                <Input
+                  type="number"
+                  min={5}
+                  max={1440}
+                  value={(config.threshold_minutes as number) ?? 30}
+                  onChange={(e) =>
+                    onConfigChange({
+                      ...config,
+                      threshold_minutes: Math.max(
+                        5,
+                        Number(e.target.value) || 30
+                      ),
+                    })
+                  }
+                  className="bg-muted text-foreground"
+                />
+              </div>
             )}
           </fieldset>
         )}
@@ -1463,6 +1593,9 @@ function StepEditor({
         <SendTemplateFields
           templateName={(cfg.template_name as string) ?? ''}
           language={(cfg.language as string) ?? ''}
+          variables={
+            (cfg.variables as Record<string, string> | undefined) ?? {}
+          }
           onChange={(patch) => set(patch)}
           t={t}
         />
@@ -1583,7 +1716,18 @@ function StepEditor({
           <FieldBlock label={t('config.subjectLabel')}>
             <select
               value={(cfg.subject as string) ?? 'tag_presence'}
-              onChange={(e) => set({ subject: e.target.value })}
+              onChange={(e) => {
+                const nextSubject = e.target.value;
+                set({
+                  subject: nextSubject,
+                  operand:
+                    nextSubject === 'contact_field'
+                      ? 'name'
+                      : nextSubject === 'time_of_day'
+                        ? '18:00-09:00'
+                        : '',
+                });
+              }}
               className="border-border bg-muted text-foreground w-full rounded-md border px-2 py-1.5 text-sm"
             >
               <option value="tag_presence">
@@ -1600,22 +1744,36 @@ function StepEditor({
               </option>
             </select>
           </FieldBlock>
-          <FieldBlock label={t('config.operandLabel')}>
-            <Input
-              placeholder={
-                cfg.subject === 'time_of_day'
-                  ? t('config.placeholderTime')
-                  : cfg.subject === 'contact_field'
-                    ? t('config.placeholderContact')
-                    : cfg.subject === 'tag_presence'
-                      ? t('config.placeholderTag')
-                      : ''
-              }
-              value={(cfg.operand as string) ?? ''}
-              onChange={(e) => set({ operand: e.target.value })}
-              className="bg-muted text-foreground"
-            />
-          </FieldBlock>
+          {cfg.subject === 'tag_presence' ? (
+            <FieldBlock label={t('config.tagLabel')}>
+              <TagSelect
+                value={(cfg.operand as string) ?? ''}
+                onChange={(v) => set({ operand: v })}
+                t={t}
+              />
+            </FieldBlock>
+          ) : cfg.subject === 'contact_field' ? (
+            <FieldBlock label={t('config.fieldLabel')}>
+              <ContactFieldSelect
+                value={(cfg.operand as string) ?? 'name'}
+                onChange={(v) => set({ operand: v })}
+                t={t}
+              />
+            </FieldBlock>
+          ) : (
+            <FieldBlock label={t('config.operandLabel')}>
+              <Input
+                placeholder={
+                  cfg.subject === 'time_of_day'
+                    ? t('config.placeholderTime')
+                    : ''
+                }
+                value={(cfg.operand as string) ?? ''}
+                onChange={(e) => set({ operand: e.target.value })}
+                className="bg-muted text-foreground"
+              />
+            </FieldBlock>
+          )}
           {(cfg.subject === 'contact_field' ||
             cfg.subject === 'message_content') && (
             <FieldBlock label={t('config.valueLabel')}>

@@ -6,6 +6,7 @@ import {
 } from '@/lib/api/v1/contacts';
 import { isUniqueViolation } from '@/lib/contacts/dedupe';
 import { runAutomationsForTrigger } from '@/lib/automations/engine';
+import { dispatchConversationAssigned } from '@/lib/automations/assignment-events';
 import { resolveRoundRobinAgent } from '@/lib/routing/round-robin';
 import type { NormalizedPortalLead } from '@/lib/schemas/portal-lead';
 
@@ -337,12 +338,29 @@ export async function ingestPortalLead(args: {
   await markPortalLeadReceived(db, accountId, connectionKey, markConnected);
 
   let assignedAgentId = conv?.assigned_agent_id ?? null;
+  const wasUnassigned = !assignedAgentId;
   if (created && conversationId && !assignedAgentId) {
     assignedAgentId = await autoRouteIfConfigured({
       db,
       accountId,
       contactId,
       conversationId,
+    });
+  }
+
+  if (wasUnassigned && assignedAgentId && conversationId) {
+    await dispatchConversationAssigned({
+      accountId,
+      contactId,
+      conversationId,
+      previousAgentId: null,
+      nextAgentId: assignedAgentId,
+      vars: {
+        name: lead.name || '',
+        source: lead.source || '',
+        project_name: lead.project_name || '',
+        location: lead.location_preference || '',
+      },
     });
   }
 

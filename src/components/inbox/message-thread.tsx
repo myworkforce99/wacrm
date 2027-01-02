@@ -212,6 +212,10 @@ export function MessageThread({
   );
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [reactions, setReactions] = useState<MessageReaction[]>([]);
+  const reactionsRef = useRef<MessageReaction[]>([]);
+  useEffect(() => {
+    reactionsRef.current = reactions;
+  }, [reactions]);
   // Purely visual spin state for the manual-refresh button. The actual
   // refetch is fire-and-forget through `onRefresh` (which bumps the
   // parent's resyncToken); the 700ms spin is just feedback so the click
@@ -813,6 +817,44 @@ export function MessageThread({
     [conversation, onAssignChange, onNewMessage, onUpdateMessage, t, user?.id]
   );
 
+  const handleRetryMessage = useCallback(
+    async (failedMsg: Message) => {
+      if (
+        !conversation ||
+        failedMsg.content_type !== 'text' ||
+        !failedMsg.content_text
+      ) {
+        return;
+      }
+      onUpdateMessage(failedMsg.id, { status: 'sending' });
+      try {
+        const res = await fetch('/api/whatsapp/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            conversation_id: conversation.id,
+            message_type: 'text',
+            content_text: failedMsg.content_text,
+            reply_to_message_id: failedMsg.reply_to_message_id,
+          }),
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const reason = payload?.error || `HTTP ${res.status}`;
+          toast.error(t('sendFailed', { reason }));
+          onUpdateMessage(failedMsg.id, { status: 'failed' });
+          return;
+        }
+        onUpdateMessage(failedMsg.id, { status: 'sent' });
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : 'network error';
+        toast.error(t('sendFailed', { reason }));
+        onUpdateMessage(failedMsg.id, { status: 'failed' });
+      }
+    },
+    [conversation, onUpdateMessage, t]
+  );
+
   // Build a quick id → Message map so reply quotes can be rendered without
   // an extra fetch — the thread already holds the full conversation.
   const messagesById = useMemo(() => {
@@ -877,12 +919,16 @@ export function MessageThread({
 
       const convId = conversation.id;
       const userId = user.id;
-      let snapshot: MessageReaction[] = [];
+      const priorReactions = reactionsRef.current;
+      const prevOwn = priorReactions.find(
+        (r) =>
+          r.message_id === messageId &&
+          r.actor_type === 'agent' &&
+          r.actor_id === userId
+      );
+      const optimisticId = `temp-${Date.now()}`;
 
-      // Functional updater — captures the freshest reactions list, never a
-      // stale closure. Snapshot stored for rollback on POST failure.
       setReactions((prev) => {
-        snapshot = prev;
         const own = prev.find(
           (r) =>
             r.message_id === messageId &&
@@ -894,7 +940,7 @@ export function MessageThread({
         return [
           ...prev,
           {
-            id: `temp-${Date.now()}`,
+            id: optimisticId,
             message_id: messageId,
             conversation_id: convId,
             actor_type: 'agent',
@@ -918,7 +964,17 @@ export function MessageThread({
       } catch (err) {
         const reason = err instanceof Error ? err.message : 'network error';
         toast.error(t('reactionFailed', { reason }));
-        setReactions(snapshot);
+        setReactions((curr) => {
+          const withoutOptimistic = curr.filter(
+            (r) =>
+              !(
+                r.message_id === messageId &&
+                r.actor_type === 'agent' &&
+                r.actor_id === userId
+              )
+          );
+          return prevOwn ? [...withoutOptimistic, prevOwn] : withoutOptimistic;
+        });
       }
     },
     [conversation, user?.id, t]
@@ -999,6 +1055,16 @@ export function MessageThread({
       }
 
       onAssignChange(conversation.id, agentId);
+      if (agentId && agentId !== prevAgentId) {
+        void fetch(`/api/conversations/${conversation.id}/assigned`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            previous_agent_id: prevAgentId ?? null,
+            next_agent_id: agentId,
+          }),
+        }).catch(() => {});
+      }
       if (agentId && agentId === user?.id) {
         toast.success(t('leadClaimed'));
       } else if (!agentId) {
@@ -1478,8 +1544,14 @@ export function MessageThread({
                       reply={reply}
                       reactions={msgReactions}
                       currentUserId={user?.id}
-                      onToggleReaction={handlePillToggle}
+                      onToggleReaction={
+                        canManage ? handlePillToggle : undefined
+                      }
                       onOpenMedia={handleMediaChange}
+                      onRetryFailed={canManage ? handleRetryMessage : undefined}
+                      onOpenTemplates={
+                        canManage ? handleOpenTemplates : undefined
+                      }
                     />
                   </MessageActions>
                 </div>

@@ -332,6 +332,9 @@ function TriggerPanel({
                 <SelectItem value="first_inbound_message">
                   {t('triggerFirstInboundTitle')}
                 </SelectItem>
+                <SelectItem value="new_contact_created">
+                  {t('triggerNewContactTitle')}
+                </SelectItem>
                 <SelectItem value="manual">
                   {t('triggerManualTitle')}
                 </SelectItem>
