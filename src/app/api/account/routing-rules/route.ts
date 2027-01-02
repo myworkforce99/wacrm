@@ -22,7 +22,7 @@ export async function GET() {
       .from('lead_routing_rules')
       .select('*')
       .eq('account_id', account.accountId)
-      .order('priority', { ascending: true });
+      .order('priority', { ascending: false });
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });

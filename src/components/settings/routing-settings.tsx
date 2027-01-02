@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
 import { EmptyIllustration } from '@/components/visuals';
@@ -18,10 +18,11 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { RequireRole } from '@/components/auth/require-role';
 
 import { SettingsPanelHead } from './settings-panel-head';
-import type { LeadRoutingRule } from '@/types';
+import type { AccountMember, LeadRoutingRule } from '@/types';
 import {
   Select,
   SelectContent,
@@ -32,18 +33,29 @@ import {
 
 export function RoutingSettings() {
   const [rules, setRules] = useState<LeadRoutingRule[]>([]);
+  const [members, setMembers] = useState<AccountMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch('/api/account/routing-rules', {
-        cache: 'no-store',
-      });
-      if (!res.ok) throw new Error('Failed to load rules');
-      const data = await res.json();
-      setRules(data.routing_rules || []);
+      const [rulesRes, membersRes] = await Promise.all([
+        fetch('/api/account/routing-rules', { cache: 'no-store' }),
+        fetch('/api/account/members', { cache: 'no-store' }),
+      ]);
+      if (!rulesRes.ok) throw new Error('Failed to load rules');
+      const rulesData = await rulesRes.json();
+      setRules(rulesData.routing_rules || []);
+      if (membersRes.ok) {
+        const membersData = await membersRes.json();
+        setMembers(
+          ((membersData.members || []) as AccountMember[]).filter(
+            (m) => m.role !== 'viewer'
+          )
+        );
+      }
     } catch {
       toast.error('Network Error');
     } finally {
@@ -54,6 +66,39 @@ export function RoutingSettings() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const memberNameByUserId = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const m of members) {
+      map.set(m.user_id, m.full_name || m.email || m.user_id);
+    }
+    return map;
+  }, [members]);
+
+  async function handleToggleActive(rule: LeadRoutingRule, checked: boolean) {
+    setTogglingId(rule.id);
+    setRules((prev) =>
+      prev.map((r) => (r.id === rule.id ? { ...r, is_active: checked } : r))
+    );
+    try {
+      const res = await fetch(`/api/account/routing-rules/${rule.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_active: checked }),
+      });
+      if (!res.ok) throw new Error('Failed to update rule');
+      toast.success(checked ? 'Rule enabled' : 'Rule paused');
+    } catch {
+      setRules((prev) =>
+        prev.map((r) =>
+          r.id === rule.id ? { ...r, is_active: rule.is_active } : r
+        )
+      );
+      toast.error('Failed to update rule');
+    } finally {
+      setTogglingId(null);
+    }
+  }
 
   async function handleDelete(rule: LeadRoutingRule) {
     setDeleting(rule.id);
@@ -82,7 +127,7 @@ export function RoutingSettings() {
   function getConditionText(r: LeadRoutingRule) {
     switch (r.condition_type) {
       case 'source':
-        return `Source is '${r.condition_value}'`;
+        return `Source matches '${r.condition_value}'`;
       case 'budget_gte':
         return `Budget >= ${r.condition_value}`;
       case 'budget_lte':
@@ -98,10 +143,12 @@ export function RoutingSettings() {
 
   function getActionText(r: LeadRoutingRule) {
     switch (r.action_type) {
-      case 'assign_to_agent':
-        return `Assign to Agent: ${r.action_value}`;
+      case 'assign_to_agent': {
+        const name = memberNameByUserId.get(r.action_value);
+        return `Assign to Teammate: ${name ?? r.action_value}`;
+      }
       case 'assign_to_role':
-        return `Assign to Role: ${r.action_value}`;
+        return `Assign to Role (Round Robin): ${r.action_value}`;
       default:
         return `${r.action_type}: ${r.action_value}`;
     }
@@ -111,7 +158,7 @@ export function RoutingSettings() {
     <section className="animate-in fade-in-50 space-y-6 duration-200">
       <SettingsPanelHead
         title="Lead Routing Rules"
-        description="Automatically route new incoming leads based on their source, location, and budget."
+        description="Automatically assign new incoming portal, CP, and ad leads by source, location, or budget (highest priority runs first)."
         action={
           <RequireRole min="admin">
             <Button onClick={() => setCreateOpen(true)}>
@@ -141,7 +188,7 @@ export function RoutingSettings() {
         <Card>
           <CardContent className="p-0">
             <ul className="divide-border divide-y">
-              {rules
+              {[...rules]
                 .sort((a, b) => b.priority - a.priority)
                 .map((r) => (
                   <li
@@ -149,13 +196,13 @@ export function RoutingSettings() {
                     className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:gap-4"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-foreground truncate text-sm font-medium">
                           {getConditionText(r)}
                         </span>
                         {!r.is_active && (
                           <Badge className="border-border bg-muted text-muted-foreground text-[10px] tracking-wide uppercase">
-                            Inactive
+                            Paused
                           </Badge>
                         )}
                         <Badge variant="outline" className="text-[10px]">
@@ -168,20 +215,35 @@ export function RoutingSettings() {
                     </div>
 
                     <RequireRole min="admin">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleDelete(r)}
-                        disabled={deleting === r.id}
-                        className="self-start border-red-500/40 bg-red-500/10 text-red-600 hover:border-red-500/60 hover:bg-red-500/20 hover:text-red-700 sm:self-auto dark:text-red-300 dark:hover:text-red-200"
-                      >
-                        {deleting === r.id ? (
-                          <Loader2 className="size-4 animate-spin" />
-                        ) : (
-                          <Trash2 className="size-4" />
-                        )}
-                        Delete
-                      </Button>
+                      <div className="flex items-center gap-3 self-start sm:self-auto">
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={r.is_active}
+                            disabled={togglingId === r.id}
+                            onCheckedChange={(checked) =>
+                              void handleToggleActive(r, checked)
+                            }
+                            aria-label="Toggle rule active"
+                          />
+                          <span className="text-muted-foreground text-xs">
+                            {r.is_active ? 'Active' : 'Paused'}
+                          </span>
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleDelete(r)}
+                          disabled={deleting === r.id}
+                          className="border-red-500/40 bg-red-500/10 text-red-600 hover:border-red-500/60 hover:bg-red-500/20 hover:text-red-700 dark:text-red-300 dark:hover:text-red-200"
+                        >
+                          {deleting === r.id ? (
+                            <Loader2 className="size-4 animate-spin" />
+                          ) : (
+                            <Trash2 className="size-4" />
+                          )}
+                          Delete
+                        </Button>
+                      </div>
                     </RequireRole>
                   </li>
                 ))}
@@ -194,6 +256,7 @@ export function RoutingSettings() {
         open={createOpen}
         onOpenChange={setCreateOpen}
         onCreated={load}
+        members={members}
       />
     </section>
   );
@@ -203,12 +266,14 @@ function CreateRuleDialog({
   open,
   onOpenChange,
   onCreated,
+  members,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: () => void;
+  members: AccountMember[];
 }) {
-  const [priority, setPriority] = useState('0');
+  const [priority, setPriority] = useState('10');
   const [conditionType, setConditionType] = useState('source');
   const [conditionValue, setConditionValue] = useState('');
   const [actionType, setActionType] = useState('assign_to_agent');
@@ -216,7 +281,7 @@ function CreateRuleDialog({
   const [submitting, setSubmitting] = useState(false);
 
   function reset() {
-    setPriority('0');
+    setPriority('10');
     setConditionType('source');
     setConditionValue('');
     setActionType('assign_to_agent');
@@ -227,15 +292,17 @@ function CreateRuleDialog({
   async function handleCreate() {
     if (!conditionValue.trim())
       return toast.error('Condition value is required');
-    if (!actionValue.trim()) return toast.error('Action value is required');
+    if (!actionValue.trim())
+      return toast.error('Target agent or role is required');
 
     setSubmitting(true);
     try {
+      const parsedPriority = Number.parseInt(priority, 10);
       const res = await fetch('/api/account/routing-rules', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          priority: parseInt(priority, 10),
+          priority: Number.isFinite(parsedPriority) ? parsedPriority : 0,
           condition_type: conditionType,
           condition_value: conditionValue.trim(),
           action_type: actionType,
@@ -266,7 +333,7 @@ function CreateRuleDialog({
         <DialogHeader>
           <DialogTitle>New Routing Rule</DialogTitle>
           <DialogDescription>
-            Create a new rule to route leads.
+            Create a rule to auto-assign incoming leads.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
@@ -289,7 +356,7 @@ function CreateRuleDialog({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="source">
-                  Source (e.g. 99acres, meta)
+                  Source (e.g. 99acres, Meta, Channel Partner)
                 </SelectItem>
                 <SelectItem value="budget_gte">
                   Budget &gt;= (e.g. 5000000)
@@ -298,7 +365,7 @@ function CreateRuleDialog({
                   Budget &lt;= (e.g. 20000000)
                 </SelectItem>
                 <SelectItem value="location_contains">
-                  Location Contains (e.g. Mumbai)
+                  Location Contains (e.g. Powai, Mumbai)
                 </SelectItem>
                 <SelectItem value="configuration">
                   Configuration (e.g. 3BHK)
@@ -311,20 +378,34 @@ function CreateRuleDialog({
             <Input
               value={conditionValue}
               onChange={(e) => setConditionValue(e.target.value)}
-              placeholder="Value..."
+              placeholder={
+                conditionType === 'source'
+                  ? '99acres or Meta'
+                  : conditionType === 'configuration'
+                    ? '3BHK'
+                    : conditionType === 'location_contains'
+                      ? 'Powai'
+                      : '5000000'
+              }
             />
           </div>
           <div className="space-y-1.5">
             <Label>Action Type</Label>
             <Select
               value={actionType}
-              onValueChange={(v) => setActionType(v || 'assign_to_agent')}
+              onValueChange={(v) => {
+                const nextType = v || 'assign_to_agent';
+                setActionType(nextType);
+                setActionValue(nextType === 'assign_to_role' ? 'agent' : '');
+              }}
             >
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="assign_to_agent">Assign to Agent</SelectItem>
+                <SelectItem value="assign_to_agent">
+                  Assign to Teammate
+                </SelectItem>
                 <SelectItem value="assign_to_role">
                   Assign to Role (Round Robin)
                 </SelectItem>
@@ -332,16 +413,43 @@ function CreateRuleDialog({
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Action Value</Label>
-            <Input
-              value={actionValue}
-              onChange={(e) => setActionValue(e.target.value)}
-              placeholder={
-                actionType === 'assign_to_agent'
-                  ? 'Agent UUID'
-                  : 'Role name (e.g. agent)'
-              }
-            />
+            <Label>
+              {actionType === 'assign_to_agent'
+                ? 'Teammate'
+                : 'Role (Round Robin)'}
+            </Label>
+            {actionType === 'assign_to_agent' ? (
+              <Select
+                value={actionValue}
+                onValueChange={(v) => setActionValue(v || '')}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose teammate..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {members.map((m) => (
+                    <SelectItem key={m.user_id} value={m.user_id}>
+                      {m.full_name || m.email || m.user_id} ({m.role}
+                      {m.is_available === false ? ' · On Leave' : ''})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <Select
+                value={actionValue || 'agent'}
+                onValueChange={(v) => setActionValue(v || 'agent')}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="agent">Agents (Round Robin)</SelectItem>
+                  <SelectItem value="admin">Admins (Round Robin)</SelectItem>
+                  <SelectItem value="owner">Owner</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
           </div>
         </div>
         <DialogFooter>

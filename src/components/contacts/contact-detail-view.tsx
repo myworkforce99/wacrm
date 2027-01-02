@@ -168,8 +168,13 @@ export function ContactDetailView({
     undefined
   );
 
-  // Lead qualification details
+  // Lead qualification details + CP protection
   const [leadDetail, setLeadDetail] = useState<LeadDetail | null>(null);
+  const [cpProtection, setCpProtection] = useState<{
+    partnerName: string;
+    companyName?: string | null;
+    expiresAt: string;
+  } | null>(null);
 
   // Visits tab
   const [visits, setVisits] = useState<SiteVisit[]>([]);
@@ -245,12 +250,44 @@ export function ContactDetailView({
 
   const fetchLeadDetails = useCallback(async () => {
     if (!contactId) return;
-    const { data } = await supabase
-      .from('lead_details')
-      .select('*')
-      .eq('contact_id', contactId)
-      .maybeSingle();
+    const [{ data }, { data: cpRow }] = await Promise.all([
+      supabase
+        .from('lead_details')
+        .select('*')
+        .eq('contact_id', contactId)
+        .maybeSingle(),
+      supabase
+        .from('cp_registrations')
+        .select(
+          'protection_expires_at, status, channel_partner:channel_partners(name, company_name)'
+        )
+        .eq('contact_id', contactId)
+        .eq('status', 'active')
+        .gt('protection_expires_at', new Date().toISOString())
+        .order('protection_expires_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
     setLeadDetail(data ?? null);
+    if (cpRow) {
+      const partnerRel = Array.isArray(cpRow.channel_partner)
+        ? cpRow.channel_partner[0]
+        : (cpRow.channel_partner as {
+            name?: string;
+            company_name?: string | null;
+          } | null);
+      if (partnerRel?.name) {
+        setCpProtection({
+          partnerName: partnerRel.name,
+          companyName: partnerRel.company_name ?? null,
+          expiresAt: cpRow.protection_expires_at as string,
+        });
+      } else {
+        setCpProtection(null);
+      }
+    } else {
+      setCpProtection(null);
+    }
   }, [contactId, supabase]);
 
   const fetchVisits = useCallback(async () => {
@@ -796,6 +833,60 @@ export function ContactDetailView({
               </span>
             )}
           </div>
+
+          {/* Meta CTWA Ad Attribution */}
+          {leadDetail?.ad_attribution &&
+            (leadDetail.ad_attribution.headline ||
+              leadDetail.ad_attribution.source_id ||
+              leadDetail.ad_attribution.source_url) && (
+              <div className="border-border/60 rounded-lg border bg-indigo-500/5 p-2.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-indigo-700 dark:text-indigo-300">
+                    Ad Attribution
+                  </span>
+                  {leadDetail.ad_attribution.source_id && (
+                    <span className="text-muted-foreground font-mono text-[10px]">
+                      ID: {leadDetail.ad_attribution.source_id}
+                    </span>
+                  )}
+                </div>
+                {leadDetail.ad_attribution.headline && (
+                  <p className="text-foreground mt-1 font-medium">
+                    {leadDetail.ad_attribution.headline}
+                  </p>
+                )}
+                {leadDetail.ad_attribution.source_url && (
+                  <a
+                    href={leadDetail.ad_attribution.source_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary mt-0.5 inline-block truncate text-[11px] underline"
+                  >
+                    View Meta Ad
+                  </a>
+                )}
+              </div>
+            )}
+
+          {/* Active Channel Partner Lock / Protection */}
+          {cpProtection && (
+            <div className="rounded-lg border border-purple-500/30 bg-purple-500/10 px-2.5 py-2 text-xs text-purple-800 dark:text-purple-300">
+              <p className="font-semibold">
+                CP Protected: {cpProtection.partnerName}
+                {cpProtection.companyName
+                  ? ` (${cpProtection.companyName})`
+                  : ''}
+              </p>
+              <p className="mt-0.5 text-[11px] opacity-85">
+                Protected until{' '}
+                {new Date(cpProtection.expiresAt).toLocaleDateString('en-IN', {
+                  day: '2-digit',
+                  month: 'short',
+                  year: 'numeric',
+                })}
+              </p>
+            </div>
+          )}
         </div>
       </div>
 

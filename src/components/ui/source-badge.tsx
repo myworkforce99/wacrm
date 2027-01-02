@@ -57,6 +57,36 @@ const SOURCE_CONFIG: Record<
     text: 'text-gray-600 dark:text-muted-foreground',
     label: 'Manual Entry',
   },
+  MetaLeadAds: {
+    bg: 'bg-sky-100 dark:bg-sky-950/60',
+    text: 'text-sky-700 dark:text-sky-400',
+    label: 'Meta Lead Ads',
+  },
+  'Meta CTWA': {
+    bg: 'bg-indigo-100 dark:bg-indigo-950/60',
+    text: 'text-indigo-700 dark:text-indigo-400',
+    label: 'Meta CTWA',
+  },
+  'Channel Partner': {
+    bg: 'bg-purple-100 dark:bg-purple-950/60',
+    text: 'text-purple-700 dark:text-purple-300',
+    label: 'Channel Partner',
+  },
+  'Hoarding / QR': {
+    bg: 'bg-amber-100 dark:bg-amber-950/60',
+    text: 'text-amber-700 dark:text-amber-300',
+    label: 'Hoarding / QR',
+  },
+  JustDial: {
+    bg: 'bg-yellow-100 dark:bg-yellow-950/60',
+    text: 'text-yellow-700 dark:text-yellow-300',
+    label: 'JustDial',
+  },
+  Gmail: {
+    bg: 'bg-rose-100 dark:bg-rose-950/60',
+    text: 'text-rose-700 dark:text-rose-300',
+    label: 'Gmail',
+  },
   Other: {
     bg: 'bg-gray-100 dark:bg-muted/80',
     text: 'text-gray-500 dark:text-muted-foreground',

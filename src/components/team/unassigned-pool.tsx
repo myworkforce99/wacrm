@@ -11,7 +11,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
-import { UserPlus, ChevronRight, Inbox, ArrowRight } from 'lucide-react';
+import {
+  UserPlus,
+  ChevronRight,
+  Inbox,
+  ArrowRight,
+  Shuffle,
+} from 'lucide-react';
 import { SourceBadge } from '@/components/ui/source-badge';
 import Link from 'next/link';
 import { vibrate } from '@/lib/utils/vibrate';
@@ -152,12 +158,38 @@ export function UnassignedPool() {
     }
   };
 
+  const autoDistributeAll = async () => {
+    if (leads.length === 0) return;
+    setAssigning(true);
+    vibrate(50);
+    try {
+      const res = await fetch('/api/contacts/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'reassign',
+          round_robin: true,
+          contact_ids: leads.map((l) => l.id),
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || 'Failed to assign');
+      toast.success(`Auto-assigned ${json.updated ?? leads.length} leads`);
+      void fetchPool();
+      void queryClient.invalidateQueries({ queryKey: ['contacts'] });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('toastError'));
+    } finally {
+      setAssigning(false);
+    }
+  };
+
   if (loading) return null;
   if (leads.length === 0) return null;
 
   return (
     <div className="mb-6 rounded-xl border border-amber-200/80 bg-amber-50/60 p-4 shadow-xs dark:border-amber-900/50 dark:bg-amber-950/25">
-      <div className="mb-3.5 flex items-center justify-between">
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <div className="flex size-7 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-400">
             <Inbox className="size-4" />
@@ -172,13 +204,28 @@ export function UnassignedPool() {
           </div>
         </div>
 
-        <Link
-          href="/contacts?unassigned=true"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800 hover:text-amber-950 hover:underline dark:text-amber-400 dark:hover:text-amber-300"
-        >
-          {t('viewAll')}
-          <ArrowRight className="size-3.5" />
-        </Link>
+        <div className="flex items-center gap-2">
+          {agents.length > 0 && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={assigning}
+              onClick={() => void autoDistributeAll()}
+              className="h-7 gap-1 border-amber-300 bg-white/80 text-xs font-medium text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200"
+            >
+              <Shuffle className="size-3" />
+              Auto-Assign All
+            </Button>
+          )}
+          <Link
+            href="/contacts?unassigned=true"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800 hover:text-amber-950 hover:underline dark:text-amber-400 dark:hover:text-amber-300"
+          >
+            {t('viewAll')}
+            <ArrowRight className="size-3.5" />
+          </Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

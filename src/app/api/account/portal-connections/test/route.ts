@@ -105,6 +105,7 @@ export async function POST(request: Request) {
       accountId: ctx.accountId,
       lead: normalized,
       portalConnectionKey: portal,
+      markConnected: false,
     });
 
     return NextResponse.json({

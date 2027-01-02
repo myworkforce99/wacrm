@@ -319,6 +319,22 @@ BEGIN
     RAISE EXCEPTION 'channel_partners / cp_registrations missing — migration 153 did not apply';
   END IF;
 
+  -- Closed-loop hardening invariants (155)
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'deals'
+      AND column_name = 'property_id'
+  ) OR (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'notifications'
+      AND column_name IN ('site_visit_id', 'action_url')
+  ) <> 2 THEN
+    RAISE EXCEPTION 'deals.property_id or notifications closed-loop columns missing — migration 155 did not apply';
+  END IF;
+  IF has_function_privilege('anon', 'public.redeem_invitation(text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'redeem_invitation must not be executable by anon — migration 155 did not preserve grants';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

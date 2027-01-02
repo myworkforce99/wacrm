@@ -83,6 +83,7 @@ export default function ImportLeadsPage() {
   const [headers, setHeaders] = useState<string[]>([]);
   const [data, setData] = useState<unknown[][]>([]);
   const [mapping, setMapping] = useState<Record<number, string>>({});
+  const [autoRoute, setAutoRoute] = useState(true);
   const [importing, setImporting] = useState(false);
   const [result, setResult] = useState<{
     created?: number;
@@ -212,11 +213,14 @@ export default function ImportLeadsPage() {
         return mappedRow;
       });
 
-      const res = await fetch('/api/contacts/import', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      const res = await fetch(
+        `/api/contacts/import${autoRoute ? '?auto_route=true' : ''}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        }
+      );
 
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || tImport('importFailed'));
@@ -369,19 +373,33 @@ export default function ImportLeadsPage() {
             </table>
           </div>
 
-          <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
-            <Button
-              variant="outline"
-              onClick={() => setStep(1)}
-              className="border-border"
-            >
-              {tImport('cancelBtn')}
-            </Button>
-            <Button onClick={handleImport} disabled={importing}>
-              {importing
-                ? tImport('importingBtn')
-                : tImport('importCountBtn', { count: data.length })}
-            </Button>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <label className="text-foreground flex cursor-pointer items-center gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={autoRoute}
+                onChange={(e) => setAutoRoute(e.target.checked)}
+                className="accent-primary size-4 rounded"
+              />
+              <span>
+                Auto-assign imported leads using routing rules &amp; trigger
+                welcome automations
+              </span>
+            </label>
+            <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
+              <Button
+                variant="outline"
+                onClick={() => setStep(1)}
+                className="border-border"
+              >
+                {tImport('cancelBtn')}
+              </Button>
+              <Button onClick={handleImport} disabled={importing}>
+                {importing
+                  ? tImport('importingBtn')
+                  : tImport('importCountBtn', { count: data.length })}
+              </Button>
+            </div>
           </div>
         </div>
       )}

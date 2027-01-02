@@ -100,6 +100,11 @@ export function ContactSidebar({
   const [tags, setTags] = useState<(Tag & { contact_tag_id: string })[]>([]);
   const [allTags, setAllTags] = useState<Tag[]>([]);
   const [leadDetail, setLeadDetail] = useState<LeadDetail | null>(null);
+  const [cpProtection, setCpProtection] = useState<{
+    partnerName: string;
+    companyName?: string | null;
+    expiresAt: string;
+  } | null>(null);
 
   const [newNote, setNewNote] = useState('');
   const [addingNote, setAddingNote] = useState(false);
@@ -126,8 +131,8 @@ export function ContactSidebar({
 
     const supabase = createClient();
 
-    // Fetch deals, notes, tags, lead requirements, and all available tags in parallel
-    const [dealsRes, notesRes, tagsRes, leadRes, allTagsRes] =
+    // Fetch deals, notes, tags, lead requirements, active CP protection, and all available tags in parallel
+    const [dealsRes, notesRes, tagsRes, leadRes, cpRes, allTagsRes] =
       await Promise.all([
         supabase
           .from('deals')
@@ -148,6 +153,17 @@ export function ContactSidebar({
           .select('*')
           .eq('contact_id', contact.id)
           .maybeSingle(),
+        supabase
+          .from('cp_registrations')
+          .select(
+            'protection_expires_at, channel_partner:channel_partners(name, company_name)'
+          )
+          .eq('contact_id', contact.id)
+          .eq('status', 'active')
+          .gt('protection_expires_at', new Date().toISOString())
+          .order('protection_expires_at', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
         supabase.from('tags').select('*').order('name'),
       ]);
 
@@ -157,6 +173,25 @@ export function ContactSidebar({
       setLeadDetail(leadRes.data as LeadDetail);
     } else {
       setLeadDetail(null);
+    }
+    if (cpRes.data) {
+      const partnerRel = Array.isArray(cpRes.data.channel_partner)
+        ? cpRes.data.channel_partner[0]
+        : (cpRes.data.channel_partner as {
+            name?: string;
+            company_name?: string | null;
+          } | null);
+      if (partnerRel?.name) {
+        setCpProtection({
+          partnerName: partnerRel.name,
+          companyName: partnerRel.company_name ?? null,
+          expiresAt: cpRes.data.protection_expires_at as string,
+        });
+      } else {
+        setCpProtection(null);
+      }
+    } else {
+      setCpProtection(null);
     }
     if (allTagsRes.data) setAllTags(allTagsRes.data as Tag[]);
     if (tagsRes.data) {
@@ -611,6 +646,49 @@ export function ContactSidebar({
                   {tSidebar('sourceLabel')}
                 </span>
                 <SourceBadge source={leadDetail.source} />
+              </div>
+            )}
+
+            {/* Meta CTWA Ad Attribution */}
+            {leadDetail?.ad_attribution &&
+              (leadDetail.ad_attribution.headline ||
+                leadDetail.ad_attribution.source_id) && (
+                <div className="rounded-lg border border-indigo-500/25 bg-indigo-500/5 px-2 py-1.5 text-[11px]">
+                  <p className="font-semibold text-indigo-700 dark:text-indigo-300">
+                    Ad:{' '}
+                    {leadDetail.ad_attribution.headline ||
+                      leadDetail.ad_attribution.source_id}
+                  </p>
+                  {leadDetail.ad_attribution.source_url && (
+                    <a
+                      href={leadDetail.ad_attribution.source_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary text-[10px] underline"
+                    >
+                      Open Meta Ad
+                    </a>
+                  )}
+                </div>
+              )}
+
+            {/* CP Protection Indicator */}
+            {cpProtection && (
+              <div className="rounded-lg border border-purple-500/30 bg-purple-500/10 px-2 py-1.5 text-[11px] text-purple-800 dark:text-purple-300">
+                <p className="font-semibold">
+                  CP Lock: {cpProtection.partnerName}
+                </p>
+                <p className="text-[10px] opacity-85">
+                  Until{' '}
+                  {new Date(cpProtection.expiresAt).toLocaleDateString(
+                    'en-IN',
+                    {
+                      day: '2-digit',
+                      month: 'short',
+                      year: 'numeric',
+                    }
+                  )}
+                </p>
               </div>
             )}
           </div>

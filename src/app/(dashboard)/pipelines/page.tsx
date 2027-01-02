@@ -93,6 +93,8 @@ const SPEC_DEFAULT_STAGES = [
   { name: 'Booking / Token Paid', color: '#22c55e', position: 4 },
 ];
 
+import { KNOWN_LEAD_SOURCES } from '@/lib/contacts/sources';
+
 type StatusFilter = 'open' | 'won' | 'lost' | 'all';
 type ViewMode = 'kanban' | 'table';
 
@@ -100,17 +102,7 @@ type ContactWithLeadDetails = Contact & {
   lead_details?: { location_preference?: string; source?: string } | null;
 };
 
-const KNOWN_SOURCES = [
-  '99acres',
-  'MagicBricks',
-  'Housing.com',
-  'NoBroker',
-  'Walk-in',
-  'Referral',
-  'Meta Ads',
-  'Google Ads',
-  'Manual Entry',
-];
+const KNOWN_SOURCES = KNOWN_LEAD_SOURCES as readonly string[];
 
 export default function PipelinesPage() {
   const t = useTranslations('Pipelines.page');

@@ -117,19 +117,15 @@ import { formatCurrency, formatINR } from '@/lib/currency';
 import { cleanContactMedia } from '@/lib/storage/upload-media';
 import Link from 'next/link';
 
+import { KNOWN_LEAD_SOURCES } from '@/lib/contacts/sources';
+import {
+  buildAgentContactFilter,
+  getAgentAssignedContactIds,
+} from '@/lib/contacts/agent-scoping';
+
 const PAGE_SIZE = 25;
 
-const KNOWN_SOURCES = [
-  '99acres',
-  'MagicBricks',
-  'Housing.com',
-  'NoBroker',
-  'Walk-in',
-  'Referral',
-  'Meta Ads',
-  'Google Ads',
-  'Manual Entry',
-];
+const KNOWN_SOURCES = KNOWN_LEAD_SOURCES as readonly string[];
 
 const KNOWN_STAGES = [
   'New',
@@ -234,6 +230,7 @@ function ContactsPageInner() {
   // Modals & Sheets
   const [formOpen, setFormOpen] = useState(false);
   const [editContact, setEditContact] = useState<Contact | null>(null);
+  const [returnToDetailId, setReturnToDetailId] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(
     Boolean(initialDeepLink.contactId)
   );
@@ -301,26 +298,14 @@ function ContactsPageInner() {
         .limit(2000);
 
       if (accountRole === 'agent' && user?.id) {
-        const profileId = profile?.id;
-        const { data: agentDeals } = profileId
-          ? await supabase
-              .from('deals')
-              .select('contact_id')
-              .eq('assigned_to', profileId)
-              .not('contact_id', 'is', null)
-          : { data: [] };
-
-        const dealContactIds = (agentDeals
-          ?.map((d) => d.contact_id)
-          .filter(Boolean) ?? []) as string[];
-
-        if (dealContactIds.length > 0) {
-          query = query.or(
-            `user_id.eq.${user.id},id.in.(${dealContactIds.join(',')})`
-          );
-        } else {
-          query = query.eq('user_id', user.id);
-        }
+        const assignedIds = await getAgentAssignedContactIds(
+          supabase,
+          user.id,
+          profile?.id
+        );
+        query = query.or(
+          buildAgentContactFilter(user.id, profile?.id, assignedIds)
+        );
       }
 
       const { data, error } = await query;
@@ -2015,6 +2000,11 @@ function ContactsPageInner() {
             setFormOpen(isOpen);
             if (!isOpen) {
               setEditContact(null);
+              if (returnToDetailId) {
+                setDetailContactId(returnToDetailId);
+                setDetailOpen(true);
+                setReturnToDetailId(null);
+              }
             }
           }}
           contact={editContact}
@@ -2024,6 +2014,7 @@ function ContactsPageInner() {
             void queryClient.invalidateQueries({ queryKey: ['tags'] });
           }}
           onViewExisting={(id) => {
+            setReturnToDetailId(null);
             setFormOpen(false);
             openDetail(id);
           }}
@@ -2047,6 +2038,7 @@ function ContactsPageInner() {
             void queryClient.invalidateQueries({ queryKey: ['contacts'] });
           }}
           onEdit={(c) => {
+            setReturnToDetailId(c.id);
             openEditForm(c);
           }}
         />

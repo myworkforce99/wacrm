@@ -33,6 +33,8 @@ import {
   type ContactFormInput,
   type ContactFormValues,
 } from '@/lib/schemas/contact';
+import { CONTACT_FORM_SOURCES } from '@/lib/contacts/sources';
+import { resolveRoundRobinAgent } from '@/lib/routing/round-robin';
 import {
   Dialog,
   DialogContent,
@@ -87,18 +89,7 @@ interface ContactFormProps {
   onViewExisting?: (contactId: string) => void;
 }
 
-const KNOWN_SOURCES = [
-  '99acres',
-  'MagicBricks',
-  'Housing.com',
-  'NoBroker',
-  'Walk-in',
-  'Referral',
-  'Meta Ads',
-  'Google Ads',
-  'Manual Entry',
-  'Other',
-];
+const KNOWN_SOURCES = CONTACT_FORM_SOURCES as readonly string[];
 
 const PROPERTY_TYPES = [
   'Apartment',
@@ -328,7 +319,11 @@ export function ContactForm({
           }
         } else {
           setExistingDealId(null);
-          // Fall back to conversation assigned_agent_id
+        }
+
+        if (!resolvedAssignedAgentId) {
+          // Fall back to conversation assigned_agent_id even when a trigger-created
+          // deal exists with assigned_to = null (prevents overwriting Inbox ownership).
           const { data: conv } = await supabase
             .from('conversations')
             .select('id, assigned_agent_id')
@@ -566,8 +561,36 @@ export function ContactForm({
       }
 
       // 4. Sync Agent Assignment & Conversation
-      const targetProfile = values.assigned_agent_id
-        ? profiles.find((p) => p.id === values.assigned_agent_id)
+      let effectiveProfileId = values.assigned_agent_id || null;
+      if (!isEdit && isManager && !effectiveProfileId) {
+        try {
+          const { data: activeRules } = await supabase
+            .from('lead_routing_rules')
+            .select('id')
+            .eq('account_id', accountId)
+            .eq('is_active', true)
+            .limit(1);
+          if (activeRules && activeRules.length > 0) {
+            const routedUserId = await resolveRoundRobinAgent(supabase, {
+              accountId,
+              contactId,
+            });
+            if (routedUserId) {
+              const matchedProf = profiles.find(
+                (p) => p.user_id === routedUserId
+              );
+              if (matchedProf) {
+                effectiveProfileId = matchedProf.id;
+              }
+            }
+          }
+        } catch {
+          // Best-effort auto-routing on manual creation
+        }
+      }
+
+      const targetProfile = effectiveProfileId
+        ? profiles.find((p) => p.id === effectiveProfileId)
         : null;
 
       const { data: convData } = await supabase
@@ -616,6 +639,14 @@ export function ContactForm({
             }
           }
         }
+      } else if (targetProfile?.user_id) {
+        await supabase.from('conversations').insert({
+          account_id: accountId,
+          user_id: user.id,
+          contact_id: contactId,
+          assigned_agent_id: targetProfile.user_id,
+          status: 'open',
+        });
       }
 
       // 5. Sync Deal & Pipeline Stage
@@ -646,11 +677,7 @@ export function ContactForm({
           updated_at: new Date().toISOString(),
         };
         if (values.stage_id) dealUpdates.stage_id = values.stage_id;
-        if (!values.assigned_agent_id) {
-          dealUpdates.assigned_to = null;
-        } else if (values.assigned_agent_id) {
-          dealUpdates.assigned_to = values.assigned_agent_id;
-        }
+        dealUpdates.assigned_to = effectiveProfileId;
         if (parsedMax || parsedMin) {
           dealUpdates.value = parsedMax || parsedMin || 0;
         }
@@ -667,10 +694,10 @@ export function ContactForm({
           pipeline_id: resolvedPipelineId,
           stage_id: resolvedStageId,
           contact_id: contactId,
-          assigned_to: values.assigned_agent_id || null,
+          assigned_to: effectiveProfileId,
           title: `${values.name.trim() || finalPhone} - Requirement`,
           value: parsedMax || parsedMin || 0,
-          currency: 'INR',
+          currency: defaultCurrency || 'INR',
           status: 'open',
         });
         if (dealInsertErr) throw dealInsertErr;
@@ -678,11 +705,15 @@ export function ContactForm({
 
       // 6. Optional: Add Note if provided
       if (values.note_text && values.note_text.trim()) {
-        await supabase.from('contact_notes').insert({
+        const { error: noteErr } = await supabase.from('contact_notes').insert({
+          account_id: accountId,
           contact_id: contactId,
           user_id: user.id,
           note_text: values.note_text.trim(),
         });
+        if (noteErr) {
+          console.warn('[ContactForm] note insert warning:', noteErr.message);
+        }
       }
 
       toast.success(isEdit ? t('toastSuccessEdit') : t('toastSuccessAdd'));

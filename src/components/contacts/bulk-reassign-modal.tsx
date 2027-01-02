@@ -14,6 +14,14 @@ import {
 } from '@/components/ui/dialog';
 import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
+import { Shuffle } from 'lucide-react';
+
+interface AgentOption {
+  id: string;
+  name: string;
+  isAvailable: boolean;
+  openCount: number;
+}
 
 export function BulkReassignModal({
   open,
@@ -27,28 +35,62 @@ export function BulkReassignModal({
   onSuccess: () => void;
 }) {
   const t = useTranslations('Contacts.bulkReassign');
-  const [agents, setAgents] = useState<{ id: string; name: string }[]>([]);
+  const [agents, setAgents] = useState<AgentOption[]>([]);
   const [selectedAgent, setSelectedAgent] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const supabase = createClient();
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (open) {
-      supabase
+    if (!open) return;
+    let active = true;
+    async function loadAgents() {
+      const { data: profiles } = await supabase
         .from('profiles')
-        .select('user_id, full_name')
-        .in('account_role', ['owner', 'admin', 'agent'])
-        .then(({ data }) => {
-          if (data) {
-            setAgents(data.map((p) => ({ id: p.user_id, name: p.full_name })));
+        .select('user_id, full_name, is_available')
+        .in('account_role', ['owner', 'admin', 'agent']);
+      if (!active || !profiles) return;
+
+      const userIds = profiles.map((p) => p.user_id).filter(Boolean);
+      const counts = new Map<string, number>();
+      if (userIds.length > 0) {
+        const { data: convs } = await supabase
+          .from('conversations')
+          .select('assigned_agent_id')
+          .in('assigned_agent_id', userIds)
+          .eq('status', 'open');
+        for (const c of convs ?? []) {
+          if (c.assigned_agent_id) {
+            counts.set(
+              c.assigned_agent_id,
+              (counts.get(c.assigned_agent_id) ?? 0) + 1
+            );
           }
-        });
+        }
+      }
+
+      if (!active) return;
+      setAgents(
+        profiles
+          .map((p) => ({
+            id: p.user_id,
+            name: p.full_name || 'Member',
+            isAvailable: p.is_available !== false,
+            openCount: counts.get(p.user_id) ?? 0,
+          }))
+          .sort((a, b) => a.openCount - b.openCount)
+      );
     }
+    void loadAgents();
+    return () => {
+      active = false;
+    };
   }, [open, supabase]);
 
-  async function handleSave() {
-    if (!selectedAgent) return;
+  async function submitReassign(payload: {
+    target_agent_id?: string;
+    round_robin?: boolean;
+  }) {
     setLoading(true);
     try {
       const res = await fetch('/api/contacts/bulk', {
@@ -56,17 +98,20 @@ export function BulkReassignModal({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'reassign',
-          target_agent_id: selectedAgent,
+          ...payload,
           contact_ids: selectedIds,
         }),
       });
-      if (!res.ok) throw new Error('Failed to reassign');
-      toast.success(t('success', { count: selectedIds.length }));
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || 'Failed to reassign');
+      toast.success(
+        t('success', { count: json.updated ?? selectedIds.length })
+      );
       onSuccess();
       void queryClient.invalidateQueries({ queryKey: ['contacts'] });
       onOpenChange(false);
-    } catch {
-      toast.error(t('error'));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('error'));
     } finally {
       setLoading(false);
     }
@@ -81,22 +126,36 @@ export function BulkReassignModal({
             {t('description', { count: selectedIds.length })}
           </DialogDescription>
         </DialogHeader>
-        <div className="py-4">
-          <label className="mb-1 block text-sm font-medium">
-            {t('selectAgent')}
-          </label>
-          <select
-            className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-            value={selectedAgent}
-            onChange={(e) => setSelectedAgent(e.target.value)}
+        <div className="space-y-4 py-3">
+          <div>
+            <label className="mb-1 block text-sm font-medium">
+              {t('selectAgent')}
+            </label>
+            <select
+              className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+              value={selectedAgent}
+              onChange={(e) => setSelectedAgent(e.target.value)}
+            >
+              <option value="">{t('placeholder')}</option>
+              {agents.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} ({a.openCount} open
+                  {!a.isAvailable ? ' · On Leave' : ''})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full gap-1.5 text-xs"
+            disabled={loading || selectedIds.length === 0}
+            onClick={() => void submitReassign({ round_robin: true })}
           >
-            <option value="">{t('placeholder')}</option>
-            {agents.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
+            <Shuffle className="size-3.5" />
+            Auto-Distribute via Routing Rules / Round-Robin
+          </Button>
         </div>
         <DialogFooter>
           <Button
@@ -106,7 +165,12 @@ export function BulkReassignModal({
           >
             {t('cancel')}
           </Button>
-          <Button onClick={handleSave} disabled={!selectedAgent || loading}>
+          <Button
+            onClick={() =>
+              void submitReassign({ target_agent_id: selectedAgent })
+            }
+            disabled={!selectedAgent || loading}
+          >
             {t('save')}
           </Button>
         </DialogFooter>

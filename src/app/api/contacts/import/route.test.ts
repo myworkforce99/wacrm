@@ -51,7 +51,7 @@ describe('POST /api/contacts/import', () => {
     expect(res.status).toBe(403);
   });
 
-  it('imports contacts and writes configuration_preference array', async () => {
+  it('imports contacts, writes configuration_preference without overwriting intent with stage, and rejects invalid phones', async () => {
     mocks.getCurrentAccount.mockResolvedValue({
       role: 'admin',
       accountId: 'acc-1',
@@ -60,6 +60,7 @@ describe('POST /api/contacts/import', () => {
     });
 
     let insertedLeadDetails: unknown[] = [];
+    const dealUpdates: unknown[] = [];
 
     mocks.supabase.from.mockImplementation((table: string) => {
       if (table === 'contacts') {
@@ -90,6 +91,28 @@ describe('POST /api/contacts/import', () => {
           }),
         };
       }
+      if (table === 'pipeline_stages') {
+        return {
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockResolvedValue({
+              data: [{ id: 'stage-qual', name: 'Qualified' }],
+              error: null,
+            }),
+          }),
+        };
+      }
+      if (table === 'deals') {
+        return {
+          update: vi.fn().mockImplementation((payload) => {
+            dealUpdates.push(payload);
+            return {
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockResolvedValue({ error: null }),
+              }),
+            };
+          }),
+        };
+      }
       if (table === 'contact_notes') {
         return {
           insert: vi.fn().mockResolvedValue({ error: null }),
@@ -109,8 +132,13 @@ describe('POST /api/contacts/import', () => {
           budget_max: 20000000,
           location: 'Powai',
           bhk_config: '3BHK',
-          stage: 'New',
+          property_type: 'Apartment',
+          stage: 'Qualified',
           notes: 'Looking for urgent visit',
+        },
+        {
+          name: 'Bad Phone Row',
+          phone: '12345',
         },
       ]),
     });
@@ -119,14 +147,17 @@ describe('POST /api/contacts/import', () => {
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.created).toBe(1);
+    expect(json.errors).toBe(1);
 
     expect(insertedLeadDetails.length).toBe(1);
     expect(insertedLeadDetails[0]).toMatchObject({
       contact_id: 'contact-uuid-1',
       source: '99acres',
-      property_type: '3BHK',
+      property_type: 'Apartment',
       configuration_preference: ['3BHK'],
       location_preference: 'Powai',
+      intent: null,
     });
+    expect(dealUpdates).toEqual([{ stage_id: 'stage-qual' }]);
   });
 });

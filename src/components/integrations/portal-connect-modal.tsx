@@ -63,6 +63,7 @@ export function PortalConnectModal({
 
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [copiedWebhook, setCopiedWebhook] = useState(false);
+  const [copiedTokenWebhook, setCopiedTokenWebhook] = useState(false);
   const [copiedAuthHeader, setCopiedAuthHeader] = useState(false);
   const [mintedKey, setMintedKey] = useState<string | null>(null);
   const [keyPrefix, setKeyPrefix] = useState<string | undefined>(
@@ -100,6 +101,9 @@ export function PortalConnectModal({
     sourceQuery
   )}`;
   const webhookUrl = origin ? `${origin}${webhookPath}` : webhookPath;
+  const fullTokenWebhookUrl = mintedKey
+    ? `${webhookUrl}${webhookUrl.includes('?') ? '&' : '?'}token=${encodeURIComponent(mintedKey)}`
+    : null;
   const authHeaderValue = `Authorization: Bearer ${mintedKey}`;
 
   const copyText = async (
@@ -346,32 +350,65 @@ export function PortalConnectModal({
                     : t('modal.generateKeyBtn')}
                 </Button>
               </div>
-              {mintedKey && (
-                <div className="bg-background border-border flex items-center justify-between gap-2 rounded-md border p-2">
-                  <code className="text-foreground min-w-0 flex-1 font-mono text-[11px] break-all select-all">
-                    {authHeaderValue}
-                  </code>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() =>
-                      copyText(
-                        authHeaderValue,
-                        setCopiedAuthHeader,
-                        t('modal.copyHeaderSuccess'),
-                        t('modal.copyHeaderFailed')
-                      )
-                    }
-                    className="h-7 shrink-0 px-2 text-[11px]"
-                  >
-                    {copiedAuthHeader ? (
-                      <Check className="mr-1 size-3 text-emerald-500" />
-                    ) : (
-                      <Copy className="mr-1 size-3" />
-                    )}
-                    {copiedAuthHeader ? t('ui.copied') : t('ui.copy')}
-                  </Button>
+              {mintedKey && fullTokenWebhookUrl && (
+                <div className="space-y-2">
+                  <div className="bg-background border-border space-y-1 rounded-md border p-2">
+                    <span className="text-muted-foreground block text-[10px] font-medium uppercase">
+                      Full Webhook URL (?token=...)
+                    </span>
+                    <div className="flex items-center justify-between gap-2">
+                      <code className="text-foreground min-w-0 flex-1 font-mono text-[11px] break-all select-all">
+                        {fullTokenWebhookUrl}
+                      </code>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          copyText(
+                            fullTokenWebhookUrl,
+                            setCopiedTokenWebhook,
+                            t('modal.copyWebhookSuccess'),
+                            t('modal.copyWebhookFailed')
+                          )
+                        }
+                        className="h-7 shrink-0 px-2 text-[11px]"
+                      >
+                        {copiedTokenWebhook ? (
+                          <Check className="mr-1 size-3 text-emerald-500" />
+                        ) : (
+                          <Copy className="mr-1 size-3" />
+                        )}
+                        {copiedTokenWebhook ? t('ui.copied') : t('ui.copy')}
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="bg-background border-border flex items-center justify-between gap-2 rounded-md border p-2">
+                    <code className="text-foreground min-w-0 flex-1 font-mono text-[11px] break-all select-all">
+                      {authHeaderValue}
+                    </code>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        copyText(
+                          authHeaderValue,
+                          setCopiedAuthHeader,
+                          t('modal.copyHeaderSuccess'),
+                          t('modal.copyHeaderFailed')
+                        )
+                      }
+                      className="h-7 shrink-0 px-2 text-[11px]"
+                    >
+                      {copiedAuthHeader ? (
+                        <Check className="mr-1 size-3 text-emerald-500" />
+                      ) : (
+                        <Copy className="mr-1 size-3" />
+                      )}
+                      {copiedAuthHeader ? t('ui.copied') : t('ui.copy')}
+                    </Button>
+                  </div>
                 </div>
               )}
               <p className="text-muted-foreground text-[11px]">

@@ -114,6 +114,7 @@ export interface AccountMember {
   email: string | null;
   avatar_url: string | null;
   role: AccountRole;
+  is_available?: boolean;
   joined_at: string;
 }
 
@@ -286,7 +287,8 @@ export type NotificationType =
   | 'property_viewed'
   | 'visit_outcome'
   | 're_engage_due'
-  | 'cp_lead_registered';
+  | 'cp_lead_registered'
+  | 'weekly_report';
 
 export interface Notification {
   id: string;
@@ -296,6 +298,10 @@ export interface Notification {
   type: NotificationType;
   conversation_id?: string;
   contact_id?: string;
+  /** Linked site visit when routing directly to `/site-visits?outcome=...` (migration 155). */
+  site_visit_id?: string | null;
+  /** Optional explicit destination path inside the app (migration 155). */
+  action_url?: string | null;
   /** Who triggered it. Null when an automation/system assigned it. */
   actor_user_id?: string;
   title: string;
@@ -589,11 +595,23 @@ export interface Deal {
   commission_status?: 'pending' | 'invoiced' | 'received';
   /** External channel partner / sub-broker name attributed to this deal (migration 151). */
   channel_partner_name?: string | null;
+  /** Linked property listing so won bookings can sync available inventory (migration 155). */
+  property_id?: string | null;
   created_at: string;
   updated_at?: string;
   contact?: Contact;
   stage?: PipelineStage;
   assignee?: Profile;
+  property?: Pick<
+    Property,
+    | 'id'
+    | 'title'
+    | 'location'
+    | 'price'
+    | 'commission_pct'
+    | 'listing_status'
+    | 'units_available'
+  > | null;
   /** Hydrated when the lost_reason_id FK is joined. */
   lost_reason?: LostReason;
 }
@@ -778,7 +796,12 @@ export interface BroadcastRecipient {
 }
 
 export type SiteVisitStatus =
-  'pending' | 'confirmed' | 'completed' | 'no_show' | 'rescheduled';
+  | 'pending'
+  | 'confirmed'
+  | 'completed'
+  | 'no_show'
+  | 'rescheduled'
+  | 'cancelled';
 
 export type SiteVisitOutcome =
   'hot' | 'warm' | 'cold' | 'not_interested' | 'no_show';

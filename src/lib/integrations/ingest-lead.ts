@@ -6,6 +6,7 @@ import {
 } from '@/lib/api/v1/contacts';
 import { isUniqueViolation } from '@/lib/contacts/dedupe';
 import { runAutomationsForTrigger } from '@/lib/automations/engine';
+import { resolveRoundRobinAgent } from '@/lib/routing/round-robin';
 import type { NormalizedPortalLead } from '@/lib/schemas/portal-lead';
 
 export interface IngestPortalLeadResult {
@@ -13,6 +14,7 @@ export interface IngestPortalLeadResult {
   conversationId: string | null;
   created: boolean;
   source: string;
+  assignedAgentId?: string | null;
 }
 
 /**
@@ -37,10 +39,10 @@ async function ensureConversationForContact(
   accountId: string,
   contactId: string,
   auditUserId: string
-): Promise<string | null> {
+): Promise<{ id: string; assigned_agent_id: string | null } | null> {
   const { data: existing, error: findErr } = await db
     .from('conversations')
-    .select('id')
+    .select('id, assigned_agent_id')
     .eq('account_id', accountId)
     .eq('contact_id', contactId)
     .order('created_at', { ascending: true })
@@ -52,7 +54,11 @@ async function ensureConversationForContact(
   }
 
   if (existing && existing.length > 0) {
-    return existing[0].id as string;
+    return {
+      id: existing[0].id as string,
+      assigned_agent_id:
+        (existing[0].assigned_agent_id as string | null) ?? null,
+    };
   }
 
   const { data: inserted, error: insErr } = await db
@@ -62,33 +68,42 @@ async function ensureConversationForContact(
       user_id: auditUserId,
       contact_id: contactId,
     })
-    .select('id')
+    .select('id, assigned_agent_id')
     .single();
 
   if (insErr) {
     if (isUniqueViolation(insErr)) {
       const { data: raced } = await db
         .from('conversations')
-        .select('id')
+        .select('id, assigned_agent_id')
         .eq('account_id', accountId)
         .eq('contact_id', contactId)
         .order('created_at', { ascending: true })
         .limit(1);
       if (raced && raced.length > 0) {
-        return raced[0].id as string;
+        return {
+          id: raced[0].id as string,
+          assigned_agent_id:
+            (raced[0].assigned_agent_id as string | null) ?? null,
+        };
       }
     }
     console.warn('[ingest-lead] conversation create warning:', insErr.message);
     return null;
   }
 
-  return (inserted?.id as string) ?? null;
+  if (!inserted?.id) return null;
+  return {
+    id: inserted.id as string,
+    assigned_agent_id: (inserted.assigned_agent_id as string | null) ?? null,
+  };
 }
 
 async function markPortalLeadReceived(
   db: SupabaseClient,
   accountId: string,
-  portalKey: string
+  portalKey: string,
+  markConnected: boolean
 ): Promise<void> {
   try {
     const { data: acc } = await db
@@ -108,8 +123,12 @@ async function markPortalLeadReceived(
       ...currentConns,
       [portalKey]: {
         ...existingEntry,
-        connected: true,
-        connected_at: existingEntry.connected_at || now,
+        ...(markConnected
+          ? {
+              connected: true,
+              connected_at: existingEntry.connected_at || now,
+            }
+          : {}),
         test_lead_received: true,
         last_lead_at: now,
       },
@@ -124,23 +143,111 @@ async function markPortalLeadReceived(
   }
 }
 
+async function recordPortalInquiryNote(args: {
+  db: SupabaseClient;
+  accountId: string;
+  contactId: string;
+  auditUserId: string;
+  lead: NormalizedPortalLead;
+}): Promise<void> {
+  const { db, accountId, contactId, auditUserId, lead } = args;
+  const parts: string[] = [];
+  if (lead.project_name?.trim()) {
+    parts.push(`Project: ${lead.project_name.trim()}`);
+  }
+  if (lead.notes?.trim()) {
+    parts.push(`Inquiry: ${lead.notes.trim()}`);
+  }
+  if (parts.length === 0) return;
+
+  try {
+    const noteTable = db.from('contact_notes');
+    if (noteTable && typeof noteTable.insert === 'function') {
+      await noteTable.insert({
+        account_id: accountId,
+        contact_id: contactId,
+        user_id: auditUserId,
+        note_text: `[${lead.source}] ${parts.join(' · ')}`,
+      });
+    }
+  } catch (err) {
+    console.warn('[ingest-lead] contact_notes insert warning:', err);
+  }
+}
+
+async function autoRouteIfConfigured(args: {
+  db: SupabaseClient;
+  accountId: string;
+  contactId: string;
+  conversationId: string;
+}): Promise<string | null> {
+  const { db, accountId, contactId, conversationId } = args;
+  try {
+    const rulesQuery = db.from('lead_routing_rules');
+    if (!rulesQuery || typeof rulesQuery.select !== 'function') return null;
+
+    const { data: activeRules } = await rulesQuery
+      .select('id')
+      .eq('account_id', accountId)
+      .eq('is_active', true)
+      .limit(1);
+
+    if (!activeRules || activeRules.length === 0) return null;
+
+    const agentId = await resolveRoundRobinAgent(db, { accountId, contactId });
+    if (!agentId) return null;
+
+    const { error: updErr } = await db
+      .from('conversations')
+      .update({ assigned_agent_id: agentId })
+      .eq('id', conversationId)
+      .eq('account_id', accountId)
+      .is('assigned_agent_id', null);
+
+    if (updErr) return null;
+
+    const historyTable = db.from('assignment_history');
+    if (historyTable && typeof historyTable.select === 'function') {
+      const { data: recent } = await historyTable
+        .select('id')
+        .eq('contact_id', contactId)
+        .eq('to_agent_id', agentId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (recent?.id) {
+        await historyTable
+          .update({ reason: 'auto_round_robin' })
+          .eq('id', recent.id);
+      }
+    }
+
+    return agentId;
+  } catch (err) {
+    console.warn('[ingest-lead] auto-route warning:', err);
+    return null;
+  }
+}
+
 /**
  * Shared ingestion pipeline for portal webhooks, inbound email leads,
  * and Meta Lead Ads:
  * 1. Dedupe & create/match contact
- * 2. Upsert `lead_details`
+ * 2. Upsert `lead_details` & record `project_name`/`notes` in `contact_notes`
  * 3. Merge source tag safely
- * 4. Ensure an open conversation exists (unassigned pool)
- * 5. Mark `accounts.portal_connections` connected + `test_lead_received`
- * 6. Trigger `new_contact_created` automations / lead routing for new leads
+ * 4. Ensure an open conversation exists
+ * 5. Mark `accounts.portal_connections` connected (unless `markConnected: false` for tests)
+ * 6. Auto-route new leads when active `lead_routing_rules` exist, then fire `new_contact_created`
  */
 export async function ingestPortalLead(args: {
   db: SupabaseClient;
   accountId: string;
   lead: NormalizedPortalLead;
   portalConnectionKey?: string;
+  markConnected?: boolean;
 }): Promise<IngestPortalLeadResult> {
-  const { db, accountId, lead } = args;
+  const { db, accountId, lead, markConnected = true } = args;
   const auditUserId = await resolveAuditUserId(db, accountId);
 
   const { id: contactId, created } = await findOrCreateContact(
@@ -185,6 +292,14 @@ export async function ingestPortalLead(args: {
     console.warn('[ingest-lead] lead_details upsert warning:', ldErr.message);
   }
 
+  await recordPortalInquiryNote({
+    db,
+    accountId,
+    contactId,
+    auditUserId,
+    lead,
+  });
+
   if (lead.source) {
     if (created) {
       await setContactTags(db, accountId, auditUserId, contactId, [
@@ -209,16 +324,27 @@ export async function ingestPortalLead(args: {
     }
   }
 
-  const conversationId = await ensureConversationForContact(
+  const conv = await ensureConversationForContact(
     db,
     accountId,
     contactId,
     auditUserId
   );
+  const conversationId = conv?.id ?? null;
 
   const connectionKey =
     args.portalConnectionKey || resolvePortalConnectionKey(lead.source);
-  await markPortalLeadReceived(db, accountId, connectionKey);
+  await markPortalLeadReceived(db, accountId, connectionKey, markConnected);
+
+  let assignedAgentId = conv?.assigned_agent_id ?? null;
+  if (created && conversationId && !assignedAgentId) {
+    assignedAgentId = await autoRouteIfConfigured({
+      db,
+      accountId,
+      contactId,
+      conversationId,
+    });
+  }
 
   if (created) {
     await runAutomationsForTrigger({
@@ -227,6 +353,12 @@ export async function ingestPortalLead(args: {
       contactId,
       context: {
         conversation_id: conversationId ?? undefined,
+        vars: {
+          name: lead.name || '',
+          source: lead.source || '',
+          project_name: lead.project_name || '',
+          location: lead.location_preference || '',
+        },
       },
     }).catch((err) =>
       console.warn('[ingest-lead] automation dispatch warning:', err)
@@ -238,5 +370,6 @@ export async function ingestPortalLead(args: {
     conversationId,
     created,
     source: lead.source,
+    assignedAgentId,
   };
 }
